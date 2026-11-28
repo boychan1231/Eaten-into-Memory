@@ -1199,6 +1199,101 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
+        // 未完成遊戲存檔碼（匯出 / 匯入）
+        const exportSaveBtn = document.getElementById('export-save-code-btn');
+        const exportSaveStatus = document.getElementById('export-save-code-status');
+        const exportSaveOut = document.getElementById('export-save-code-output');
+        if (exportSaveBtn) {
+            exportSaveBtn.addEventListener('click', async () => {
+                if (!window.SaveCodeManager) return;
+                const res = window.SaveCodeManager.exportSaveCode(globalGameState);
+                if (!res.ok) {
+                    if (exportSaveStatus) {
+                        exportSaveStatus.style.color = '#ff6b6b';
+                        exportSaveStatus.textContent = res.error;
+                    }
+                    if (exportSaveOut) exportSaveOut.style.display = 'none';
+                    return;
+                }
+                if (exportSaveOut) {
+                    exportSaveOut.value = res.code;
+                    exportSaveOut.style.display = 'block';
+                    exportSaveOut.focus();
+                    exportSaveOut.select();
+                }
+                let copied = false;
+                try {
+                    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                        await navigator.clipboard.writeText(res.code);
+                        copied = true;
+                    }
+                } catch (_) {}
+                if (exportSaveStatus) {
+                    exportSaveStatus.style.color = '#7bed9f';
+                    exportSaveStatus.textContent = copied ? '已匯出並複製到剪貼簿！' : '已匯出存檔碼（請手動全選複製）';
+                }
+            });
+        }
+
+        const importSaveInput = document.getElementById('import-save-code-input');
+        const importSaveBtn = document.getElementById('import-save-code-btn');
+        const importSaveStatus = document.getElementById('import-save-code-status');
+        if (importSaveInput && importSaveStatus) {
+            importSaveInput.addEventListener('input', () => {
+                const raw = importSaveInput.value.trim();
+                if (!raw) {
+                    importSaveStatus.textContent = '';
+                    return;
+                }
+                if (!window.SaveCodeManager) return;
+                const parsed = window.SaveCodeManager.parseSaveCode(raw);
+                if (!parsed.ok) {
+                    importSaveStatus.style.color = '#ff6b6b';
+                    importSaveStatus.textContent = parsed.error;
+                } else {
+                    const s = parsed.summary;
+                    importSaveStatus.style.color = '#7ef9ff';
+                    importSaveStatus.textContent = `✓ 有效存檔：${s.gameMode} · 第 ${s.gameRound} 局 第 ${s.roundMarker} 回合 · ${s.humanName} (${s.humanScore} 分)`;
+                }
+            });
+        }
+        if (importSaveBtn && importSaveInput) {
+            importSaveBtn.addEventListener('click', () => {
+                if (!window.SaveCodeManager) return;
+                const res = window.SaveCodeManager.importSaveCode(importSaveInput.value);
+                if (!res.ok) {
+                    if (importSaveStatus) {
+                        importSaveStatus.style.color = '#ff6b6b';
+                        importSaveStatus.textContent = res.error;
+                    }
+                    return;
+                }
+                globalGameState = res.gameState;
+                uiTrackedGameRound = res.gameState.gameRound || 1;
+                uiTokenMemory = {};
+                trackedEnteredClockPlayerIds.clear();
+                uiState.selectedCardValue = null;
+                uiState.selectedCardValues = [];
+                uiState.isSecondHandSelectingTwo = false;
+
+                if (gameModeOverlay) closeModal(gameModeOverlay);
+                const roleModal = document.getElementById('role-choice-overlay');
+                if (roleModal) closeModal(roleModal);
+                const introOverlay = document.getElementById('modern-intro-overlay');
+                if (introOverlay) {
+                    introOverlay.classList.add('is-leaving');
+                    introOverlay.style.display = 'none';
+                }
+                const gameTabBtn = document.querySelector('.tab-btn[data-target="game-content"]');
+                if (gameTabBtn) gameTabBtn.click();
+
+                resetMinuteHistory(globalGameState);
+                resetRightPanels(globalGameState);
+                updateUI(globalGameState);
+                appLogger.log(`✦【讀檔成功】已還原 ${res.summary.gameMode} 第 ${res.summary.gameRound} 局 第 ${res.summary.roundMarker} 回合！`);
+            });
+        }
+
         const replayEvolveBtn = document.getElementById('fx-replay-evolve-btn');
         if (replayEvolveBtn) {
             replayEvolveBtn.addEventListener('click', () => playEvolveShowcasePreview());

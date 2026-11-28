@@ -914,6 +914,16 @@
 							<div class="setting-hint" style="margin-top: 5px; font-size: 0.85rem; color: #888;">
 								開啟後人類玩家第 1 局起始手牌固定為 1,2,3,4,5,12,36,56,57,58,59,60。其他角色照常隨機分配。
 							</div>
+
+							<div class="setting-item" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.12);">
+								<div style="font-weight: 700; margin-bottom: 6px;" data-i18n="ui.settings.save_code_title">未完成遊戲存檔碼</div>
+								<div style="font-size: 0.82rem; color: #aaa; margin-bottom: 8px;" data-i18n="ui.settings.save_code_desc">限單人對局「每回合開始前／結束後」可匯出，匯入後可接續進度遊玩。</div>
+								<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+									<button id="export-save-code-btn" type="button" class="selection-btn" data-i18n="ui.settings.export_save_code_btn">匯出並複製存檔碼</button>
+									<span id="export-save-code-status" style="font-size: 0.82rem; color: #7ef9ff;"></span>
+								</div>
+								<textarea id="export-save-code-output" readonly rows="2" placeholder="點擊上方按鈕生成存檔碼..." style="width: 100%; margin-top: 8px; padding: 8px; border-radius: 6px; border: 1px solid #444; background: rgba(0,0,0,0.35); color: #ddd; font-family: monospace; font-size: 0.78rem; resize: vertical; display: none;"></textarea>
+							</div>
 						</div>
 
 						<hr class="settings-divider">
@@ -1144,6 +1154,14 @@
 						<p id="start-mode-note-4p" class="setting-note" style="display:none;">4P 模式： 4 局/13張手牌，時魔 ×3 ＋ 時之惡 ×1（無受詛者與珍貴卡）</p>
 						<p id="start-mode-note-5p" class="setting-note">5P 模式： 5 局/12張手牌，24張小時卡 + 12張珍貴小時卡</p>
 						<p id="start-mode-note-pure" class="setting-note" style="display:none;">純競標模式：無角色與特殊能力，輪替 N 局累計保留 GP 最高者獲勝</p>
+						<div class="modal-section" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.12);">
+							<h4 style="margin: 0 0 6px;" data-i18n="ui.settings.import_save_code_title">匯入存檔碼繼續遊戲</h4>
+							<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch;">
+								<input id="import-save-code-input" type="text" placeholder="貼上 EIM1:... 存檔碼" style="flex: 1; min-width: 180px; padding: 8px 10px; border-radius: 6px; border: 1px solid #555; background: rgba(0,0,0,0.35); color: #fff; font-family: monospace; font-size: 0.82rem;">
+								<button id="import-save-code-btn" class="selection-btn" type="button" data-i18n="ui.settings.import_save_code_btn">載入並繼續</button>
+							</div>
+							<div id="import-save-code-status" style="margin-top: 6px; font-size: 0.82rem; color: #aaa;"></div>
+						</div>
 					</div>
 					<div class="modal-actions">
 
@@ -1306,6 +1324,7 @@
 	<script src="js/core/ai_engine.js"></script>
 	<script src="js/core/penalty.js"></script>
 	<script src="js/core/game.js"></script>
+	<script src="js/core/save_code.js"></script>
 	<script src="js/ui/ui_modals.js"></script>
 	<script src="js/ui/ui_components.js"></script>
 	<script src="js/ui/ui_animations.js"></script>
