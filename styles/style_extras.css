@@ -3218,7 +3218,146 @@ body.phase-focus-resolve #next-step-btn:not(:disabled) {
     border-radius: 999px;
     font-size: 0.7rem;
     font-weight: 700;
-    background: rgba(239, 68, 68, 0.25);
-    border: 1px solid rgba(248, 113, 113, 0.6);
-    color: #fca5a5;
+    background: var(--sem-crimson-bg);
+    border: 1px solid var(--sem-crimson-border);
+    color: var(--sem-crimson-bright);
+}
+
+/* =========================================================
+   四大語意色系統嚴格對齊 (暗金 / 緋紅 / 冷青 / 紫銀)
+   ========================================================= */
+
+/* 1. 暗金：可互動操作、主按鈕、選中態 */
+#confirm-move-btn:not(:disabled),
+#next-step-btn:not(:disabled) {
+    border: 2px solid var(--sem-gold) !important;
+    background: linear-gradient(135deg, #4a3510 0%, #241907 100%) !important;
+    color: var(--sem-gold-bright) !important;
+    box-shadow: 0 0 0 2px var(--sem-gold-bg), 0 6px 20px var(--sem-gold-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+#confirm-move-btn:not(:disabled):hover,
+#next-step-btn:not(:disabled):hover {
+    border-color: var(--sem-gold-bright) !important;
+    box-shadow: 0 0 0 3px var(--sem-gold-bg), 0 8px 26px var(--sem-gold-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+body.phase-focus-resolve #next-step-btn:not(:disabled) {
+    animation: nextStepGoldBreathing 1.7s ease-in-out infinite;
+}
+
+@keyframes nextStepGoldBreathing {
+    0%, 100% {
+        box-shadow: 0 0 0 2px var(--sem-gold-bg), 0 4px 16px var(--sem-gold-glow);
+    }
+    50% {
+        box-shadow: 0 0 0 5px var(--sem-gold-border), 0 6px 26px var(--sem-gold-glow);
+    }
+}
+
+.minute-card.selected {
+    border-color: var(--sem-gold-bright) !important;
+    box-shadow: 0 0 18px var(--sem-gold-glow) !important;
+}
+
+.drop-play-halo-ring {
+    border-color: var(--sem-gold) !important;
+    background: radial-gradient(circle, var(--sem-gold-bg) 0%, rgba(201, 162, 75, 0.06) 60%, transparent 76%) !important;
+    box-shadow: 0 0 28px var(--sem-gold-glow), inset 0 0 18px var(--sem-gold-bg) !important;
+}
+
+.drop-play-halo-text {
+    border-color: var(--sem-gold-border) !important;
+    color: var(--sem-gold-bright) !important;
+}
+
+body.phase-focus-bid #human-hand {
+    box-shadow: 0 0 24px var(--sem-gold-bg);
+}
+
+/* 2. 緋紅：處決高危、扣 GP、被吞噬警告 */
+.death-seal-banner {
+    border-color: var(--sem-crimson) !important;
+    box-shadow: 0 12px 32px var(--sem-crimson-glow), 0 4px 14px rgba(0, 0, 0, 0.65) !important;
+}
+
+.death-seal-icon,
+.death-seal-title {
+    color: var(--sem-crimson-bright) !important;
+}
+
+.resource-chip--gear.is-critical-gp,
+.round-score-table tr.is-devoured-row {
+    border-color: var(--sem-crimson) !important;
+    background: var(--sem-crimson-bg) !important;
+}
+
+.round-score-table tr.is-devoured-row {
+    box-shadow: inset 3px 0 0 var(--sem-crimson);
+}
+
+.ability-reason-tag,
+.minute-float-btn.is-occupied-warning,
+.spot-tactics-badge.danger,
+.clock-spot.tactics-danger {
+    border-color: var(--sem-crimson-border) !important;
+    background: var(--sem-crimson-bg) !important;
+    color: var(--sem-crimson-bright) !important;
+}
+
+.minute-float-btn.is-occupied-warning {
+    box-shadow: 0 0 12px var(--sem-crimson-glow);
+}
+
+/* 3. 冷青：離鐘面避險、護盾抵消、安全格 */
+.resource-chip--shield {
+    border-color: var(--sem-cyan-border) !important;
+    background: var(--sem-cyan-bg) !important;
+    color: var(--sem-cyan-bright) !important;
+}
+
+.spot-tactics-badge.safe,
+.clock-spot.tactics-safe,
+.clock-locked-counter,
+.opponent-threat-badge {
+    border-color: var(--sem-cyan-border) !important;
+    background: var(--sem-cyan-bg) !important;
+    color: var(--sem-cyan-bright) !important;
+}
+
+.clock-locked-gem {
+    background: radial-gradient(circle, #0891b2, #164e63) !important;
+    border-color: var(--sem-cyan-bright) !important;
+    box-shadow: 0 0 8px var(--sem-cyan-glow) !important;
+}
+
+/* 4. 紫銀：MP 能量、角色異能、回憶故事 */
+.resource-chip--mana {
+    border-color: var(--sem-violet-border) !important;
+    background: var(--sem-violet-bg) !important;
+}
+
+.resource-chip--mana .mech-gauge-label,
+.resource-chip--mana .aether-val {
+    color: var(--sem-violet-silver) !important;
+}
+
+.evo-ability-panel {
+    border-color: var(--sem-violet-border) !important;
+    box-shadow: 0 0 16px rgba(167, 139, 250, 0.14);
+}
+
+.death-seal-ripple {
+    border-color: var(--sem-violet) !important;
+    box-shadow: 0 0 36px var(--sem-violet-glow), inset 0 0 24px var(--sem-violet-bg) !important;
+}
+
+#story-overlay .modal {
+    border-color: var(--sem-violet-border) !important;
+    box-shadow: 0 16px 40px var(--sem-violet-glow), 0 4px 16px rgba(0, 0, 0, 0.7) !important;
+}
+
+#story-modal-title,
+.story-modal-title {
+    color: var(--sem-violet-silver) !important;
 }

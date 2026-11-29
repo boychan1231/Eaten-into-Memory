@@ -15,6 +15,36 @@
     --color-text-primary: #f1f5f9;
     --color-text-muted: #94a3b8;
 
+    /* 四大語意色系統 (4-Role Semantic Palette) */
+    /* 1. 暗金：可互動操作、主按鈕、選中態 */
+    --sem-gold: #c9a24b;
+    --sem-gold-bright: #f2cf7e;
+    --sem-gold-deep: #5c4314;
+    --sem-gold-border: rgba(201, 162, 75, 0.72);
+    --sem-gold-bg: rgba(201, 162, 75, 0.14);
+    --sem-gold-glow: rgba(201, 162, 75, 0.45);
+
+    /* 2. 緋紅：處決高危、扣 GP、被吞噬警告 */
+    --sem-crimson: #e11d48;
+    --sem-crimson-bright: #fb7185;
+    --sem-crimson-border: rgba(225, 29, 72, 0.75);
+    --sem-crimson-bg: rgba(225, 29, 72, 0.18);
+    --sem-crimson-glow: rgba(225, 29, 72, 0.52);
+
+    /* 3. 冷青：離鐘面避險、護盾抵消、安全格 */
+    --sem-cyan: #22d3ee;
+    --sem-cyan-bright: #67e8f9;
+    --sem-cyan-border: rgba(34, 211, 238, 0.65);
+    --sem-cyan-bg: rgba(34, 211, 238, 0.14);
+    --sem-cyan-glow: rgba(34, 211, 238, 0.45);
+
+    /* 4. 紫銀：MP 能量、角色異能、回憶故事 */
+    --sem-violet: #a78bfa;
+    --sem-violet-silver: #ddd6fe;
+    --sem-violet-border: rgba(167, 139, 250, 0.62);
+    --sem-violet-bg: rgba(167, 139, 250, 0.15);
+    --sem-violet-glow: rgba(167, 139, 250, 0.45);
+
     /* 角色專屬色 */
     --role-demon: #ff6b6b;
     --role-sin: #feca57;

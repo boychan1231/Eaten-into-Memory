@@ -11,6 +11,12 @@
         glow: 0x7c8cff,
         gold: 0xffd27f,
         goldBright: 0xffeaa7,
+        semGold: 0xc9a24b,
+        semGoldBright: 0xf2cf7e,
+        semCrimson: 0xe11d48,
+        semCyan: 0x22d3ee,
+        semViolet: 0xa78bfa,
+        semVioletSilver: 0xddd6fe,
         text: 0xf1f2f6,
         dim: 0x8a90b8,
         danger: 0xff4757,
@@ -757,23 +763,23 @@
                 const isRecipe = tactics && tactics.isRecipe;
                 const isSafe = tactics && tactics.riskLevel === 'safe';
 
-                const targetAccent = isDanger ? 0xff4757 : (isRecipe ? 0xffd27f : (isSafe ? 0x00d2d3 : PAL.gold));
-                const accent = isTarget ? targetAccent : (isCurrentRoundSpot ? PAL.glow : PAL.gold);
+                const targetAccent = isDanger ? PAL.semCrimson : (isRecipe ? PAL.semViolet : (isSafe ? PAL.semCyan : PAL.semGoldBright));
+                const accent = isTarget ? targetAccent : (isCurrentRoundSpot ? PAL.glow : PAL.semGold);
                 const g = new PIXI.Graphics();
                 this.glowCircle(g, 0, 0, 27, accent, isTarget ? (isDanger ? 0.6 : 0.45) : (isCurrentRoundSpot ? 0.2 : 0.08));
 
                 // 雙環星芒格位框
-                g.lineStyle(isTarget ? 2.6 : 1.6, isTarget ? targetAccent : PAL.gold, isTarget ? 1.0 : 0.42)
+                g.lineStyle(isTarget ? 2.6 : 1.6, isTarget ? targetAccent : PAL.semGold, isTarget ? 1.0 : 0.42)
                  .beginFill(PAL.shell, 0.9)
                  .drawCircle(0, 0, 27)
                  .endFill();
-                g.lineStyle(1, isTarget ? (isDanger ? 0xff6b81 : PAL.goldBright) : PAL.glow, isTarget ? 0.8 : 0.3)
+                g.lineStyle(1, isTarget ? (isDanger ? PAL.semCrimson : PAL.semGoldBright) : PAL.glow, isTarget ? 0.8 : 0.3)
                  .drawCircle(0, 0, 22);
                 node.addChild(g);
 
                 if (tactics && isHumanPicking) {
                     const iconText = isDanger ? '▲' : (isRecipe ? '★' : '⛨');
-                    const iconColor = isDanger ? 0xff4757 : (isRecipe ? 0xffd27f : 0x00d2d3);
+                    const iconColor = isDanger ? PAL.semCrimson : (isRecipe ? PAL.semVioletSilver : PAL.semCyan);
                     const tacticsBadge = this.text(iconText, 12, iconColor, '900');
                     tacticsBadge.position.set(0, -26);
                     node.addChild(tacticsBadge);
