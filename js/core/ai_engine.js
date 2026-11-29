@@ -208,19 +208,44 @@ function tryApplySecondHandSwapAI(player, gameState, chosenCard) {
     if ((player.mana || 0) < SWAP_COST) return chosenCard;
     if (typeof isMinuteCardPlayedInRound !== 'function') return chosenCard;
 
-    if (chosenCard.value === 60 && isMinuteCardPlayedInRound(gameState, 1) && checkChance(0.65)) {
-        player.mana -= SWAP_COST;
-        player.specialAbilityUsed = true;
-        if (window.gameAudio) window.gameAudio.playAbility();
-        appLogger.log(`⧖【秒針】${player.name} (AI) 耗用 ${SWAP_COST} MP，將 [60] 當成 [1] 打出！`);
-        return { ...chosenCard, value: 1, originalValue: 60, isSecondHandSwapped: true };
+    const drawnHours = Array.isArray(gameState.currentDrawnHourCards) ? gameState.currentDrawnHourCards : [];
+    const allHighPoison = drawnHours.length > 0 && drawnHours.every(c => c && c.number >= 9);
+    const hasSmallEscapeCard = Array.isArray(player.hand) && player.hand.some(c => c && c.value < 15 && c.value !== 1);
+
+    // 只有在「場上皆為高危毒牌 (>= 9) 且手中沒有 < 15 的小牌」時，才考慮把 60 當 1 打
+    if (chosenCard.value === 60 && isMinuteCardPlayedInRound(gameState, 1)) {
+        if (allHighPoison && !hasSmallEscapeCard && checkChance(0.8)) {
+            player.mana -= SWAP_COST;
+            player.specialAbilityUsed = true;
+            if (window.gameAudio) window.gameAudio.playAbility();
+            appLogger.log(`⧖【秒針】${player.name} (AI) 耗用 ${SWAP_COST} MP，將 [60] 當成 [1] 打出避險！`);
+            return { ...chosenCard, value: 1, originalValue: 60, isSecondHandSwapped: true };
+        }
+        return chosenCard;
     }
-    if (chosenCard.value === 1 && isMinuteCardPlayedInRound(gameState, 60) && checkChance(0.65)) {
-        player.mana -= SWAP_COST;
-        player.specialAbilityUsed = true;
-        if (window.gameAudio) window.gameAudio.playAbility();
-        appLogger.log(`⧖【秒針】${player.name} (AI) 耗用 ${SWAP_COST} MP，將 [1] 當成 [60] 打出！`);
-        return { ...chosenCard, value: 60, originalValue: 1, isSecondHandSwapped: true };
+
+    // 平時專注於「當 60 出過後，把 1 當 60 打」的逆轉突襲（場上非全毒牌時發動）
+    if (!allHighPoison && isMinuteCardPlayedInRound(gameState, 60)) {
+        const hasOneInHand = chosenCard.value === 1 || (Array.isArray(player.hand) && player.hand.some(c => c && c.value === 1));
+        if (chosenCard.value === 1 && checkChance(0.85)) {
+            player.mana -= SWAP_COST;
+            player.specialAbilityUsed = true;
+            if (window.gameAudio) window.gameAudio.playAbility();
+            appLogger.log(`⧖【秒針】${player.name} (AI) 耗用 ${SWAP_COST} MP，將 [1] 當成 [60] 打出逆轉突襲！`);
+            return { ...chosenCard, value: 60, originalValue: 1, isSecondHandSwapped: true };
+        }
+        if (hasOneInHand && chosenCard.value !== 1 && chosenCard.value >= 35 && checkChance(0.75)) {
+            const oneIdx = player.hand.findIndex(c => c && c.value === 1);
+            if (oneIdx !== -1) {
+                const [oneCard] = player.hand.splice(oneIdx, 1);
+                player.hand.push(chosenCard);
+                player.mana -= SWAP_COST;
+                player.specialAbilityUsed = true;
+                if (window.gameAudio) window.gameAudio.playAbility();
+                appLogger.log(`⧖【秒針】${player.name} (AI) 耗用 ${SWAP_COST} MP，將手中 [1] 當成 [60] 打出逆轉突襲！`);
+                return { ...oneCard, value: 60, originalValue: 1, isSecondHandSwapped: true };
+            }
+        }
     }
     return chosenCard;
 }
@@ -1013,8 +1038,8 @@ function cursedPreMinuteAI(gameState) {
     const hasHighPrecious = Array.isArray(gameState.currentDrawnHourCards) &&
         gameState.currentDrawnHourCards.some(c => c && c.isPrecious && c.number >= 7);
 
-    // 護盾 <= 2（將被一擊破盾）或場上有高危珍貴卡且護盾偏偶數（2/4 -> 3/5 可多扛一次）時發動補盾
-    if (currentShield <= 2 || (hasHighPrecious && currentShield % 2 === 0)) {
+    // 護盾 <= 2（將被一擊破盾）或場上有高危珍貴卡且護盾 <= 4 時發動補盾 (+2)
+    if (currentShield <= 2 || (hasHighPrecious && currentShield <= 4)) {
         if (typeof activateCursedShieldAbility === 'function') {
             activateCursedShieldAbility(gameState, sczAI.id);
         }

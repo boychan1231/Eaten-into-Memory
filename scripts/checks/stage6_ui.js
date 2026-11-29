@@ -667,8 +667,8 @@ export function stage6UiModulesSmokeTest() {
             ? panelEl.children.find(n => Array.isArray(n.children) && n.children.length === 3)
             : null;
         assert(btnGroupEl, '[情境 10] 分針能力應渲染 3 個按鈕');
-        assert.equal(btnGroupEl.children[0].textContent, '↺ 逆時針 ( 4 )', '[情境 10] 逆時針按鈕應顯示前往刻度 4');
-        assert.equal(btnGroupEl.children[1].textContent, '↻ 順時針 ( 6 )', '[情境 10] 順時針按鈕應顯示前往刻度 6');
+        assert.equal(btnGroupEl.children[0].textContent, '↺ 逆時針 (→ 4 點)', '[情境 10] 逆時針按鈕應顯示前往刻度 4');
+        assert.equal(btnGroupEl.children[1].textContent, '↻ 順時針 (→ 6 點)', '[情境 10] 順時針按鈕應顯示前往刻度 6');
 
         // 情境 11：escapeHtml 特殊字元轉義驗證
         assert.equal(typeof uiWin.escapeHtml, 'function', '[情境 11] window.escapeHtml 應已導出');

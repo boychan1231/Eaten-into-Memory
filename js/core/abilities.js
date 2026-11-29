@@ -468,11 +468,11 @@ function activateCursedShieldAbility(gameState, playerId) {
     }
 
     player.mana -= COST;
-    player.d6Die = (typeof player.d6Die === 'number' ? player.d6Die : 0) + 1;
+    player.d6Die = (typeof player.d6Die === 'number' ? player.d6Die : 0) + 2;
     player.specialAbilityUsed = true;
 
     if (window.gameAudio) window.gameAudio.playAbility();
-    appLogger.log(`⛨【受詛者補盾】${player.name} 消耗 ${COST} MP，自身護盾 +1 (目前護盾: ${player.d6Die})。`);
+    appLogger.log(`⛨【受詛者補盾】${player.name} 消耗 ${COST} MP，自身護盾 +2 (目前護盾: ${player.d6Die})。`);
     return true;
 }
 

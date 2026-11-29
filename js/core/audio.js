@@ -252,6 +252,56 @@ class AudioManager {
         this.sfxConfirm.currentTime = 0;
         this.sfxConfirm.play().catch(() => {});
     }
+
+    // 12 死亡小時卡出現：短暫鐘擺停頓與低沉餘韻音效
+    playDeathSeal() {
+        if (this.isSFXMuted || this.sfxVolume <= 0) return;
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) {
+                this._playSfx(this.sfxChime);
+                return;
+            }
+            if (!this._webAudioCtx) {
+                this._webAudioCtx = new AudioCtx();
+            }
+            const ctx = this._webAudioCtx;
+            if (ctx.state === 'suspended') {
+                ctx.resume().catch(() => {});
+            }
+            const now = ctx.currentTime;
+            const vol = Math.min(0.45, Math.max(0.05, this.sfxVolume * 0.65));
+
+            // 第一下低沉鐘擺敲擊後驟停（象徵時間凝結）
+            const osc1 = ctx.createOscillator();
+            const gain1 = ctx.createGain();
+            osc1.type = 'triangle';
+            osc1.frequency.setValueAtTime(196, now);
+            osc1.frequency.exponentialRampToValueAtTime(92, now + 0.22);
+            gain1.gain.setValueAtTime(vol, now);
+            gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+            osc1.connect(gain1);
+            gain1.connect(ctx.destination);
+            osc1.start(now);
+            osc1.stop(now + 0.25);
+
+            // 短暫停頓 140ms 後，第二下暗沉低頻共振尾音
+            const osc2 = ctx.createOscillator();
+            const gain2 = ctx.createGain();
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(110, now + 0.34);
+            osc2.frequency.exponentialRampToValueAtTime(58, now + 1.05);
+            gain2.gain.setValueAtTime(0.001, now + 0.34);
+            gain2.gain.linearRampToValueAtTime(vol * 0.8, now + 0.38);
+            gain2.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+            osc2.connect(gain2);
+            gain2.connect(ctx.destination);
+            osc2.start(now + 0.34);
+            osc2.stop(now + 1.12);
+        } catch (_) {
+            this._playSfx(this.sfxChime);
+        }
+    }
 	
 	// 播放通用音效的輔助函式
     _playSfx(audioObj) {

@@ -540,7 +540,7 @@
                     <div class="rules-detail-card" style="border-left:4px solid #7bed9f;">
                         <h3 style="color:#7bed9f;">受詛者（僅 5P）</h3>
                         <p><strong>接觸鎖定：</strong>踏上含珍貴卡的刻度時將其永久鎖定。護盾為 <code>max(GP, 1)</code>（無上限）。</p>
-                        <p><strong>⛨ 補盾（3 MP）：</strong>出牌前可消耗 3 MP 讓自身護盾 +1（每回合限一次）。</p>
+                        <p><strong>⛨ 補盾（3 MP）：</strong>出牌前可消耗 3 MP 讓自身護盾 +2（每回合限一次）。</p>
                         <p><strong>⛨ 守護時魔與回饋：</strong>當 0 GP 的時魔位於同格或相鄰格且即將受罰時，可選擇消耗護盾代為抵禦，保護該時魔免於本次處決，並額外獲得 <strong>+1 積分</strong>。</p>
                         <p><strong>任務與懲罰：</strong>第 2/3/4 局鎖滿 12 張珍貴卡額外獲 <strong>+6/+4/+2</strong> 分；第 5 局結束若仍未滿 12 張，每缺少 1 張扣除 <strong>2 分</strong>。</p>
                     </div>

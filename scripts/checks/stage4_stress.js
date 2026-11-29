@@ -309,9 +309,9 @@ export function stage4HeadlessStressTest() {
         sczActor.mana = 4;
         sczActor.d6Die = 2;
         sczActor.specialAbilityUsed = false;
-        assert.equal(guardCtx.activateCursedShieldAbility(sczShieldGs, sczActor.id), true, '受詛者出牌前應可消耗 3 MP 讓護盾 +1');
+        assert.equal(guardCtx.activateCursedShieldAbility(sczShieldGs, sczActor.id), true, '受詛者出牌前應可消耗 3 MP 讓護盾 +2');
         assert.equal(sczActor.mana, 1);
-        assert.equal(sczActor.d6Die, 3);
+        assert.equal(sczActor.d6Die, 4);
         assert.equal(guardCtx.activateCursedShieldAbility(sczShieldGs, sczActor.id), false, '每回合限一次，重複發動應失敗');
 
         // 小時卡 12 死亡出現時：時之惡以外角色能力封鎖回歸測試

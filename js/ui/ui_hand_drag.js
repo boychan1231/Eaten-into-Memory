@@ -1090,16 +1090,18 @@ function updateSecondHandControls(gameState, humanPlayer, flags) {
             if (lbl) lbl.textContent = gameState.abilityMarker ? '分針能力（本回合已封鎖）：' : `分針跳格 (${minCost} MP｜有人格+1)：`;
             if (ccwBtn) {
                 ccwBtn.disabled = !canJumpCcw;
+                ccwBtn.classList.toggle('is-occupied-warning', Boolean(ccwInfo.isOccupied));
                 const ccwBase = window.i18n ? window.i18n.t('abilities.min_btn_ccw') : '↺ 逆時針';
                 ccwBtn.textContent = ccwInfo.targetPos !== null
-                    ? `${ccwBase} (${ccwInfo.targetPos}${ccwInfo.isOccupied ? ` · ${ccwInfo.totalCost}MP` : ''})`
+                    ? `${ccwBase} (→ ${ccwInfo.targetPos} 點)${ccwInfo.isOccupied ? ` (${ccwInfo.totalCost} MP · 目標格擁擠 +1)` : ''}`
                     : ccwBase;
             }
             if (cwBtn) {
                 cwBtn.disabled = !canJumpCw;
+                cwBtn.classList.toggle('is-occupied-warning', Boolean(cwInfo.isOccupied));
                 const cwBase = window.i18n ? window.i18n.t('abilities.min_btn_cw') : '↻ 順時針';
                 cwBtn.textContent = cwInfo.targetPos !== null
-                    ? `${cwBase} (${cwInfo.targetPos}${cwInfo.isOccupied ? ` · ${cwInfo.totalCost}MP` : ''})`
+                    ? `${cwBase} (→ ${cwInfo.targetPos} 點)${cwInfo.isOccupied ? ` (${cwInfo.totalCost} MP · 目標格擁擠 +1)` : ''}`
                     : cwBase;
             }
             minBar.style.display = 'flex';

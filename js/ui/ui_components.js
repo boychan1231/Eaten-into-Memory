@@ -324,6 +324,24 @@ function syncDeathSealNotice(gameState) {
 
     banner.addEventListener('click', dismiss);
     setTimeout(dismiss, 4200);
+
+    // 搭配鐘擺停頓音效與暗紫色波紋擴散特效
+    if (window.gameAudio && typeof window.gameAudio.playDeathSeal === 'function') {
+        window.gameAudio.playDeathSeal();
+    }
+    if (!document.body.classList.contains('reduced-motion')) {
+        [0, 180].forEach(delayMs => {
+            setTimeout(() => {
+                if (!document.body) return;
+                const ripple = document.createElement('div');
+                ripple.className = 'death-seal-ripple';
+                document.body.appendChild(ripple);
+                setTimeout(() => {
+                    if (ripple.parentNode) ripple.parentNode.removeChild(ripple);
+                }, 1200);
+            }, delayMs);
+        });
+    }
 }
 
 function updateNextStepButton(gameState, flags) {

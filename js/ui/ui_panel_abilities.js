@@ -274,14 +274,18 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
                     : { totalCost: COST, isOccupied: false };
                 const ccwBase = window.i18n ? window.i18n.t('abilities.min_btn_ccw') : '↺ 逆時針';
                 const cwBase = window.i18n ? window.i18n.t('abilities.min_btn_cw') : '↻ 順時針';
-                const ccwCostTag = ccwCostInfo.isOccupied ? ` · ${ccwCostInfo.totalCost} MP` : '';
-                const cwCostTag = cwCostInfo.isOccupied ? ` · ${cwCostInfo.totalCost} MP` : '';
-                const ccwTxt = `${ccwBase} ( ${ccwTarget !== null ? ccwTarget : '--'}${ccwCostTag} )`;
-                const cwTxt = `${cwBase} ( ${cwTarget !== null ? cwTarget : '--'}${cwCostTag} )`;
+                const ccwPosTxt = ccwTarget !== null ? `→ ${ccwTarget} 點` : '--';
+                const cwPosTxt = cwTarget !== null ? `→ ${cwTarget} 點` : '--';
+                const ccwCostTag = ccwCostInfo.isOccupied ? ` (${ccwCostInfo.totalCost} MP · 目標格擁擠 +1)` : '';
+                const cwCostTag = cwCostInfo.isOccupied ? ` (${cwCostInfo.totalCost} MP · 目標格擁擠 +1)` : '';
+                const ccwTxt = `${ccwBase} (${ccwPosTxt})${ccwCostTag}`;
+                const cwTxt = `${cwBase} (${cwPosTxt})${cwCostTag}`;
                 const skipTxt = window.i18n ? window.i18n.t('abilities.min_btn_skip') : '略過';
 
-                const ccwBtn = makeBtn(ccwTxt, 'ccw', '#00d2d3');
-                const cwBtn = makeBtn(cwTxt, 'cw', '#ff9ff3');
+                const ccwBtn = makeBtn(ccwTxt, 'ccw', ccwCostInfo.isOccupied ? '#f59e0b' : '#00d2d3');
+                const cwBtn = makeBtn(cwTxt, 'cw', cwCostInfo.isOccupied ? '#f59e0b' : '#ff9ff3');
+                if (ccwCostInfo.isOccupied) { ccwBtn.style.color = '#111'; ccwBtn.style.border = '1.5px solid #fbbf24'; }
+                if (cwCostInfo.isOccupied) { cwBtn.style.color = '#111'; cwBtn.style.border = '1.5px solid #fbbf24'; }
                 if (ccwTarget === null || (humanPlayer.mana || 0) < ccwCostInfo.totalCost) { ccwBtn.disabled = true; ccwBtn.style.opacity = '0.5'; }
                 if (cwTarget === null || (humanPlayer.mana || 0) < cwCostInfo.totalCost) { cwBtn.disabled = true; cwBtn.style.opacity = '0.5'; }
                 btnGroup.appendChild(ccwBtn);
@@ -571,7 +575,7 @@ function renderSczMissionPanel(gameState, humanPlayer, parent) {
         shieldBtn.style.background = '#555';
         shieldBtn.style.color = '#ccc';
     } else if (!isPreBidPhase) {
-        shieldBtn.textContent = `⛨ ${shieldCost} MP：護盾 +1（限出牌前）`;
+        shieldBtn.textContent = `⛨ ${shieldCost} MP：護盾 +2（限出牌前）`;
         shieldBtn.disabled = true;
         shieldBtn.style.background = '#444';
         shieldBtn.style.color = '#aaa';
@@ -581,7 +585,7 @@ function renderSczMissionPanel(gameState, humanPlayer, parent) {
         shieldBtn.style.background = '#555';
         shieldBtn.style.color = '#ccc';
     } else {
-        shieldBtn.innerHTML = `⛨ ${shieldCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">自身護盾 +1（每回合限 1 次）</span>`;
+        shieldBtn.innerHTML = `⛨ ${shieldCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">自身護盾 +2（每回合限 1 次）</span>`;
         shieldBtn.onclick = () => {
             if (globalGameState && globalGameState.isOnlineMatch && window.OnlineLobbyClient && typeof window.OnlineLobbyClient.sendAction === 'function') {
                 window.OnlineLobbyClient.sendAction({ type: 'USE_ABILITY', ability: 'CURSED_SHIELD_UP' });
