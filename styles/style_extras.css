@@ -2859,3 +2859,21 @@ body.reduced-motion *::after {
     color: #f8d7da;
     line-height: 1.35;
 }
+
+/* 首次開局分鐘卡小齒輪飛入 GP 計動畫粒子 */
+.flying-gear-cog {
+    position: fixed;
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+    z-index: 1700;
+    color: #ffd166;
+    filter: drop-shadow(0 0 6px rgba(255, 209, 102, 0.85));
+    transform-origin: center center;
+}
+
+.flying-gear-cog svg {
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+}

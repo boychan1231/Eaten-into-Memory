@@ -171,10 +171,30 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
     setText('h-score', String(humanPlayer.score));
 
     // 渲染立體機械 GP 鏈與發條 MP 管
+    const shouldDelayInitialGpReveal = Boolean(
+        gameState &&
+        gameState.gameRound === 1 &&
+        gameState.roundMarker === 1 &&
+        gameState.needsHandDealAnimation &&
+        !gameState.hasPlayedInitialGearFlyAnimation &&
+        typeof gsap !== 'undefined' &&
+        !(typeof document !== 'undefined' && document.body?.classList?.contains('reduced-motion'))
+    );
+
     const gearChip = document.querySelector('.human-top-bar .resource-chip--gear');
     if (gearChip) {
         gearChip.classList.add('has-mech-gauge');
         gearChip.innerHTML = createGearChainHtml(humanPlayer.gearCards, false, 'h-gear');
+        if (shouldDelayInitialGpReveal) {
+            const gearNumEl = document.getElementById('h-gear');
+            if (gearNumEl) {
+                gearNumEl.dataset.finalGear = String(Math.max(0, humanPlayer.gearCards || 0));
+                gearNumEl.style.opacity = '0';
+            }
+            gearChip.querySelectorAll('.gear-cog').forEach(cog => {
+                cog.style.opacity = '0';
+            });
+        }
     } else {
         setText('h-gear', '⚙️'.repeat(Math.max(0, humanPlayer.gearCards)));
     }
@@ -402,6 +422,12 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
                                 if (window.gameAudio && typeof window.gameAudio.playClick === 'function') {
                                     window.gameAudio.playClick();
                                 }
+                            },
+                            onComplete: () => {
+                                if (shouldDelayInitialGpReveal && !gameState.hasPlayedInitialGearFlyAnimation) {
+                                    gameState.hasPlayedInitialGearFlyAnimation = true;
+                                    playInitialGearFlyToGpAnimation(humanHandEl, Math.max(0, humanPlayer.gearCards || 0));
+                                }
                             }
                         },
                         0
@@ -453,6 +479,101 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
 
     // 4. 秒針能力按鈕與彈窗控制
     updateSecondHandControls(gameState, humanPlayer, flags);
+}
+
+function playInitialGearFlyToGpAnimation(humanHandEl, finalGearCount) {
+    const gearChip = document.querySelector('.human-top-bar .resource-chip--gear');
+    const gearNumEl = document.getElementById('h-gear');
+    const cogs = gearChip ? gearChip.querySelectorAll('.gear-cog') : [];
+
+    const revealFinalGp = () => {
+        if (gearNumEl) {
+            gearNumEl.textContent = String(finalGearCount);
+            gearNumEl.style.opacity = '1';
+        }
+        cogs.forEach(c => { c.style.opacity = '1'; });
+    };
+
+    if (!humanHandEl || !gearChip || typeof gsap === 'undefined') {
+        revealFinalGp();
+        return;
+    }
+
+    const targetRect = (gearNumEl || gearChip).getBoundingClientRect();
+    const targetX = targetRect.left + targetRect.width / 2;
+    const targetY = targetRect.top + targetRect.height / 2;
+
+    const cardGearEls = Array.from(humanHandEl.querySelectorAll('.minute-card .card-gear')).filter(el => {
+        const val = parseFloat(el.textContent || '0');
+        return Number.isFinite(val) && val > 0;
+    });
+
+    if (cardGearEls.length === 0 || targetRect.width === 0) {
+        revealFinalGp();
+        return;
+    }
+
+    const flyers = [];
+    const tl = AnimationController.create({
+        watchdogMs: 2600,
+        onCleanup: () => {
+            flyers.forEach(f => { if (f.parentNode) f.parentNode.removeChild(f); });
+            if (gearChip) gsap.set(gearChip, { clearProps: 'transform' });
+            revealFinalGp();
+        }
+    });
+
+    const cogSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 1 h3 l0.6 2.6 a7.5 7.5 0 0 1 1.8 0.7 l2.2 -1.4 l2.1 2.1 l-1.4 2.2 a7.5 7.5 0 0 1 0.7 1.8 l2.6 0.6 v3 l-2.6 0.6 a7.5 7.5 0 0 1 -0.7 1.8 l1.4 2.2 l-2.1 2.1 l-2.2 -1.4 a7.5 7.5 0 0 1 -1.8 0.7 l-0.6 2.6 h-3 l-0.6 -2.6 a7.5 7.5 0 0 1 -1.8 -0.7 l-2.2 1.4 l-2.1 -2.1 l1.4 -2.2 a7.5 7.5 0 0 1 -0.7 -1.8 l-2.6 -0.6 v-3 l2.6 -0.6 a7.5 7.5 0 0 1 0.7 -1.8 l-1.4 -2.2 l2.1 -2.1 l2.2 1.4 a7.5 7.5 0 0 1 1.8 -0.7 z M12 8.8 a3.2 3.2 0 1 0 0 6.4 a3.2 3.2 0 1 0 0 -6.4 z"/></svg>';
+
+    cardGearEls.forEach((srcEl, idx) => {
+        const rect = srcEl.getBoundingClientRect();
+        if (!rect || rect.width === 0) return;
+
+        const flyer = document.createElement('div');
+        flyer.className = 'flying-gear-cog';
+        flyer.innerHTML = cogSvg;
+        flyer.style.left = `${rect.left + rect.width / 2 - 9}px`;
+        flyer.style.top = `${rect.top + rect.height / 2 - 9}px`;
+        document.body.appendChild(flyer);
+        flyers.push(flyer);
+
+        const dx = targetX - (rect.left + rect.width / 2);
+        const dy = targetY - (rect.top + rect.height / 2);
+        const delay = idx * 0.045;
+
+        tl.to(flyer, {
+            x: dx,
+            y: dy,
+            rotation: 360,
+            scale: 0.75,
+            duration: 0.48,
+            ease: 'power2.inOut',
+            onComplete: () => {
+                if (flyer.parentNode) flyer.parentNode.removeChild(flyer);
+            }
+        }, delay);
+    });
+
+    const revealAt = Math.max(0.32, (cardGearEls.length - 1) * 0.045 + 0.42);
+    if (cogs.length > 0) {
+        tl.to(cogs, { opacity: 1, duration: 0.25, stagger: 0.05 }, revealAt - 0.12);
+    }
+    if (gearNumEl) {
+        const counter = { val: 0 };
+        tl.set(gearNumEl, { opacity: 1 }, revealAt - 0.1);
+        tl.to(counter, {
+            val: finalGearCount,
+            duration: 0.28,
+            ease: 'power1.out',
+            onUpdate: () => {
+                gearNumEl.textContent = String(Math.round(counter.val));
+            },
+            onComplete: () => {
+                gearNumEl.textContent = String(finalGearCount);
+            }
+        }, revealAt - 0.08);
+    }
+    tl.fromTo(gearChip, { scale: 1 }, { scale: 1.18, duration: 0.14, yoyo: true, repeat: 1, ease: 'power1.out' }, revealAt);
 }
 
 // --- 一般分鐘卡拖放（Drag & Drop）出牌控制器 ---
