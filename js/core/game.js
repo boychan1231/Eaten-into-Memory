@@ -999,7 +999,13 @@ function finishHourSelection(gameState) {
     const minuteCost = (gameState.gameMode === '3P')
         ? (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE_3P || 3)
         : (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2);
-    const hasMP = humanPlayer && humanPlayer.mana >= minuteCost;
+    const hasAffordableDirection = (typeof getMinuteHandJumpCost === 'function' && humanPlayer)
+        ? ['ccw', 'cw'].some(dir => {
+            const info = getMinuteHandJumpCost(gameState, humanPlayer, dir);
+            return info.targetPos !== null && humanPlayer.mana >= info.totalCost;
+        })
+        : Boolean(humanPlayer && humanPlayer.mana >= minuteCost);
+    const hasMP = humanPlayer && hasAffordableDirection;
     const notBlocked = !gameState.abilityMarker;
     const notUsed = humanPlayer && !humanPlayer.specialAbilityUsed;
     const hasEnoughClockCards = (typeof hasEnoughClockCardsForMinuteHand === 'function')

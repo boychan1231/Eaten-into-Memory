@@ -140,9 +140,9 @@ function deductGearCards(gameState) {
         }
     });
 
-    // 2.5 時之惡單獨受罰回能機制：
+    // 2.5 時之惡單獨受罰回能機制（4P 模式不適用）：
     // 若全場無其他角色受罰（時之惡單獨受罰），時之惡如常先扣盾／GP 並重置，若仍存活再恢復 1 點 MP（上限為當前 GP）
-    if ((isSinAloneTarget || isNoOneTargetedInSin) && sinPlayer && sinPlayer.gearCards >= 0) {
+    if (currentMode !== '4P' && (isSinAloneTarget || isNoOneTargetedInSin) && sinPlayer && sinPlayer.gearCards >= 0) {
         const maxMP = Math.max(0, sinPlayer.gearCards);
         const oldMP = sinPlayer.mana || 0;
         if (oldMP < maxMP) {

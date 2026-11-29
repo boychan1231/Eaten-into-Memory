@@ -865,13 +865,33 @@ function updateSecondHandControls(gameState, humanPlayer, flags) {
             const minCost = (gameState.gameMode === '3P')
                 ? (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE_3P || 3)
                 : (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2);
-            const canJump = Boolean(window.GAME_CONFIG?.enableAbilities) && !gameState.abilityMarker && (humanPlayer.mana || 0) >= minCost;
+            const canUseBase = Boolean(window.GAME_CONFIG?.enableAbilities) && !gameState.abilityMarker;
+            const ccwInfo = (typeof getMinuteHandJumpCost === 'function')
+                ? getMinuteHandJumpCost(gameState, humanPlayer, 'ccw')
+                : { targetPos: null, totalCost: minCost, isOccupied: false };
+            const cwInfo = (typeof getMinuteHandJumpCost === 'function')
+                ? getMinuteHandJumpCost(gameState, humanPlayer, 'cw')
+                : { targetPos: null, totalCost: minCost, isOccupied: false };
+            const canJumpCcw = canUseBase && ccwInfo.targetPos !== null && (humanPlayer.mana || 0) >= ccwInfo.totalCost;
+            const canJumpCw = canUseBase && cwInfo.targetPos !== null && (humanPlayer.mana || 0) >= cwInfo.totalCost;
             const lbl = document.getElementById('minute-hand-float-label');
             const ccwBtn = document.getElementById('minute-float-ccw-btn');
             const cwBtn = document.getElementById('minute-float-cw-btn');
-            if (lbl) lbl.textContent = gameState.abilityMarker ? '分針能力（本回合已封鎖）：' : `分針跳格 (${minCost} MP)：`;
-            if (ccwBtn) ccwBtn.disabled = !canJump;
-            if (cwBtn) cwBtn.disabled = !canJump;
+            if (lbl) lbl.textContent = gameState.abilityMarker ? '分針能力（本回合已封鎖）：' : `分針跳格 (${minCost} MP｜有人格+1)：`;
+            if (ccwBtn) {
+                ccwBtn.disabled = !canJumpCcw;
+                const ccwBase = window.i18n ? window.i18n.t('abilities.min_btn_ccw') : '↺ 逆時針';
+                ccwBtn.textContent = ccwInfo.targetPos !== null
+                    ? `${ccwBase} (${ccwInfo.targetPos}${ccwInfo.isOccupied ? ` · ${ccwInfo.totalCost}MP` : ''})`
+                    : ccwBase;
+            }
+            if (cwBtn) {
+                cwBtn.disabled = !canJumpCw;
+                const cwBase = window.i18n ? window.i18n.t('abilities.min_btn_cw') : '↻ 順時針';
+                cwBtn.textContent = cwInfo.targetPos !== null
+                    ? `${cwBase} (${cwInfo.targetPos}${cwInfo.isOccupied ? ` · ${cwInfo.totalCost}MP` : ''})`
+                    : cwBase;
+            }
             minBar.style.display = 'flex';
         } else {
             minBar.style.display = 'none';

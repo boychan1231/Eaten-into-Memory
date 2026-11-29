@@ -272,7 +272,7 @@
             min_btn_ccw: '↺ Counter-Clockwise',
             min_btn_cw: '↻ Clockwise',
             min_btn_skip: 'Skip',
-            min_passive_text: 'When obtaining Hour Card, spend {cost} MP to jump to next space with cards.',
+            min_passive_text: 'When obtaining Hour Card, spend {cost} MP to jump to next space with cards (+1 MP if occupied by another player).',
             min_passive_disabled: '<span style="color:#888; text-decoration:line-through;">Spend {cost} MP to move upon getting Hour Card.</span><br><span style="color:#ff6b6b; font-weight:bold;">(✕ Sealed this round)</span>',
             sec_desc: '◆ 3 MP: Play 2 cards, pick 1',
             sec_btn_play: '{cost} MP<br><span style="font-size:0.8rem; font-weight:normal;">Play 2, pick 1 upon reveal</span>',
@@ -320,7 +320,7 @@
             step_next_round: '<strong>Click "Next Round"</strong><br>Resolve movements and start next round!',
             role_scoring_young: '<strong>【◈ Young Time Demon: Scoring & Goal】</strong><br>• <strong>Base Score:</strong> Each surviving GP at the end of each game converts 1:1 to score points!<br>• <strong>Evolution Goal:</strong> Compete for Hour Cards to satisfy 4 recipe requirements and evolve into Hour, Minute, or Second Hand! Evolved demons gain a <strong>+3 pts</strong> faction bonus at the end of Game 5!<br>• <strong>Devour Victory:</strong> Devour Time Evil by draining its GP to win immediately!<br>• <strong>Emergency Shield:</strong> If MP ≥ 3, spend all MP to completely negate 1 incoming penalty.',
             role_scoring_hour: '<strong>【◈ Time Hand: Scoring & Tactics】</strong><br>• <strong>GP = Score:</strong> Retain GP until game end to convert to maximum total points!<br>• <strong>Foresight:</strong> Automatically reveals the next Hour Card atop the deck each round.<br>• <strong>Deck Manipulation:</strong> Spend MP to move lethal high cards (11, 12) to the bottom, ensuring safe low-number cards appear and preserving your GP!',
-            role_scoring_minute: '<strong>【◈ Minute Hand: Scoring & Tactics】</strong><br>• <strong>GP = Score:</strong> Retain GP until game end to convert to maximum total points!<br>• <strong>Leap Evasion:</strong> After claiming an Hour Card, once the clock face holds at least as many Hour Cards as total players, spend MP to jump clockwise or counter-clockwise to the next card space, escaping lethal position 12 and forcing penalties onto rivals!',
+            role_scoring_minute: '<strong>【◈ Minute Hand: Scoring & Tactics】</strong><br>• <strong>GP = Score:</strong> Retain GP until game end to convert to maximum total points!<br>• <strong>Leap Evasion:</strong> After claiming an Hour Card, once the clock face holds at least as many Hour Cards as total players, spend MP to jump clockwise or counter-clockwise to the next card space (+1 extra MP if another player is already there), escaping lethal position 12 and forcing penalties onto rivals!',
             role_scoring_second: '<strong>【◈ Second Hand: Scoring & Tactics】</strong><br>• <strong>GP = Score:</strong> Retain GP until game end to convert to maximum total points!<br>• <strong>Dual-Card Ambush:</strong> Spend 3 MP on crucial turns to commit 2 face-down Minute Cards. After all others reveal, choose the ideal card to seize safe spots or intentionally take 3rd place to avoid penalties!',
             role_scoring_sin: '<strong>【◆ Time Evil: Hunting & Scoring Guide】</strong><br>• <strong>Shield & GP Mechanic:</strong> Starts and resets to 1–5 Shield (<code>GP + 1</code>, max 5). Penalties hit Shield first; losing your last Shield deducts 1 GP and refills Shield.<br>• <strong>Base Score:</strong> Remaining GP at game end convert to score.<br>• <strong>☠ Special Win:</strong> Devour each of the 3 Time Demons <strong>at least once</strong> across 5 games to achieve an instant Special Victory!<br>• <strong>◆ Evil Recharge:</strong> If penalty resolution applies solely to Time Evil itself, Time Evil still deducts Shield / GP normally and then <strong>recovers 1 MP</strong> (up to current GP count)!<br>• <strong>▲ Starvation:</strong> If no demon is devoured in a game, lose 2 GP from that game\'s score to hunger! (If GP drops below 0, Time Evil is devoured and loses!)<br>• <strong>Abilities:</strong> Before playing card, activate 【Sin\'s Pull (2 MP)】to penalize whoever is closest to you; 【Seal (3 MP)】blocks all demon abilities!',
             role_scoring_scz: '<strong>【◈ Cursed One: Memory Lock & Scoring Guide】</strong><br>• <strong>Shield & GP Mechanic:</strong> Starts and resets to 1–3 Shield (based on current GP, max 3). Penalties hit Shield first; losing your last Shield deducts 1 GP and refills Shield.<br>• <strong>Base Score:</strong> Remaining GP at game end convert to score.<br>• <strong>◈ Core Mission:</strong> Land on 【★ Precious Hour Cards】to lock them permanently onto the clock face!<br>• <strong>★ Early Bonus Points:</strong> Locking 12 cards by end of Game 2 / 3 / 4 grants <strong>+6 / +4 / +2 bonus points</strong>!<br>• <strong>☠ Final Penalty:</strong> If fewer than 12 cards are locked by the end of Game 5, lose <strong>2 pts per missing card</strong>! Prioritize Precious Cards!',
@@ -506,7 +506,7 @@
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #f368e0;">
                         <h3 style="color:#f368e0;">Minute Hand</h3>
-                        <p><strong>Active (2 MP | 3 MP in 3P):</strong> After drafting an Hour Card, jump clockwise or counter-clockwise to the next occupied space.</p>
+                        <p><strong>Active (2 MP | 3 MP in 3P):</strong> After drafting an Hour Card, jump clockwise or counter-clockwise to the next occupied space (+1 extra MP if another player is already on that space).</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #00d2d3;">
                         <h3 style="color:#00d2d3;">Second Hand</h3>
@@ -517,7 +517,7 @@
                         <h3 style="color:#feca57;">Time Sin (5P / 4P)</h3>
                         <p><strong>Sin Pull (2 MP):</strong> Change penalty target to the player nearest to Time Sin.</p>
                         <p><strong>Seal (3 MP):</strong> Lock all Time Demon abilities this turn.</p>
-                        <p><strong>Shield &amp; Hunger:</strong> Shield resets to <code>clamp(GP + 1, 1, 5)</code>; recovers 1 MP if penalized alone; loses 2 GP at game end if no Demon was devoured. 5P Total Hunt grants <strong>+6/+4/+2</strong> by Game 2/3/4; 4P discards 1 lowest/highest card before each game.</p>
+                        <p><strong>Shield &amp; Hunger:</strong> Shield resets to <code>clamp(GP + 1, 1, 5)</code>; recovers 1 MP if penalized alone in 5P (no MP recovery in 4P); loses 2 GP at game end if no Demon was devoured. 5P Total Hunt grants <strong>+6/+4/+2</strong> by Game 2/3/4; 4P discards 1 lowest/highest card before each game.</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #7bed9f;">
                         <h3 style="color:#7bed9f;">The Cursed One (5P Only)</h3>

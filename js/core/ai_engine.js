@@ -905,7 +905,17 @@ function minuteHandPostHourAI(gameState) {
         const posCW = findNextPos('cw');
         const posCCW = findNextPos('ccw');
 
-        if (posCW === null && posCCW === null) return;
+        const costCW = (posCW !== null && typeof getMinuteHandJumpCost === 'function')
+            ? getMinuteHandJumpCost(gameState, aiPlayer, posCW).totalCost
+            : COST;
+        const costCCW = (posCCW !== null && typeof getMinuteHandJumpCost === 'function')
+            ? getMinuteHandJumpCost(gameState, aiPlayer, posCCW).totalCost
+            : COST;
+
+        const canCW = posCW !== null && aiPlayer.mana >= costCW;
+        const canCCW = posCCW !== null && aiPlayer.mana >= costCCW;
+
+        if (!canCW && !canCCW) return;
 
         // 計算受罰風險 (若會被判定為懲罰對象回傳 2，否則回傳 0)
         const evaluatePenaltyRisk = (testPos) => {
@@ -940,24 +950,28 @@ function minuteHandPostHourAI(gameState) {
         };
 
         const currentRisk = evaluatePenaltyRisk(oldPos);
-        const riskCW = posCW !== null ? evaluatePenaltyRisk(posCW) : 999;
-        const riskCCW = posCCW !== null ? evaluatePenaltyRisk(posCCW) : 999;
+        const riskCW = canCW ? evaluatePenaltyRisk(posCW) : 999;
+        const riskCCW = canCCW ? evaluatePenaltyRisk(posCCW) : 999;
 
         let bestChoice = null;
 
         if (currentRisk > 0) {
             // 目前面臨受罰風險，優先尋找可脫離受罰的方向
             if (riskCCW === 0 && riskCW === 0) {
-                // 兩邊都安全，優先選數字較小的（更靠近 1 遠離 12）
-                bestChoice = (posCCW < posCW) ? 'ccw' : 'cw';
+                // 兩邊都安全：優先選不用額外付 1 MP 的方向，其次選數字較小者（更靠近 1 遠離 12）
+                if (costCCW !== costCW) {
+                    bestChoice = (costCCW < costCW) ? 'ccw' : 'cw';
+                } else {
+                    bestChoice = (posCCW < posCW) ? 'ccw' : 'cw';
+                }
             } else if (riskCCW < currentRisk) {
                 bestChoice = 'ccw';
             } else if (riskCW < currentRisk) {
                 bestChoice = 'cw';
             }
         } else {
-            // 目前安全：當 MP 充足 (>= 4) 時，若逆時針能移到更小數值且安全的位置，有一定機率主動移以保持優勢
-            if (aiPlayer.mana >= 4 && posCCW !== null && posCCW < oldPos && riskCCW === 0 && checkChance(0.4)) {
+            // 目前安全：當 MP 充足 (>= 4) 且無須額外消耗 1 MP 時，若逆時針能移到更小數值且安全的位置，有一定機率主動移以保持優勢
+            if (aiPlayer.mana >= 4 && canCCW && costCCW === COST && posCCW < oldPos && riskCCW === 0 && checkChance(0.4)) {
                 bestChoice = 'ccw';
             }
         }
