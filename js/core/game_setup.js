@@ -126,14 +126,17 @@ function getClockSpotEraDotsState(gameState, position) {
     const serverMap = gameState.hourDeckRemainingAges;
     if (serverMap && Array.isArray(serverMap[position])) {
         const remSet = new Set(serverMap[position]);
-        return eras.map(ageGroup => ({ ageGroup, isRemaining: remSet.has(ageGroup) }));
+        return eras.map(ageGroup => {
+            const isRemaining = remSet.has(ageGroup);
+            return { ageGroup, isRemaining, isLit: !isRemaining };
+        });
     }
 
     const deck = Array.isArray(gameState.hourDeck) ? gameState.hourDeck : [];
-    return eras.map(ageGroup => ({
-        ageGroup,
-        isRemaining: deck.some(c => c && c.number === position && c.ageGroup === ageGroup)
-    }));
+    return eras.map(ageGroup => {
+        const isRemaining = deck.some(c => c && c.number === position && c.ageGroup === ageGroup);
+        return { ageGroup, isRemaining, isLit: !isRemaining };
+    });
 }
 
 if (typeof window !== 'undefined') {

@@ -3040,6 +3040,7 @@ body.reduced-motion *::after {
 .spot-era-dot.is-middle { background: #c084fc; box-shadow: 0 0 5px #c084fc; }
 .spot-era-dot.is-death { background: #f43f5e; box-shadow: 0 0 6px #f43f5e; }
 
+.spot-era-dot.is-unlit,
 .spot-era-dot.is-spent {
     opacity: 0.2;
     box-shadow: none;

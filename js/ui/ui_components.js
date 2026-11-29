@@ -793,10 +793,10 @@ function renderClockFace(gameState, flags) {
                 const eraClassMap = { '幼年': 'child', '少年': 'youth', '青年': 'adult', '中年': 'middle', '死亡': 'death' };
                 const dotsWrap = document.createElement('div');
                 dotsWrap.className = 'spot-era-dots';
-                dotsWrap.title = eraDots.map(d => `${d.ageGroup}${d.isRemaining ? '(在庫)' : '(已出)'}`).join(' · ');
+                dotsWrap.title = eraDots.map(d => `${d.ageGroup}${d.isLit ? '(已現)' : '(在庫)'}`).join(' · ');
                 eraDots.forEach(dot => {
                     const dotEl = document.createElement('span');
-                    dotEl.className = `spot-era-dot is-${eraClassMap[dot.ageGroup] || 'youth'}${dot.isRemaining ? '' : ' is-spent'}`;
+                    dotEl.className = `spot-era-dot is-${eraClassMap[dot.ageGroup] || 'youth'}${dot.isLit ? '' : ' is-unlit'}`;
                     dotsWrap.appendChild(dotEl);
                 });
                 spotEl.appendChild(dotsWrap);

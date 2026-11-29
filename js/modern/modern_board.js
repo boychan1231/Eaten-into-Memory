@@ -837,9 +837,9 @@
                             const dxDot = startX + idx * spacing;
                             const dyDot = 23.5;
                             const col = eraColors[dot.ageGroup] || 0x94a3b8;
-                            if (dot.isRemaining) {
-                                dotsG.beginFill(col, 0.28).drawCircle(dxDot, dyDot, 4.2).endFill();
-                                dotsG.beginFill(col, 0.95).drawCircle(dxDot, dyDot, 2.2).endFill();
+                            if (dot.isLit) {
+                                dotsG.beginFill(col, 0.32).drawCircle(dxDot, dyDot, 4.3).endFill();
+                                dotsG.beginFill(col, 0.98).drawCircle(dxDot, dyDot, 2.3).endFill();
                             } else {
                                 dotsG.lineStyle(0.8, col, 0.22)
                                     .beginFill(0x090d16, 0.55)
