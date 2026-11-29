@@ -24,7 +24,7 @@ function handleDiceDeduction(player) {
             } else if (player.type === '時之惡') {
                 player.d6Die = Math.max(1, Math.min(player.gearCards + 1, 5));
             } else if (player.type === '受詛者') {
-                player.d6Die = Math.max(1, Math.min(player.gearCards, 4));
+                player.d6Die = Math.max(1, player.gearCards);
             } else {
                 player.d6Die = Math.max(1, Math.min(player.gearCards, 6));
             }
