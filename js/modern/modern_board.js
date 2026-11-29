@@ -1413,7 +1413,7 @@
 
 
     // 裝置與螢幕方向偵測系統 (Device & Orientation Detection)
-    // 支援 Desktop、Mobile Portrait（手機直屏）與 Mobile Landscape（手機橫屏）
+    // 支援 Desktop、Tablet（平板）、Mobile Portrait（手機直屏）與 Mobile Landscape（手機橫屏）
     function getDeviceMode() {
         const w = window.innerWidth;
         const h = window.innerHeight;
@@ -1423,9 +1423,17 @@
         if ((h <= 520 && w > h) || (isTouch && w <= 960 && w > h && h <= 540)) {
             return 'mobile-landscape';
         }
-        // 手機直屏模式：寬度 <= 768px 或觸控直屏
-        if (w <= 768 || (isTouch && w <= 900 && h >= w)) {
+        // 手機直屏模式：寬度 <= 768px 且高度 >= 寬度
+        if (w <= 768 && h >= w) {
             return 'mobile-portrait';
+        }
+        // 平板模式：具備觸控且 (寬度在 769~1280px 或高度在 521~1280px)
+        if (isTouch && (w <= 1280 || h <= 1280)) {
+            return 'tablet';
+        }
+        // 一般中小螢幕平板 (寬度 <= 1024px)
+        if (w <= 1024 && isTouch) {
+            return 'tablet';
         }
         return 'desktop';
     }
@@ -1437,7 +1445,9 @@
             document.body.dataset.deviceMode = mode;
             document.body.classList.toggle('is-device-landscape', mode === 'mobile-landscape');
             document.body.classList.toggle('is-device-portrait', mode === 'mobile-portrait');
+            document.body.classList.toggle('is-device-tablet', mode === 'tablet');
             document.body.classList.toggle('is-device-desktop', mode === 'desktop');
+            document.body.classList.toggle('is-compact-device', mode === 'mobile-landscape' || mode === 'mobile-portrait' || mode === 'tablet');
         }
         return mode;
     }

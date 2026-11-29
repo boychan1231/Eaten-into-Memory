@@ -795,13 +795,13 @@
     width: min(340px, calc(100vw - 24px));
     max-width: calc(100vw - 24px);
     box-sizing: border-box;
-    background: rgba(14, 20, 38, 0.95);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1.5px solid #feca57;
+    background: rgba(10, 15, 28, 0.72) !important;
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    border: 1.5px solid rgba(254, 202, 87, 0.65);
     border-radius: 12px;
     padding: 12px 14px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85), 0 0 16px rgba(254, 202, 87, 0.35);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 16px rgba(254, 202, 87, 0.25);
     color: #eee;
     font-size: 0.9rem;
     line-height: 1.5;
