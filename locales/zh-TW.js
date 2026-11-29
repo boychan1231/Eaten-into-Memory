@@ -526,7 +526,7 @@
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #00d2d3;">
                         <h3 style="color:#00d2d3;">秒針（Second Hand）</h3>
-                        <p><strong>雙牌伏擊（3 MP｜3P 為 2 MP）：</strong>出牌時改蓋 2 張分鐘卡，待其他玩家翻牌後再二選一打出（未選卡退回手牌）。</p>
+                        <p><strong>雙牌伏擊（3 MP｜3P 為 2 MP）：</strong>出牌時改蓋 2 張分鐘卡，待其他玩家翻牌後再二選一打出（未選卡退回手牌；若最終未進入鐘面安全避險，返還 1 MP）。</p>
                         <p><strong>1 / 60 互換打出（1 MP）：</strong>若本局「1」已打出，可消耗 1 MP 將手中「60」當成「1」打出；若「60」已打出，可將手中「1」當成「60」打出。</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #feca57;">

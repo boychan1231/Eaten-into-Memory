@@ -386,6 +386,7 @@ function handleHumanSecondHandCommit(gameState, chosenCardValues) {
     }];
 
     // 清掉等待出牌（人類已完成「蓋牌」）
+    humanPlayer.usedSecondHandDoubleThisTurn = true;
     gameState.currentRoundAIChoices = null;
 
     appLogger.log(`⧖【秒針】您耗用 ${COST} MP，蓋放 2 張分鐘卡（翻牌後二選一）。`);
@@ -730,6 +731,23 @@ function resolveMinuteCardSelection(gameState, choices, options = {}) {
     }
 
     const pickers = choices.slice(0, drawnCards.length);
+
+    // 秒針雙牌伏擊避險回饋：若發動雙牌伏擊但最終未進入前兩名（未進鐘面避險），返還 1 MP
+    const pickerIdSet = new Set(pickers.map(pk => pk.playerId));
+    if (Array.isArray(gameState.players)) {
+        gameState.players.forEach(p => {
+            if (p && p.usedSecondHandDoubleThisTurn) {
+                p.usedSecondHandDoubleThisTurn = false;
+                if (!p.isEjected && !pickerIdSet.has(p.id)) {
+                    const maxMP = Math.max(0, Math.floor(p.gearCards || 0));
+                    if ((p.mana || 0) < maxMP) {
+                        p.mana = Math.min(maxMP, (p.mana || 0) + 1);
+                        appLogger.log(`⧖【秒針避險回饋】${p.name} 發動雙牌伏擊後未進入鐘面，返還 1 MP (${p.mana}/${maxMP})。`);
+                    }
+                }
+            }
+        });
+    }
 
     gameState.hourPickOrder = pickers;
     gameState.nextHourPickerIndex = 0;

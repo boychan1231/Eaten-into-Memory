@@ -510,7 +510,7 @@
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #00d2d3;">
                         <h3 style="color:#00d2d3;">Second Hand</h3>
-                        <p><strong>Double Bid (3 MP | 2 MP in 3P):</strong> Commit 2 Minute Cards face-down and choose 1 after others reveal (the other returns to hand).</p>
+                        <p><strong>Double Bid (3 MP | 2 MP in 3P):</strong> Commit 2 Minute Cards face-down and choose 1 after others reveal (the other returns to hand; refunds 1 MP if you stay off the clock face).</p>
                         <p><strong>1 / 60 Swap (1 MP):</strong> If 1 was already played this game, play 60 as 1 for 1 MP; if 60 was played, play 1 as 60 for 1 MP.</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #feca57;">
