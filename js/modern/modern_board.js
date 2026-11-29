@@ -1411,141 +1411,38 @@
         }
     }
 
-    // 左右兩側懸浮抽屜手風琴互斥與行動端 Bottom Sheet 開關管理
-    function initHudDrawerAccordions() {
-        const isMobileInit = (window.innerWidth <= 768);
-        if (isMobileInit) {
-            // 手機版載入時預先收合所有抽屜，確保鐘面不被遮擋
-            document.querySelectorAll('details.hud-drawer').forEach(d => {
-                d.open = false;
-            });
-            document.body.classList.remove('mobile-drawer-open');
+
+    // 裝置與螢幕方向偵測系統 (Device & Orientation Detection)
+    // 支援 Desktop、Mobile Portrait（手機直屏）與 Mobile Landscape（手機橫屏）
+    function getDeviceMode() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+        // 手機橫屏模式：高度 <= 520px 且寬大於高，或觸控螢幕寬度 <= 960px 且高度 <= 540px
+        if ((h <= 520 && w > h) || (isTouch && w <= 960 && w > h && h <= 540)) {
+            return 'mobile-landscape';
         }
-
-        const updateMobileDrawerState = () => {
-            if (window.innerWidth <= 768) {
-                const anyOpen = Array.from(document.querySelectorAll('details.hud-drawer')).some(d => d.open);
-                document.body.classList.toggle('mobile-drawer-open', anyOpen);
-            } else {
-                document.body.classList.remove('mobile-drawer-open');
-            }
-            document.querySelectorAll('#mobile-bottom-shortcut-bar .mobile-shortcut-btn').forEach(btn => {
-                const targetId = btn.dataset ? btn.dataset.drawerTarget : btn.getAttribute('data-drawer-target');
-                const target = targetId ? document.getElementById(targetId) : null;
-                const isOpen = !!(target && target.open);
-                if (btn.classList) btn.classList.toggle('is-active', isOpen);
-                if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-            });
-        };
-
-        // 綁定行動端底部拇指友善抽屜捷徑列
-        document.querySelectorAll('#mobile-bottom-shortcut-bar .mobile-shortcut-btn').forEach(btn => {
-            if (btn._mobileBarBound) return;
-            btn._mobileBarBound = true;
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const targetId = btn.dataset ? btn.dataset.drawerTarget : btn.getAttribute('data-drawer-target');
-                const target = targetId ? document.getElementById(targetId) : null;
-                if (!target) return;
-
-                const willOpen = !target.open;
-                document.querySelectorAll('details.hud-drawer').forEach(other => {
-                    if (other !== target && other.open) other.open = false;
-                });
-                target.open = willOpen;
-                if (willOpen && target.id === 'log-panel-details' && typeof window.scrollLogToBottom === 'function') {
-                    setTimeout(window.scrollLogToBottom, 60);
-                }
-                if (window.gameAudio && typeof window.gameAudio.playClick === 'function') {
-                    window.gameAudio.playClick();
-                }
-                updateMobileDrawerState();
-            });
-        });
-
-        // 綁定行動端 Bottom Sheet 頂部把手下滑手勢關閉
-        document.querySelectorAll('.drawer-mobile-header').forEach(header => {
-            if (header._swipeCloseBound) return;
-            header._swipeCloseBound = true;
-            let swipeStartY = null;
-            header.addEventListener('touchstart', (e) => {
-                if (e && e.touches && e.touches[0]) {
-                    swipeStartY = e.touches[0].clientY;
-                }
-            }, { passive: true });
-            header.addEventListener('touchend', (e) => {
-                if (swipeStartY === null || !e || !e.changedTouches || !e.changedTouches[0]) return;
-                const dy = e.changedTouches[0].clientY - swipeStartY;
-                swipeStartY = null;
-                if (dy > 55) {
-                    const drawer = header.closest('details.hud-drawer');
-                    if (drawer) drawer.open = false;
-                    updateMobileDrawerState();
-                }
-            }, { passive: true });
-        });
-
-        // 綁定全螢幕背景遮罩（點擊關閉所有開啟的抽屜）
-        const backdrop = document.getElementById('hud-drawer-backdrop');
-        if (backdrop && !backdrop._bound) {
-            backdrop._bound = true;
-            backdrop.addEventListener('click', () => {
-                document.querySelectorAll('details.hud-drawer').forEach(d => {
-                    d.open = false;
-                });
-                updateMobileDrawerState();
-            });
+        // 手機直屏模式：寬度 <= 768px 或觸控直屏
+        if (w <= 768 || (isTouch && w <= 900 && h >= w)) {
+            return 'mobile-portrait';
         }
-
-        // 綁定行動端抽屜頂部專屬關閉鈕 (✕)
-        document.querySelectorAll('.drawer-mobile-close-btn').forEach(btn => {
-            if (btn._bound) return;
-            btn._bound = true;
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const drawer = btn.closest('details.hud-drawer');
-                if (drawer) drawer.open = false;
-                updateMobileDrawerState();
-            });
-        });
-
-        ['.hud-drawer-left', '.hud-drawer-right'].forEach(selector => {
-            const stack = document.querySelector(selector);
-            if (!stack) return;
-            const drawers = Array.from(stack.querySelectorAll(':scope > details.hud-drawer'));
-            drawers.forEach(drawer => {
-                drawer.addEventListener('toggle', () => {
-                    updateMobileDrawerState();
-                });
-
-                if (drawer._accordionBound) return;
-                drawer._accordionBound = true;
-                const summary = drawer.querySelector(':scope > summary');
-                if (!summary) return;
-                summary.addEventListener('click', () => {
-                    // 若點擊前為收合狀態，代表即將展開 -> 預先收合同側（手機端則收合全場）其他已展開的抽屜
-                    if (!drawer.open) {
-                        const isMobile = (window.innerWidth <= 768);
-                        if (isMobile) {
-                            document.querySelectorAll('details.hud-drawer').forEach(other => {
-                                if (other !== drawer && other.open) other.open = false;
-                            });
-                        } else {
-                            drawers.forEach(other => {
-                                if (other !== drawer && other.open) other.open = false;
-                            });
-                        }
-                        if (drawer.id === 'log-panel-details' && typeof window.scrollLogToBottom === 'function') {
-                            setTimeout(window.scrollLogToBottom, 60);
-                        }
-                    }
-                    setTimeout(updateMobileDrawerState, 30);
-                });
-            });
-        });
+        return 'desktop';
     }
+
+    function updateDeviceMode() {
+        const mode = getDeviceMode();
+        if (document.documentElement) document.documentElement.dataset.deviceMode = mode;
+        if (document.body) {
+            document.body.dataset.deviceMode = mode;
+            document.body.classList.toggle('is-device-landscape', mode === 'mobile-landscape');
+            document.body.classList.toggle('is-device-portrait', mode === 'mobile-portrait');
+            document.body.classList.toggle('is-device-desktop', mode === 'desktop');
+        }
+        return mode;
+    }
+    window.getDeviceMode = getDeviceMode;
+    window.updateDeviceMode = updateDeviceMode;
 
     // 左右兩側懸浮抽屜／獨立浮動視窗管理系統 (Floating Windows Manager)
     const HUD_LAYOUT_STORAGE_KEY = 'eaten_hud_windows_layout';
@@ -1609,7 +1506,7 @@
     function resetHudWindowsLayout() {
         try { localStorage.removeItem(HUD_LAYOUT_STORAGE_KEY); } catch (_) {}
         const defaults = getHudWindowDefaults();
-        const isDesktop = (window.innerWidth > 768);
+        const isDesktop = (getDeviceMode() === 'desktop');
         document.querySelectorAll('details.hud-drawer').forEach(drawer => {
             const def = defaults[drawer.id];
             if (!def) return;
@@ -1637,9 +1534,11 @@
 
     // 左右兩側懸浮抽屜／視窗管理與行動端 Bottom Sheet 開關管理
     function initHudDrawerAccordions() {
-        const isMobileInit = (window.innerWidth <= 768);
+        updateDeviceMode();
+        const mode = getDeviceMode();
+        const isMobileInit = (mode !== 'desktop');
         if (isMobileInit) {
-            // 手機版載入時預先收合所有抽屜，確保鐘面不被遮擋
+            // 行動端載入時預先收合所有抽屜，確保鐘面不被遮擋
             document.querySelectorAll('details.hud-drawer').forEach(d => {
                 d.open = false;
             });
@@ -1647,7 +1546,8 @@
         }
 
         const updateMobileDrawerState = () => {
-            if (window.innerWidth <= 768) {
+            const curMode = getDeviceMode();
+            if (curMode !== 'desktop') {
                 const anyOpen = Array.from(document.querySelectorAll('details.hud-drawer')).some(d => d.open);
                 document.body.classList.toggle('mobile-drawer-open', anyOpen);
             } else {
@@ -1742,7 +1642,7 @@
             drawers.forEach(drawer => {
                 drawer.addEventListener('toggle', () => {
                     updateMobileDrawerState();
-                    if (window.innerWidth > 768) {
+                    if (getDeviceMode() === 'desktop') {
                         const layout = loadHudWindowsLayout();
                         if (!layout[drawer.id]) layout[drawer.id] = {};
                         layout[drawer.id].open = drawer.open;
@@ -1755,7 +1655,7 @@
                 const summary = drawer.querySelector(':scope > summary');
                 if (!summary) return;
                 summary.addEventListener('click', () => {
-                    const isMobile = (window.innerWidth <= 768);
+                    const isMobile = (getDeviceMode() !== 'desktop');
                     if (!drawer.open) {
                         if (isMobile) {
                             document.querySelectorAll('details.hud-drawer').forEach(other => {
@@ -1776,7 +1676,7 @@
     function initHudDrawerResize() {
         const defaults = getHudWindowDefaults();
         const savedLayout = loadHudWindowsLayout();
-        const isDesktop = (window.innerWidth > 768);
+        const isDesktop = (getDeviceMode() === 'desktop');
 
         const drawers = Array.from(document.querySelectorAll('details.hud-drawer'));
 
@@ -1795,11 +1695,16 @@
                 drawer.style.top = `${Math.round(clamped.y)}px`;
                 if (initialH) drawer.style.setProperty('--drawer-custom-height', `${Math.round(initialH)}px`);
                 drawer.open = !!initialOpen;
+            } else {
+                drawer.style.removeProperty('left');
+                drawer.style.removeProperty('top');
+                drawer.style.removeProperty('--drawer-custom-height');
+                drawer.open = false;
             }
 
             // 點擊視窗內任意元素立即置頂 z-index
             drawer.addEventListener('pointerdown', () => {
-                if (window.innerWidth > 768) {
+                if (getDeviceMode() === 'desktop') {
                     bringHudWindowToFront(drawer);
                 }
             }, { passive: true });
@@ -1821,7 +1726,7 @@
                 // 綁定標題列拖曳移動視窗 (阻斷冒泡避免干擾 PixiJS 鐘面平移)
                 const bindWindowMove = (targetEl) => {
                     targetEl.addEventListener('pointerdown', (e) => {
-                        if (window.innerWidth <= 768) return;
+                        if (getDeviceMode() !== 'desktop') return;
                         if (e.button !== 0 && e.pointerType === 'mouse') return;
                         // 若點擊了尺寸按鈕或把手之外的特定互動元素，不觸發拖曳
                         if (e.target && e.target.closest && e.target.closest('.drawer-size-btn-group, .btn-size-reset')) return;
@@ -1898,7 +1803,7 @@
             }
 
             edgeBottom.addEventListener('pointerdown', (e) => {
-                if (window.innerWidth <= 768) return;
+                if (getDeviceMode() !== 'desktop') return;
                 if (!drawer.open) return;
                 e.preventDefault();
                 e.stopPropagation(); // 阻斷冒泡至鐘面平移
@@ -1968,13 +1873,15 @@
             }
         });
 
-        // 視窗尺寸改變時自動夾緊回可視區
-        window.addEventListener('resize', () => {
-            const isNowDesktop = (window.innerWidth > 768);
+        // 視窗尺寸改變時更新裝置狀態並自動夾緊回可視區
+        const handleWindowResize = () => {
+            updateDeviceMode();
+            const isNowDesktop = (getDeviceMode() === 'desktop');
             if (!isNowDesktop) {
                 drawers.forEach(drawer => {
                     drawer.style.removeProperty('left');
                     drawer.style.removeProperty('top');
+                    drawer.style.removeProperty('--drawer-custom-height');
                 });
                 return;
             }
@@ -1998,6 +1905,11 @@
                 layout[drawer.id].y = Math.round(clamped.y);
             });
             saveHudWindowsLayout(layout);
+        };
+
+        window.addEventListener('resize', handleWindowResize);
+        window.addEventListener('orientationchange', () => {
+            setTimeout(handleWindowResize, 150);
         });
 
         // 綁定設定面板或全域提供的「重設視窗版面」按鈕
@@ -2012,6 +1924,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+        updateDeviceMode();
         const host = document.getElementById('modern-board');
         if (!host) return;
         Board.init(host);

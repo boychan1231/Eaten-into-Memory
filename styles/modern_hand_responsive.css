@@ -650,12 +650,15 @@
     /* 抽屜展開之內容面板：獨立轉換為半高底部滑出浮層 (Bottom Sheet) */
     details.hud-drawer[open] > .hud-drawer-body {
         position: fixed !important;
-        inset: auto 0 0 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
         width: 100vw !important;
         max-width: 100vw !important;
         min-width: 100vw !important;
-        height: 54vh !important;
-        max-height: 64vh !important;
+        height: 56vh !important;
+        max-height: 66vh !important;
         border-radius: 20px 20px 0 0 !important;
         z-index: 9995 !important;
         background: rgba(10, 13, 20, 0.98) !important;
@@ -672,7 +675,8 @@
         overflow-y: auto !important;
         overflow-x: hidden !important;
         -webkit-overflow-scrolling: touch !important;
-        animation: bottomSheetSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        transform: translateY(0) !important;
+        animation: bottomSheetSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
     }
 
     @keyframes bottomSheetSlideIn {
@@ -1320,4 +1324,358 @@
         font-size: 0.78rem !important;
     }
 }
+
+/* =========================================================
+   📱 橫列手機專屬全新響應式版面 (Mobile Landscape Layout)
+   觸發條件：高度 <= 520px 且寬 > 高，或 body[data-device-mode="mobile-landscape"]
+   特點：精簡單行頂部 Header、側邊抽屜滑出面板、沉浸式鐘面與橫向底部手牌塢
+   ========================================================= */
+@media (max-height: 520px) and (orientation: landscape),
+       (max-height: 520px) and (min-width: 521px),
+       body[data-device-mode="mobile-landscape"] {
+
+    html, body {
+        height: 100% !important;
+        height: 100dvh !important;
+        overflow: hidden !important;
+    }
+
+    .game-wrapper {
+        padding: 2px 6px 0 6px !important;
+        height: 100% !important;
+        height: 100dvh !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        overflow: hidden !important;
+        gap: 0 !important;
+    }
+
+    /* 1. 精巧極簡頂部 Header（單行並列，高度壓縮至 34px） */
+    header {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        padding: 2px 4px !important;
+        gap: 6px !important;
+        min-height: 34px !important;
+        height: 34px !important;
+        flex-shrink: 0 !important;
+        z-index: 100 !important;
+    }
+
+    .tab-nav {
+        order: 1 !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 3px !important;
+    }
+    .tab-btn {
+        padding: 2px 6px !important;
+        font-size: 0.68rem !important;
+        height: 24px !important;
+        border-radius: 999px !important;
+    }
+    .version-switch-summary {
+        padding: 2px 6px !important;
+        font-size: 0.68rem !important;
+        height: 24px !important;
+    }
+
+    #deck-info.hud-top-status-pill {
+        order: 2 !important;
+        width: auto !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        padding: 2px 8px !important;
+        margin: 0 !important;
+        gap: 4px !important;
+        font-size: 0.68rem !important;
+        border-radius: 999px !important;
+        height: 24px !important;
+    }
+    .hud-stat-label {
+        display: none !important;
+    }
+    .hud-stat-sep {
+        font-size: 0.6rem !important;
+        opacity: 0.4 !important;
+    }
+    #deck-info .deck-count {
+        font-size: 0.78rem !important;
+        font-weight: 800 !important;
+    }
+    #deck-info #round-penalty-display.hud-penalty-badge {
+        padding: 1px 4px !important;
+        font-size: 0.64rem !important;
+    }
+
+    .game-status {
+        order: 3 !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 4px !important;
+    }
+    .header-audio-btn {
+        padding: 2px 5px !important;
+        font-size: 0.68rem !important;
+        height: 24px !important;
+    }
+    .start-game-btn,
+    #start-game-btn {
+        padding: 2px 8px !important;
+        font-size: 0.68rem !important;
+        height: 24px !important;
+    }
+
+    /* 2. 中央舞台與動態鐘面 */
+    .tab-wrapper {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+    }
+    #game-content.active-tab {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        height: 100% !important;
+        overflow: hidden !important;
+    }
+    .main-area {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        width: 100% !important;
+        position: relative !important;
+    }
+
+    /* 3. 抽屜停靠群：橫屏時隱藏頂部浮動按鈕，改由底部捷徑列呼叫 */
+    .hud-drawer-stack {
+        position: fixed !important;
+        top: 36px !important;
+        z-index: 10000 !important;
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 4px !important;
+        pointer-events: none !important;
+    }
+    .hud-drawer-left {
+        left: 6px !important;
+    }
+    .hud-drawer-right {
+        right: 6px !important;
+    }
+    details.hud-drawer {
+        position: relative !important;
+        width: auto !important;
+        height: auto !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+    details.hud-drawer > .side-panel-summary {
+        display: none !important;
+    }
+    .hud-drawer-resizer,
+    .drawer-size-btn-group {
+        display: none !important;
+    }
+
+    /* 4. 橫屏專屬側邊滑出面板 (Side Slide-Over Sheet - 絕不遮蔽整個寬螢幕) */
+    details.hud-drawer[open] > .hud-drawer-body {
+        position: fixed !important;
+        top: 0 !important;
+        bottom: 0 !important;
+        right: 0 !important;
+        left: auto !important;
+        width: min(360px, 46vw) !important;
+        max-width: 48vw !important;
+        min-width: 260px !important;
+        height: 100vh !important;
+        max-height: 100vh !important;
+        border-radius: 16px 0 0 16px !important;
+        z-index: 9995 !important;
+        background: rgba(10, 13, 20, 0.98) !important;
+        box-shadow: -10px 0 40px rgba(0, 0, 0, 0.92) !important;
+        border-left: 1.5px solid rgba(255, 210, 127, 0.45) !important;
+        border-top: none !important;
+        border-right: none !important;
+        border-bottom: none !important;
+        padding: 0 12px max(10px, env(safe-area-inset-bottom)) 12px !important;
+        box-sizing: border-box !important;
+        pointer-events: auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+        transform: translateX(0) !important;
+        animation: sideSheetSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+    }
+
+    @keyframes sideSheetSlideIn {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    /* 5. 底部手牌塢（極致精簡橫向條，兼顧按鈕與捷徑） */
+    #human-player-area.human-area {
+        flex-shrink: 0 !important;
+        position: relative !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        padding: 2px 6px max(4px, env(safe-area-inset-bottom)) 6px !important;
+        margin: 0 !important;
+        gap: 1px !important;
+        background: rgba(6, 8, 14, 0.94) !important;
+        border-top: 1px solid rgba(255, 210, 127, 0.2) !important;
+        backdrop-filter: blur(12px) !important;
+        box-sizing: border-box !important;
+        z-index: 60 !important;
+    }
+
+    /* 角色狀態精簡一列 */
+    .human-top-bar {
+        padding: 0 4px !important;
+        background: transparent !important;
+        border: none !important;
+        width: 100% !important;
+    }
+    .human-stats-row {
+        gap: 4px !important;
+        font-size: 0.68rem !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        justify-content: center !important;
+    }
+    .human-stats-row h4 {
+        display: none !important;
+    }
+    .human-stats-row > div:not(.has-mech-gauge) {
+        padding: 1px 4px !important;
+        font-size: 0.65rem !important;
+        white-space: nowrap !important;
+    }
+    .mech-mana-gauge,
+    .mech-gear-gauge {
+        transform: scale(0.68) !important;
+        transform-origin: center !important;
+        margin: -4px -3px !important;
+    }
+
+    /* 手牌與功能按鈕單行整合：[出牌記錄] [手牌滑動塢] [確認出牌/下一回合] */
+    .human-play-row {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    #discard-pile-zone.discard-pile-zone {
+        flex: 0 0 auto !important;
+        padding: 2px 6px !important;
+        margin: 0 !important;
+    }
+
+    #human-hand.hand-display {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+        touch-action: pan-x !important;
+        padding: 4px 10px 4px 6px !important;
+        gap: 4px !important;
+        box-sizing: border-box !important;
+    }
+    #human-hand .minute-card {
+        min-width: 30px !important;
+        width: 32px !important;
+        height: 42px !important;
+        font-size: 0.82rem !important;
+        flex: 0 0 auto !important;
+    }
+
+    #human-controls.hand-controls {
+        flex: 0 0 auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    .hand-action-btns {
+        display: flex !important;
+        align-items: center !important;
+        gap: 4px !important;
+    }
+    .hand-action-btns button {
+        height: 32px !important;
+        min-height: 32px !important;
+        padding: 0 10px !important;
+        font-size: 0.76rem !important;
+        white-space: nowrap !important;
+    }
+
+    /* 6. 橫屏捷徑列：整合至手牌塢底部或極簡高度 */
+    #mobile-bottom-shortcut-bar.mobile-bottom-shortcut-bar {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 4px !important;
+        width: 100% !important;
+        margin-top: 2px !important;
+        padding: 2px 2px 0 !important;
+        border-top: 1px solid rgba(255, 210, 127, 0.12) !important;
+    }
+    .mobile-shortcut-btn {
+        height: 26px !important;
+        font-size: 0.66rem !important;
+        padding: 0 3px !important;
+        border-radius: 6px !important;
+    }
+    .mobile-shortcut-btn .material-symbols-outlined {
+        font-size: 0.84rem !important;
+    }
+
+    /* 縮放控制鈕在橫屏時微調右下角 */
+    .clock-zoom-controls {
+        bottom: 6px !important;
+        right: 6px !important;
+        padding: 2px 4px !important;
+        gap: 3px !important;
+    }
+    .clock-zoom-btn {
+        width: 26px !important;
+        height: 26px !important;
+        min-width: 26px !important;
+        font-size: 0.95rem !important;
+    }
+    .clock-recenter-btn {
+        padding: 0 6px !important;
+        font-size: 0.68rem !important;
+        height: 26px !important;
+    }
+}
+
 

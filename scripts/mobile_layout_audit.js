@@ -201,6 +201,28 @@ async function auditViewport(baseUrl, cdpPortUrl, viewport) {
                 return !(a.right <= b.x || b.right <= a.x || a.bottom <= b.y || b.bottom <= a.y);
             };
 
+            // 測試透過快捷抽屜按鈕展開抽屜（如異能抽屜）是否完全位在可視區內無溢出
+            const drawerEval = await (async () => {
+                const btn = document.querySelector('.mobile-shortcut-btn[data-drawer-target="evo-panel-details"]');
+                if (btn) btn.click();
+                await new Promise(r => setTimeout(r, 60));
+                const evo = document.getElementById('evo-panel-details');
+                const body = evo ? evo.querySelector('.hud-drawer-body') : null;
+                if (!body) return { found: false, withinBounds: true };
+                const r = body.getBoundingClientRect();
+                return {
+                    found: true,
+                    open: evo.open,
+                    x: Math.round(r.left),
+                    y: Math.round(r.top),
+                    w: Math.round(r.width),
+                    h: Math.round(r.height),
+                    right: Math.round(r.right),
+                    bottom: Math.round(r.bottom),
+                    withinBounds: (r.left >= -2 && r.top >= -2 && r.right <= vw + 4 && r.bottom <= vh + 4)
+                };
+            })();
+
             return {
                 vw, vh, overflowX,
                 leftDrawer, rightDrawer,
@@ -209,7 +231,8 @@ async function auditViewport(baseUrl, cdpPortUrl, viewport) {
                 handOutOfBottom: handDock ? (handDock.bottom > vh + 8) : false,
                 handOverlapsDrawers: overlap(handDock, leftDrawer) || overlap(handDock, rightDrawer),
                 nextBtn,
-                nextBtnVisible: nextBtn ? (nextBtn.w >= 32 && nextBtn.h >= 24 && nextBtn.right <= vw + 4 && nextBtn.bottom <= vh + 4) : false
+                nextBtnVisible: nextBtn ? (nextBtn.w >= 32 && nextBtn.h >= 24 && nextBtn.right <= vw + 4 && nextBtn.bottom <= vh + 4) : false,
+                openedDrawer: drawerEval
             };
         })()`
     });
@@ -238,13 +261,15 @@ async function main() {
     try {
         for (const vp of viewports) {
             const { metrics, jsErrors } = await auditViewport(baseUrl, cdpPortUrl, vp);
+
             console.log(`\n[${vp.name} ${vp.width}x${vp.height}]`);
             console.log(`  水平溢出: ${metrics.overflowX}px | 左右抽屜重疊: ${metrics.drawersOverlap} | 扇形啟用: ${metrics.handHasFan} | 手牌數: ${metrics.handCardCount}`);
             console.log(`  手牌區: ${JSON.stringify(metrics.handDock)} (超出底部: ${metrics.handOutOfBottom}, 與抽屜重疊: ${metrics.handOverlapsDrawers})`);
             console.log(`  左抽屜: ${JSON.stringify(metrics.leftDrawer)} | 右抽屜: ${JSON.stringify(metrics.rightDrawer)}`);
             console.log(`  下一回合鈕: ${JSON.stringify(metrics.nextBtn)} (可視合格: ${metrics.nextBtnVisible}) | JS 錯誤數: ${jsErrors.length}`);
+            console.log(`  展開異能抽屜浮層: ${JSON.stringify(metrics.openedDrawer)} (邊界合格: ${metrics.openedDrawer?.withinBounds})`);
             if (jsErrors.length > 0) console.log('  JS Errors:', jsErrors);
-            if (metrics.overflowX > 4 || metrics.drawersOverlap || metrics.handOutOfBottom || metrics.handOverlapsDrawers || !metrics.nextBtnVisible || jsErrors.length > 0) {
+            if (metrics.overflowX > 4 || metrics.drawersOverlap || metrics.handOutOfBottom || metrics.handOverlapsDrawers || !metrics.nextBtnVisible || !metrics.openedDrawer?.withinBounds || jsErrors.length > 0) {
                 hasIssue = true;
             }
         }

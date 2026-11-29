@@ -443,7 +443,7 @@ button:disabled {
     align-items: flex-end !important;
 }
 
-@media (min-width: 769px) {
+@media (min-width: 769px) and (min-height: 521px) {
     .hud-drawer-stack {
         position: static !important;
         max-height: none !important;
@@ -473,28 +473,28 @@ details.hud-drawer:not([open]) .drawer-size-btn-group {
     display: none !important;
 }
 
-details.hud-drawer[open] {
-    display: flex !important;
-    flex-direction: column !important;
-    width: var(--drawer-custom-width, clamp(200px, 21vw, 260px)) !important;
-    height: var(--drawer-custom-height, auto) !important;
-    min-width: 190px !important;
-    max-width: min(46vw, 750px) !important;
-    min-height: 110px !important;
-    max-height: calc(100vh - 190px) !important;
-    flex: 0 1 auto !important;
-    padding: 7px 8px 14px 8px !important;
-    background: rgba(6, 7, 11, 0.95) !important;
-    border: 1px solid rgba(255, 210, 127, 0.28) !important;
-    border-radius: 16px !important;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85) !important;
-    backdrop-filter: blur(18px);
-    position: relative !important;
-    overflow: visible !important;
-    box-sizing: border-box !important;
-}
+@media (min-width: 769px) and (min-height: 521px) {
+    details.hud-drawer[open] {
+        display: flex !important;
+        flex-direction: column !important;
+        width: var(--drawer-custom-width, clamp(200px, 21vw, 260px)) !important;
+        height: var(--drawer-custom-height, auto) !important;
+        min-width: 190px !important;
+        max-width: min(46vw, 750px) !important;
+        min-height: 110px !important;
+        max-height: calc(100vh - 190px) !important;
+        flex: 0 1 auto !important;
+        padding: 7px 8px 14px 8px !important;
+        background: rgba(6, 7, 11, 0.95) !important;
+        border: 1px solid rgba(255, 210, 127, 0.28) !important;
+        border-radius: 16px !important;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85) !important;
+        backdrop-filter: blur(18px);
+        position: relative !important;
+        overflow: visible !important;
+        box-sizing: border-box !important;
+    }
 
-@media (min-width: 769px) {
     details.hud-drawer {
         position: absolute !important;
         z-index: var(--window-z-index, 80) !important;
