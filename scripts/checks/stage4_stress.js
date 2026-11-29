@@ -232,15 +232,15 @@ export function stage4HeadlessStressTest() {
         assert.equal(guardGs.hourDeck.length, deckLenBefore, 'hourPickOrder 尚未結束時 startRound 不得提前抽牌開新回合');
         assert.equal(guardGs.hourPickOrder, pickOrderBefore, 'hourPickOrder 尚未結束時 startRound 應被防呆攔截');
 
-        // 受詛者護盾抵消與耗盡重置邏輯回歸檢查（每次受罰消耗 2 點護盾）
-        const sczTest = { id: 'SCZ', name: '受詛者', type: '受詛者', gearCards: 4, mana: 4, d6Die: 3 };
-        assert.equal(guardCtx.handleDiceDeduction(sczTest), false, '受詛者護盾 3 -> 1 應抵消不扣 GP');
-        assert.equal(sczTest.d6Die, 1);
-        assert.equal(sczTest.gearCards, 4);
+        // 受詛者護盾抵消與耗盡重置邏輯回歸檢查（上限 4，每次受罰消耗 2 點護盾）
+        const sczTest = { id: 'SCZ', name: '受詛者', type: '受詛者', gearCards: 5, mana: 5, d6Die: 4 };
+        assert.equal(guardCtx.handleDiceDeduction(sczTest), false, '受詛者護盾 4 -> 2 應抵消不扣 GP');
+        assert.equal(sczTest.d6Die, 2);
+        assert.equal(sczTest.gearCards, 5);
         assert.equal(sczTest.lastShieldOutcome, 'blocked');
-        assert.equal(guardCtx.handleDiceDeduction(sczTest), true, '受詛者剩餘 1 點護盾時受罰 (-2) 應破盾並扣 1 GP');
-        assert.equal(sczTest.gearCards, 3);
-        assert.equal(sczTest.d6Die, 3, '受詛者扣 GP 後護盾應重置為 min(gearCards, 3)');
+        assert.equal(guardCtx.handleDiceDeduction(sczTest), true, '受詛者剩餘 2 點護盾時受罰 (-2 -> 0) 應破盾並扣 1 GP');
+        assert.equal(sczTest.gearCards, 4);
+        assert.equal(sczTest.d6Die, 4, '受詛者扣 GP 後護盾應重置為 min(gearCards, 4)');
         assert.equal(sczTest.lastShieldOutcome, 'broken');
 
         const zeroShieldScz = { id: 'SCZ', name: '受詛者', type: '受詛者', gearCards: 2, mana: 2, d6Die: 0 };
