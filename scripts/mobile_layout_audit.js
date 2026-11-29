@@ -45,9 +45,24 @@ function startStaticServer() {
     });
 }
 
+function getChromePath() {
+    const candidates = [
+        process.env.CHROME_BIN,
+        '/usr/bin/google-chrome',
+        '/usr/bin/google-chrome-stable',
+        '/usr/bin/chromium-browser',
+        '/usr/bin/chromium'
+    ].filter(Boolean);
+    for (const bin of candidates) {
+        if (fs.existsSync(bin)) return bin;
+    }
+    return '/usr/bin/chromium';
+}
+
 function launchChromium() {
     return new Promise((resolve, reject) => {
-        const proc = spawn('/usr/bin/chromium', [
+        const chromePath = getChromePath();
+        const proc = spawn(chromePath, [
             '--headless=new',
             '--no-sandbox',
             '--disable-gpu',
