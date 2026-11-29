@@ -335,6 +335,7 @@
             abilityMarker: gs.abilityMarker ?? null,
             phase: gs.phase || '',
             secondHandPendingCards: me ? me.secondHandPendingCards : [],
+            secondHandRevealedChoices: isSecondHandFinal && Array.isArray(gs.secondHandRevealedChoices) ? gs.secondHandRevealedChoices : null,
             currentDrawnHourCards: Array.isArray(gs.currentDrawnHourCards) ? gs.currentDrawnHourCards : [],
             playedMinuteCardsHistory: Array.isArray(gs.playedMinuteCardsHistory) ? gs.playedMinuteCardsHistory : [],
             currentRoundAIChoices: (pending.type === 'PLAY_MINUTE_CARD' && isMyTurn) ? {} : null,

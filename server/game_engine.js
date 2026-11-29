@@ -1029,6 +1029,21 @@ export class HeadlessGameEngine {
         }))
       : [];
 
+    const isMySecondFinal =
+      Boolean(this.gs.waitingSecondHandFinalChoice) &&
+      this.gs.waitingSecondHandFinalChoicePlayerId === mySeatId;
+    const secondHandRevealedChoices =
+      isMySecondFinal && Array.isArray(this.gs.secondHandRevealedChoices)
+        ? this.gs.secondHandRevealedChoices
+            .filter((c) => c && c.playerId !== mySeatId && c.card && typeof c.card.value === 'number')
+            .map((c) => ({
+              playerId: c.playerId,
+              playerName: c.playerName,
+              card: { value: c.card.value, gear: c.card.gear ?? 0 },
+              roleType: c.roleType || '',
+            }))
+        : null;
+
     return {
       roomId,
       status: this.gs.gameEnded ? 'ended' : 'playing',
@@ -1040,6 +1055,7 @@ export class HeadlessGameEngine {
       phase: this.gs.phase,
       abilityMarker: Boolean(this.gs.abilityMarker),
       sinTargetingMode: this.gs.sinTargetingMode || 'default',
+      secondHandRevealedChoices,
       hourDeckCount: Array.isArray(this.gs.hourDeck) ? this.gs.hourDeck.length : 0,
       hourDeckTop: topHourCard
         ? {

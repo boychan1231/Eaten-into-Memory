@@ -810,6 +810,53 @@ function updateSecondHandControls(gameState, humanPlayer, flags) {
             const btnB = document.getElementById('seconds-choice-b');
             if (btnA) { btnA.textContent = String(a.value); btnA.dataset.value = String(a.value); }
             if (btnB) { btnB.textContent = String(b.value); btnB.dataset.value = String(b.value); }
+
+            const revealedEl = document.getElementById('seconds-revealed-others');
+            if (revealedEl) {
+                const rawList = Array.isArray(gameState.secondHandRevealedChoices)
+                    ? gameState.secondHandRevealedChoices
+                    : (Array.isArray(gameState.currentMinuteChoices) ? gameState.currentMinuteChoices : []);
+                const myId = humanPlayer ? humanPlayer.id : '';
+                const others = rawList
+                    .filter(c => c && c.playerId !== myId && c.card && typeof c.card.value === 'number')
+                    .slice()
+                    .sort((x, y) => y.card.value - x.card.value);
+
+                revealedEl.innerHTML = '';
+                const titleDiv = document.createElement('div');
+                titleDiv.className = 'seconds-revealed-title';
+                titleDiv.textContent = '其他角色已翻開的分鐘卡（由大到小）：';
+                revealedEl.appendChild(titleDiv);
+
+                const listDiv = document.createElement('div');
+                listDiv.className = 'seconds-revealed-list';
+                if (others.length === 0) {
+                    listDiv.textContent = '（尚無其他角色出牌資訊）';
+                } else {
+                    others.forEach(c => {
+                        const chip = document.createElement('span');
+                        chip.className = 'seconds-revealed-chip';
+                        const nameSpan = document.createElement('span');
+                        nameSpan.textContent = String(c.playerName || c.playerId || '');
+                        const valSpan = document.createElement('span');
+                        valSpan.className = 'seconds-revealed-val';
+                        valSpan.textContent = `[ ${c.card.value} ]`;
+                        chip.appendChild(nameSpan);
+                        chip.appendChild(valSpan);
+                        listDiv.appendChild(chip);
+                    });
+                }
+                revealedEl.appendChild(listDiv);
+
+                const drawnHours = Array.isArray(gameState.currentDrawnHourCards) ? gameState.currentDrawnHourCards : [];
+                if (drawnHours.length > 0) {
+                    const hrDiv = document.createElement('div');
+                    hrDiv.className = 'seconds-revealed-hours';
+                    hrDiv.textContent = `本回合小時卡：${drawnHours.map(h => `${h.number}${h.isPrecious ? '★' : ''}`).join(' / ')}`;
+                    revealedEl.appendChild(hrDiv);
+                }
+            }
+
             if (overlay.classList.contains('hidden')) {
                 if (typeof openModal === 'function') openModal(overlay, btnA || undefined);
                 else if (typeof window !== 'undefined' && typeof window.openModal === 'function') window.openModal(overlay, btnA || undefined);

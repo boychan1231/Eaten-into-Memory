@@ -2762,3 +2762,49 @@ body.reduced-motion *::after {
         top: 62px;
     }
 }
+
+.seconds-revealed-others {
+    margin: 10px 0 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(0, 210, 211, 0.35);
+    background: rgba(12, 22, 42, 0.85);
+    text-align: left;
+    font-size: 0.85rem;
+    color: #dce8ff;
+}
+
+.seconds-revealed-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #00d2d3;
+    margin-bottom: 6px;
+}
+
+.seconds-revealed-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.seconds-revealed-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(28, 42, 74, 0.9);
+    border: 1px solid rgba(130, 160, 220, 0.35);
+    font-size: 0.82rem;
+}
+
+.seconds-revealed-val {
+    font-weight: 700;
+    color: #ffd166;
+}
+
+.seconds-revealed-hours {
+    margin-top: 8px;
+    font-size: 0.78rem;
+    color: #a8bddc;
+}
