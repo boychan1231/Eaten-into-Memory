@@ -65,6 +65,10 @@ function getProtectableZeroGearDemons(gameState, sczPlayer, playersToDeduct) {
 
 // 處理人類受詛者「保護 GP=0 時魔」的選擇結果
 function handleHumanCursedProtectChoice(gameState, targetIdOrSkip) {
+    if (gameState && gameState.isOnlineMatch && typeof window !== 'undefined' && window.OnlineLobbyClient && typeof window.OnlineLobbyClient.sendAction === 'function') {
+        window.OnlineLobbyClient.sendAction({ type: 'USE_ABILITY', ability: 'CURSED_PROTECT', targetId: targetIdOrSkip });
+        return;
+    }
     if (!gameState || !gameState.waitingCursedProtectChoice) return;
 
     const sczPlayer = gameState.players.find(p => p.type === '受詛者' && !p.isEjected);
@@ -90,6 +94,7 @@ function handleHumanCursedProtectChoice(gameState, targetIdOrSkip) {
     }
 
     gameState.waitingCursedProtectChoice = false;
+    gameState.waitingCursedProtectPlayerId = null;
     gameState.cursedProtectTargets = null;
     gameState.cursedProtectResolved = true;
     deductGearCards(gameState);
@@ -178,10 +183,15 @@ function deductGearCards(gameState) {
             const humanId = (typeof getEffectiveHumanPlayerId === 'function')
                 ? getEffectiveHumanPlayerId()
                 : (typeof HUMAN_PLAYER_ID !== 'undefined' ? HUMAN_PLAYER_ID : 'SM_1');
-            const isSczHuman = Boolean(sczPlayer && (sczPlayer.isHuman || sczPlayer.id === humanId));
+            const serverHumanIds = Array.isArray(gameState.__serverHumanSeatIds) ? gameState.__serverHumanSeatIds : null;
+            const isSczHuman = Boolean(
+                sczPlayer &&
+                (sczPlayer.isHuman || (serverHumanIds ? serverHumanIds.includes(sczPlayer.id) : sczPlayer.id === humanId))
+            );
 
             if (isSczHuman) {
                 gameState.waitingCursedProtectChoice = true;
+                gameState.waitingCursedProtectPlayerId = sczPlayer.id;
                 gameState.cursedProtectTargets = protectableDemons.map(p => ({
                     id: p.id,
                     name: p.name,
@@ -260,6 +270,7 @@ function deductGearCards(gameState) {
 	
     // 清除受詛者保護回合暫存旗標
     gameState.waitingCursedProtectChoice = false;
+    gameState.waitingCursedProtectPlayerId = null;
     gameState.cursedProtectTargets = null;
     gameState.cursedProtectedIds = null;
     gameState.cursedProtectResolved = false;

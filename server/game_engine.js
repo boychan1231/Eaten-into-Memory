@@ -295,18 +295,29 @@ export class HeadlessGameEngine {
           ? ctx.hasEnoughClockCardsForMinuteHand(gs)
           : true;
 
-      // 先檢查是否有真實人類分針符合觸發條件
+      // 先檢查是否有真實人類分針符合觸發條件（含目標格擁擠 +1 MP 判斷）
       const humanMinutePlayer = hasEnoughClockCards
         ? gs.players.find(
-            (p) =>
-              engine.humanSeatIds.has(p.id) &&
-              p.roleCard === '分針' &&
-              !p.isEjected &&
-              p.mana >= minuteCost &&
-              !gs.abilityMarker &&
-              !p.specialAbilityUsed &&
-              p.pickedHourThisTurn === true &&
-              typeof p.pickedHourCardThisTurnNumber === 'number'
+            (p) => {
+              if (
+                !engine.humanSeatIds.has(p.id) ||
+                p.roleCard !== '分針' ||
+                p.isEjected ||
+                gs.abilityMarker ||
+                p.specialAbilityUsed ||
+                p.pickedHourThisTurn !== true ||
+                typeof p.pickedHourCardThisTurnNumber !== 'number'
+              ) {
+                return false;
+              }
+              if (typeof ctx.getMinuteHandJumpCost === 'function') {
+                return ['ccw', 'cw'].some((dir) => {
+                  const info = ctx.getMinuteHandJumpCost(gs, p, dir);
+                  return info.targetPos !== null && p.mana >= info.totalCost;
+                });
+              }
+              return p.mana >= minuteCost;
+            }
           )
         : null;
 
@@ -741,6 +752,36 @@ export class HeadlessGameEngine {
       return { ok: true };
     }
 
+    if (ability === 'CURSED_PROTECT') {
+      if (
+        !this.gs.waitingCursedProtectChoice ||
+        this.gs.waitingCursedProtectPlayerId !== seatId
+      ) {
+        return { ok: false, message: '目前不處於受詛者保護選擇階段' };
+      }
+      const targetId = msg.targetId === undefined || msg.targetId === null ? 'skip' : String(msg.targetId);
+      if (targetId !== 'skip') {
+        const valid = (this.gs.cursedProtectTargets || []).some((t) => t.id === targetId);
+        if (!valid) {
+          return { ok: false, message: '無效的受詛者保護目標' };
+        }
+      }
+      this._runWithDiff(() => {
+        if (typeof this.ctx.setHumanPlayerId === 'function') {
+          this.ctx.setHumanPlayerId(seatId);
+        }
+        this.ctx.handleHumanCursedProtectChoice(this.gs, targetId);
+        this.eventBuffer.push({
+          type: 'ABILITY_USED',
+          seatId,
+          ability: 'CURSED_PROTECT',
+          detail: targetId,
+        });
+        this._flushTimers();
+      });
+      return { ok: true };
+    }
+
     if (ability === 'SET_TARGET_ROLE') {
       const player = this.gs.players.find((p) => p.id === seatId);
       const targetRole = String(msg.role || '').trim();
@@ -857,6 +898,13 @@ export class HeadlessGameEngine {
       return {
         type: 'MINUTE_HAND_MOVE',
         waitingSeatIds: [this.gs.waitingMinuteHandChoicePlayerId],
+      };
+    }
+    if (this.gs.waitingCursedProtectChoice && this.gs.waitingCursedProtectPlayerId) {
+      return {
+        type: 'CURSED_PROTECT',
+        waitingSeatIds: [this.gs.waitingCursedProtectPlayerId],
+        cursedProtectTargets: this.gs.cursedProtectTargets || [],
       };
     }
     return { type: 'NEXT_ROUND', waitingSeatIds: [] };
