@@ -314,6 +314,29 @@ export function stage4HeadlessStressTest() {
         assert.equal(sczActor.d6Die, 4);
         assert.equal(guardCtx.activateCursedShieldAbility(sczShieldGs, sczActor.id), false, '每回合限一次，重複發動應失敗');
 
+        // 多幼體同回合進化優先序回歸測試：先比當回合出牌點數較大者，同分比 GP 較低者
+        guardCtx.GAME_CONFIG.gameMode = '5P';
+        const evoOrderGs = guardCtx.initializeGame('5P');
+        const sm1 = evoOrderGs.players.find(p => p.id === 'SM_1');
+        const sm2 = evoOrderGs.players.find(p => p.id === 'SM_2');
+        const precious3 = [
+            { type: 'hour', number: 1, ageGroup: '幼年', isPrecious: true },
+            { type: 'hour', number: 6, ageGroup: '少年', isPrecious: true },
+            { type: 'hour', number: 9, ageGroup: '青年', isPrecious: true }
+        ];
+        sm1.hourCards = [...precious3];
+        sm2.hourCards = [...precious3];
+        sm1.targetRoleName = '時針';
+        sm2.targetRoleName = '時針';
+        sm1.lastTurnBidValue = 20;
+        sm1.gearCards = 3;
+        sm2.lastTurnBidValue = 50;
+        sm2.gearCards = 5;
+        evoOrderGs.players.forEach(p => { if (p.id !== 'SM_1' && p.id !== 'SM_2') p.isEjected = true; });
+        guardCtx.inRoundEndActions(evoOrderGs);
+        assert.equal(sm2.roleCard, '時針', '同回合多幼體進化應由出牌點數較大的 SM_2 (50 > 20) 優先搶下時針');
+        assert.notEqual(sm1.roleCard, '時針', 'SM_1 不得重複取得已被搶走的時針身份');
+
         // 小時卡 12 死亡出現時：時之惡以外角色能力封鎖回歸測試
         guardCtx.GAME_CONFIG.gameMode = '5P';
         guardCtx.GAME_CONFIG.enableAbilities = true;

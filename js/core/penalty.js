@@ -427,8 +427,18 @@ function inRoundEndActions(gameState) {
 
     // 角色升級嘗試
     
-    // 角色升級嘗試
-    gameState.players.filter(p => p.type === '時魔' && !p.isEjected).forEach(player => {
+    // 角色升級嘗試：依「當回合分鐘卡點數較大者」優先，同點時依「當前 GP 較低者（落後補償）」優先
+    const upgradeCandidates = gameState.players
+        .filter(p => p.type === '時魔' && !p.isEjected)
+        .slice()
+        .sort((a, b) => {
+            const bidA = typeof a.lastTurnBidValue === 'number' ? a.lastTurnBidValue : -1;
+            const bidB = typeof b.lastTurnBidValue === 'number' ? b.lastTurnBidValue : -1;
+            if (bidB !== bidA) return bidB - bidA;
+            return (a.gearCards || 0) - (b.gearCards || 0);
+        });
+
+    upgradeCandidates.forEach(player => {
         if (typeof attemptRoleUpgrade === 'function') {
             attemptRoleUpgrade(player, gameState);
         }

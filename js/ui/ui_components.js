@@ -768,8 +768,34 @@ function renderClockFace(gameState, flags) {
         });
         spotEl.appendChild(tokensContainer);
 
+        // 受詛者已鎖定的珍貴卡：鑲嵌在刻度外環的記憶晶石徽記
+        const hasLockedPrecious = (spot.cards || []).some(c => c && c.isPrecious && c.isLocked);
+        if (hasLockedPrecious) {
+            const gemEl = document.createElement('div');
+            gemEl.className = 'clock-locked-gem';
+            gemEl.title = '受詛者已鎖定珍貴記憶';
+            gemEl.textContent = '◈';
+            const ux = Math.cos(angleRad);
+            const uy = Math.sin(angleRad);
+            gemEl.style.transform = `translate(calc(-50% + ${Math.round(ux * 38)}px), calc(-50% + ${Math.round(uy * 38)}px))`;
+            spotEl.appendChild(gemEl);
+        }
+
         clockFaceEl.appendChild(spotEl);
     });
+
+    if (gameState.gameMode === '5P') {
+        let lockedTotal = 0;
+        (gameState.clockFace || []).forEach(s => {
+            (s.cards || []).forEach(c => {
+                if (c && c.isPrecious && c.isLocked) lockedTotal++;
+            });
+        });
+        const counterEl = document.createElement('div');
+        counterEl.className = 'clock-locked-counter';
+        counterEl.textContent = `◈ 鎖定 ${lockedTotal}/12`;
+        clockFaceEl.appendChild(counterEl);
+    }
 	
 	// --- 回合受罰標示器邏輯 (簡化為只顯示當前受罰方式) ---
     const penaltyDisplay = document.getElementById('round-penalty-display');

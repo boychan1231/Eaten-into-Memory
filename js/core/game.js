@@ -147,6 +147,7 @@ function startRound(gameState) {
 		p.pickedHourCardThisTurnNumber = null;
         p.pickedMinHourThisTurn = false;
         p.hourHandMoveCount = 0;
+        p.lastTurnBidValue = null;
 	});
 
     const drawnCards = [];
@@ -732,6 +733,11 @@ function resolveMinuteCardSelection(gameState, choices, options = {}) {
     gameState.roundMinHourNumber = _roundHourNums.length ? Math.min(..._roundHourNums) : null;
 
     gameState.currentMinuteChoices = choices;
+    choices.forEach(c => {
+        if (!c || !c.card || typeof c.card.value !== 'number') return;
+        const p = (gameState.players || []).find(pl => pl.id === c.playerId);
+        if (p) p.lastTurnBidValue = c.card.value;
+    });
 	
 	// ✅ 新增：把「這批分鐘卡」所屬回合鎖定下來
 	// 之後 moveRoundMarker() 先 roundMarker++ 再 updateUI() 時，UI 也不會誤以為是下一回合的新資料

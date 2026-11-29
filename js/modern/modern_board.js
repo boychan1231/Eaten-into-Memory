@@ -801,6 +801,24 @@
                     }
                 }
 
+                // 受詛者已鎖定的珍貴卡：鑲嵌在鐘面刻度外環的「記憶晶石」徽記（與中央小時卡徹底分離）
+                const hasLockedPrecious = (spot.cards || []).some(c => c && c.isPrecious && c.isLocked);
+                if (hasLockedPrecious) {
+                    const dx = p.x - this.cx;
+                    const dy = p.y - this.cy;
+                    const len = Math.hypot(dx, dy) || 1;
+                    const gx = (dx / len) * 37;
+                    const gy = (dy / len) * 37;
+                    const gemG = new PIXI.Graphics();
+                    gemG.lineStyle(1.4, 0x7dd3fc, 0.95)
+                        .beginFill(0x0ea5e9, 0.9)
+                        .drawPolygon([gx, gy - 6.5, gx + 5.5, gy, gx, gy + 6.5, gx - 5.5, gy])
+                        .endFill();
+                    gemG.lineStyle(1, 0xffd166, 0.75)
+                        .drawCircle(gx, gy, 8.5);
+                    node.addChild(gemG);
+                }
+
                 if (isTarget) {
                     node.eventMode = 'static';
                     node.cursor = 'pointer';
@@ -835,6 +853,19 @@
                 }
                 this.L.spots.addChild(node);
             });
+
+            // 5P 模式於外環頂部顯示受詛者記憶晶石鎖定總進度 (X/12)
+            if (gs.gameMode === '5P') {
+                let lockedCount = 0;
+                (gs.clockFace || []).forEach(s => {
+                    (s.cards || []).forEach(c => {
+                        if (c && c.isPrecious && c.isLocked) lockedCount++;
+                    });
+                });
+                const meter = this.text(`◈ 記憶鎖定 ${lockedCount}/12`, 11, lockedCount >= 12 ? 0xffd166 : 0x7dd3fc, '700');
+                meter.position.set(this.cx, Math.max(18, this.cy - this.ringR - 54));
+                this.L.spots.addChild(meter);
+            }
         },
 
         // ---------- 中央軸心：當前翻開的小時卡（局次與受罰標示已移至頂部膠囊） ----------

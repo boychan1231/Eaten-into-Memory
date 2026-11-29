@@ -190,7 +190,7 @@ stateDiagram-v2
    - 集滿指定階段張數獲得額外積分獎勵（+6/+4/+2）；若至終局未達門檻則每缺少 1 張扣除 `2` 分。
    - 受罰時若持有護盾可將珍貴小時卡移至鐘面底部保護。
 5. **幼體時魔 (Young Demon / `SM_Y`) 4 大進化配方 ([`checkEvolutionCondition()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/abilities.js#L10-L39))**：
-   - 滿足以下任一條件即可透過 [`attemptRoleUpgrade()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/abilities.js#L117) 進化為場上尚未被佔用的指針身份（`時針` / `分針` / `秒針`），並**嚴格維護指針全域唯一性**：
+   - 滿足以下任一條件即可透過 [`attemptRoleUpgrade()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/abilities.js#L117) 進化為場上尚未被佔用的指針身份（`時針` / `分針` / `秒針`），並**嚴格維護指針全域唯一性**（若同回合多位幼體同時滿足進化，依「當回合分鐘卡出牌點數較大者」優先，同點再依「當前 GP 較低者」優先）：
      1. **久遠一生**：3 種不同時代 + 至少 1 張珍貴卡。
      2. **命途節錄**：4 個不同數字 + 至少 1 張珍貴卡。
      3. **漫長生涯**：任意 5 張小時卡 + 至少 2 張珍貴卡。
