@@ -3009,3 +3009,39 @@ body.reduced-motion *::after {
     pointer-events: none;
     z-index: 10;
 }
+
+/* 經典 DOM 版鐘面底座時代組合微光點 */
+.spot-era-dots {
+    position: absolute;
+    bottom: -7px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 4px;
+    border-radius: 999px;
+    background: rgba(8, 12, 24, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    pointer-events: auto;
+    z-index: 6;
+}
+
+.spot-era-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.spot-era-dot.is-child { background: #4ade80; box-shadow: 0 0 5px #4ade80; }
+.spot-era-dot.is-youth { background: #38bdf8; box-shadow: 0 0 5px #38bdf8; }
+.spot-era-dot.is-adult { background: #fbbf24; box-shadow: 0 0 5px #fbbf24; }
+.spot-era-dot.is-middle { background: #c084fc; box-shadow: 0 0 5px #c084fc; }
+.spot-era-dot.is-death { background: #f43f5e; box-shadow: 0 0 6px #f43f5e; }
+
+.spot-era-dot.is-spent {
+    opacity: 0.2;
+    box-shadow: none;
+    transform: scale(0.8);
+}

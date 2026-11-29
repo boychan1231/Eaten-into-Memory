@@ -819,6 +819,38 @@
                     node.addChild(gemG);
                 }
 
+                // 鐘面底座時代組合微光點 (Diegetic UI：尚在牌庫中亮起，已抽走或鎖定則熄滅)
+                if (typeof window.getClockSpotEraDotsState === 'function') {
+                    const eraDots = window.getClockSpotEraDotsState(gs, spot.position);
+                    if (eraDots.length > 0) {
+                        const eraColors = {
+                            '幼年': 0x4ade80,
+                            '少年': 0x38bdf8,
+                            '青年': 0xfbbf24,
+                            '中年': 0xc084fc,
+                            '死亡': 0xf43f5e
+                        };
+                        const dotsG = new PIXI.Graphics();
+                        const spacing = 7;
+                        const startX = -((eraDots.length - 1) * spacing) / 2;
+                        eraDots.forEach((dot, idx) => {
+                            const dxDot = startX + idx * spacing;
+                            const dyDot = 23.5;
+                            const col = eraColors[dot.ageGroup] || 0x94a3b8;
+                            if (dot.isRemaining) {
+                                dotsG.beginFill(col, 0.28).drawCircle(dxDot, dyDot, 4.2).endFill();
+                                dotsG.beginFill(col, 0.95).drawCircle(dxDot, dyDot, 2.2).endFill();
+                            } else {
+                                dotsG.lineStyle(0.8, col, 0.22)
+                                    .beginFill(0x090d16, 0.55)
+                                    .drawCircle(dxDot, dyDot, 1.9)
+                                    .endFill();
+                            }
+                        });
+                        node.addChild(dotsG);
+                    }
+                }
+
                 if (isTarget) {
                     node.eventMode = 'static';
                     node.cursor = 'pointer';

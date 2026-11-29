@@ -781,6 +781,23 @@ function renderClockFace(gameState, flags) {
             spotEl.appendChild(gemEl);
         }
 
+        // 經典 DOM 版底座時代組合微光點
+        if (typeof getClockSpotEraDotsState === 'function') {
+            const eraDots = getClockSpotEraDotsState(gameState, spot.position);
+            if (eraDots.length > 0) {
+                const eraClassMap = { '幼年': 'child', '少年': 'youth', '青年': 'adult', '中年': 'middle', '死亡': 'death' };
+                const dotsWrap = document.createElement('div');
+                dotsWrap.className = 'spot-era-dots';
+                dotsWrap.title = eraDots.map(d => `${d.ageGroup}${d.isRemaining ? '(在庫)' : '(已出)'}`).join(' · ');
+                eraDots.forEach(dot => {
+                    const dotEl = document.createElement('span');
+                    dotEl.className = `spot-era-dot is-${eraClassMap[dot.ageGroup] || 'youth'}${dot.isRemaining ? '' : ' is-spent'}`;
+                    dotsWrap.appendChild(dotEl);
+                });
+                spotEl.appendChild(dotsWrap);
+            }
+        }
+
         clockFaceEl.appendChild(spotEl);
     });
 

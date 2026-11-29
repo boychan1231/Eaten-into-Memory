@@ -1044,6 +1044,19 @@ export class HeadlessGameEngine {
             }))
         : null;
 
+    let hourDeckRemainingAges = null;
+    if (this.mode === '5P' && Array.isArray(this.gs.hourDeck)) {
+      hourDeckRemainingAges = {};
+      for (let pos = 1; pos <= 12; pos++) hourDeckRemainingAges[pos] = [];
+      this.gs.hourDeck.forEach((c) => {
+        if (c && typeof c.number === 'number' && c.ageGroup && hourDeckRemainingAges[c.number]) {
+          if (!hourDeckRemainingAges[c.number].includes(c.ageGroup)) {
+            hourDeckRemainingAges[c.number].push(c.ageGroup);
+          }
+        }
+      });
+    }
+
     return {
       roomId,
       status: this.gs.gameEnded ? 'ended' : 'playing',
@@ -1056,6 +1069,7 @@ export class HeadlessGameEngine {
       abilityMarker: Boolean(this.gs.abilityMarker),
       deathCardSealedThisRound: Boolean(this.gs.deathCardSealedThisRound),
       sinTargetingMode: this.gs.sinTargetingMode || 'default',
+      hourDeckRemainingAges,
       secondHandRevealedChoices,
       hourDeckCount: Array.isArray(this.gs.hourDeck) ? this.gs.hourDeck.length : 0,
       hourDeckTop: topHourCard

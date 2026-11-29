@@ -329,6 +329,7 @@
             players,
             clockFace,
             hourDeck,
+            hourDeckRemainingAges: gs.hourDeckRemainingAges || null,
             minuteDeck: Array.isArray(gs.minuteDeck) ? gs.minuteDeck : [],
             discardPile: Array.isArray(gs.discardPile) ? gs.discardPile : [],
             minuteDiscard,

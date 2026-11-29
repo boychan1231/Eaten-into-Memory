@@ -118,6 +118,29 @@ function createHourCard(number, ageGroup, isPrecious = false) {
     return { type: 'hour', number, ageGroup, isPrecious };
 }
 
+function getClockSpotEraDotsState(gameState, position) {
+    if (!gameState || gameState.gameMode !== '5P') return [];
+    const eras = HOUR_PER_NUMBER_SLOTS[position];
+    if (!Array.isArray(eras)) return [];
+
+    const serverMap = gameState.hourDeckRemainingAges;
+    if (serverMap && Array.isArray(serverMap[position])) {
+        const remSet = new Set(serverMap[position]);
+        return eras.map(ageGroup => ({ ageGroup, isRemaining: remSet.has(ageGroup) }));
+    }
+
+    const deck = Array.isArray(gameState.hourDeck) ? gameState.hourDeck : [];
+    return eras.map(ageGroup => ({
+        ageGroup,
+        isRemaining: deck.some(c => c && c.number === position && c.ageGroup === ageGroup)
+    }));
+}
+
+if (typeof window !== 'undefined') {
+    window.HOUR_PER_NUMBER_SLOTS = HOUR_PER_NUMBER_SLOTS;
+    window.getClockSpotEraDotsState = getClockSpotEraDotsState;
+}
+
 //讀取 window.GAME_DATA
 function pickRandomPreciousConfig() {
     const configs = window.GAME_DATA?.HOUR_PRECIOUS_CONFIGS || [];
