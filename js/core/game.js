@@ -1105,6 +1105,8 @@ function handleHumanAbilityChoice(gameState, choice) {
 function moveRoundMarker(gameState) {
     gameState.roundMarker++; 
     gameState.sinTargetingMode = 'default';
+    gameState.deathCardSealedThisRound = false;
+    gameState.abilityMarker = false;
 	gameState.phase = 'idle';
 
     if (gameState.roundMarker > 12) {

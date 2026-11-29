@@ -269,8 +269,13 @@ function updateUI(gameState) {
 // --- 更新「下一回合」按鈕狀態 ---
 function syncDeathSealNotice(gameState) {
     if (typeof document === 'undefined' || !document.body) return;
-    if (!gameState || gameState.gameEnded || !gameState.deathCardSealedThisRound) {
-        if (typeof window !== 'undefined') window.__lastDeathSealNoticedKey = null;
+    const isIdleOrEnded = !gameState || gameState.gameEnded || gameState.phase === 'idle';
+    const hasDeathInDrawn = Array.isArray(gameState?.currentDrawnHourCards) &&
+        gameState.currentDrawnHourCards.some(c => c && c.number === 12 && c.ageGroup === '死亡');
+    if (isIdleOrEnded || !gameState.deathCardSealedThisRound || !hasDeathInDrawn) {
+        if (typeof window !== 'undefined' && (!gameState || !gameState.deathCardSealedThisRound || gameState.phase === 'idle')) {
+            window.__lastDeathSealNoticedKey = null;
+        }
         return;
     }
 
