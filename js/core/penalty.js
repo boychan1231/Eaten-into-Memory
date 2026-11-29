@@ -6,7 +6,7 @@
 function handleDiceDeduction(player) {
     let gearCardDeducted = false;
     if (typeof player.d6Die === 'number' && player.d6Die > 0) {
-        player.d6Die--;
+        player.d6Die -= 2;
         player.triggerShieldAnim = true;
 
         if (player.d6Die < 1) {
@@ -30,7 +30,7 @@ function handleDiceDeduction(player) {
             }
         } else {
             player.lastShieldOutcome = 'blocked';
-            appLogger.log(`⛨【${player.name}】護盾抵消懲罰 (剩餘: ${player.d6Die})`);
+            appLogger.log(`⛨【${player.name}】護盾抵消懲罰，消耗 2 點護盾 (剩餘: ${player.d6Die})`);
         }
     } else {
         player.gearCards--;
