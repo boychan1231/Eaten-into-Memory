@@ -300,6 +300,34 @@ export function stage4HeadlessStressTest() {
         assert.equal(sczProtectGs.players[0].gearCards, 0);
         assert.equal(sczProtectGs.players[1].d6Die, 3, '受詛者消耗 2 點護盾 (5 -> 3)');
 
+        // 小時卡 12 死亡出現時：時之惡以外角色能力封鎖回歸測試
+        guardCtx.GAME_CONFIG.gameMode = '5P';
+        guardCtx.GAME_CONFIG.enableAbilities = true;
+        const deathGs = guardCtx.initializeGame('5P');
+        // 塞入 12 死亡卡在牌庫頂端使 startRound 必定抽出
+        deathGs.hourDeck.push({ type: 'hour', number: 12, ageGroup: '死亡', isPrecious: false });
+        deathGs.hourDeck.push({ type: 'hour', number: 2, ageGroup: '幼年', isPrecious: false });
+        deathGs.players.forEach(p => { p.mana = 4; p.gearCards = 4; });
+        const deathSin = deathGs.players.find(p => p.type === '時之惡');
+        if (deathSin) deathSin.mana = 2; // 讓 AI 不因封印搶先而直接測 12 死亡觸發
+        guardCtx.startRound(deathGs);
+        assert.equal(deathGs.abilityMarker, true, '抽出 12 死亡卡時應自動開啟能力封鎖');
+        assert.equal(deathGs.deathCardSealedThisRound, true, '應標記 deathCardSealedThisRound');
+        // 驗證幼體自動護盾與受詛者保護在封鎖下皆不能觸發
+        const youngDemon = deathGs.players.find(p => p.type === '時魔');
+        youngDemon.gearCards = 0;
+        youngDemon.mana = 4;
+        youngDemon.shieldUsed = false;
+        youngDemon.currentClockPosition = 12;
+        const sczBlocked = deathGs.players.find(p => p.type === '受詛者');
+        sczBlocked.currentClockPosition = 1;
+        sczBlocked.d6Die = 4;
+        if (deathSin) deathSin.currentClockPosition = 6;
+        guardCtx.deductGearCards(deathGs);
+        assert.equal(deathGs.waitingCursedProtectChoice, false, '12 死亡封鎖下受詛者不得發動保護能力');
+        assert.equal(youngDemon.shieldUsed, false, '12 死亡封鎖下幼體不得發動自動防禦');
+        assert.equal(youngDemon.isEjected, true, '12 死亡封鎖下 0 GP 時魔受罰應被吞噬');
+
         // 分針目標搜尋輔助函式驗證（含跨 1/12 邊界與無牌時回傳 null）
         const minTargetClock = Array.from({ length: 12 }, (_, i) => ({ position: i + 1, cards: [] }));
         minTargetClock[3].cards.push({ number: 4 });

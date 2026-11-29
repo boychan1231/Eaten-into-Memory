@@ -174,8 +174,8 @@ function deductGearCards(gameState) {
     const isSinAloneTarget = (currentMode !== '3P' && sinPlayer && playersToDeduct.length === 1 && playersToDeduct[0] === sinPlayer);
     const isNoOneTargetedInSin = (currentMode !== '3P' && sinPlayer && targetingMode === 'sin' && playersToDeduct.length === 0);
 
-    // 1.5 受詛者保護 GP=0 鄰近/同格時魔判定
-    if (currentMode !== '3P' && !gameState.cursedProtectResolved) {
+    // 1.5 受詛者保護 GP=0 鄰近/同格時魔判定（被封鎖時無法使用）
+    if (currentMode !== '3P' && !gameState.cursedProtectResolved && !gameState.abilityMarker) {
         const sczPlayer = gameState.players.find(p => p.type === '受詛者' && !p.isEjected);
         const protectableDemons = getProtectableZeroGearDemons(gameState, sczPlayer, playersToDeduct);
 
@@ -233,8 +233,8 @@ function deductGearCards(gameState) {
             // 檢查是否為「幼體」 (只有幼體有護盾)
             const isYoungTimeDemon = typeof player.roleCard === 'string' && player.roleCard.includes('幼');
 
-            // 【幼體防禦】：若是幼體、未用過盾、且 MP 足夠，則擋下傷害
-            if (isYoungTimeDemon && !player.shieldUsed && player.mana >= 3) {
+            // 【幼體防禦】：若是幼體、未用過盾、且 MP 足夠且未被封鎖，則擋下傷害
+            if (!gameState.abilityMarker && isYoungTimeDemon && !player.shieldUsed && player.mana >= 3) {
                 const spent = player.mana;
                 player.shieldUsed = true;
                 player.mana = 0;

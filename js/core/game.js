@@ -138,7 +138,8 @@ function startRound(gameState) {
     appLogger.log(`--- 開始第 ${gameState.gameRound} 局 第 ${gameState.roundMarker} 回合 ---`);
 
 	// === 每回合重置：特殊能力使用狀態 & 本回合拿到的小時卡記錄 ===
-	gameState.abilityMarker = false; 
+	gameState.abilityMarker = false;
+	gameState.deathCardSealedThisRound = false;
 	gameState.sinTargetingMode = 'default';
 	gameState.players.forEach(p => {
 		p.specialAbilityUsed = false;        
@@ -148,9 +149,28 @@ function startRound(gameState) {
         p.hourHandMoveCount = 0;
 	});
 
+    const drawnCards = [];
+    if (gameState.hourDeck.length === 0) {
+        appLogger.log("※ 小時卡牌庫已空，提早進入局末結算。");
+        endGameRound(gameState);
+        return;
+    }
+    while (drawnCards.length < 2 && gameState.hourDeck.length > 0) {
+        drawnCards.push(gameState.hourDeck.pop());
+    }
+    gameState.currentDrawnHourCards = drawnCards;
+
+    // 若本回合出現「12 死亡」小時卡，本回合時之惡以外的所有角色不能使用任何能力
+    const hasDeathCard = drawnCards.some(c => c && c.number === 12 && c.ageGroup === '死亡');
+    if (!isPure && hasDeathCard) {
+        gameState.abilityMarker = true;
+        gameState.deathCardSealedThisRound = true;
+        appLogger.log('☠【死亡時刻】小時卡「12 死亡」現身！本回合時之惡以外的所有角色皆無法使用能力！');
+    }
+
     if (!isPure) {
-        // ✅ 2. 先嘗試判定「封印全場」(消耗較高，優先判定)
-        if (typeof activateSinSealAI === 'function') {
+        // ✅ 2. 先嘗試判定「封印全場」(消耗較高，優先判定；若已被 12 死亡封鎖則不重複消耗 MP)
+        if (!gameState.abilityMarker && typeof activateSinSealAI === 'function') {
             activateSinSealAI(gameState);
         }
 
@@ -162,17 +182,6 @@ function startRound(gameState) {
             }
         }
     }
-	
-    const drawnCards = [];
-    if (gameState.hourDeck.length === 0) {
-        appLogger.log("※ 小時卡牌庫已空，提早進入局末結算。");
-        endGameRound(gameState);
-        return;
-    }
-    while (drawnCards.length < 2 && gameState.hourDeck.length > 0) {
-        drawnCards.push(gameState.hourDeck.pop());
-    }
-    gameState.currentDrawnHourCards = drawnCards; 
 	
 	const nums = drawnCards.map(c => c?.number).filter(n => typeof n === 'number');
 	gameState.roundMinHourNumber = nums.length ? Math.min(...nums) : null;
