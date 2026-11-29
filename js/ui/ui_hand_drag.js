@@ -31,10 +31,10 @@ function applyHandFanSpread(handEl, hoverIdx) {
     cardEls.forEach((cardEl, idx) => {
         const diff = idx - hoverIdx;
         let spread = '0px';
-        if (diff === -1) spread = '-10px';
-        else if (diff === -2) spread = '-5px';
-        else if (diff === 1) spread = '12px';
-        else if (diff === 2) spread = '6px';
+        if (diff === -1) spread = '-16px';
+        else if (diff === -2) spread = '-10px';
+        else if (diff === 1) spread = '18px';
+        else if (diff === 2) spread = '10px';
         if (cardEl.style && typeof cardEl.style.setProperty === 'function') {
             cardEl.style.setProperty('--fan-spread-x', spread);
         }
@@ -669,6 +669,31 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
         return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
     };
 
+    const syncDropPlayHalo = (active) => {
+        if (typeof document === 'undefined' || !document.body || typeof document.createElement !== 'function') return;
+        let halo = document.getElementById('drop-play-halo');
+        if (!active) {
+            if (halo && halo.classList) halo.classList.remove('is-active');
+            return;
+        }
+        if (!halo) {
+            halo = document.createElement('div');
+            halo.id = 'drop-play-halo';
+            halo.className = 'drop-play-halo';
+            halo.innerHTML = '<span class="drop-play-halo-ring"></span><span class="drop-play-halo-text">✦ 鬆手出牌</span>';
+            document.body.appendChild(halo);
+        }
+        const anchor = document.getElementById('modern-board-canvas') || document.getElementById('clock-face');
+        if (anchor && typeof anchor.getBoundingClientRect === 'function') {
+            const r = anchor.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0) {
+                halo.style.left = `${r.left + r.width / 2}px`;
+                halo.style.top = `${r.top + r.height / 2}px`;
+            }
+        }
+        if (halo.classList) halo.classList.add('is-active');
+    };
+
     const setClockDropHighlight = (active) => {
         const clockEl = document.getElementById('clock-face');
         if (clockEl && clockEl.classList) {
@@ -677,6 +702,7 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
         if (window.ModernBoard && typeof window.ModernBoard.setDropHighlight === 'function') {
             window.ModernBoard.setDropHighlight(!!active);
         }
+        syncDropPlayHalo(!!active);
     };
 
     const detachStageListeners = () => {

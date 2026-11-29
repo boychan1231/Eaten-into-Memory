@@ -147,6 +147,10 @@ function renderConditionRow(isMet, text) {
     return `<div class="condition-row ${isMet ? 'met' : ''}"><div class="condition-icon"></div><div class="condition-text">${text}</div></div>`;
 }
 
+function makeAbilityReasonTag(text) {
+    return `<span class="ability-reason-tag">${text}</span>`;
+}
+
 // F-2. 已進化時魔
 function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
     const role = humanPlayer.roleCard;
@@ -215,6 +219,14 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
                 btn.innerHTML = window.i18n
                     ? window.i18n.t('abilities.hour_move_again_btn', { cost: currentCost })
                     : `${currentCost} MP<br><span style="font-size:0.8rem; font-weight:bold;"><span class="material-symbols-outlined icon-inline">restart_alt</span> 再移動一次 (剩1次)</span>`;
+            }
+            if (!canUse) {
+                let reason = '不可用';
+                if (gameState.gameEnded) reason = '已結束';
+                else if (humanPlayer.specialAbilityUsed || moveCount >= 2) reason = '本回合已用';
+                else if ((humanPlayer.mana || 0) < currentCost) reason = `MP ${humanPlayer.mana || 0}/${currentCost}`;
+                else if (!Array.isArray(gameState.hourDeck) || gameState.hourDeck.length === 0) reason = '牌庫已空';
+                btn.innerHTML += makeAbilityReasonTag(reason);
             }
             btn.disabled = !canUse;
             btn.onclick = () => {
@@ -286,8 +298,18 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
                 const cwBtn = makeBtn(cwTxt, 'cw', cwCostInfo.isOccupied ? '#f59e0b' : '#ff9ff3');
                 if (ccwCostInfo.isOccupied) { ccwBtn.style.color = '#111'; ccwBtn.style.border = '1.5px solid #fbbf24'; }
                 if (cwCostInfo.isOccupied) { cwBtn.style.color = '#111'; cwBtn.style.border = '1.5px solid #fbbf24'; }
-                if (ccwTarget === null || (humanPlayer.mana || 0) < ccwCostInfo.totalCost) { ccwBtn.disabled = true; ccwBtn.style.opacity = '0.5'; }
-                if (cwTarget === null || (humanPlayer.mana || 0) < cwCostInfo.totalCost) { cwBtn.disabled = true; cwBtn.style.opacity = '0.5'; }
+                if (ccwTarget === null || (humanPlayer.mana || 0) < ccwCostInfo.totalCost) {
+                    ccwBtn.disabled = true;
+                    ccwBtn.style.opacity = '0.5';
+                    const ccwReason = ccwTarget === null ? '無目標' : `MP ${humanPlayer.mana || 0}/${ccwCostInfo.totalCost}`;
+                    ccwBtn.innerHTML = `${ccwTxt}${makeAbilityReasonTag(ccwReason)}`;
+                }
+                if (cwTarget === null || (humanPlayer.mana || 0) < cwCostInfo.totalCost) {
+                    cwBtn.disabled = true;
+                    cwBtn.style.opacity = '0.5';
+                    const cwReason = cwTarget === null ? '無目標' : `MP ${humanPlayer.mana || 0}/${cwCostInfo.totalCost}`;
+                    cwBtn.innerHTML = `${cwTxt}${makeAbilityReasonTag(cwReason)}`;
+                }
                 btnGroup.appendChild(ccwBtn);
                 btnGroup.appendChild(cwBtn);
                 btnGroup.appendChild(makeBtn(skipTxt, false, '#777'));
@@ -354,6 +376,15 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
                     btn.innerHTML = window.i18n
                         ? window.i18n.t('abilities.sec_btn_play', { cost: COST })
                         : `${COST} MP<br><span style="font-size:0.8rem; font-weight:normal;">蓋 2 張，翻牌後二選一</span>`;
+                    if (!canUse) {
+                        let reason = '不可用';
+                        if (!window.GAME_CONFIG?.enableAbilities) reason = '未啟用';
+                        else if (humanPlayer.specialAbilityUsed) reason = '本回合已用';
+                        else if (!isWaitingMinute || isWaitingFinal) reason = '出牌前可用';
+                        else if ((humanPlayer.mana || 0) < COST) reason = `MP ${humanPlayer.mana || 0}/${COST}`;
+                        else if (!Array.isArray(humanPlayer.hand) || humanPlayer.hand.length < 2) reason = '手牌不足';
+                        btn.innerHTML += makeAbilityReasonTag(reason);
+                    }
                     btn.disabled = !canUse;
                     btn.onclick = () => { uiState.isSecondHandSelectingTwo = true; uiState.selectedCardValue = null; uiState.selectedCardValues = []; updateUI(globalGameState); };
                 }
@@ -385,6 +416,14 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
                     sBtn.innerHTML = window.i18n
                         ? window.i18n.t('abilities.sec_btn_swap', { cost: swapCost, from: fromVal, to: toVal })
                         : `${swapCost} MP：將 [${fromVal}] 當成 [${toVal}] 打出`;
+                    if (!enabled) {
+                        let reason = `[${toVal}] 未出`;
+                        if (!isWaitingMinute) reason = '出牌前可用';
+                        else if (humanPlayer.specialAbilityUsed) reason = '本回合已用';
+                        else if ((humanPlayer.mana || 0) < swapCost) reason = `MP ${humanPlayer.mana || 0}/${swapCost}`;
+                        else if (!Array.isArray(humanPlayer.hand) || !humanPlayer.hand.some(c => c && c.value === fromVal)) reason = `缺 [${fromVal}]`;
+                        sBtn.innerHTML += makeAbilityReasonTag(reason);
+                    }
                     sBtn.disabled = !enabled;
                     sBtn.onclick = () => {
                         if (typeof handleHumanSecondHandSwap === 'function') {
@@ -483,10 +522,10 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
     const lackManaTxt = (cost) => window.i18n ? window.i18n.t('abilities.sin_lack_mana', { cost }) : `缺 MP (${cost})`;
 
     if (humanPlayer.specialAbilityUsed) {
-        btnPull.textContent = actedTxt;
+        btnPull.innerHTML = `${actedTxt}${makeAbilityReasonTag('本回合已用')}`;
         btnPull.disabled = true;
     } else if (humanPlayer.mana < pullCost) {
-        btnPull.textContent = lackManaTxt(pullCost);
+        btnPull.innerHTML = `${lackManaTxt(pullCost)}${makeAbilityReasonTag(`MP ${humanPlayer.mana}/${pullCost}`)}`;
         btnPull.disabled = true;
     } else {
         btnPull.innerHTML = window.i18n
@@ -511,15 +550,15 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
     btnSeal.style.color = '#fff';
 
     if (gameState.abilityMarker) {
-        btnSeal.textContent = window.i18n ? window.i18n.t('abilities.locked_btn') : '已封鎖';
+        btnSeal.innerHTML = `${window.i18n ? window.i18n.t('abilities.locked_btn') : '已封鎖'}${makeAbilityReasonTag('已封印')}`;
         btnSeal.disabled = true;
         btnSeal.style.backgroundColor = '#555';
     } else if (humanPlayer.specialAbilityUsed) {
-        btnSeal.textContent = actedTxt;
+        btnSeal.innerHTML = `${actedTxt}${makeAbilityReasonTag('本回合已用')}`;
         btnSeal.disabled = true;
         btnSeal.style.backgroundColor = '#555';
     } else if (humanPlayer.mana < sealCost) {
-        btnSeal.textContent = lackManaTxt(sealCost);
+        btnSeal.innerHTML = `${lackManaTxt(sealCost)}${makeAbilityReasonTag(`MP ${humanPlayer.mana}/${sealCost}`)}`;
         btnSeal.disabled = true;
         btnSeal.style.backgroundColor = '#555';
     } else {
@@ -565,22 +604,22 @@ function renderSczMissionPanel(gameState, humanPlayer, parent) {
     shieldBtn.className = 'evo-btn';
     shieldBtn.style.cssText = 'width:100%; margin-bottom:8px; background:#54a0ff; color:#000;';
     if (isAbilityLocked) {
-        shieldBtn.textContent = window.i18n ? window.i18n.t('abilities.locked_btn') : '✕ 能力被封鎖';
+        shieldBtn.innerHTML = `${window.i18n ? window.i18n.t('abilities.locked_btn') : '✕ 能力被封鎖'}${makeAbilityReasonTag('已封印')}`;
         shieldBtn.disabled = true;
         shieldBtn.style.background = '#555';
         shieldBtn.style.color = '#ccc';
     } else if (humanPlayer.specialAbilityUsed) {
-        shieldBtn.textContent = '⛨ 本回合已補盾';
+        shieldBtn.innerHTML = `⛨ 本回合已補盾${makeAbilityReasonTag('本回合已用')}`;
         shieldBtn.disabled = true;
         shieldBtn.style.background = '#555';
         shieldBtn.style.color = '#ccc';
     } else if (!isPreBidPhase) {
-        shieldBtn.textContent = `⛨ ${shieldCost} MP：護盾 +2（限出牌前）`;
+        shieldBtn.innerHTML = `⛨ ${shieldCost} MP：護盾 +2${makeAbilityReasonTag('出牌前可用')}`;
         shieldBtn.disabled = true;
         shieldBtn.style.background = '#444';
         shieldBtn.style.color = '#aaa';
     } else if ((humanPlayer.mana || 0) < shieldCost) {
-        shieldBtn.textContent = `⛨ 補盾需 ${shieldCost} MP（MP 不足）`;
+        shieldBtn.innerHTML = `⛨ ${shieldCost} MP：護盾 +2${makeAbilityReasonTag(`MP ${humanPlayer.mana || 0}/${shieldCost}`)}`;
         shieldBtn.disabled = true;
         shieldBtn.style.background = '#555';
         shieldBtn.style.color = '#ccc';

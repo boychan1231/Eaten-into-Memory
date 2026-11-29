@@ -594,6 +594,18 @@ window.showRoundReadyModal = function (titleText, subtitleText, callback, gameSt
             const sorted = playerList.slice().sort((a, b) => b.score - a.score);
             const maxScore = sorted.length > 0 ? sorted[0].score : -999;
 
+            // 計算上一局名次供名次升降標記對比
+            const prevRankMap = new Map();
+            if (Array.isArray(gs.scoreHistory) && gs.scoreHistory.length >= 2) {
+                const prevEntry = gs.scoreHistory[gs.scoreHistory.length - 2];
+                if (prevEntry && Array.isArray(prevEntry.players)) {
+                    prevEntry.players
+                        .slice()
+                        .sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0))
+                        .forEach((pr, i) => prevRankMap.set(pr.id, i));
+                }
+            }
+
             const colRank = window.i18n ? window.i18n.t('ui.round_ready.col_rank') : '排名';
             const colPlayer = window.i18n ? window.i18n.t('ui.round_ready.col_player') : '角色';
             const colRole = window.i18n ? window.i18n.t('ui.round_ready.col_role') : '身份';
@@ -629,11 +641,19 @@ window.showRoundReadyModal = function (titleText, subtitleText, callback, gameSt
                 const isHuman = p.id === humanId;
                 const isLeader = p.score === maxScore && p.score > 0;
                 const rankIcon = idx === 0 ? '★ 1' : (idx === 1 ? '★ 2' : (idx === 2 ? '★ 3' : `${idx + 1}`));
+                let rankDeltaHtml = '';
+                if (prevRankMap.has(p.id)) {
+                    const diff = prevRankMap.get(p.id) - idx;
+                    if (diff > 0) rankDeltaHtml = `<span class="rank-delta is-up">▲ +${diff}</span>`;
+                    else if (diff < 0) rankDeltaHtml = `<span class="rank-delta is-down">▼ ${diff}</span>`;
+                    else rankDeltaHtml = `<span class="rank-delta is-flat">—</span>`;
+                }
                 const rawRole = p.roleCard || p.type;
                 const roleKey = (rawRole && String(rawRole).includes('時魔')) ? '時魔' : rawRole;
                 const roleColor = (window.UI_CONFIG?.ROLE_COLORS && window.UI_CONFIG.ROLE_COLORS[roleKey]) || '#ffd27f';
                 const localizedRole = window.i18n ? window.i18n.getRoleName(rawRole) : rawRole;
                 const ejectedText = window.i18n ? window.i18n.t('ui.round_ready.ejected') : '(被吞噬)';
+                const devouredPill = p.isEjected ? `<span class="devoured-pill">☠ 本局被吞噬</span>` : '';
                 const roleDisplay = p.isEjected ? `<s style="opacity:0.6;">${localizedRole}</s> ${ejectedText}` : localizedRole;
                 const humanBadgeText = window.i18n ? window.i18n.t('ui.labels.you_tag').replace('★', '') : '我';
                 const humanBadge = isHuman ? `<span class="score-badge-human">${humanBadgeText}</span>` : '';
@@ -642,9 +662,9 @@ window.showRoundReadyModal = function (titleText, subtitleText, callback, gameSt
                 const ptsText = window.i18n ? window.i18n.t('ui.round_ready.pts_total', { pts: p.score }) : `${p.score} 分`;
 
                 html += `
-                    <tr class="${isHuman ? 'is-human' : ''} ${isLeader ? 'is-leader' : ''}">
-                        <td>${rankIcon}</td>
-                        <td>${p.name}${humanBadge}</td>
+                    <tr class="${isHuman ? 'is-human' : ''} ${isLeader ? 'is-leader' : ''} ${p.isEjected ? 'is-devoured-row' : ''}">
+                        <td>${rankIcon}${rankDeltaHtml}</td>
+                        <td>${p.name}${humanBadge}${devouredPill}</td>
                         <td style="color:${roleColor};">${roleDisplay}</td>
                         <td style="text-align: center;" class="score-pts-round">${gearText}</td>
                         <td style="text-align: right;" class="score-pts-total">${ptsText}</td>

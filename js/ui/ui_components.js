@@ -554,6 +554,15 @@ function renderRoundPhaseTracker(gameState, flags) {
         }
     }
 
+    if (typeof document !== 'undefined' && document.body && document.body.classList) {
+        document.body.classList.remove('phase-focus-bid', 'phase-focus-pick', 'phase-focus-resolve');
+        if (gameState && !gameState.gameEnded) {
+            if (currentPhase === 'bid') document.body.classList.add('phase-focus-bid');
+            else if (currentPhase === 'pick') document.body.classList.add('phase-focus-pick');
+            else if (currentPhase === 'resolve') document.body.classList.add('phase-focus-resolve');
+        }
+    }
+
     // 順序權重：bid (1) -> reveal (2) -> pick (3) -> resolve (4)
     const phaseWeights = { bid: 1, reveal: 2, pick: 3, resolve: 4 };
     const currWeight = phaseWeights[currentPhase] || 1;
@@ -949,6 +958,15 @@ function renderAIPlayers(gameState, humanId) {
     if (!playersContainer) return;
     playersContainer.innerHTML = '';
 
+    let lockedPreciousCount = 0;
+    if (gameState.gameMode === '5P' && Array.isArray(gameState.clockFace)) {
+        gameState.clockFace.forEach(s => {
+            (s.cards || []).forEach(c => {
+                if (c && c.isPrecious && c.isLocked) lockedPreciousCount++;
+            });
+        });
+    }
+
     gameState.players.filter(p => p.id !== humanId).forEach(player => {
         const pCard = document.createElement('div');
         pCard.className = 'player-card';
@@ -985,6 +1003,10 @@ function renderAIPlayers(gameState, humanId) {
 
         // 齒輪生命顯示：數字為主，佐以單一齒輪圖示，超過 0 顆不橫向溢出
         const gearCount = Math.max(0, player.gearCards || 0);
+        const isCriticalGp = !player.isEjected && gearCount === 0;
+        const sczThreatBadge = (player.type === '受詛者' && gameState.gameMode === '5P')
+            ? `<span class="opponent-threat-badge" title="受詛者已鎖定珍貴卡">★ ${lockedPreciousCount}/12</span>`
+            : '';
 
         // 建立卡片內層內容
         const contentDiv = document.createElement('div');
@@ -1005,6 +1027,7 @@ function renderAIPlayers(gameState, humanId) {
                     <h4 style="color:${color}; margin:0;" class="player-card-name">
                         ${player.name}
                         ${isHuman ? '<span class="player-you-pill">你</span>' : ''}
+                        ${sczThreatBadge}
                         ${onlineStatusPill}
                     </h4>
                 </div>
@@ -1018,7 +1041,7 @@ function renderAIPlayers(gameState, humanId) {
                 ${(typeof gameState.gameMode === 'string' && gameState.gameMode.startsWith('PURE')) ? '' : `<div class="resource-chip resource-chip--mana has-mech-gauge" title="目前法力值：${player.mana}">
                     ${createManaGaugeHtml(player.mana, player.gearCards, true)}
                 </div>`}
-                <div class="resource-chip resource-chip--gear has-mech-gauge" title="齒輪生命數：${gearCount}">
+                <div class="resource-chip resource-chip--gear has-mech-gauge ${isCriticalGp ? 'is-critical-gp' : ''}" title="齒輪生命數：${gearCount}">
                     ${createGearChainHtml(gearCount, true)}
                 </div>
                 ${diceChip}

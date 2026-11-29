@@ -205,8 +205,8 @@ export function stage6UiModulesSmokeTest() {
 
     // 懸停撥開鄰牌測試
     hand12.cards[5].dispatchEvent('pointerenter');
-    assert.equal(hand12.cards[4].style.getPropertyValue('--fan-spread-x'), '-10px', '左鄰牌應向左撥開');
-    assert.equal(hand12.cards[6].style.getPropertyValue('--fan-spread-x'), '12px', '右鄰牌應向右撥開');
+    assert.equal(hand12.cards[4].style.getPropertyValue('--fan-spread-x'), '-16px', '左鄰牌應向左撥開');
+    assert.equal(hand12.cards[6].style.getPropertyValue('--fan-spread-x'), '18px', '右鄰牌應向右撥開');
     hand12.cards[5].dispatchEvent('pointerleave');
     assert.equal(hand12.cards[4].style.getPropertyValue('--fan-spread-x'), '0px', '離開懸停應重置撥開');
 
