@@ -897,6 +897,51 @@ function updateSecondHandControls(gameState, humanPlayer, flags) {
             minBar.style.display = 'none';
         }
     }
+
+    // 受詛者保護 GP=0 時魔主畫面浮動操作列
+    const sczBar = document.getElementById('cursed-protect-float-bar');
+    if (sczBar) {
+        const showSczBar = Boolean(
+            gameState &&
+            !gameState.gameEnded &&
+            gameState.waitingCursedProtectChoice &&
+            Array.isArray(gameState.cursedProtectTargets) &&
+            gameState.cursedProtectTargets.length > 0 &&
+            humanPlayer &&
+            humanPlayer.type === '受詛者'
+        );
+        if (showSczBar) {
+            const btnsEl = document.getElementById('cursed-protect-float-btns');
+            if (btnsEl) {
+                btnsEl.innerHTML = '';
+                gameState.cursedProtectTargets.forEach(t => {
+                    const btn = document.createElement('button');
+                    btn.className = 'minute-float-btn';
+                    btn.type = 'button';
+                    btn.textContent = `⛨ 保護 ${t.name} (${t.pos}點｜-2 盾)`;
+                    btn.onclick = () => {
+                        if (typeof handleHumanCursedProtectChoice === 'function') {
+                            handleHumanCursedProtectChoice(window.globalGameState, t.id);
+                        }
+                    };
+                    btnsEl.appendChild(btn);
+                });
+                const skipBtn = document.createElement('button');
+                skipBtn.className = 'minute-float-btn is-skip';
+                skipBtn.type = 'button';
+                skipBtn.textContent = window.i18n ? window.i18n.t('abilities.min_btn_skip') : '略過';
+                skipBtn.onclick = () => {
+                    if (typeof handleHumanCursedProtectChoice === 'function') {
+                        handleHumanCursedProtectChoice(window.globalGameState, 'skip');
+                    }
+                };
+                btnsEl.appendChild(skipBtn);
+            }
+            sczBar.style.display = 'flex';
+        } else {
+            sczBar.style.display = 'none';
+        }
+    }
 }
 
 function syncOneSixtyStatusAndSwapBtn(gameState, humanPlayer, flags) {

@@ -44,6 +44,63 @@ function handleDiceDeduction(player) {
     return gearCardDeducted;
 }
 
+// 取得受詛者可消耗護盾保護的「GP 為 0 且接鄰/同格且即將受罰」時魔列表
+function getProtectableZeroGearDemons(gameState, sczPlayer, playersToDeduct) {
+    if (!gameState || !sczPlayer || sczPlayer.isEjected) return [];
+    if (typeof sczPlayer.currentClockPosition !== 'number' || typeof sczPlayer.d6Die !== 'number' || sczPlayer.d6Die <= 0) {
+        return [];
+    }
+    const alreadyProtected = new Set(Array.isArray(gameState.cursedProtectedIds) ? gameState.cursedProtectedIds : []);
+    return (playersToDeduct || []).filter(p => {
+        if (!p || p.type !== '時魔' || p.isEjected || p.gearCards !== 0) return false;
+        if (typeof p.currentClockPosition !== 'number' || alreadyProtected.has(p.id)) return false;
+        const isYoungAutoShield = typeof p.roleCard === 'string' && p.roleCard.includes('幼') && !p.shieldUsed && p.mana >= 3;
+        if (isYoungAutoShield) return false;
+        const dist = (typeof getCircularDistance === 'function')
+            ? getCircularDistance(p.currentClockPosition, sczPlayer.currentClockPosition)
+            : Math.min(Math.abs(p.currentClockPosition - sczPlayer.currentClockPosition), 12 - Math.abs(p.currentClockPosition - sczPlayer.currentClockPosition));
+        return dist <= 1;
+    });
+}
+
+// 處理人類受詛者「保護 GP=0 時魔」的選擇結果
+function handleHumanCursedProtectChoice(gameState, targetIdOrSkip) {
+    if (!gameState || !gameState.waitingCursedProtectChoice) return;
+
+    const sczPlayer = gameState.players.find(p => p.type === '受詛者' && !p.isEjected);
+    if (!Array.isArray(gameState.cursedProtectedIds)) gameState.cursedProtectedIds = [];
+
+    if (targetIdOrSkip && targetIdOrSkip !== 'skip' && sczPlayer && typeof sczPlayer.d6Die === 'number' && sczPlayer.d6Die > 0) {
+        const target = gameState.players.find(p => p.id === targetIdOrSkip && p.type === '時魔' && !p.isEjected);
+        if (target && !gameState.cursedProtectedIds.includes(target.id)) {
+            gameState.cursedProtectedIds.push(target.id);
+            handleDiceDeduction(sczPlayer);
+            appLogger.log(`⛨【受詛者保護】${sczPlayer.name} 消耗護盾保護 0 GP 的 ${target.name}！`);
+        }
+
+        // 若還有其他可保護的目標且受詛者仍有護盾，則更新清單繼續等待；否則進入結算
+        const remainingTargets = (gameState.cursedProtectTargets || []).filter(t => !gameState.cursedProtectedIds.includes(t.id));
+        if (remainingTargets.length > 0 && !sczPlayer.isEjected && sczPlayer.d6Die > 0 && sczPlayer.gearCards >= 0) {
+            gameState.cursedProtectTargets = remainingTargets;
+            if (typeof updateUI === 'function') updateUI(gameState);
+            return;
+        }
+    } else {
+        appLogger.log('【受詛者】選擇不消耗護盾保護時魔。');
+    }
+
+    gameState.waitingCursedProtectChoice = false;
+    gameState.cursedProtectTargets = null;
+    gameState.cursedProtectResolved = true;
+    deductGearCards(gameState);
+    if (typeof updateUI === 'function') updateUI(gameState);
+}
+
+if (typeof window !== 'undefined') {
+    window.getProtectableZeroGearDemons = getProtectableZeroGearDemons;
+    window.handleHumanCursedProtectChoice = handleHumanCursedProtectChoice;
+}
+
 // --- 5. 扣除齒局卡邏輯 (確認版) ---
 function deductGearCards(gameState) {
     const targetingMode = gameState.sinTargetingMode || 'default';
@@ -112,8 +169,56 @@ function deductGearCards(gameState) {
     const isSinAloneTarget = (currentMode !== '3P' && sinPlayer && playersToDeduct.length === 1 && playersToDeduct[0] === sinPlayer);
     const isNoOneTargetedInSin = (currentMode !== '3P' && sinPlayer && targetingMode === 'sin' && playersToDeduct.length === 0);
 
+    // 1.5 受詛者保護 GP=0 鄰近/同格時魔判定
+    if (currentMode !== '3P' && !gameState.cursedProtectResolved) {
+        const sczPlayer = gameState.players.find(p => p.type === '受詛者' && !p.isEjected);
+        const protectableDemons = getProtectableZeroGearDemons(gameState, sczPlayer, playersToDeduct);
+
+        if (protectableDemons.length > 0) {
+            const humanId = (typeof getEffectiveHumanPlayerId === 'function')
+                ? getEffectiveHumanPlayerId()
+                : (typeof HUMAN_PLAYER_ID !== 'undefined' ? HUMAN_PLAYER_ID : 'SM_1');
+            const isSczHuman = Boolean(sczPlayer && (sczPlayer.isHuman || sczPlayer.id === humanId));
+
+            if (isSczHuman) {
+                gameState.waitingCursedProtectChoice = true;
+                gameState.cursedProtectTargets = protectableDemons.map(p => ({
+                    id: p.id,
+                    name: p.name,
+                    pos: p.currentClockPosition
+                }));
+                appLogger.log(`⛨【受詛者觸發】可消耗護盾保護接鄰/同格的 0 GP 時魔（${protectableDemons.map(p => p.name).join('、')}），等待玩家決定。`);
+                if (typeof updateUI === 'function') updateUI(gameState);
+                return;
+            } else {
+                // AI 受詛者決策：護盾充足 (>=3 不破盾) 主動保護；或為防止時魔全滅導致遊戲結束且自己不會死時捨身保護
+                if (!Array.isArray(gameState.cursedProtectedIds)) gameState.cursedProtectedIds = [];
+                const aliveDemonsCount = gameState.players.filter(p => p.type === '時魔' && !p.isEjected).length;
+                for (const demon of protectableDemons) {
+                    if (!sczPlayer || sczPlayer.isEjected || typeof sczPlayer.d6Die !== 'number' || sczPlayer.d6Die <= 0 || sczPlayer.gearCards < 0) {
+                        break;
+                    }
+                    const canAbsorbWithoutBreak = sczPlayer.d6Die >= 3;
+                    const preventTotalWipeout = aliveDemonsCount <= protectableDemons.length && sczPlayer.gearCards >= 1;
+                    if (canAbsorbWithoutBreak || preventTotalWipeout) {
+                        gameState.cursedProtectedIds.push(demon.id);
+                        handleDiceDeduction(sczPlayer);
+                        appLogger.log(`⛨【受詛者保護】${sczPlayer.name} 消耗護盾保護 0 GP 的 ${demon.name}！`);
+                    }
+                }
+                gameState.cursedProtectResolved = true;
+            }
+        }
+    }
+
+    const protectedSet = new Set(Array.isArray(gameState.cursedProtectedIds) ? gameState.cursedProtectedIds : []);
+
     // 2. 執行扣除
     playersToDeduct.forEach(player => {
+        if (protectedSet.has(player.id)) {
+            appLogger.log(`⛨【受詛者保護】${player.name} 受到受詛者護盾保護，免於本次處決！`);
+            return;
+        }
         if (player.type === '時魔') {
             // 檢查是否為「幼體」 (只有幼體有護盾)
             const isYoungTimeDemon = typeof player.roleCard === 'string' && player.roleCard.includes('幼');
@@ -153,6 +258,12 @@ function deductGearCards(gameState) {
         }
     }
 	
+    // 清除受詛者保護回合暫存旗標
+    gameState.waitingCursedProtectChoice = false;
+    gameState.cursedProtectTargets = null;
+    gameState.cursedProtectedIds = null;
+    gameState.cursedProtectResolved = false;
+
     // 3. 檢查是否有人因此死亡
     checkEjectionAndWinCondition(gameState);
 }

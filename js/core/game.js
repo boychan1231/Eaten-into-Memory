@@ -56,7 +56,8 @@ function startRound(gameState) {
     );
     const waitingAbility = gameState && (
         (!!gameState.waitingAbilityChoice && gameState.waitingAbilityChoicePlayerId === humanId) ||
-        !!gameState.waitingMinuteHandChoice
+        !!gameState.waitingMinuteHandChoice ||
+        !!gameState.waitingCursedProtectChoice
     );
     const waitingSecondFinal = gameState && !!gameState.waitingSecondHandFinalChoice && gameState.waitingSecondHandFinalChoicePlayerId === humanId;
     const playingClash = gameState && !!gameState.isPlayingMinuteClash;

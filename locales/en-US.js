@@ -522,6 +522,7 @@
                     <div class="rules-detail-card" style="border-left:4px solid #7bed9f;">
                         <h3 style="color:#7bed9f;">The Cursed One (5P Only)</h3>
                         <p><strong>Contact Lock:</strong> Stepping on Precious Cards permanently locks them. Shield resets to <code>max(GP, 1)</code> (uncapped).</p>
+                        <p><strong>⛨ Protect Demon:</strong> If a 0-GP Time Demon on the same or adjacent space is about to be penalized, you may spend Shield to protect it from execution.</p>
                         <p><strong>Mission:</strong> Lock 12 Precious Cards by Game 2/3/4 for <strong>+6/+4/+2</strong> bonus; failing by Game 5 incurs <strong>-2 pts per missing card</strong>.</p>
                     </div>
                 </div>

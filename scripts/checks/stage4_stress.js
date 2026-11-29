@@ -143,6 +143,10 @@ export function stage4HeadlessStressTest() {
             } else if (gs.waitingMinuteHandChoice) {
                 const choice = (idx % 3 === 0 && human && human.mana >= 2) ? 'cw' : 'skip';
                 ctx.handleHumanAbilityChoice(gs, choice);
+            } else if (gs.waitingCursedProtectChoice) {
+                const firstTarget = Array.isArray(gs.cursedProtectTargets) && gs.cursedProtectTargets[0];
+                const shouldProtect = firstTarget && human && typeof human.d6Die === 'number' && human.d6Die >= 3;
+                ctx.handleHumanCursedProtectChoice(gs, shouldProtect ? firstTarget.id : 'skip');
             } else {
                 ctx.startRound(gs);
             }
@@ -274,6 +278,27 @@ export function stage4HeadlessStressTest() {
         assert.equal(sinActor.gearCards, 3, '時之惡最後 1 點護盾耗盡應扣 1 GP (4 -> 3)');
         assert.equal(sinActor.d6Die, 4, '時之惡護盾應重置為 min(3+1, 5) = 4');
         assert.equal(sinActor.mana, 2, '時之惡扣 GP 並重置後仍應恢復 1 MP (1 -> 2)');
+
+        // 受詛者保護 GP=0 鄰近/同格時魔回歸測試
+        const sczProtectGs = {
+            gameMode: '5P',
+            gameRound: 1,
+            roundMarker: 1,
+            sinTargetingMode: 'default',
+            clockFace: Array.from({ length: 12 }, (_, i) => ({ position: i + 1, cards: [] })),
+            players: [
+                { id: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '時針', isEjected: false, gearCards: 0, mana: 0, d6Die: null, currentClockPosition: 12, hourCards: [] },
+                { id: 'SCZ', name: '受詛者', type: '受詛者', roleCard: '受詛者', isEjected: false, gearCards: 5, mana: 5, d6Die: 5, currentClockPosition: 1, hourCards: [], isHuman: true },
+                { id: 'sin', name: '時之惡', type: '時之惡', roleCard: '時之惡', isEjected: false, gearCards: 4, mana: 4, d6Die: 5, currentClockPosition: 6, hourCards: [] }
+            ]
+        };
+        guardCtx.deductGearCards(sczProtectGs);
+        assert.equal(sczProtectGs.waitingCursedProtectChoice, true, 'GP=0 時魔在位置 12、受詛者在相鄰位置 1 時應觸發保護選擇');
+        guardCtx.handleHumanCursedProtectChoice(sczProtectGs, 'SM_1');
+        assert.equal(sczProtectGs.waitingCursedProtectChoice, false, '選擇保護後應解除等待並完成結算');
+        assert.equal(sczProtectGs.players[0].isEjected, false, '受保護的 0 GP 時魔應免於受罰不被吞噬');
+        assert.equal(sczProtectGs.players[0].gearCards, 0);
+        assert.equal(sczProtectGs.players[1].d6Die, 3, '受詛者消耗 2 點護盾 (5 -> 3)');
 
         // 分針目標搜尋輔助函式驗證（含跨 1/12 邊界與無牌時回傳 null）
         const minTargetClock = Array.from({ length: 12 }, (_, i) => ({ position: i + 1, cards: [] }));

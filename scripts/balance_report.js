@@ -139,6 +139,10 @@ function runSingleMatch({ mode, seed, enableAbilities, aiDifficulty, humanId, th
             ctx.handleHumanHourCardChoice(gs, pickIdx);
         } else if (gs.waitingMinuteHandChoice) {
             ctx.handleHumanAbilityChoice(gs, 'skip');
+        } else if (gs.waitingCursedProtectChoice) {
+            const firstTarget = Array.isArray(gs.cursedProtectTargets) && gs.cursedProtectTargets[0];
+            const shouldProtect = firstTarget && human && typeof human.d6Die === 'number' && human.d6Die >= 3;
+            ctx.handleHumanCursedProtectChoice(gs, shouldProtect ? firstTarget.id : 'skip');
         } else {
             ctx.startRound(gs);
         }

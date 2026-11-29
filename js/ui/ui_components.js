@@ -284,7 +284,10 @@ function updateNextStepButton(gameState, flags) {
         return; // 直接返回，不執行下方的 disable 邏輯
     }
 
-    if (gameState.waitingSinPreRoundDiscard) {
+    if (gameState.waitingCursedProtectChoice) {
+        nextStepBtn.disabled = true;
+        nextStepBtn.textContent = '請選擇是否消耗護盾保護 0 GP 時魔...';
+    } else if (gameState.waitingSinPreRoundDiscard) {
         nextStepBtn.disabled = true;
         nextStepBtn.textContent = '請選擇開局棄牌（最低或最高）...';
     } else if (flags.isWaitingMinuteInput || flags.isWaitingHourInput || flags.isHourSelectionActive || flags.isWaitingAbilityChoice || flags.isWaitingSecondFinalChoice || flags.isPlayingMinuteClash) {

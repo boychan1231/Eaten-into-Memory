@@ -563,6 +563,39 @@ function renderSczMissionPanel(gameState, humanPlayer, parent) {
     container.className = 'evo-ability-panel';
     container.innerHTML = `<div class="evo-role-title" style="color:#54a0ff"><span class="material-symbols-outlined icon-inline">bar_chart</span> 珍貴卡分佈監控</div>`;
 
+    if (gameState.waitingCursedProtectChoice && Array.isArray(gameState.cursedProtectTargets) && gameState.cursedProtectTargets.length > 0) {
+        const protectBox = document.createElement('div');
+        protectBox.style.cssText = 'background:rgba(0, 210, 211, 0.12); border:1px solid #00d2d3; border-radius:6px; padding:8px; margin-bottom:8px;';
+        protectBox.innerHTML = `<div style="color:#00d2d3; font-weight:bold; font-size:0.9rem; margin-bottom:6px;">⛨ 可消耗護盾保護 0 GP 時魔（-2 護盾）：</div>`;
+        const btnWrap = document.createElement('div');
+        btnWrap.style.cssText = 'display:flex; flex-direction:column; gap:5px;';
+        gameState.cursedProtectTargets.forEach(t => {
+            const b = document.createElement('button');
+            b.className = 'evo-btn';
+            b.style.background = '#00d2d3';
+            b.style.color = '#000';
+            b.textContent = `⛨ 保護 ${t.name} (${t.pos} 點)`;
+            b.onclick = () => {
+                if (typeof handleHumanCursedProtectChoice === 'function') {
+                    handleHumanCursedProtectChoice(globalGameState, t.id);
+                }
+            };
+            btnWrap.appendChild(b);
+        });
+        const skipB = document.createElement('button');
+        skipB.className = 'evo-btn';
+        skipB.style.background = '#777';
+        skipB.textContent = window.i18n ? window.i18n.t('abilities.min_btn_skip') : '略過';
+        skipB.onclick = () => {
+            if (typeof handleHumanCursedProtectChoice === 'function') {
+                handleHumanCursedProtectChoice(globalGameState, 'skip');
+            }
+        };
+        btnWrap.appendChild(skipB);
+        protectBox.appendChild(btnWrap);
+        container.appendChild(protectBox);
+    }
+
     // --- 區塊 1: 受詛者已固定 (Locked) ---
     const lockedCards = [];
     // 定義已進化的角色名稱，用於排除
