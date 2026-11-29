@@ -361,7 +361,7 @@
 							<li><strong>Minute Cards (Hand):</strong> Values 1 - 60 used for blind bidding. Highest value picks first.</li>
 							<li><strong>GP Points (Life / MP):</strong> Remaining GP become player score at each game (round) end. If GP drops to 0 and take damage again, the soul is <strong>Devoured (returns next game)</strong>.</li>
 							<li><strong>Off-Clock Protection & Memory Cards:</strong> If you do not acquire an Hour Card in a round (due to lower Minute Card values), your character does not enter the clock face. While staying off the clock protects your GP from penalties, you cannot acquire the precious memory cards needed for evolution this round.</li>
-							<li><strong>Time Evil Protection & Starvation:</strong> If penalty rules target Time Evil itself (no other characters penalized), Time Evil is immune to penalty and <strong>recovers 1 MP</strong> (up to current GP). If no demon is devoured in a game, Time Evil loses 2 GP from that game's score to hunger (if negative, Time Evil is devoured and loses).</li>
+							<li><strong>Time Evil Recharge &amp; Starvation:</strong> If penalty rules target Time Evil itself (no other characters penalized), Time Evil still deducts Shield / GP normally and then <strong>recovers 1 MP</strong> if still alive (up to current GP; <strong>disabled in 4P</strong>). If no demon is devoured in a game, Time Evil loses 2 GP from that game's score to hunger (if negative, Time Evil is devoured and loses).</li>
 						</ul>
 					</div>
 

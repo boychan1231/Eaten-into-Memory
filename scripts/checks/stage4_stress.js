@@ -323,6 +323,7 @@ export function stage4HeadlessStressTest() {
         sczBlocked.currentClockPosition = 1;
         sczBlocked.d6Die = 4;
         if (deathSin) deathSin.currentClockPosition = 6;
+        deathGs.sinTargetingMode = 'default';
         guardCtx.deductGearCards(deathGs);
         assert.equal(deathGs.waitingCursedProtectChoice, false, '12 死亡封鎖下受詛者不得發動保護能力');
         assert.equal(youngDemon.shieldUsed, false, '12 死亡封鎖下幼體不得發動自動防禦');
