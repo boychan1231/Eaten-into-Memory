@@ -15,7 +15,26 @@
         isConnected: false,
         latestState: null,
         recentLogs: [],
+        lastEmoteSentAt: 0,
     };
+
+    const EMOTE_COOLDOWN_MS = 1200;
+    const ONLINE_EMOTES = [
+        { id: 'smile', glyph: String.fromCodePoint(0x1F604), zh: '微笑', en: 'Smile' },
+        { id: 'smirk', glyph: String.fromCodePoint(0x1F60F), zh: '得意', en: 'Smirk' },
+        { id: 'shock', glyph: String.fromCodePoint(0x1F631), zh: '驚訝', en: 'Shocked' },
+        { id: 'think', glyph: String.fromCodePoint(0x1F914), zh: '思考', en: 'Hmm...' },
+        { id: 'thumbsup', glyph: String.fromCodePoint(0x1F44D), zh: '讚！', en: 'Nice!' },
+        { id: 'plead', glyph: String.fromCodePoint(0x1F64F), zh: '手下留情', en: 'Mercy!' },
+        { id: 'evil', glyph: String.fromCodePoint(0x1F608), zh: '小心喔', en: 'Watch out!' },
+        { id: 'hurry', glyph: String.fromCodePoint(0x231B), zh: '快一點', en: 'Hurry!' },
+    ];
+
+    function getEmoteLabel(emote) {
+        if (!emote) return '';
+        const lang = window.i18n && typeof window.i18n.getLang === 'function' ? window.i18n.getLang() : 'zh-TW';
+        return lang === 'en-US' ? emote.en : emote.zh;
+    }
 
     function $(id) {
         return document.getElementById(id);
@@ -176,6 +195,9 @@
                 state.latestState = msg.state || null;
                 processEvents(msg.events || []);
                 renderOnlineState(state.latestState);
+                break;
+            case 'EMOTE_BROADCAST':
+                showOnlineEmoteBubble(msg);
                 break;
             case 'ERROR':
                 setStatus(`伺服器訊息：${msg.message || '操作無效'}`, true);
@@ -519,6 +541,130 @@
         }
     }
 
+    function ensureEmoteStage() {
+        let stage = $('online-emote-stage');
+        if (!stage && document.body) {
+            stage = document.createElement('div');
+            stage.id = 'online-emote-stage';
+            stage.className = 'online-emote-stage';
+            stage.setAttribute('aria-live', 'polite');
+            document.body.appendChild(stage);
+        }
+        return stage;
+    }
+
+    function showOnlineEmoteBubble(msg) {
+        const emote = ONLINE_EMOTES.find((e) => e.id === msg?.emoteId);
+        if (!emote) return;
+        const sender = String(msg.senderName || msg.playerId || 'Player');
+        const label = getEmoteLabel(emote);
+
+        appendLog(`${emote.glyph} ${sender}: ${label}`);
+        if (window.appLogger && typeof window.appLogger.log === 'function') {
+            window.appLogger.log(`${emote.glyph}【${sender}】${label}`);
+        }
+
+        const stage = ensureEmoteStage();
+        if (!stage) return;
+        while (stage.children.length >= 4) {
+            stage.removeChild(stage.firstChild);
+        }
+
+        const bubble = document.createElement('div');
+        bubble.className = 'online-emote-bubble';
+
+        const glyphEl = document.createElement('span');
+        glyphEl.className = 'online-emote-bubble-glyph';
+        glyphEl.textContent = emote.glyph;
+
+        const textWrap = document.createElement('div');
+        textWrap.className = 'online-emote-bubble-text';
+
+        const senderEl = document.createElement('span');
+        senderEl.className = 'online-emote-bubble-sender';
+        senderEl.textContent = sender;
+
+        const labelEl = document.createElement('span');
+        labelEl.className = 'online-emote-bubble-label';
+        labelEl.textContent = label;
+
+        textWrap.appendChild(senderEl);
+        textWrap.appendChild(labelEl);
+        bubble.appendChild(glyphEl);
+        bubble.appendChild(textWrap);
+        stage.appendChild(bubble);
+
+        setTimeout(() => {
+            bubble.classList.add('is-leaving');
+            setTimeout(() => {
+                if (bubble.parentNode) bubble.parentNode.removeChild(bubble);
+            }, 360);
+        }, 2800);
+    }
+
+    function sendOnlineEmote(emoteId) {
+        if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return false;
+        const now = Date.now();
+        if (now - state.lastEmoteSentAt < EMOTE_COOLDOWN_MS) return false;
+        state.lastEmoteSentAt = now;
+
+        const toggleBtn = $('online-emote-toggle-btn');
+        if (toggleBtn) {
+            toggleBtn.classList.add('is-cooldown');
+            setTimeout(() => toggleBtn.classList.remove('is-cooldown'), EMOTE_COOLDOWN_MS);
+        }
+
+        sendJson({ type: 'SEND_EMOTE', emoteId });
+        return true;
+    }
+
+    function renderEmoteMenus() {
+        const pickerEl = $('online-emote-picker');
+        if (pickerEl) {
+            pickerEl.innerHTML = '';
+            ONLINE_EMOTES.forEach((em) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'online-emote-item';
+                btn.innerHTML = `<span class="online-emote-item-glyph">${em.glyph}</span><span class="online-emote-item-label">${getEmoteLabel(em)}</span>`;
+                btn.addEventListener('click', () => {
+                    sendOnlineEmote(em.id);
+                    pickerEl.classList.remove('is-open');
+                    pickerEl.setAttribute('aria-hidden', 'true');
+                });
+                pickerEl.appendChild(btn);
+            });
+        }
+
+        const lobbyBar = $('online-lobby-emote-bar');
+        if (lobbyBar) {
+            lobbyBar.innerHTML = '';
+            ONLINE_EMOTES.forEach((em) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'online-lobby-emote-btn';
+                btn.title = getEmoteLabel(em);
+                btn.textContent = `${em.glyph} ${getEmoteLabel(em)}`;
+                btn.addEventListener('click', () => sendOnlineEmote(em.id));
+                lobbyBar.appendChild(btn);
+            });
+        }
+    }
+
+    function syncEmoteVisibility(gs) {
+        const wrap = $('online-emote-wrap');
+        if (!wrap) return;
+        const isOnline = Boolean(gs && gs.isOnlineMatch && state.isConnected);
+        wrap.style.display = isOnline ? 'inline-flex' : 'none';
+        if (!isOnline) {
+            const pickerEl = $('online-emote-picker');
+            if (pickerEl) {
+                pickerEl.classList.remove('is-open');
+                pickerEl.setAttribute('aria-hidden', 'true');
+            }
+        }
+    }
+
     function bindOnlineLobbyUI() {
         const urlInput = $('online-server-url');
         const nameInput = $('online-player-name');
@@ -563,6 +709,25 @@
             });
         });
 
+        renderEmoteMenus();
+        const emoteToggleBtn = $('online-emote-toggle-btn');
+        const emotePicker = $('online-emote-picker');
+        if (emoteToggleBtn && emotePicker) {
+            emoteToggleBtn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                renderEmoteMenus();
+                const isOpen = emotePicker.classList.toggle('is-open');
+                emotePicker.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+            });
+            document.addEventListener('click', (ev) => {
+                if (!emotePicker.classList.contains('is-open')) return;
+                if (!emotePicker.contains(ev.target) && ev.target !== emoteToggleBtn) {
+                    emotePicker.classList.remove('is-open');
+                    emotePicker.setAttribute('aria-hidden', 'true');
+                }
+            });
+        }
+
         updateConnectionButtons();
     }
 
@@ -570,6 +735,9 @@
         connectAndJoin,
         disconnect,
         sendAction: sendJson,
+        sendEmote: sendOnlineEmote,
+        getEmotes: () => ONLINE_EMOTES.slice(),
+        syncEmoteVisibility,
         getState: () => state.latestState,
     };
 

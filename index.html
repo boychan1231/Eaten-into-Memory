@@ -512,6 +512,13 @@
 										<div id="action-hint" class="action-hint" role="status" aria-live="polite">
 										</div>
 										<div class="hand-action-btns">
+											<div id="online-emote-wrap" class="online-emote-wrap" style="display:none;">
+												<button id="online-emote-toggle-btn" class="online-emote-toggle-btn" type="button" title="表情符號">
+													<span class="material-symbols-outlined icon-inline">sentiment_satisfied</span>
+													<span id="online-emote-btn-label">表情</span>
+												</button>
+												<div id="online-emote-picker" class="online-emote-picker" role="menu" aria-hidden="true"></div>
+											</div>
 											<button id="second-hand-swap-inline-btn" class="second-hand-swap-inline-btn" type="button" style="display:none;"></button>
 											<button id="confirm-move-btn" disabled data-i18n="ui.buttons.confirm_move">確認出牌</button>
 											<button id="next-step-btn" disabled data-i18n="ui.buttons.next_round">下一回合</button>
@@ -1133,6 +1140,7 @@
 							<div id="online-room-panel" class="online-room-panel is-hidden">
 								<h4 id="online-room-title">房間大廳</h4>
 								<ul id="online-lobby-members" class="online-member-list"></ul>
+								<div id="online-lobby-emote-bar" class="online-lobby-emote-bar"></div>
 								<div class="online-sub-label">角色能力模式</div>
 								<div class="online-btn-row">
 									<button class="primary" type="button" data-online-start-mode="5P">5P 模式 (原設定)</button>

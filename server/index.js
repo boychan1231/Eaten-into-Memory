@@ -77,11 +77,24 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ server });
 
+const ALLOWED_EMOTE_IDS = new Set([
+  'smile',
+  'smirk',
+  'shock',
+  'think',
+  'thumbsup',
+  'plead',
+  'evil',
+  'hurry',
+]);
+const EMOTE_COOLDOWN_MS = 1200;
+
 let nextSeq = 1;
 
 wss.on('connection', (ws) => {
   const playerId = `P_${Date.now().toString(36)}_${nextSeq++}`;
   let currentRoom = null;
+  let lastEmoteAt = 0;
 
   console.log(`[WS] 玩家連線: ${playerId}`);
   sendJson(ws, { type: 'WELCOME', playerId });
@@ -268,6 +281,47 @@ wss.on('connection', (ws) => {
         }
         const events = currentRoom.engine.consumeEvents();
         broadcastGameState(currentRoom, events);
+        break;
+      }
+
+      case 'SEND_EMOTE': {
+        if (!currentRoom) {
+          sendJson(ws, { type: 'ERROR', code: 'NO_ROOM', message: '尚未加入房間' });
+          return;
+        }
+        const emoteId = String(msg.emoteId || '').trim();
+        if (!ALLOWED_EMOTE_IDS.has(emoteId)) {
+          sendJson(ws, { type: 'ERROR', code: 'INVALID_EMOTE', message: '無效的表情符號識別碼' });
+          return;
+        }
+        const now = Date.now();
+        if (now - lastEmoteAt < EMOTE_COOLDOWN_MS) {
+          return;
+        }
+        lastEmoteAt = now;
+
+        const member = currentRoom.members.get(playerId);
+        let senderName = member?.name || playerId;
+        let seatId = null;
+        if (currentRoom.engine?.gs?.players) {
+          const seat = currentRoom.engine.gs.players.find((p) => p.controllerId === playerId);
+          if (seat) {
+            seatId = seat.id;
+            if (seat.name) senderName = seat.name;
+          }
+        }
+
+        const payload = {
+          type: 'EMOTE_BROADCAST',
+          playerId,
+          seatId,
+          senderName,
+          emoteId,
+          sentAt: now,
+        };
+        for (const m of currentRoom.members.values()) {
+          sendJson(m.ws, payload);
+        }
         break;
       }
 

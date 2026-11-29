@@ -227,6 +227,9 @@ function updateUI(gameState) {
     renderHumanPlayerArea(gameState, humanPlayer, flags); // D. 人類操作區 (手牌/數據)
     renderDrawnHourCards(gameState, flags);        // E. 中央小時卡
     renderEvolutionPanel(gameState, humanPlayer);  // F. 進化/能力/任務面板
+    if (window.OnlineLobbyClient && typeof window.OnlineLobbyClient.syncEmoteVisibility === 'function') {
+        window.OnlineLobbyClient.syncEmoteVisibility(gameState);
+    }
 
     // 4. 特效處理
     if (typeof processFloatingText === 'function') {
