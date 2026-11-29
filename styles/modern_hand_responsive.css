@@ -1252,15 +1252,15 @@
         white-space: nowrap !important;
     }
     #confirm-move-btn {
-        background: linear-gradient(135deg, #1b3a2b 0%, #0d2117 100%) !important;
-        border: 1px solid rgba(80, 200, 120, 0.5) !important;
-        color: #a8f0c6 !important;
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95)) !important;
+        border: 1.5px dashed rgba(148, 163, 184, 0.35) !important;
+        color: #94a3b8 !important;
     }
     #confirm-move-btn:not(:disabled) {
-        background: linear-gradient(135deg, #256b46 0%, #124027 100%) !important;
-        border-color: #50c878 !important;
+        background: linear-gradient(135deg, #10b981 0%, #059669 52%, #065f46 100%) !important;
+        border: 2px solid #ffd166 !important;
         color: #ffffff !important;
-        box-shadow: 0 4px 16px rgba(80, 200, 120, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+        box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.25), 0 4px 16px rgba(16, 185, 129, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
         cursor: pointer !important;
     }
     #confirm-move-btn:disabled {

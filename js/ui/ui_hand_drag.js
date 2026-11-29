@@ -203,6 +203,11 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
     if (manaChip) {
         manaChip.classList.add('has-mech-gauge');
         manaChip.innerHTML = createManaGaugeHtml(humanPlayer.mana, humanPlayer.gearCards, false, 'h-mana');
+        if (shouldDelayInitialGpReveal) {
+            manaChip.style.opacity = '0';
+            const manaNumEl = document.getElementById('h-mana');
+            if (manaNumEl) manaNumEl.style.opacity = '0';
+        }
     } else {
         setText('h-mana', String(humanPlayer.mana));
     }
@@ -426,7 +431,11 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
                             onComplete: () => {
                                 if (shouldDelayInitialGpReveal && !gameState.hasPlayedInitialGearFlyAnimation) {
                                     gameState.hasPlayedInitialGearFlyAnimation = true;
-                                    playInitialGearFlyToGpAnimation(humanHandEl, Math.max(0, humanPlayer.gearCards || 0));
+                                    playInitialGearFlyToGpAnimation(
+                                        humanHandEl,
+                                        Math.max(0, humanPlayer.gearCards || 0),
+                                        Math.max(0, humanPlayer.mana || 0)
+                                    );
                                 }
                             }
                         },
@@ -481,21 +490,28 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
     updateSecondHandControls(gameState, humanPlayer, flags);
 }
 
-function playInitialGearFlyToGpAnimation(humanHandEl, finalGearCount) {
+function playInitialGearFlyToGpAnimation(humanHandEl, finalGearCount, finalManaCount = finalGearCount) {
     const gearChip = document.querySelector('.human-top-bar .resource-chip--gear');
     const gearNumEl = document.getElementById('h-gear');
     const cogs = gearChip ? gearChip.querySelectorAll('.gear-cog') : [];
+    const manaChip = document.querySelector('.human-top-bar .resource-chip--mana');
+    const manaNumEl = document.getElementById('h-mana');
 
-    const revealFinalGp = () => {
+    const revealFinalGpAndMp = () => {
         if (gearNumEl) {
             gearNumEl.textContent = String(finalGearCount);
             gearNumEl.style.opacity = '1';
         }
         cogs.forEach(c => { c.style.opacity = '1'; });
+        if (manaChip) manaChip.style.opacity = '1';
+        if (manaNumEl) {
+            manaNumEl.textContent = String(finalManaCount);
+            manaNumEl.style.opacity = '1';
+        }
     };
 
     if (!humanHandEl || !gearChip || typeof gsap === 'undefined') {
-        revealFinalGp();
+        revealFinalGpAndMp();
         return;
     }
 
@@ -509,17 +525,18 @@ function playInitialGearFlyToGpAnimation(humanHandEl, finalGearCount) {
     });
 
     if (cardGearEls.length === 0 || targetRect.width === 0) {
-        revealFinalGp();
+        revealFinalGpAndMp();
         return;
     }
 
     const flyers = [];
     const tl = AnimationController.create({
-        watchdogMs: 2600,
+        watchdogMs: 3200,
         onCleanup: () => {
             flyers.forEach(f => { if (f.parentNode) f.parentNode.removeChild(f); });
             if (gearChip) gsap.set(gearChip, { clearProps: 'transform' });
-            revealFinalGp();
+            if (manaChip) gsap.set(manaChip, { clearProps: 'transform' });
+            revealFinalGpAndMp();
         }
     });
 
@@ -574,6 +591,31 @@ function playInitialGearFlyToGpAnimation(humanHandEl, finalGearCount) {
         }, revealAt - 0.08);
     }
     tl.fromTo(gearChip, { scale: 1 }, { scale: 1.18, duration: 0.14, yoyo: true, repeat: 1, ease: 'power1.out' }, revealAt);
+
+    // GP 值出現並穩定後，MP 槽和 MP 值再接續充能顯現
+    const mpRevealAt = revealAt + 0.34;
+    if (manaChip) {
+        tl.fromTo(manaChip,
+            { opacity: 0, scale: 0.88 },
+            { opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(1.6)' },
+            mpRevealAt
+        );
+    }
+    if (manaNumEl) {
+        const mpCounter = { val: 0 };
+        tl.set(manaNumEl, { opacity: 1 }, mpRevealAt + 0.04);
+        tl.to(mpCounter, {
+            val: finalManaCount,
+            duration: 0.26,
+            ease: 'power1.out',
+            onUpdate: () => {
+                manaNumEl.textContent = String(Math.round(mpCounter.val));
+            },
+            onComplete: () => {
+                manaNumEl.textContent = String(finalManaCount);
+            }
+        }, mpRevealAt + 0.06);
+    }
 }
 
 // --- 一般分鐘卡拖放（Drag & Drop）出牌控制器 ---
