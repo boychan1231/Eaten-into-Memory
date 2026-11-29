@@ -441,9 +441,45 @@ function canUseSecondHandSwap(gameState, player, fromValue, toValue) {
     return isMinuteCardPlayedInRound(gameState, toValue);
 }
 
+// ============================================================================
+// 6. 受詛者能力：出牌前消耗 3 MP 讓自身護盾 +1（每回合限一次）
+// ============================================================================
+function activateCursedShieldAbility(gameState, playerId) {
+    if (!gameState || !GAME_CONFIG.enableAbilities) return false;
+    const mode = gameState.gameMode || '';
+    if (mode === '3P' || (typeof mode === 'string' && mode.startsWith('PURE'))) return false;
+
+    const player = Array.isArray(gameState.players) ? gameState.players.find(p => p.id === playerId) : null;
+    if (!player || player.isEjected || player.type !== '受詛者') return false;
+
+    if (gameState.abilityMarker) {
+        appLogger.log('【受詛者】能力被封鎖，無法發動補盾。');
+        return false;
+    }
+    if (player.specialAbilityUsed) {
+        appLogger.log('【受詛者】本回合已使用過補盾能力。');
+        return false;
+    }
+
+    const COST = window.GAME_DATA?.ABILITY_COSTS?.CURSED_SHIELD_UP || 3;
+    if ((player.mana || 0) < COST) {
+        appLogger.log(`【受詛者】MP 不足 (需要 ${COST} MP)，無法補盾。`);
+        return false;
+    }
+
+    player.mana -= COST;
+    player.d6Die = (typeof player.d6Die === 'number' ? player.d6Die : 0) + 1;
+    player.specialAbilityUsed = true;
+
+    if (window.gameAudio) window.gameAudio.playAbility();
+    appLogger.log(`⛨【受詛者補盾】${player.name} 消耗 ${COST} MP，自身護盾 +1 (目前護盾: ${player.d6Die})。`);
+    return true;
+}
+
 // 掛載到 window
 if (typeof window !== 'undefined') {
     window.activateSinSealAbility = activateSinSealAbility;
     window.isMinuteCardPlayedInRound = isMinuteCardPlayedInRound;
     window.canUseSecondHandSwap = canUseSecondHandSwap;
+    window.activateCursedShieldAbility = activateCursedShieldAbility;
 }

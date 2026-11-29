@@ -119,7 +119,8 @@ window.GAME_DATA = {
         SECOND_HAND_SWAP: 1,        // 秒針：1/60 互換打出
         SIN_PULL: 2,                // 時之惡：惡之牽引
         SIN_SEAL: 3,                // 時之惡：全場封印
-        YOUNG_SHIELD: 3             // 幼體：護盾
+        YOUNG_SHIELD: 3,            // 幼體：護盾
+        CURSED_SHIELD_UP: 3         // 受詛者：消耗 MP 補盾 (+1)
     },
 
     // ✅ 小時卡珍貴配置 (幼年 1、少年 4、青年 4、中年 3、死亡 0；共 12 張珍貴卡，1~12 每刻度恰好 1 張)

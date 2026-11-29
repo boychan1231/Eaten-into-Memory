@@ -79,7 +79,8 @@ function handleHumanCursedProtectChoice(gameState, targetIdOrSkip) {
         if (target && !gameState.cursedProtectedIds.includes(target.id)) {
             gameState.cursedProtectedIds.push(target.id);
             handleDiceDeduction(sczPlayer);
-            appLogger.log(`⛨【受詛者保護】${sczPlayer.name} 消耗護盾保護 0 GP 的 ${target.name}！`);
+            sczPlayer.score = (sczPlayer.score || 0) + 1;
+            appLogger.log(`⛨【受詛者保護】${sczPlayer.name} 消耗護盾保護 0 GP 的 ${target.name}（守護回饋 +1 積分，總分: ${sczPlayer.score}）！`);
         }
 
         // 若還有其他可保護的目標且受詛者仍有護盾，則更新清單繼續等待；否則進入結算
@@ -213,7 +214,8 @@ function deductGearCards(gameState) {
                     if (canAbsorbWithoutBreak || preventTotalWipeout) {
                         gameState.cursedProtectedIds.push(demon.id);
                         handleDiceDeduction(sczPlayer);
-                        appLogger.log(`⛨【受詛者保護】${sczPlayer.name} 消耗護盾保護 0 GP 的 ${demon.name}！`);
+                        sczPlayer.score = (sczPlayer.score || 0) + 1;
+                        appLogger.log(`⛨【受詛者保護】${sczPlayer.name} 消耗護盾保護 0 GP 的 ${demon.name}（守護回饋 +1 積分，總分: ${sczPlayer.score}）！`);
                     }
                 }
                 gameState.cursedProtectResolved = true;

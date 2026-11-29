@@ -563,6 +563,57 @@ function renderSczMissionPanel(gameState, humanPlayer, parent) {
     container.className = 'evo-ability-panel';
     container.innerHTML = `<div class="evo-role-title" style="color:#54a0ff"><span class="material-symbols-outlined icon-inline">bar_chart</span> 珍貴卡分佈監控</div>`;
 
+    // 受詛者出牌前補盾主動按鈕（消耗 3 MP 讓自身護盾 +1，每回合限一次）
+    const shieldCost = window.GAME_DATA?.ABILITY_COSTS?.CURSED_SHIELD_UP || 3;
+    const isPreBidPhase = gameState.currentRoundAIChoices !== null;
+    const isAbilityLocked = !!gameState.abilityMarker;
+    const canShieldUp = Boolean(
+        window.GAME_CONFIG?.enableAbilities &&
+        !gameState.gameEnded &&
+        !isAbilityLocked &&
+        isPreBidPhase &&
+        !humanPlayer.specialAbilityUsed &&
+        (humanPlayer.mana || 0) >= shieldCost
+    );
+    const shieldBtn = document.createElement('button');
+    shieldBtn.className = 'evo-btn';
+    shieldBtn.style.cssText = 'width:100%; margin-bottom:8px; background:#54a0ff; color:#000;';
+    if (isAbilityLocked) {
+        shieldBtn.textContent = window.i18n ? window.i18n.t('abilities.locked_btn') : '✕ 能力被封鎖';
+        shieldBtn.disabled = true;
+        shieldBtn.style.background = '#555';
+        shieldBtn.style.color = '#ccc';
+    } else if (humanPlayer.specialAbilityUsed) {
+        shieldBtn.textContent = '⛨ 本回合已補盾';
+        shieldBtn.disabled = true;
+        shieldBtn.style.background = '#555';
+        shieldBtn.style.color = '#ccc';
+    } else if (!isPreBidPhase) {
+        shieldBtn.textContent = `⛨ ${shieldCost} MP：護盾 +1（限出牌前）`;
+        shieldBtn.disabled = true;
+        shieldBtn.style.background = '#444';
+        shieldBtn.style.color = '#aaa';
+    } else if ((humanPlayer.mana || 0) < shieldCost) {
+        shieldBtn.textContent = `⛨ 補盾需 ${shieldCost} MP（MP 不足）`;
+        shieldBtn.disabled = true;
+        shieldBtn.style.background = '#555';
+        shieldBtn.style.color = '#ccc';
+    } else {
+        shieldBtn.innerHTML = `⛨ ${shieldCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">自身護盾 +1（每回合限 1 次）</span>`;
+        shieldBtn.onclick = () => {
+            if (globalGameState && globalGameState.isOnlineMatch && window.OnlineLobbyClient && typeof window.OnlineLobbyClient.sendAction === 'function') {
+                window.OnlineLobbyClient.sendAction({ type: 'USE_ABILITY', ability: 'CURSED_SHIELD_UP' });
+                return;
+            }
+            if (typeof activateCursedShieldAbility === 'function') {
+                const ok = activateCursedShieldAbility(globalGameState, humanPlayer.id);
+                if (ok && typeof updateUI === 'function') updateUI(globalGameState);
+            }
+        };
+    }
+    if (!canShieldUp) shieldBtn.disabled = true;
+    container.appendChild(shieldBtn);
+
     if (gameState.waitingCursedProtectChoice && Array.isArray(gameState.cursedProtectTargets) && gameState.cursedProtectTargets.length > 0) {
         const protectBox = document.createElement('div');
         protectBox.style.cssText = 'background:rgba(0, 210, 211, 0.12); border:1px solid #00d2d3; border-radius:6px; padding:8px; margin-bottom:8px;';

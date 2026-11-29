@@ -987,3 +987,40 @@ function minuteHandPostHourAI(gameState) {
 if (typeof window !== 'undefined') {
     window.minuteHandPostHourAI = minuteHandPostHourAI;
 }
+
+// ✅ AI 受詛者出牌前補盾判定（消耗 3 MP 讓護盾 +1）
+function cursedPreMinuteAI(gameState) {
+    if (!gameState || !GAME_CONFIG.enableAbilities || gameState.abilityMarker) return;
+    const mode = gameState.gameMode || '';
+    if (mode === '3P' || (typeof mode === 'string' && mode.startsWith('PURE'))) return;
+
+    const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : HUMAN_PLAYER_ID;
+    const serverHumanIds = Array.isArray(gameState.__serverHumanSeatIds) ? gameState.__serverHumanSeatIds : null;
+    const cost = window.GAME_DATA?.ABILITY_COSTS?.CURSED_SHIELD_UP || 3;
+
+    const sczAI = gameState.players.find(p =>
+        p &&
+        p.type === '受詛者' &&
+        !p.isEjected &&
+        !p.isHuman &&
+        !(serverHumanIds ? serverHumanIds.includes(p.id) : p.id === humanId) &&
+        !p.specialAbilityUsed &&
+        (p.mana || 0) >= cost
+    );
+    if (!sczAI) return;
+
+    const currentShield = typeof sczAI.d6Die === 'number' ? sczAI.d6Die : 0;
+    const hasHighPrecious = Array.isArray(gameState.currentDrawnHourCards) &&
+        gameState.currentDrawnHourCards.some(c => c && c.isPrecious && c.number >= 7);
+
+    // 護盾 <= 2（將被一擊破盾）或場上有高危珍貴卡且護盾偏偶數（2/4 -> 3/5 可多扛一次）時發動補盾
+    if (currentShield <= 2 || (hasHighPrecious && currentShield % 2 === 0)) {
+        if (typeof activateCursedShieldAbility === 'function') {
+            activateCursedShieldAbility(gameState, sczAI.id);
+        }
+    }
+}
+
+if (typeof window !== 'undefined') {
+    window.cursedPreMinuteAI = cursedPreMinuteAI;
+}

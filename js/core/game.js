@@ -195,6 +195,11 @@ function startRound(gameState) {
 		hourHandPreMinuteAI(gameState);
     }
 
+	// AI 受詛者：出牌前評估是否消耗 3 MP 補盾
+	if (!isPure && typeof cursedPreMinuteAI === 'function') {
+		cursedPreMinuteAI(gameState);
+    }
+
 	// ✅ 修改：每個「新遊戲局」(也就是第 1 回合) 開始時才播放鐘聲
     if (gameState.roundMarker === 1) {
         if (window.gameAudio) window.gameAudio.playChime();

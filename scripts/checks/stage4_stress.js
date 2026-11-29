@@ -299,6 +299,20 @@ export function stage4HeadlessStressTest() {
         assert.equal(sczProtectGs.players[0].isEjected, false, '受保護的 0 GP 時魔應免於受罰不被吞噬');
         assert.equal(sczProtectGs.players[0].gearCards, 0);
         assert.equal(sczProtectGs.players[1].d6Die, 3, '受詛者消耗 2 點護盾 (5 -> 3)');
+        assert.equal(sczProtectGs.players[1].score, 1, '受詛者守護回饋應獲得 +1 積分');
+
+        // 受詛者消耗 3 MP 補盾 (+1) 回歸測試
+        guardCtx.GAME_CONFIG.gameMode = '5P';
+        guardCtx.GAME_CONFIG.enableAbilities = true;
+        const sczShieldGs = guardCtx.initializeGame('5P');
+        const sczActor = sczShieldGs.players.find(p => p.type === '受詛者');
+        sczActor.mana = 4;
+        sczActor.d6Die = 2;
+        sczActor.specialAbilityUsed = false;
+        assert.equal(guardCtx.activateCursedShieldAbility(sczShieldGs, sczActor.id), true, '受詛者出牌前應可消耗 3 MP 讓護盾 +1');
+        assert.equal(sczActor.mana, 1);
+        assert.equal(sczActor.d6Die, 3);
+        assert.equal(guardCtx.activateCursedShieldAbility(sczShieldGs, sczActor.id), false, '每回合限一次，重複發動應失敗');
 
         // 小時卡 12 死亡出現時：時之惡以外角色能力封鎖回歸測試
         guardCtx.GAME_CONFIG.gameMode = '5P';

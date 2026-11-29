@@ -782,6 +782,28 @@ export class HeadlessGameEngine {
       return { ok: true };
     }
 
+    if (ability === 'CURSED_SHIELD_UP' && typeof this.ctx.activateCursedShieldAbility === 'function') {
+      const player = this.gs.players.find((p) => p.id === seatId);
+      if (!this.enableAbilities || !player || player.isEjected || player.type !== '受詛者') {
+        return { ok: false, message: '當前身份無法使用受詛者補盾能力' };
+      }
+      if (!this.pendingMinuteSeatIds.has(seatId)) {
+        return { ok: false, message: '只能在出牌前發動受詛者補盾' };
+      }
+      let ok = false;
+      this._runWithDiff(() => {
+        ok = this.ctx.activateCursedShieldAbility(this.gs, seatId);
+        if (ok) {
+          this.eventBuffer.push({
+            type: 'ABILITY_USED',
+            seatId,
+            ability: 'CURSED_SHIELD_UP',
+          });
+        }
+      });
+      return ok ? { ok: true } : { ok: false, message: '受詛者補盾發動失敗（MP 不足、已使用或已被封鎖）' };
+    }
+
     if (ability === 'SET_TARGET_ROLE') {
       const player = this.gs.players.find((p) => p.id === seatId);
       const targetRole = String(msg.role || '').trim();
