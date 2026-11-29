@@ -63,7 +63,9 @@
                 status_minute_jump: '▶ 分針能力：決定是否躍遷刻度',
                 status_second_choice: '◈ 秒針能力：二選一決定打出卡牌',
                 status_resolve: '結算完畢 · 請點擊「下一回合」',
-                status_round_end: '回合結算中'
+                status_round_end: '回合結算中',
+                death_seal_title: '☠ 小時卡【12 死亡】現身！',
+                death_seal_desc: '本回合時之惡以外的所有角色皆無法使用能力'
             },
             discard_pile: {
                 title: '出牌記錄',

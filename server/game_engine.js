@@ -1054,6 +1054,7 @@ export class HeadlessGameEngine {
       roundMarker: this.gs.roundMarker,
       phase: this.gs.phase,
       abilityMarker: Boolean(this.gs.abilityMarker),
+      deathCardSealedThisRound: Boolean(this.gs.deathCardSealedThisRound),
       sinTargetingMode: this.gs.sinTargetingMode || 'default',
       secondHandRevealedChoices,
       hourDeckCount: Array.isArray(this.gs.hourDeck) ? this.gs.hourDeck.length : 0,

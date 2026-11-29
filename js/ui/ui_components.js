@@ -227,6 +227,7 @@ function updateUI(gameState) {
     renderHumanPlayerArea(gameState, humanPlayer, flags); // D. 人類操作區 (手牌/數據)
     renderDrawnHourCards(gameState, flags);        // E. 中央小時卡
     renderEvolutionPanel(gameState, humanPlayer);  // F. 進化/能力/任務面板
+    syncDeathSealNotice(gameState);                // G. 12 死亡能力封鎖彈出提示
     if (window.OnlineLobbyClient && typeof window.OnlineLobbyClient.syncEmoteVisibility === 'function') {
         window.OnlineLobbyClient.syncEmoteVisibility(gameState);
     }
@@ -266,6 +267,65 @@ function updateUI(gameState) {
 // ==========================================
 
 // --- 更新「下一回合」按鈕狀態 ---
+function syncDeathSealNotice(gameState) {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (!gameState || gameState.gameEnded || !gameState.deathCardSealedThisRound) {
+        if (typeof window !== 'undefined') window.__lastDeathSealNoticedKey = null;
+        return;
+    }
+
+    const roundKey = `${gameState.gameRound || 1}-${gameState.roundMarker || 1}`;
+    if (typeof window !== 'undefined' && window.__lastDeathSealNoticedKey === roundKey) {
+        return;
+    }
+    if (typeof window !== 'undefined') {
+        window.__lastDeathSealNoticedKey = roundKey;
+    }
+
+    const existing = document.getElementById('death-seal-banner');
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+
+    const titleText = window.i18n ? window.i18n.t('ui.phase_tracker.death_seal_title') : '☠ 小時卡【12 死亡】現身！';
+    const descText = window.i18n ? window.i18n.t('ui.phase_tracker.death_seal_desc') : '本回合時之惡以外的所有角色皆無法使用能力';
+
+    const banner = document.createElement('div');
+    banner.id = 'death-seal-banner';
+    banner.className = 'death-seal-banner';
+    banner.setAttribute('role', 'alert');
+
+    const iconEl = document.createElement('span');
+    iconEl.className = 'death-seal-icon';
+    iconEl.textContent = '☠';
+
+    const bodyEl = document.createElement('div');
+    bodyEl.className = 'death-seal-body';
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'death-seal-title';
+    titleEl.textContent = titleText;
+
+    const descEl = document.createElement('div');
+    descEl.className = 'death-seal-desc';
+    descEl.textContent = descText;
+
+    bodyEl.appendChild(titleEl);
+    bodyEl.appendChild(descEl);
+    banner.appendChild(iconEl);
+    banner.appendChild(bodyEl);
+    document.body.appendChild(banner);
+
+    const dismiss = () => {
+        if (!banner.parentNode) return;
+        banner.classList.add('is-leaving');
+        setTimeout(() => {
+            if (banner.parentNode) banner.parentNode.removeChild(banner);
+        }, 350);
+    };
+
+    banner.addEventListener('click', dismiss);
+    setTimeout(dismiss, 4200);
+}
+
 function updateNextStepButton(gameState, flags) {
     const nextStepBtn = document.getElementById('next-step-btn');
     if (!nextStepBtn) return;

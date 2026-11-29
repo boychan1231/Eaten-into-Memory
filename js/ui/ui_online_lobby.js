@@ -333,6 +333,7 @@
             discardPile: Array.isArray(gs.discardPile) ? gs.discardPile : [],
             minuteDiscard,
             abilityMarker: gs.abilityMarker ?? null,
+            deathCardSealedThisRound: Boolean(gs.deathCardSealedThisRound),
             phase: gs.phase || '',
             secondHandPendingCards: me ? me.secondHandPendingCards : [],
             secondHandRevealedChoices: isSecondHandFinal && Array.isArray(gs.secondHandRevealedChoices) ? gs.secondHandRevealedChoices : null,

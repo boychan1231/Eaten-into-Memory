@@ -2808,3 +2808,54 @@ body.reduced-motion *::after {
     font-size: 0.78rem;
     color: #a8bddc;
 }
+
+/* 12 死亡小時卡能力封鎖彈出提示 */
+.death-seal-banner {
+    position: fixed;
+    top: 82px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1600;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: min(92vw, 480px);
+    padding: 12px 18px;
+    border-radius: 12px;
+    border: 1.5px solid #ff6b6b;
+    background: linear-gradient(135deg, rgba(44, 12, 24, 0.96), rgba(18, 12, 28, 0.97));
+    box-shadow: 0 12px 32px rgba(255, 71, 87, 0.35), 0 4px 14px rgba(0, 0, 0, 0.65);
+    color: #fff2f2;
+    cursor: pointer;
+    animation: onlineEmotePop 0.28s ease-out;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.death-seal-banner.is-leaving {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-10px);
+}
+
+.death-seal-icon {
+    font-size: 1.65rem;
+    line-height: 1;
+    color: #ff6b6b;
+}
+
+.death-seal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.death-seal-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #ff8787;
+}
+
+.death-seal-desc {
+    font-size: 0.82rem;
+    color: #f8d7da;
+    line-height: 1.35;
+}

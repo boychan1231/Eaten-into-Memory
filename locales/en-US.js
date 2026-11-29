@@ -63,7 +63,9 @@
                 status_minute_jump: '◈ Minute Hand: Decide jump direction',
                 status_second_choice: '◈ Second Hand: Pick final card from 2 cards',
                 status_resolve: 'Round resolved · Click "Next Round"',
-                status_round_end: 'Resolving round penalties'
+                status_round_end: 'Resolving round penalties',
+                death_seal_title: '☠ Hour Card [12 Death] Revealed!',
+                death_seal_desc: 'All roles other than Time Sin are sealed from using abilities this round.'
             },
             discard_pile: {
                 title: 'Played Cards Record',
