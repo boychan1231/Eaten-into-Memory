@@ -1429,7 +1429,62 @@
             } else {
                 document.body.classList.remove('mobile-drawer-open');
             }
+            document.querySelectorAll('#mobile-bottom-shortcut-bar .mobile-shortcut-btn').forEach(btn => {
+                const targetId = btn.dataset ? btn.dataset.drawerTarget : btn.getAttribute('data-drawer-target');
+                const target = targetId ? document.getElementById(targetId) : null;
+                const isOpen = !!(target && target.open);
+                if (btn.classList) btn.classList.toggle('is-active', isOpen);
+                if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            });
         };
+
+        // 綁定行動端底部拇指友善抽屜捷徑列
+        document.querySelectorAll('#mobile-bottom-shortcut-bar .mobile-shortcut-btn').forEach(btn => {
+            if (btn._mobileBarBound) return;
+            btn._mobileBarBound = true;
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const targetId = btn.dataset ? btn.dataset.drawerTarget : btn.getAttribute('data-drawer-target');
+                const target = targetId ? document.getElementById(targetId) : null;
+                if (!target) return;
+
+                const willOpen = !target.open;
+                document.querySelectorAll('details.hud-drawer').forEach(other => {
+                    if (other !== target && other.open) other.open = false;
+                });
+                target.open = willOpen;
+                if (willOpen && target.id === 'log-panel-details' && typeof window.scrollLogToBottom === 'function') {
+                    setTimeout(window.scrollLogToBottom, 60);
+                }
+                if (window.gameAudio && typeof window.gameAudio.playClick === 'function') {
+                    window.gameAudio.playClick();
+                }
+                updateMobileDrawerState();
+            });
+        });
+
+        // 綁定行動端 Bottom Sheet 頂部把手下滑手勢關閉
+        document.querySelectorAll('.drawer-mobile-header').forEach(header => {
+            if (header._swipeCloseBound) return;
+            header._swipeCloseBound = true;
+            let swipeStartY = null;
+            header.addEventListener('touchstart', (e) => {
+                if (e && e.touches && e.touches[0]) {
+                    swipeStartY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+            header.addEventListener('touchend', (e) => {
+                if (swipeStartY === null || !e || !e.changedTouches || !e.changedTouches[0]) return;
+                const dy = e.changedTouches[0].clientY - swipeStartY;
+                swipeStartY = null;
+                if (dy > 55) {
+                    const drawer = header.closest('details.hud-drawer');
+                    if (drawer) drawer.open = false;
+                    updateMobileDrawerState();
+                }
+            }, { passive: true });
+        });
 
         // 綁定全螢幕背景遮罩（點擊關閉所有開啟的抽屜）
         const backdrop = document.getElementById('hud-drawer-backdrop');

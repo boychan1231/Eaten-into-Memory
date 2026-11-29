@@ -295,6 +295,10 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
     const confirmBtn = document.getElementById('confirm-move-btn');
     const actionHint = document.getElementById('action-hint');
 
+    if (!flags.isWaitingMinuteInput || uiState.isSecondHandSelectingTwo || uiState.selectedCardValue === null) {
+        if (typeof hideTouchCardPreview === 'function') hideTouchCardPreview();
+    }
+
     if (humanHandEl) {
         humanHandEl.innerHTML = '';
 		
@@ -333,6 +337,7 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
             }
             cardEl.className = `minute-card ${tierClass}`;
             cardEl.setAttribute('data-value', card.value);
+            cardEl.setAttribute('data-gear', card.gear);
             let swapBadgeHtml = '';
             if (flags.isWaitingMinuteInput && !uiState.isSecondHandSelectingTwo && typeof canUseSecondHandSwap === 'function') {
                 if (card.value === 60 && canUseSecondHandSwap(gameState, humanPlayer, 60, 1)) {
@@ -618,6 +623,87 @@ function playInitialGearFlyToGpAnimation(humanHandEl, finalGearCount, finalManaC
     }
 }
 
+function hideTouchCardPreview() {
+    if (typeof document === 'undefined') return;
+    const pill = document.getElementById('touch-card-preview-pill');
+    if (pill && pill.classList) {
+        pill.classList.remove('is-visible');
+    }
+    if (typeof document.querySelectorAll === 'function') {
+        document.querySelectorAll('.minute-card.is-touch-preview').forEach((el) => {
+            if (el.classList) el.classList.remove('is-touch-preview');
+        });
+    }
+}
+
+function ensureTouchPreviewOutsideListener() {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    if (window._touchPreviewOutsideBound || typeof document.addEventListener !== 'function') return;
+    window._touchPreviewOutsideBound = true;
+
+    document.addEventListener('pointerdown', (e) => {
+        const pill = document.getElementById('touch-card-preview-pill');
+        if (!pill || !pill.classList || !pill.classList.contains('is-visible')) return;
+        const target = e && e.target;
+        if (target && typeof target.closest === 'function') {
+            if (target.closest('#human-hand') || target.closest('#confirm-move-btn') || target.closest('#second-hand-swap-inline-btn')) {
+                return;
+            }
+        }
+        hideTouchCardPreview();
+        if (typeof uiState !== 'undefined' && !uiState.isSecondHandSelectingTwo) {
+            uiState.selectedCardValue = null;
+            if (typeof document.querySelectorAll === 'function') {
+                document.querySelectorAll('#human-hand .minute-card.selected').forEach((c) => {
+                    if (c.classList) c.classList.remove('selected', 'is-touch-preview');
+                });
+            }
+            const confirmBtn = document.getElementById('confirm-move-btn');
+            if (confirmBtn) confirmBtn.disabled = true;
+        }
+    });
+}
+
+function showTouchCardPreview(cardValue, gearValue) {
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') return;
+    const host = document.getElementById('human-player-area');
+    if (!host || typeof host.appendChild !== 'function') return;
+
+    ensureTouchPreviewOutsideListener();
+
+    let pill = document.getElementById('touch-card-preview-pill');
+    if (!pill) {
+        pill = document.createElement('div');
+        pill.id = 'touch-card-preview-pill';
+        pill.className = 'touch-card-preview-pill';
+        pill.setAttribute('role', 'status');
+        pill.setAttribute('aria-live', 'polite');
+        host.appendChild(pill);
+    }
+
+    const v = Number(cardValue);
+    const gear = Math.max(0, Number(gearValue) || 0);
+    let tierKey = 'mid';
+    let tierFallback = '中段核心';
+    let tierI18nKey = 'ui.touch_preview.tier_mid';
+    if (v <= 20) {
+        tierKey = 'low';
+        tierFallback = '低點避險';
+        tierI18nKey = 'ui.touch_preview.tier_low';
+    } else if (v >= 46) {
+        tierKey = 'high';
+        tierFallback = '高點王牌';
+        tierI18nKey = 'ui.touch_preview.tier_high';
+    }
+
+    const tierLabel = (window.i18n ? window.i18n.t(tierI18nKey) : null) || tierFallback;
+    const hintText = (window.i18n ? window.i18n.t('ui.touch_preview.tap_again_hint') : null) || '再點一次或上滑出牌';
+
+    if (pill.dataset) pill.dataset.tier = tierKey;
+    pill.innerHTML = `<span class="touch-preview-num">#${v}</span><span class="touch-preview-tier">${tierLabel}</span><span class="touch-preview-gp">${gear} GP</span><span class="touch-preview-hint">${hintText}</span>`;
+    if (pill.classList) pill.classList.add('is-visible');
+}
+
 // --- 一般分鐘卡拖放（Drag & Drop）出牌控制器 ---
 // 遵循三大核心事件架構：
 // 1. pointerdown（按下）：提升卡牌 zIndex 至最高層並記錄進入「拖曳中」狀態，註冊全域 Stage (window) 移動與放開事件。
@@ -631,6 +717,7 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
     let isDragging = false;
     let hasDraggedOut = false; // 是否曾拖離手牌區（只有拖離後再拖回手牌區，才顯示「收回」）
     let activePointerId = null;
+    let activePointerType = 'mouse';
     let startX = 0;
     let startY = 0;
     let lastX = 0;
@@ -739,6 +826,7 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
         if (!playFn) return;
 
         hasCommitted = true;
+        hideTouchCardPreview();
         setClockDropHighlight(false);
         removeRetrieveBadge();
 
@@ -799,6 +887,7 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
                 isPendingDrag = false;
                 isDragging = true;
                 window.isDraggingCard = true;
+                hideTouchCardPreview();
                 clearHandFanSpread(cardEl.parentElement);
                 cardEl.classList.remove('is-returning', 'is-retrieving');
                 cardEl.classList.add('is-dragging');
@@ -879,8 +968,17 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
                 resetCardToHand();
             }
         } else if (wasPending) {
-            // 單擊/輕觸選取切換（支援手機單手點擊確認出牌）
+            const isTouchInput = ((e && e.pointerType) || activePointerType) === 'touch';
             const isAlreadySelected = (uiState.selectedCardValue === cardValue);
+
+            // 觸控二段式出牌：已抬升預覽中，再次輕點同一張卡牌直接打出
+            if (isTouchInput && isAlreadySelected) {
+                hideTouchCardPreview();
+                commitCardPlay();
+                return;
+            }
+
+            // 單擊選取切換（觸控首點＝抬升預覽；桌機單擊＝切換選取）
             uiState.selectedCardValue = isAlreadySelected ? null : cardValue;
 
             const handParent = cardEl.parentElement || document.getElementById('human-hand');
@@ -888,8 +986,17 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
                 const allCards = handParent.querySelectorAll('.minute-card');
                 allCards.forEach(c => {
                     const v = parseInt(c.getAttribute('data-value'), 10);
-                    c.classList.toggle('selected', v === uiState.selectedCardValue);
+                    const isSelectedCard = (v === uiState.selectedCardValue);
+                    c.classList.toggle('selected', isSelectedCard);
+                    c.classList.toggle('is-touch-preview', isSelectedCard && isTouchInput);
                 });
+            }
+
+            if (isTouchInput && uiState.selectedCardValue === cardValue) {
+                const gearVal = parseInt(cardEl.getAttribute('data-gear') || '0', 10);
+                showTouchCardPreview(cardValue, gearVal);
+            } else {
+                hideTouchCardPreview();
             }
 
             const confirmBtn = document.getElementById('confirm-move-btn');
@@ -940,6 +1047,7 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
         isDragging = false;
         hasDraggedOut = false;
         activePointerId = (e.pointerId !== undefined) ? e.pointerId : null;
+        activePointerType = (e && e.pointerType) ? e.pointerType : 'mouse';
         startX = e.clientX;
         startY = e.clientY;
         lastX = e.clientX;

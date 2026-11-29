@@ -3361,3 +3361,88 @@ body.phase-focus-bid #human-hand {
 .story-modal-title {
     color: var(--sem-violet-silver) !important;
 }
+
+/* --- 觸控二段式出牌預覽膠囊 & 桌機端隱藏行動端底部捷徑列 --- */
+.touch-card-preview-pill {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(6px);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(11, 15, 26, 0.94);
+    border: 1px solid var(--sem-gold-border, rgba(255, 210, 127, 0.45));
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.68), 0 0 14px var(--sem-gold-bg, rgba(255, 210, 127, 0.22));
+    color: #f8f5ec;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+    max-width: calc(100vw - 24px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 600;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.touch-card-preview-pill.is-visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.touch-card-preview-pill .touch-preview-num {
+    font-weight: 900;
+    font-size: 0.88rem;
+    color: var(--sem-gold-bright, #ffe3a3);
+}
+
+.touch-card-preview-pill .touch-preview-tier {
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    border: 1px solid var(--sem-gold-border, rgba(255, 210, 127, 0.4));
+    background: var(--sem-gold-bg, rgba(255, 210, 127, 0.14));
+    color: var(--sem-gold-bright, #ffe3a3);
+}
+
+.touch-card-preview-pill[data-tier="low"] {
+    border-color: var(--sem-cyan-border, rgba(56, 189, 248, 0.5));
+}
+
+.touch-card-preview-pill[data-tier="low"] .touch-preview-tier {
+    border-color: var(--sem-cyan-border, rgba(56, 189, 248, 0.45));
+    background: var(--sem-cyan-bg, rgba(56, 189, 248, 0.15));
+    color: var(--sem-cyan-bright, #7dd3fc);
+}
+
+.touch-card-preview-pill[data-tier="high"] {
+    border-color: var(--sem-crimson-border, rgba(244, 63, 94, 0.5));
+}
+
+.touch-card-preview-pill[data-tier="high"] .touch-preview-tier {
+    border-color: var(--sem-crimson-border, rgba(244, 63, 94, 0.48));
+    background: var(--sem-crimson-bg, rgba(244, 63, 94, 0.16));
+    color: var(--sem-crimson-bright, #fda4af);
+}
+
+.touch-card-preview-pill .touch-preview-gp {
+    color: #e2e8f0;
+    font-weight: 800;
+}
+
+.touch-card-preview-pill .touch-preview-hint {
+    color: rgba(226, 232, 240, 0.78);
+    font-size: 0.72rem;
+    font-weight: 600;
+    border-left: 1px solid rgba(255, 255, 255, 0.16);
+    padding-left: 8px;
+}
+
+.mobile-bottom-shortcut-bar {
+    display: none;
+}

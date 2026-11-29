@@ -33,6 +33,19 @@
                 size_reset: 'Reset to default size',
                 resize_grip: 'Drag to resize (Double click to reset)'
             },
+            mobile_bar: {
+                played: 'Played',
+                scores: 'Scores',
+                log: 'Log',
+                players: 'Roles',
+                evo: 'Skills'
+            },
+            touch_preview: {
+                tier_low: 'Low Safe',
+                tier_mid: 'Mid Core',
+                tier_high: 'High Ace',
+                tap_again_hint: 'Tap again or swipe up to play'
+            },
             buttons: {
                 confirm_move: 'Confirm Play',
                 next_round: 'Next Round',

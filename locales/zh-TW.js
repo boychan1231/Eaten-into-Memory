@@ -33,6 +33,19 @@
                 size_reset: '重置尺寸',
                 resize_grip: '拖曳調整大小'
             },
+            mobile_bar: {
+                played: '棄牌記錄',
+                scores: '積分',
+                log: '日誌',
+                players: '角色',
+                evo: '異能'
+            },
+            touch_preview: {
+                tier_low: '低點避險',
+                tier_mid: '中段核心',
+                tier_high: '高點王牌',
+                tap_again_hint: '再點一次或上滑出牌'
+            },
             buttons: {
                 confirm_move: '確認出牌',
                 next_round: '下一回合',

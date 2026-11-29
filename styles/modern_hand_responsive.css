@@ -642,57 +642,20 @@
         padding: 0 !important;
     }
 
-    /* 抽屜頂部圓鈕：32px 直徑，展開時金色發光高亮；再次點擊同一按鈕即可直接關閉 */
-    details.hud-drawer .side-panel-summary {
-        width: 32px !important;
-        height: 32px !important;
-        min-width: 32px !important;
-        max-width: 32px !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        border-radius: 50% !important;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6) !important;
-        pointer-events: auto !important;
-        background: rgba(12, 16, 25, 0.88) !important;
-        border: 1px solid rgba(255, 210, 127, 0.35) !important;
-        transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease !important;
-        cursor: pointer !important;
-    }
-    details.hud-drawer .side-panel-summary::after {
-        display: none !important; /* 行動端圓鈕隱藏箭頭與多餘文字 */
-    }
-    details.hud-drawer .side-panel-summary .summary-label {
-        font-size: 0.92rem !important;
-        overflow: hidden !important;
-        white-space: nowrap !important;
-        display: block !important;
-        width: 1.2em !important; /* 只露出 emoji */
-        text-align: center !important;
-        line-height: 1 !important;
-    }
-    /* 展開中狀態：原按鈕留在頂部原處，金光高亮微放大，點擊即可收合抽屜 */
-    details.hud-drawer[open] > .side-panel-summary {
-        background: linear-gradient(135deg, #ffd27f, #e6a836) !important;
-        border: 1.5px solid #ffffff !important;
-        box-shadow: 0 0 16px rgba(255, 210, 127, 0.95), 0 4px 14px rgba(0, 0, 0, 0.75) !important;
-        transform: scale(1.12) !important;
-    }
-    details.hud-drawer[open] > .side-panel-summary .summary-label {
-        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)) !important;
+    /* 抽屜頂部圓鈕：行動端改由底部拇指友善捷徑列開啟，隱藏頂部 y=58px 圓鈕減少誤觸與視覺幹擾 */
+    details.hud-drawer > .side-panel-summary {
+        display: none !important;
     }
 
-    /* 抽屜展開之內容面板：獨立轉換為全寬底部滑出浮層 (Bottom Sheet) */
+    /* 抽屜展開之內容面板：獨立轉換為半高底部滑出浮層 (Bottom Sheet) */
     details.hud-drawer[open] > .hud-drawer-body {
         position: fixed !important;
         inset: auto 0 0 0 !important;
         width: 100vw !important;
         max-width: 100vw !important;
         min-width: 100vw !important;
-        height: 64vh !important;
-        max-height: 75vh !important;
+        height: 54vh !important;
+        max-height: 64vh !important;
         border-radius: 20px 20px 0 0 !important;
         z-index: 9995 !important;
         background: rgba(10, 13, 20, 0.98) !important;
@@ -1115,7 +1078,7 @@
         overflow-y: hidden !important;
         -webkit-overflow-scrolling: touch !important;
         touch-action: pan-x !important;
-        padding: 4px 38px 6px 10px !important;
+        padding: 12px 38px 6px 10px !important;
         scroll-snap-type: x proximity !important;
         overscroll-behavior-x: contain !important;
         box-sizing: border-box !important;
@@ -1149,6 +1112,10 @@
     .minute-card.selected:not(.is-dragging):not(.is-committing) {
         transform: translateY(-6px) scale(1.04) !important;
     }
+    .minute-card.selected.is-touch-preview:not(.is-dragging):not(.is-committing) {
+        transform: translateY(-10px) scale(1.08) !important;
+        box-shadow: 0 0 0 2px var(--sem-gold, #ffd27f), 0 8px 18px rgba(0, 0, 0, 0.75) !important;
+    }
 
     /* 手機端維持原有橫向滑動平列，嚴格覆寫任何扇形變數 */
     #human-hand.hand-display.hand-fan-layout {
@@ -1156,7 +1123,7 @@
         overflow-y: hidden !important;
         align-items: center !important;
         gap: 4px !important;
-        padding: 4px 38px 6px 10px !important;
+        padding: 12px 38px 6px 10px !important;
     }
     #human-hand.hand-display.hand-fan-layout .minute-card {
         margin-left: 0 !important;
@@ -1280,6 +1247,49 @@
     }
     #action-hint {
         display: none !important;
+    }
+
+    /* 手機端底部拇指友善抽屜捷徑列 */
+    #mobile-bottom-shortcut-bar.mobile-bottom-shortcut-bar {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 4px !important;
+        width: 100% !important;
+        margin-top: 4px !important;
+        padding: 4px 2px 0 !important;
+        border-top: 1px solid rgba(255, 210, 127, 0.16) !important;
+        box-sizing: border-box !important;
+    }
+    .mobile-shortcut-btn {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        height: 32px !important;
+        padding: 0 4px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 3px !important;
+        border-radius: 10px !important;
+        background: rgba(15, 20, 32, 0.88) !important;
+        border: 1px solid rgba(255, 210, 127, 0.22) !important;
+        color: rgba(235, 224, 198, 0.92) !important;
+        font-size: 0.7rem !important;
+        font-weight: 700 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        cursor: pointer !important;
+        transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
+    }
+    .mobile-shortcut-btn .material-symbols-outlined {
+        font-size: 0.94rem !important;
+        flex-shrink: 0 !important;
+    }
+    .mobile-shortcut-btn.is-active {
+        background: linear-gradient(135deg, rgba(255, 210, 127, 0.28), rgba(212, 160, 52, 0.18)) !important;
+        border-color: var(--sem-gold, #ffd27f) !important;
+        color: #fff5d6 !important;
+        box-shadow: 0 0 10px rgba(255, 210, 127, 0.35) !important;
     }
 
     /* 手機版鐘面快捷縮放控制組微調 */
