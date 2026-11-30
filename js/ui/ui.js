@@ -929,6 +929,46 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // 監聽設定頁中的「色盲模式（幾何剪影與高對比角標）」開關（預設關閉，僅開啟時生效）
+    const colorblindModeToggleEl = document.getElementById('colorblind-mode-toggle');
+    {
+        let colorblindEnabled = false;
+        try {
+            const savedColorblind = localStorage.getItem('eaten_colorblind_mode');
+            if (savedColorblind !== null) {
+                colorblindEnabled = (savedColorblind === 'true');
+            }
+        } catch (_) {}
+        if (window.GAME_CONFIG) {
+            window.GAME_CONFIG.colorblindMode = colorblindEnabled;
+        }
+        if (document.body) {
+            document.body.classList.toggle('colorblind-mode', colorblindEnabled);
+        }
+        if (window.ModernBoard && typeof window.ModernBoard.setColorblindMode === 'function') {
+            window.ModernBoard.setColorblindMode(colorblindEnabled);
+        }
+        if (colorblindModeToggleEl) {
+            colorblindModeToggleEl.checked = colorblindEnabled;
+            colorblindModeToggleEl.addEventListener('change', (e) => {
+                const isEnabled = e.target.checked;
+                if (window.GAME_CONFIG) {
+                    window.GAME_CONFIG.colorblindMode = isEnabled;
+                }
+                if (document.body) {
+                    document.body.classList.toggle('colorblind-mode', isEnabled);
+                }
+                if (window.ModernBoard && typeof window.ModernBoard.setColorblindMode === 'function') {
+                    window.ModernBoard.setColorblindMode(isEnabled);
+                }
+                try {
+                    localStorage.setItem('eaten_colorblind_mode', String(isEnabled));
+                } catch (_) {}
+                appLogger.log(`[System] 色盲模式已${isEnabled ? '開啟' : '關閉'}`);
+            });
+        }
+    }
+
     // 監聽設定頁中的「逾時自動代打（45 秒防卡關）」開關（預設關閉）
     const autoPlayTimeoutEl = document.getElementById('auto-play-timeout-toggle');
     {

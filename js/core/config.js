@@ -57,6 +57,7 @@ window.GAME_CONFIG = {
     enableAbilities: false, // 預設是否啟用特殊能力 (可被 UI 開關覆蓋)
     testMode: false,        // 預設是否開啟測試模式 (可被 UI 開關覆蓋)
     tutorialMode: true,     // 預設是否開啟新手教學引導模式
+    colorblindMode: false,   // 預設是否開啟色盲模式（幾何剪影底盤與高對比角色角標）
     defaultHumanId: 'SM_1',  // 預設人類玩家 ID
     gameMode: '5P',          // 遊戲模式: '5P' (預設)、'4P' (時魔×3+時之惡×1)、'3P' 或 'PURE_3P' / 'PURE_4P' / 'PURE_5P'
     threePStartingRole: '時針', // 3P 模式下人類玩家初始身份

@@ -3523,14 +3523,14 @@ body.phase-focus-bid #human-hand {
     line-height: 1.5;
 }
 
-/* --- 🎨 色盲友善與高辨識度棋子幾何輪廓樣式 (Classic DOM) --- */
-.token {
+/* --- 🎨 色盲友善與高辨識度棋子幾何輪廓樣式 (Classic DOM - 僅在 body.colorblind-mode 下啟用) --- */
+body.colorblind-mode .token {
     position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
 }
-.token::after {
+body.colorblind-mode .token::after {
     position: absolute;
     bottom: -3px;
     right: -3px;
@@ -3548,47 +3548,47 @@ body.phase-focus-bid #human-hand {
     pointer-events: none;
     z-index: 2;
 }
-.token-demon, .token-player-demon {
+body.colorblind-mode .token-demon, body.colorblind-mode .token-player-demon {
     border-radius: 50%;
     box-shadow: 0 0 0 2px #b084cc, 0 0 8px rgba(176, 132, 204, 0.6);
     color: #b084cc;
 }
-.token-demon::after, .token-player-demon::after { content: '幼'; }
+body.colorblind-mode .token-demon::after, body.colorblind-mode .token-player-demon::after { content: '幼'; }
 
-.token-sin, .token-player-sin {
+body.colorblind-mode .token-sin, body.colorblind-mode .token-player-sin {
     clip-path: polygon(50% 100%, 0 0, 100% 0);
     filter: drop-shadow(0 0 4px #ff4757);
     color: #ff4757;
 }
-.token-sin::after, .token-player-sin::after { content: '惡'; }
+body.colorblind-mode .token-sin::after, body.colorblind-mode .token-player-sin::after { content: '惡'; }
 
-.token-scz, .token-player-scz {
+body.colorblind-mode .token-scz, body.colorblind-mode .token-player-scz {
     clip-path: polygon(15% 0, 85% 0, 100% 60%, 50% 100%, 0 60%);
     filter: drop-shadow(0 0 4px #00d2d3);
     color: #00d2d3;
 }
-.token-scz::after, .token-player-scz::after { content: '詛'; }
+body.colorblind-mode .token-scz::after, body.colorblind-mode .token-player-scz::after { content: '詛'; }
 
-.token-hour, .token-player-hour {
+body.colorblind-mode .token-hour, body.colorblind-mode .token-player-hour {
     clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
     filter: drop-shadow(0 0 4px #feca57);
     color: #feca57;
 }
-.token-hour::after, .token-player-hour::after { content: '時'; }
+body.colorblind-mode .token-hour::after, body.colorblind-mode .token-player-hour::after { content: '時'; }
 
-.token-min, .token-player-min {
+body.colorblind-mode .token-min, body.colorblind-mode .token-player-min {
     clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
     filter: drop-shadow(0 0 4px #2ed573);
     color: #2ed573;
 }
-.token-min::after, .token-player-min::after { content: '分'; }
+body.colorblind-mode .token-min::after, body.colorblind-mode .token-player-min::after { content: '分'; }
 
-.token-sec, .token-player-sec {
+body.colorblind-mode .token-sec, body.colorblind-mode .token-player-sec {
     clip-path: polygon(50% 0%, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0% 50%, 35% 35%);
     filter: drop-shadow(0 0 4px #fffa65);
     color: #fffa65;
 }
-.token-sec::after, .token-player-sec::after { content: '秒'; }
+body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::after { content: '秒'; }
 
 /* --- 📊 結算介面資訊分層樣式（第一層核心卡與置頂按鈕、第二層展開抽屜） --- */
 .settlement-summary-card {

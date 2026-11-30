@@ -157,6 +157,8 @@
                 screen_shake_desc: 'Trigger a brief screen shake feedback when Player 1 loses GP from penalties or encroachment.',
                 reduced_motion: 'Reduced Motion (Accessibility)',
                 reduced_motion_desc: 'Disable screen shake and minimize non-essential transitions and bouncing animations for visual comfort.',
+                colorblind_mode: 'Colorblind Friendly Mode (Geometric Silhouettes & Badges)',
+                colorblind_mode_desc: 'Adds geometric shield, triangle, and diamond baseplates with role badges to tokens for high-contrast accessibility.',
                 auto_play_timeout: 'Auto-Play on Inactivity (45s Failsafe)',
                 auto_play_timeout_desc: 'When enabled, if no action is taken for 45 seconds during your turn, AI automatically plays or picks a card to prevent stalls.',
                 fan_hand_layout: 'Fan-Shaped Hand Layout',
