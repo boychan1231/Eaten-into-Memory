@@ -1587,6 +1587,13 @@
         margin: -4px -3px !important;
     }
 
+    /* 橫屏外層容器防裁切保險：解除直屏斷點可能繼承之 overflow: hidden，確保浮動條向上懸浮不受阻 */
+    .human-tabs,
+    .human-tab-panels,
+    #human-tab-hand {
+        overflow: visible !important;
+    }
+
     /* 手牌與功能按鈕單行整合：[出牌記錄] [手牌滑動塢] [確認出牌/下一回合] */
     .human-play-row {
         display: flex !important;

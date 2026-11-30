@@ -271,8 +271,7 @@
             targetEl.closest('#human-hand') ||
             targetEl.closest('.minute-card') ||
             targetEl.id === 'confirm-move-btn' ||
-            targetEl.id === 'next-step-btn' ||
-            targetEl.id === 'next-round-btn'
+            targetEl.id === 'next-step-btn'
         );
 
         if (viewportHeight <= 540 && isHandOrControlTarget) {
@@ -280,8 +279,9 @@
             const handContainer = document.getElementById('human-player-area') || document.getElementById('human-hand');
             const handTop = handContainer ? handContainer.getBoundingClientRect().top : rect.top;
             
-            // Y 軸：安全頂在手牌上緣之上至少 10px，且不超出頂部 Header
-            top = Math.max(38, Math.min(top, handTop - tooltipHeight - 10));
+            // Y 軸：保證氣泡底緣永遠在手牌上緣以上 8px，頂部安全緩衝至 36px（避開 Header）
+            top = Math.min(top, handTop - tooltipHeight - 8);
+            top = Math.max(36, top);
             chosen = 'top';
             arrow = 'bottom';
 
