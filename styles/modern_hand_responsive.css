@@ -1230,24 +1230,15 @@
         border: 1.5px dashed rgba(148, 163, 184, 0.35) !important;
         color: #94a3b8 !important;
     }
-    #confirm-move-btn:not(:disabled) {
+    #confirm-move-btn:not(:disabled),
+    #next-step-btn:not(:disabled) {
         background: linear-gradient(135deg, #10b981 0%, #059669 52%, #065f46 100%) !important;
         border: 2px solid #ffd166 !important;
         color: #ffffff !important;
         box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.25), 0 4px 16px rgba(16, 185, 129, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
         cursor: pointer !important;
     }
-    #confirm-move-btn:disabled {
-        opacity: 0.38 !important;
-        cursor: not-allowed !important;
-    }
-    #next-step-btn:not(:disabled) {
-        background: linear-gradient(135deg, #8b2538 0%, #4a121c 100%) !important;
-        border: 1px solid #e94560 !important;
-        color: #ffffff !important;
-        box-shadow: 0 4px 16px rgba(233, 69, 96, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
-        cursor: pointer !important;
-    }
+    #confirm-move-btn:disabled,
     #next-step-btn:disabled {
         opacity: 0.38 !important;
         cursor: not-allowed !important;

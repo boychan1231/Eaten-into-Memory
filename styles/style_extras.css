@@ -2878,8 +2878,9 @@ body.reduced-motion *::after {
     fill: currentColor;
 }
 
-/* 「確認出牌」高辨識度星芒金框翡翠徽章外觀 */
-#confirm-move-btn {
+/* 「確認出牌」與「下一回合」推進遊戲高辨識度星芒金框翡翠徽章外觀 */
+#confirm-move-btn,
+#next-step-btn {
     position: relative;
     border-radius: 999px !important;
     padding: 9px 20px !important;
@@ -2892,7 +2893,8 @@ body.reduced-motion *::after {
     transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease !important;
 }
 
-#confirm-move-btn:not(:disabled) {
+#confirm-move-btn:not(:disabled),
+#next-step-btn:not(:disabled) {
     border: 2px solid #ffd166 !important;
     background: linear-gradient(135deg, #10b981 0%, #059669 52%, #065f46 100%) !important;
     color: #ffffff !important;
@@ -2901,17 +2903,22 @@ body.reduced-motion *::after {
         0 0 0 2px rgba(255, 209, 102, 0.22),
         0 6px 20px rgba(16, 185, 129, 0.5),
         inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
-    animation: confirmPlayPulse 1.8s ease-in-out infinite;
     cursor: pointer !important;
 }
 
-#confirm-move-btn:not(:disabled)::before {
+#confirm-move-btn:not(:disabled) {
+    animation: confirmPlayPulse 1.8s ease-in-out infinite;
+}
+
+#confirm-move-btn:not(:disabled)::before,
+#next-step-btn:not(:disabled)::before {
     content: '✦ ';
     color: #ffd166;
     font-size: 0.95em;
 }
 
-#confirm-move-btn:not(:disabled):hover {
+#confirm-move-btn:not(:disabled):hover,
+#next-step-btn:not(:disabled):hover {
     transform: translateY(-2px);
     box-shadow:
         0 0 0 3px rgba(255, 209, 102, 0.35),
@@ -2919,7 +2926,8 @@ body.reduced-motion *::after {
         inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
 }
 
-#confirm-move-btn:not(:disabled):active {
+#confirm-move-btn:not(:disabled):active,
+#next-step-btn:not(:disabled):active {
     transform: translateY(1px);
 }
 
@@ -3083,18 +3091,7 @@ body.phase-focus-pick .clock-spot.highlight-target {
     }
 }
 
-body.phase-focus-resolve #next-step-btn:not(:disabled) {
-    animation: nextStepBreathing 1.7s ease-in-out infinite;
-}
 
-@keyframes nextStepBreathing {
-    0%, 100% {
-        box-shadow: 0 0 0 2px rgba(233, 69, 96, 0.28), 0 4px 16px rgba(233, 69, 96, 0.45);
-    }
-    50% {
-        box-shadow: 0 0 0 5px rgba(255, 135, 135, 0.45), 0 6px 26px rgba(233, 69, 96, 0.8);
-    }
-}
 
 /* 拖曳跨過出牌線時的「鬆手出牌」磁吸光環 */
 .drop-play-halo {
@@ -3227,31 +3224,23 @@ body.phase-focus-resolve #next-step-btn:not(:disabled) {
    四大語意色系統嚴格對齊 (暗金 / 緋紅 / 冷青 / 紫銀)
    ========================================================= */
 
-/* 1. 暗金：可互動操作、主按鈕、選中態 */
-#confirm-move-btn:not(:disabled),
-#next-step-btn:not(:disabled) {
-    border: 2px solid var(--sem-gold) !important;
-    background: linear-gradient(135deg, #4a3510 0%, #241907 100%) !important;
-    color: var(--sem-gold-bright) !important;
-    box-shadow: 0 0 0 2px var(--sem-gold-bg), 0 6px 20px var(--sem-gold-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
-}
-
-#confirm-move-btn:not(:disabled):hover,
-#next-step-btn:not(:disabled):hover {
-    border-color: var(--sem-gold-bright) !important;
-    box-shadow: 0 0 0 3px var(--sem-gold-bg), 0 8px 26px var(--sem-gold-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
-}
-
+/* 1. 暗金：可互動操作、選中態、手牌焦點 */
 body.phase-focus-resolve #next-step-btn:not(:disabled) {
-    animation: nextStepGoldBreathing 1.7s ease-in-out infinite;
+    animation: nextStepEmeraldBreathing 1.7s ease-in-out infinite;
 }
 
-@keyframes nextStepGoldBreathing {
+@keyframes nextStepEmeraldBreathing {
     0%, 100% {
-        box-shadow: 0 0 0 2px var(--sem-gold-bg), 0 4px 16px var(--sem-gold-glow);
+        box-shadow:
+            0 0 0 2px rgba(255, 209, 102, 0.28),
+            0 6px 20px rgba(16, 185, 129, 0.48),
+            inset 0 1px 0 rgba(255, 255, 255, 0.45);
     }
     50% {
-        box-shadow: 0 0 0 5px var(--sem-gold-border), 0 6px 26px var(--sem-gold-glow);
+        box-shadow:
+            0 0 0 4px rgba(255, 209, 102, 0.55),
+            0 8px 28px rgba(16, 185, 129, 0.8),
+            inset 0 1px 0 rgba(255, 255, 255, 0.6);
     }
 }
 
