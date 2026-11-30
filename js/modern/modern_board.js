@@ -1563,6 +1563,18 @@
             const drawers = Array.from(stack.querySelectorAll(':scope > details.hud-drawer'));
             drawers.forEach(drawer => {
                 drawer.addEventListener('toggle', () => {
+                    if (drawer.open) {
+                        const isMobile = (getDeviceMode() !== 'desktop');
+                        if (isMobile) {
+                            document.querySelectorAll('details.hud-drawer').forEach(other => {
+                                if (other !== drawer && other.open) other.open = false;
+                            });
+                        } else {
+                            drawers.forEach(other => {
+                                if (other !== drawer && other.open) other.open = false;
+                            });
+                        }
+                    }
                     updateMobileDrawerState();
                 });
 
@@ -1571,7 +1583,7 @@
                 const summary = drawer.querySelector(':scope > summary');
                 if (!summary) return;
                 summary.addEventListener('click', () => {
-                    // 若點擊前為收合狀態，代表即將展開 -> 預先收合同側（手機端則收合全場）其他已展開的抽屜
+                    // 若點擊前為收合狀態，代表即將展開 -> 預先收合同側（手機端則收合全場）其他已展開的抽屜，杜絕重疊
                     if (!drawer.open) {
                         const isMobile = (getDeviceMode() !== 'desktop');
                         if (isMobile) {

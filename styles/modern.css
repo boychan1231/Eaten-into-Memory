@@ -422,7 +422,6 @@ button:disabled {
     display: none !important;
 }
 
-/* ---- 左右兩側懸浮抽屜／獨立浮動視窗 (Floating Overlay Drawers & Windows) ---- */
 .hud-drawer-stack {
     position: absolute !important;
     top: 10px !important;
@@ -433,6 +432,17 @@ button:disabled {
     gap: 8px !important;
     pointer-events: none !important;
     overflow: visible !important;
+}
+@media (min-width: 769px) and (min-height: 521px) {
+    .hud-drawer-stack {
+        bottom: 10px !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        scrollbar-width: none !important;
+    }
+    .hud-drawer-stack::-webkit-scrollbar {
+        display: none !important;
+    }
 }
 .hud-drawer-left {
     left: 0 !important;
@@ -473,7 +483,7 @@ details.hud-drawer:not([open]) .drawer-size-btn-group {
         min-width: 190px !important;
         max-width: min(46vw, 750px) !important;
         min-height: 110px !important;
-        max-height: calc(100vh - 190px) !important;
+        max-height: calc(100vh - 220px) !important;
         flex: 0 1 auto !important;
         padding: 7px 8px 14px 8px !important;
         background: rgba(6, 7, 11, 0.95) !important;
@@ -482,7 +492,7 @@ details.hud-drawer:not([open]) .drawer-size-btn-group {
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85) !important;
         backdrop-filter: blur(18px);
         position: relative !important;
-        overflow: visible !important;
+        overflow: hidden !important;
         box-sizing: border-box !important;
     }
 }
