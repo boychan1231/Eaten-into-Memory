@@ -122,8 +122,32 @@
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     --safe-left: env(safe-area-inset-left, 0px);
 
-    /* 7. 陰影與嚴格分層 z-index 層級表 (確保彈窗永遠高於抽屜與拖曳態協調) */
+    /* 7. 陰影、立體感與發光層級 (Shadows & Elevation) */
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.55);
+    --shadow-lg: 0 14px 32px rgba(0, 0, 0, 0.75);
+    --shadow-modal: 0 24px 70px rgba(0, 0, 0, 0.88);
     --shadow-panel: 0 12px 32px rgba(0, 0, 0, 0.45);
+    --shadow-inset-soft: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --shadow-inset-deep: inset 0 0 15px rgba(0, 0, 0, 0.5);
+
+    /* 語意發光陰影 (Semantic Glow Shadows) */
+    --shadow-glow-gold: 0 0 16px var(--sem-gold-glow);
+    --shadow-glow-crimson: 0 0 16px var(--sem-crimson-glow);
+    --shadow-glow-cyan: 0 0 16px var(--sem-cyan-glow);
+    --shadow-glow-violet: 0 0 16px var(--sem-violet-glow);
+
+    /* 8. 全專案標準響應式斷點參考 (Standard Breakpoint Reference)
+     * 注意：原生 CSS @media 條件不支援直接調用 var()，
+     * 所有樣式檔撰寫媒體查詢時，應嚴格採用以下規範數值：
+     * - 行動直屏 (Mobile Portrait): (max-width: 768px)
+     * - 超窄行動直屏 (Mobile Narrow): (max-width: 480px)
+     * - 平板與小筆電 (Tablet / Small Desktop): (max-width: 1024px)
+     * - 行動橫屏低高度 (Mobile Landscape Low-Height): (max-height: 520px)
+     * - 桌面常態標準視窗 (Desktop Standard): (min-width: 769px) and (min-height: 521px)
+     */
+
+    /* 9. 嚴格分層 z-index 層級表 (確保彈窗永遠高於抽屜與拖曳態協調) */
     --z-board: 10;
     --z-board-ui: 25;
     --z-hand: 60;
