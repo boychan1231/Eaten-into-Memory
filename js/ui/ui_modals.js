@@ -59,10 +59,22 @@ function checkGameCountdownState() {
     }
 }
 
+function getFocusableElements(root) {
+    if (!root) return [];
+    const selector = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]):not([disabled])';
+    const list = Array.from(root.querySelectorAll(selector));
+    return list.filter(el => {
+        if (el.getAttribute('aria-hidden') === 'true') return false;
+        if (el.offsetParent === null && el.style.position !== 'fixed') return false;
+        const style = (typeof window !== 'undefined' && window.getComputedStyle) ? window.getComputedStyle(el) : null;
+        if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) return false;
+        return true;
+    });
+}
+
 function getFocusableElement(root) {
-    if (!root) return null;
-    const selector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
-    return root.querySelector(selector);
+    const list = getFocusableElements(root);
+    return list.length > 0 ? list[0] : null;
 }
 
 function openModal(overlay, focusTarget) {
@@ -71,7 +83,7 @@ function openModal(overlay, focusTarget) {
         modalFocusMap.set(overlay, document.activeElement);
     }
 
-    // ✅ 修正：強制設定為 flex 以顯示視窗 (覆蓋 CSS 的 display: none)
+    // 強制設定為 flex 以顯示視窗 (覆蓋 CSS 的 display: none)
     overlay.style.display = 'flex';
 
     if (overlay.classList.contains('hidden')) {
@@ -88,7 +100,7 @@ function openModal(overlay, focusTarget) {
     }
     const focusEl = focusTarget || document.getElementById('btn-restart-game') || getFocusableElement(overlay);
     if (focusEl && typeof focusEl.focus === 'function') {
-        focusEl.focus();
+        try { focusEl.focus(); } catch (_) {}
     }
 
     checkGameCountdownState();
@@ -99,9 +111,16 @@ function closeModal(overlay) {
     overlay.style.display = 'none';
     overlay.classList.add('hidden');
     overlay.setAttribute('aria-hidden', 'true');
+
     const previousFocus = modalFocusMap.get(overlay);
-    if (previousFocus && typeof previousFocus.focus === 'function') {
-        previousFocus.focus();
+    if (previousFocus && document.body && document.body.contains(previousFocus) && typeof previousFocus.focus === 'function') {
+        try { previousFocus.focus(); } catch (_) {}
+    } else {
+        // Fallback 到主操作區或安全錨點
+        const fallbackEl = document.getElementById('main-area') || document.querySelector('.human-area') || document.body;
+        if (fallbackEl && typeof fallbackEl.focus === 'function') {
+            try { fallbackEl.focus(); } catch (_) {}
+        }
     }
     modalFocusMap.delete(overlay);
     const idx = modalOpenOrder.indexOf(overlay);
@@ -119,8 +138,38 @@ function closeTopModal() {
 
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && modalOpenOrder.length > 0) {
+        if (modalOpenOrder.length === 0) return;
+        const topOverlay = modalOpenOrder[modalOpenOrder.length - 1];
+
+        // 1. Esc 鍵關閉最頂層支援關閉的彈窗
+        if (e.key === 'Escape') {
             closeTopModal();
+            return;
+        }
+
+        // 2. Tab 鍵焦點循環鎖定 (Focus Trap)
+        if (e.key === 'Tab' && topOverlay) {
+            const focusables = getFocusableElements(topOverlay);
+            if (focusables.length === 0) {
+                e.preventDefault();
+                return;
+            }
+            const firstEl = focusables[0];
+            const lastEl = focusables[focusables.length - 1];
+
+            if (e.shiftKey) {
+                // Shift + Tab：若焦點在第一個或已移出頂層視窗，跳回最後一個
+                if (document.activeElement === firstEl || !topOverlay.contains(document.activeElement)) {
+                    e.preventDefault();
+                    lastEl.focus();
+                }
+            } else {
+                // Tab：若焦點在最後一個或已移出頂層視窗，跳回第一個
+                if (document.activeElement === lastEl || !topOverlay.contains(document.activeElement)) {
+                    e.preventDefault();
+                    firstEl.focus();
+                }
+            }
         }
     });
 }
