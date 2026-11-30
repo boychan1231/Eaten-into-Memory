@@ -1091,6 +1091,11 @@
         }
     }
 
+    // 檢查教學模式是否啟用
+    function isTutorialModeEnabled() {
+        return window.GAME_CONFIG ? window.GAME_CONFIG.tutorialMode !== false : true;
+    }
+
     // 首次觸發處決懲罰時以 Spotlight 聚光燈聚焦並給予 1 至 2 句行動指引
     function showPenaltySpotlight(targets, penaltyType, gameState) {
         if (!isTutorialModeEnabled() || shownSteps.has('step_penalty_spotlight')) return;
