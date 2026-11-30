@@ -2,10 +2,19 @@
  * 《蝕入記憶》(Eaten into Memory) 共用設計系統變數（色票、字型、間距、圓角、層級）
  */
 :root {
-    /* 品牌與主題色票 */
+    /* 1. 品牌、表面與基礎色票 */
     --color-bg-deep: #0b0e17;
     --color-bg-panel: rgba(15, 20, 34, 0.92);
     --color-bg-glass: rgba(18, 24, 42, 0.78);
+    --glass: rgba(8, 9, 13, 0.84);
+    --line: rgba(255, 255, 255, 0.07);
+    --accent: #7c8cff;
+    --gold: #ffd27f;
+    --danger: #ff4757;
+    --text: #e8ebf7;
+    --dim: #8a90b8;
+    --radius: 16px;
+
     --color-gold: #ffd27f;
     --color-gold-strong: #f5b942;
     --color-gold-muted: rgba(255, 210, 127, 0.35);
@@ -15,8 +24,17 @@
     --color-text-primary: #f1f5f9;
     --color-text-muted: #94a3b8;
 
-    /* 四大語意色系統 (4-Role Semantic Palette) */
-    /* 1. 暗金：可互動操作、主按鈕、選中態 */
+    /* 2. 主要操作與不可用狀態語意色 */
+    --color-action-primary: linear-gradient(135deg, #10b981 0%, #059669 52%, #065f46 100%);
+    --color-action-primary-hover: linear-gradient(135deg, #14d092 0%, #08a877 52%, #087353 100%);
+    --color-action-border: #ffd166;
+    --color-disabled-bg: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+    --color-disabled-border: rgba(148, 163, 184, 0.35);
+    --color-disabled-text: #94a3b8;
+    --opacity-disabled: 0.38;
+
+    /* 3. 四大語意色系統 + 警告／懲罰色 (Semantic Palette) */
+    /* 暗金：可互動操作、主按鈕、選中態 */
     --sem-gold: #c9a24b;
     --sem-gold-bright: #f2cf7e;
     --sem-gold-deep: #5c4314;
@@ -24,52 +42,106 @@
     --sem-gold-bg: rgba(201, 162, 75, 0.14);
     --sem-gold-glow: rgba(201, 162, 75, 0.45);
 
-    /* 2. 緋紅：處決高危、扣 GP、被吞噬警告 */
+    /* 緋紅：處決高危、扣 GP、被吞噬警告 */
     --sem-crimson: #e11d48;
     --sem-crimson-bright: #fb7185;
     --sem-crimson-border: rgba(225, 29, 72, 0.75);
     --sem-crimson-bg: rgba(225, 29, 72, 0.18);
     --sem-crimson-glow: rgba(225, 29, 72, 0.52);
 
-    /* 3. 冷青：離鐘面避險、護盾抵消、安全格 */
+    /* 琥珀：擁擠加費、狀態警告 */
+    --color-warning: #fbbf24;
+    --color-warning-text: #fde68a;
+    --color-warning-bg: rgba(245, 158, 11, 0.24);
+    --color-warning-border: rgba(251, 191, 36, 0.78);
+
+    /* 冷青：離鐘面避險、護盾抵消、安全格 */
     --sem-cyan: #22d3ee;
     --sem-cyan-bright: #67e8f9;
     --sem-cyan-border: rgba(34, 211, 238, 0.65);
     --sem-cyan-bg: rgba(34, 211, 238, 0.14);
     --sem-cyan-glow: rgba(34, 211, 238, 0.45);
 
-    /* 4. 紫銀：MP 能量、角色異能、回憶故事 */
+    /* 紫銀：MP 能量、角色異能、回憶故事 */
     --sem-violet: #a78bfa;
     --sem-violet-silver: #ddd6fe;
     --sem-violet-border: rgba(167, 139, 250, 0.62);
     --sem-violet-bg: rgba(167, 139, 250, 0.15);
     --sem-violet-glow: rgba(167, 139, 250, 0.45);
 
-    /* 角色專屬色 */
+    /* 4. 各角色陣營專屬色與淡底色 */
     --role-demon: #ff6b6b;
+    --role-demon-bg: rgba(255, 107, 107, 0.16);
     --role-sin: #feca57;
+    --role-sin-bg: rgba(254, 202, 87, 0.16);
     --role-scz: #54a0ff;
+    --role-scz-bg: rgba(84, 160, 255, 0.16);
     --role-hour: #ff9ff3;
+    --role-hour-bg: rgba(255, 159, 243, 0.16);
     --role-minute: #f368e0;
+    --role-minute-bg: rgba(243, 104, 224, 0.16);
     --role-second: #00d2d3;
+    --role-second-bg: rgba(0, 210, 211, 0.16);
 
-    /* 字型系統 */
+    /* 5. 字型與字級階梯系統 */
     --font-display: 'Cinzel-VariableFont', 'Cinzel', Georgia, serif;
     --font-body: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+    --font-ui: 'Noto Sans TC', Inter, system-ui, -apple-system, sans-serif;
+    --font-number: 'Courier New', monospace;
+    --font-title: 'Cinzel-VariableFont', 'Cinzel', serif;
+    --font-story: 'Noto Serif TC', Georgia, serif;
+    --font-clock: 'Cinzel-VariableFont', 'Cinzel', serif;
+    --font-minute-card: 'Cinzel-VariableFont', 'Cinzel', serif;
 
-    /* 間距與圓角 */
+    --text-2xs: 0.65rem;
+    --text-xs: 0.72rem;
+    --text-sm: 0.82rem;
+    --text-base: 0.92rem;
+    --text-md: 1.02rem;
+    --text-lg: 1.18rem;
+    --text-xl: 1.45rem;
+    --text-2xl: 1.85rem;
+
+    /* 6. 間距、圓角與行動裝置安全區 (Safe Area) */
+    --space-2xs: 2px;
     --space-xs: 4px;
     --space-sm: 8px;
     --space-md: 12px;
     --space-lg: 18px;
+    --space-xl: 24px;
+    --space-2xl: 32px;
+
+    --radius-xs: 4px;
     --radius-sm: 6px;
     --radius-md: 12px;
     --radius-lg: 18px;
+    --radius-pill: 999px;
 
-    /* 陰影與層級 */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+
+    /* 7. 陰影與嚴格分層 z-index 層級表 (確保彈窗永遠高於抽屜與拖曳態協調) */
     --shadow-panel: 0 12px 32px rgba(0, 0, 0, 0.45);
-    --z-hud: 40;
-    --z-drawer: 60;
-    --z-modal: 1000;
-    --z-tutorial: 2000;
+    --z-board: 10;
+    --z-board-ui: 25;
+    --z-hand: 60;
+    --z-drawer: 80;
+    --z-hud: 90;
+    --z-clash: 95;
+    --z-floating-ui: 600;
+    --z-popover: 1200;
+    --z-fx: 1450;
+    --z-banner: 1600;
+    --z-drawer-backdrop: 3000;
+    --z-drawer-sheet: 3010;
+    --z-drawer-controls: 3020;
+    --z-dragging-card: 4000;
+    --z-modal: 5000;
+    --z-intro: 6000;
+    --z-tutorial-tooltip: 7000;
+    --z-tutorial-spotlight: 7010;
+    --z-tutorial-arrow: 7020;
+    --z-fx-top: 8000;
 }

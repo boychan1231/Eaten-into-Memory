@@ -634,6 +634,126 @@ function hideTouchCardPreview() {
             if (el.classList) el.classList.remove('is-touch-preview');
         });
     }
+    if (typeof window === 'undefined' || !window.isDraggingCard) {
+        const clockEl = document.getElementById('clock-face');
+        if (clockEl && clockEl.classList) clockEl.classList.remove('drop-target-active');
+        if (typeof window !== 'undefined' && window.ModernBoard && typeof window.ModernBoard.setDropHighlight === 'function') {
+            window.ModernBoard.setDropHighlight(false);
+        }
+    }
+}
+
+function isPointInsideClockTarget(clientX, clientY) {
+    if (typeof window !== 'undefined') {
+        if (window.ModernBoard && typeof window.ModernBoard.isInsideClock === 'function') {
+            return window.ModernBoard.isInsideClock(clientX, clientY);
+        }
+        if (window.Board && typeof window.Board.isInsideClock === 'function') {
+            return window.Board.isInsideClock(clientX, clientY);
+        }
+    }
+    if (typeof document === 'undefined') return false;
+    const clockEl = document.getElementById('clock-face');
+    if (!clockEl || typeof clockEl.getBoundingClientRect !== 'function') return false;
+    const r = clockEl.getBoundingClientRect();
+    return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+}
+
+function positionDropPlayHalo() {
+    if (typeof document === 'undefined') return;
+    const halo = document.getElementById('drop-play-halo');
+    if (!halo) return;
+    if (typeof window !== 'undefined' && window.ModernBoard && typeof window.ModernBoard.getClockCenter === 'function') {
+        const c = window.ModernBoard.getClockCenter();
+        if (c && Number.isFinite(c.x) && Number.isFinite(c.y)) {
+            halo.style.left = `${c.x}px`;
+            halo.style.top = `${c.y}px`;
+            const size = Math.max(120, Math.min(184, Math.round((c.radius || 220) * 0.62)));
+            halo.style.width = `${size}px`;
+            halo.style.height = `${size}px`;
+            return;
+        }
+    }
+    const anchor = document.getElementById('modern-board') || document.getElementById('clock-face');
+    if (anchor && typeof anchor.getBoundingClientRect === 'function') {
+        const r = anchor.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+            halo.style.left = `${r.left + r.width / 2}px`;
+            halo.style.top = `${r.top + r.height / 2}px`;
+        }
+    }
+}
+
+function ensureClockLayoutSyncListeners() {
+    if (typeof window === 'undefined' || window._clockDropHaloSyncBound || typeof window.addEventListener !== 'function') return;
+    window._clockDropHaloSyncBound = true;
+    const resync = () => {
+        const halo = typeof document !== 'undefined' ? document.getElementById('drop-play-halo') : null;
+        if (halo && halo.classList && halo.classList.contains('is-active')) {
+            positionDropPlayHalo();
+        }
+    };
+    window.addEventListener('resize', resync);
+    window.addEventListener('orientationchange', resync);
+    window.addEventListener('modernboard:layoutchange', resync);
+}
+
+function ensureClockTapConfirmListener() {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    if (window._clockTapConfirmBound || typeof document.addEventListener !== 'function') return;
+    window._clockTapConfirmBound = true;
+
+    let tapStart = null;
+    document.addEventListener('pointerdown', (e) => {
+        const target = e && e.target;
+        if (!target || typeof target.closest !== 'function') return;
+        if (!target.closest('#modern-board') && !target.closest('#clock-face')) {
+            tapStart = null;
+            return;
+        }
+        if (typeof uiState === 'undefined' || uiState.selectedCardValue === null || uiState.isSecondHandSelectingTwo) {
+            tapStart = null;
+            return;
+        }
+        tapStart = {
+            pointerId: e.pointerId,
+            x: e.clientX,
+            y: e.clientY
+        };
+    });
+
+    document.addEventListener('pointerup', (e) => {
+        if (!tapStart) return;
+        const start = tapStart;
+        tapStart = null;
+        if (start.pointerId !== undefined && e && e.pointerId !== undefined && e.pointerId !== start.pointerId) return;
+        if (window.isDraggingCard) return;
+        if (window.ModernBoard && typeof window.ModernBoard.isPanActive === 'function' && window.ModernBoard.isPanActive()) return;
+        if (typeof uiState === 'undefined' || uiState.selectedCardValue === null || uiState.isSecondHandSelectingTwo) return;
+
+        const dist = Math.hypot((e.clientX || 0) - start.x, (e.clientY || 0) - start.y);
+        if (dist >= 10) return;
+
+        const gs = window.globalGameState;
+        if (!gs || gs.currentRoundAIChoices === null || gs.waitingHourChoice) return;
+        if (!isPointInsideClockTarget(e.clientX, e.clientY)) return;
+
+        const playFn = (typeof window.handleHumanChoice === 'function')
+            ? window.handleHumanChoice
+            : (typeof handleHumanChoice === 'function' ? handleHumanChoice : null);
+        if (!playFn) return;
+
+        const val = uiState.selectedCardValue;
+        hideTouchCardPreview();
+        if (window.gameAudio && typeof window.gameAudio.playConfirm === 'function') {
+            window.gameAudio.playConfirm();
+        }
+        const ok = playFn(gs, val);
+        if (ok) {
+            uiState.selectedCardValue = null;
+            updateUI(gs);
+        }
+    });
 }
 
 function ensureTouchPreviewOutsideListener() {
@@ -646,7 +766,11 @@ function ensureTouchPreviewOutsideListener() {
         if (!pill || !pill.classList || !pill.classList.contains('is-visible')) return;
         const target = e && e.target;
         if (target && typeof target.closest === 'function') {
-            if (target.closest('#human-hand') || target.closest('#confirm-move-btn') || target.closest('#second-hand-swap-inline-btn')) {
+            if (target.closest('#human-hand') ||
+                target.closest('#confirm-move-btn') ||
+                target.closest('#second-hand-swap-inline-btn') ||
+                target.closest('#modern-board') ||
+                target.closest('#clock-face')) {
                 return;
             }
         }
@@ -670,6 +794,7 @@ function showTouchCardPreview(cardValue, gearValue) {
     if (!host || typeof host.appendChild !== 'function') return;
 
     ensureTouchPreviewOutsideListener();
+    ensureClockTapConfirmListener();
 
     let pill = document.getElementById('touch-card-preview-pill');
     if (!pill) {
@@ -697,7 +822,7 @@ function showTouchCardPreview(cardValue, gearValue) {
     }
 
     const tierLabel = (window.i18n ? window.i18n.t(tierI18nKey) : null) || tierFallback;
-    const hintText = (window.i18n ? window.i18n.t('ui.touch_preview.tap_again_hint') : null) || '再點一次或上滑出牌';
+    const hintText = (window.i18n ? window.i18n.t('ui.touch_preview.tap_again_hint') : null) || '再點卡牌、點鐘面或上滑出牌';
 
     if (pill.dataset) pill.dataset.tier = tierKey;
     pill.innerHTML = `<span class="touch-preview-num">#${v}</span><span class="touch-preview-tier">${tierLabel}</span><span class="touch-preview-gp">${gear} GP</span><span class="touch-preview-hint">${hintText}</span>`;
@@ -712,6 +837,9 @@ function showTouchCardPreview(cardValue, gearValue) {
 
 function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
     if (!cardEl || typeof cardEl.addEventListener !== 'function') return;
+
+    ensureClockLayoutSyncListeners();
+    ensureClockTapConfirmListener();
 
     let isPendingDrag = false;
     let isDragging = false;
@@ -746,15 +874,7 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
         return false;
     };
 
-    const checkIsInsideClock = (clientX, clientY) => {
-        if (window.Board && typeof window.Board.isInsideClock === 'function') {
-            return window.Board.isInsideClock(clientX, clientY);
-        }
-        const clockEl = document.getElementById('clock-face');
-        if (!clockEl || typeof clockEl.getBoundingClientRect !== 'function') return false;
-        const r = clockEl.getBoundingClientRect();
-        return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
-    };
+    const checkIsInsideClock = (clientX, clientY) => isPointInsideClockTarget(clientX, clientY);
 
     const syncDropPlayHalo = (active) => {
         if (typeof document === 'undefined' || !document.body || typeof document.createElement !== 'function') return;
@@ -770,26 +890,19 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
             halo.innerHTML = '<span class="drop-play-halo-ring"></span><span class="drop-play-halo-text">✦ 鬆手出牌</span>';
             document.body.appendChild(halo);
         }
-        const anchor = document.getElementById('modern-board-canvas') || document.getElementById('clock-face');
-        if (anchor && typeof anchor.getBoundingClientRect === 'function') {
-            const r = anchor.getBoundingClientRect();
-            if (r.width > 0 && r.height > 0) {
-                halo.style.left = `${r.left + r.width / 2}px`;
-                halo.style.top = `${r.top + r.height / 2}px`;
-            }
-        }
+        positionDropPlayHalo();
         if (halo.classList) halo.classList.add('is-active');
     };
 
-    const setClockDropHighlight = (active) => {
+    const setClockDropHighlight = (ringActive, haloActive = ringActive) => {
         const clockEl = document.getElementById('clock-face');
         if (clockEl && clockEl.classList) {
-            clockEl.classList.toggle('drop-target-active', !!active);
+            clockEl.classList.toggle('drop-target-active', !!ringActive);
         }
         if (window.ModernBoard && typeof window.ModernBoard.setDropHighlight === 'function') {
-            window.ModernBoard.setDropHighlight(!!active);
+            window.ModernBoard.setDropHighlight(!!ringActive);
         }
-        syncDropPlayHalo(!!active);
+        syncDropPlayHalo(!!haloActive);
     };
 
     const detachStageListeners = () => {
@@ -892,7 +1005,8 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
                 cardEl.classList.remove('is-returning', 'is-retrieving');
                 cardEl.classList.add('is-dragging');
                 removeRetrieveBadge();
-                cardEl.style.setProperty('z-index', '9999', 'important');
+                cardEl.style.setProperty('z-index', 'var(--z-dragging-card, 4000)', 'important');
+                setClockDropHighlight(true, false);
                 try { cardEl.setPointerCapture(activePointerId); } catch (_) {}
                 if (window.gameAudio && typeof window.gameAudio.playClick === 'function') {
                     window.gameAudio.playClick();
@@ -909,26 +1023,31 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
         lastX = e.clientX;
         lastY = e.clientY;
 
-        if (dy < minDy) {
-            minDy = dy;
+        // 觸控拖曳向上偏移 (Drag Offset)，避免手指遮擋卡牌數字與鐘面放置目標
+        const touchDragOffsetY = (activePointerType === 'touch') ? -58 : 0;
+        const effectiveClientY = e.clientY + touchDragOffsetY;
+        const effectiveDy = dy + touchDragOffsetY;
+
+        if (effectiveDy < minDy) {
+            minDy = effectiveDy;
         }
 
         cardEl.dataset.dragDx = String(dx);
-        cardEl.dataset.dragDy = String(dy);
+        cardEl.dataset.dragDy = String(effectiveDy);
 
-        const inCancelZone = checkIsInCancelZone(e.clientX, e.clientY, dy);
-        const inClock = checkIsInsideClock(e.clientX, e.clientY);
+        const inCancelZone = checkIsInCancelZone(e.clientX, effectiveClientY, effectiveDy);
+        const inClock = checkIsInsideClock(e.clientX, effectiveClientY);
 
         if (minDy < -70 || inClock) {
             hasDraggedOut = true;
         }
 
-        const ready = !inCancelZone && (inClock || dy < -110);
+        const ready = !inCancelZone && (inClock || effectiveDy < -110);
 
         if (ready !== isDropReady) {
             isDropReady = ready;
             cardEl.classList.toggle('is-drop-ready', isDropReady);
-            setClockDropHighlight(isDropReady);
+            setClockDropHighlight(true, isDropReady);
         }
 
         const isRetrieving = hasDraggedOut && !isDropReady && inCancelZone;
@@ -944,7 +1063,7 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
         const baseFanY = (cardEl.parentElement && cardEl.parentElement.classList && cardEl.parentElement.classList.contains('hand-fan-layout') && cardEl.dataset)
             ? (parseFloat(cardEl.dataset.fanY || '0') || 0)
             : 0;
-        cardEl.style.setProperty('transform', `translate3d(${dx}px, ${dy + baseFanY}px, 0) rotate(${vx}deg) scale(${scale})`, 'important');
+        cardEl.style.setProperty('transform', `translate3d(${dx}px, ${dy + baseFanY + touchDragOffsetY}px, 0) rotate(${vx}deg) scale(${scale})`, 'important');
     };
 
     // 3A. pointerup（正常放開）：若拖曳出牌則出牌；若僅是點擊（無位移）則切換選取狀態！
@@ -992,9 +1111,19 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
                 });
             }
 
-            if (isTouchInput && uiState.selectedCardValue === cardValue) {
-                const gearVal = parseInt(cardEl.getAttribute('data-gear') || '0', 10);
-                showTouchCardPreview(cardValue, gearVal);
+            if (uiState.selectedCardValue === cardValue) {
+                const clockEl = document.getElementById('clock-face');
+                if (clockEl && clockEl.classList) clockEl.classList.add('drop-target-active');
+                if (window.ModernBoard && typeof window.ModernBoard.setDropHighlight === 'function') {
+                    window.ModernBoard.setDropHighlight(true);
+                }
+                if (isTouchInput) {
+                    const gearVal = parseInt(cardEl.getAttribute('data-gear') || '0', 10);
+                    showTouchCardPreview(cardValue, gearVal);
+                } else {
+                    const pill = document.getElementById('touch-card-preview-pill');
+                    if (pill && pill.classList) pill.classList.remove('is-visible');
+                }
             } else {
                 hideTouchCardPreview();
             }

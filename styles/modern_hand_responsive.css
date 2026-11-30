@@ -15,7 +15,7 @@
     align-items: center !important;
     gap: 5px !important;
     position: relative !important;
-    z-index: 60 !important;
+    z-index: var(--z-hand, 60) !important;
     pointer-events: none !important; /* 空白縫隙穿透至底層畫布，方便隨處拖曳鐘面 */
 }
 /* 讓手牌塢內部所有需要點擊、拖曳、互動的元素恢復響應 */
@@ -224,7 +224,7 @@
 .minute-card.is-dragging {
     touch-action: none !important;
     cursor: grabbing !important;
-    z-index: 9999 !important;
+    z-index: var(--z-dragging-card, 4000) !important;
     transition: box-shadow 0.12s ease, border-color 0.12s ease, background 0.12s ease !important;
     box-shadow: 0 16px 32px rgba(0, 0, 0, 0.85), 0 0 14px rgba(255, 210, 127, 0.35) !important;
 }
@@ -256,7 +256,7 @@
 }
 .minute-card.is-committing {
     pointer-events: none !important;
-    z-index: 9999 !important;
+    z-index: var(--z-dragging-card, 4000) !important;
     transition: transform 0.17s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.17s ease !important;
 }
 #clock-face.drop-target-active {
@@ -382,7 +382,7 @@
     border: 1.5px solid rgba(255, 210, 127, 0.65) !important;
     border-radius: 14px !important;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 16px rgba(254, 202, 87, 0.25) !important;
-    z-index: 10005 !important;
+    z-index: var(--z-tutorial-tooltip, 7000) !important;
     pointer-events: auto !important;
 }
 .tutorial-tooltip.tutorial-fade-in {
@@ -487,7 +487,7 @@
         overflow: hidden !important;
     }
     .game-wrapper {
-        padding: 4px 6px 0 6px !important;
+        padding: max(4px, var(--safe-top)) max(6px, var(--safe-right)) 0 max(6px, var(--safe-left)) !important;
         height: 100% !important;
         height: 100dvh !important;
         box-sizing: border-box !important;
@@ -504,11 +504,11 @@
         flex-wrap: wrap !important;
         align-items: center !important;
         justify-content: space-between !important;
-        padding: 2px 2px 4px 2px !important;
+        padding: 3px 2px 4px 2px !important;
         gap: 4px 0 !important;
         min-height: 52px !important;
         position: relative !important;
-        z-index: 100 !important;
+        z-index: var(--z-hud, 90) !important;
         flex-shrink: 0 !important;
     }
     .tab-nav {
@@ -581,7 +581,7 @@
         background: rgba(0, 0, 0, 0.65) !important;
         backdrop-filter: blur(4px) !important;
         -webkit-backdrop-filter: blur(4px) !important;
-        z-index: 9990 !important;
+        z-index: var(--z-drawer-backdrop, 3000) !important;
         opacity: 0 !important;
         pointer-events: none !important;
         transition: opacity 0.22s ease !important;
@@ -598,7 +598,7 @@
     .hud-drawer-stack {
         position: fixed !important;
         top: 58px !important;
-        z-index: 10000 !important; /* 確保高於遮罩與底部滑層，任何時候皆可再次點擊原鈕關閉 */
+        z-index: var(--z-drawer-controls, 3020) !important; /* 確保高於遮罩與底部滑層，同時低於彈窗與教學層 */
         display: flex !important;
         flex-direction: row !important;
         gap: 5px !important;
@@ -663,14 +663,14 @@
         height: 56vh !important;
         max-height: 66vh !important;
         border-radius: 20px 20px 0 0 !important;
-        z-index: 9995 !important;
+        z-index: var(--z-drawer-sheet, 3010) !important;
         background: rgba(10, 13, 20, 0.98) !important;
         box-shadow: 0 -14px 45px rgba(0, 0, 0, 0.9) !important;
         border-top: 1.5px solid rgba(255, 210, 127, 0.45) !important;
         border-left: none !important;
         border-right: none !important;
         border-bottom: none !important;
-        padding: 0 14px max(18px, env(safe-area-inset-bottom)) 14px !important;
+        padding: 0 max(14px, var(--safe-right)) max(20px, calc(12px + var(--safe-bottom))) max(14px, var(--safe-left)) !important;
         box-sizing: border-box !important;
         pointer-events: auto !important;
         display: flex !important;
@@ -987,14 +987,14 @@
         bottom: 0 !important;
         width: 100% !important;
         max-width: 100vw !important;
-        padding: 2px 4px max(8px, env(safe-area-inset-bottom)) 4px !important;
+        padding: 4px max(6px, var(--safe-right)) max(12px, calc(8px + var(--safe-bottom))) max(6px, var(--safe-left)) !important;
         margin: 0 !important;
         gap: 2px !important;
         background: rgba(6, 8, 14, 0.92) !important;
         border-top: 1px solid rgba(255, 210, 127, 0.22) !important;
         backdrop-filter: blur(12px) !important;
         box-sizing: border-box !important;
-        z-index: 60 !important;
+        z-index: var(--z-hand, 60) !important;
     }
 
     /* 角色狀態微縮列 */
@@ -1226,21 +1226,21 @@
         white-space: nowrap !important;
     }
     #confirm-move-btn {
-        background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95)) !important;
-        border: 1.5px dashed rgba(148, 163, 184, 0.35) !important;
-        color: #94a3b8 !important;
+        background: var(--color-disabled-bg, linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95))) !important;
+        border: 1.5px dashed var(--color-disabled-border, rgba(148, 163, 184, 0.35)) !important;
+        color: var(--color-disabled-text, #94a3b8) !important;
     }
     #confirm-move-btn:not(:disabled),
     #next-step-btn:not(:disabled) {
-        background: linear-gradient(135deg, #10b981 0%, #059669 52%, #065f46 100%) !important;
-        border: 2px solid #ffd166 !important;
+        background: var(--color-action-primary, linear-gradient(135deg, #10b981 0%, #059669 52%, #065f46 100%)) !important;
+        border: 2px solid var(--color-action-border, #ffd166) !important;
         color: #ffffff !important;
         box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.25), 0 4px 16px rgba(16, 185, 129, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
         cursor: pointer !important;
     }
     #confirm-move-btn:disabled,
     #next-step-btn:disabled {
-        opacity: 0.38 !important;
+        opacity: var(--opacity-disabled, 0.38) !important;
         cursor: not-allowed !important;
     }
     #action-hint {
@@ -1335,7 +1335,7 @@
     }
 
     .game-wrapper {
-        padding: 2px 6px 0 6px !important;
+        padding: max(2px, var(--safe-top)) max(6px, var(--safe-right)) 0 max(6px, var(--safe-left)) !important;
         height: 100% !important;
         height: 100dvh !important;
         box-sizing: border-box !important;
@@ -1358,7 +1358,7 @@
         min-height: 34px !important;
         height: 34px !important;
         flex-shrink: 0 !important;
-        z-index: 100 !important;
+        z-index: var(--z-hud, 90) !important;
     }
 
     .tab-nav {
@@ -1451,7 +1451,7 @@
     .hud-drawer-stack {
         position: fixed !important;
         top: 36px !important;
-        z-index: 10000 !important;
+        z-index: var(--z-drawer-controls, 3020) !important;
         display: flex !important;
         flex-direction: row !important;
         gap: 4px !important;
@@ -1492,16 +1492,17 @@
         max-width: 48vw !important;
         min-width: 260px !important;
         height: 100vh !important;
-        max-height: 100vh !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
         border-radius: 16px 0 0 16px !important;
-        z-index: 9995 !important;
+        z-index: var(--z-drawer-sheet, 3010) !important;
         background: rgba(10, 13, 20, 0.98) !important;
         box-shadow: -10px 0 40px rgba(0, 0, 0, 0.92) !important;
         border-left: 1.5px solid rgba(255, 210, 127, 0.45) !important;
         border-top: none !important;
         border-right: none !important;
         border-bottom: none !important;
-        padding: 0 12px max(10px, env(safe-area-inset-bottom)) 12px !important;
+        padding: 0 max(12px, var(--safe-right)) max(12px, calc(8px + var(--safe-bottom))) 12px !important;
         box-sizing: border-box !important;
         pointer-events: auto !important;
         display: flex !important;
@@ -1531,14 +1532,14 @@
         bottom: 0 !important;
         width: 100% !important;
         max-width: 100vw !important;
-        padding: 2px 6px max(4px, env(safe-area-inset-bottom)) 6px !important;
+        padding: 2px max(8px, var(--safe-right)) max(8px, calc(4px + var(--safe-bottom))) max(8px, var(--safe-left)) !important;
         margin: 0 !important;
         gap: 1px !important;
         background: rgba(6, 8, 14, 0.94) !important;
         border-top: 1px solid rgba(255, 210, 127, 0.2) !important;
         backdrop-filter: blur(12px) !important;
         box-sizing: border-box !important;
-        z-index: 60 !important;
+        z-index: var(--z-hand, 60) !important;
     }
 
     /* 角色狀態精簡一列 */

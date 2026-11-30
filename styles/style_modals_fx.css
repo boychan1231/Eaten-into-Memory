@@ -2,7 +2,7 @@
 /* --- 彈窗 Overlay --- */
 .modal-overlay {
     position: fixed; inset: 0; background: rgba(0,0,0,0.65);
-    display: none; align-items: center; justify-content: center; z-index: 9999;
+    display: none; align-items: center; justify-content: center; z-index: var(--z-modal, 5000);
 }
 .modal {
     position: relative;/* 設定相對定位，讓內部的絕對定位按鈕參考此框 */
@@ -526,7 +526,7 @@
     position: fixed; /* ✅ 改用 fixed，無視容器邊框，直接浮在螢幕最上層 */
     top: 0; left: 0;
     pointer-events: none;
-    z-index: 9999; /* 確保蓋過所有視窗 */
+    z-index: var(--z-fx-top, 8000); /* 確保蓋過所有視窗 */
     font-weight: 900;
     font-size: 1.5rem;
     text-shadow: 2px 2px 0px #000, -1px -1px 0 #000; /* 加上黑邊讓文字更明顯 */

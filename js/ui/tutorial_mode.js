@@ -1082,12 +1082,18 @@
         isAwaitingClickAck: () => awaitingNoHourClickAck
     };
 
-    // 視窗大小改變時僅重算目前 Tooltip 位置（動態響應寬螢幕最左側或自適應佈局）
-    window.addEventListener('resize', () => {
+    // 視窗大小改變、裝置旋轉或畫布尺寸變更時重算目前 Tooltip 位置
+    const handleTutorialViewportSync = () => {
         if (window.globalGameState && window.GAME_CONFIG && window.GAME_CONFIG.tutorialMode) {
             repositionCurrentTooltip();
         }
-    });
+    };
+    window.addEventListener('resize', handleTutorialViewportSync);
+    window.addEventListener('orientationchange', handleTutorialViewportSync);
+    window.addEventListener('modernboard:layoutchange', handleTutorialViewportSync);
+    if (typeof window !== 'undefined' && window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+        window.visualViewport.addEventListener('resize', handleTutorialViewportSync);
+    }
 
     // 頁面載入與事件綁定處理
     document.addEventListener('DOMContentLoaded', () => {

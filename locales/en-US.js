@@ -44,7 +44,7 @@
                 tier_low: 'Low Safe',
                 tier_mid: 'Mid Core',
                 tier_high: 'High Ace',
-                tap_again_hint: 'Tap again or swipe up to play'
+                tap_again_hint: 'Tap card, clock, or swipe up'
             },
             buttons: {
                 confirm_move: 'Confirm Play',

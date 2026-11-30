@@ -119,20 +119,68 @@
             return this.pan.isDragging || (this.pan.hasMoved && Date.now() < this.pan.movedCooldown);
         },
 
+        getStageMetrics() {
+            if (!this.app || !this.app.screen) {
+                const w = typeof window !== 'undefined' ? window.innerWidth : 1024;
+                const h = typeof window !== 'undefined' ? window.innerHeight : 768;
+                return { width: w, height: h, isMobile: w <= 768 || w < h, scale: 1, stageX: 0, stageY: 0 };
+            }
+            const w = this.app.screen.width;
+            const h = this.app.screen.height;
+            const isMobile = (w <= 768 || w < h);
+            const baseDiameter = isMobile
+                ? Math.min(w * 0.96, h * 0.62)
+                : Math.min(920, h * 0.94, w * 0.92);
+            const targetDiameter = baseDiameter * (isMobile ? 1.28 : 1.38);
+            const zoom = this.pan.zoom || 1.0;
+            const scale = (targetDiameter / D) * zoom;
+            const stageX = (w - D * scale) / 2 + (this.pan.x || 0);
+            const stageY = (h - D * scale) / 2 + (this.pan.y || 0) - (isMobile ? 16 : 0);
+            return { width: w, height: h, isMobile, scale, stageX, stageY };
+        },
+
+        clampPanToViewport() {
+            const w = this.app?.screen?.width || (typeof window !== 'undefined' ? window.innerWidth : 800);
+            const h = this.app?.screen?.height || (typeof window !== 'undefined' ? window.innerHeight : 800);
+            const maxPanX = Math.max(300, w * 0.85);
+            const maxPanY = Math.max(300, h * 0.85);
+            this.pan.targetX = Math.max(-maxPanX, Math.min(maxPanX, this.pan.targetX || 0));
+            this.pan.targetY = Math.max(-maxPanY, Math.min(maxPanY, this.pan.targetY || 0));
+            this.pan.x = Math.max(-maxPanX, Math.min(maxPanX, this.pan.x || 0));
+            this.pan.y = Math.max(-maxPanY, Math.min(maxPanY, this.pan.y || 0));
+        },
+
+        syncStageTransform() {
+            if (!this.stage) return;
+            const m = this.getStageMetrics();
+            this.stage.scale.set(m.scale);
+            this.stage.position.set(m.stageX, m.stageY);
+        },
+
         getClockCenter() {
             if (!this.app || !this.app.view) {
                 return { x: window.innerWidth / 2, y: window.innerHeight / 2, radius: 360 };
             }
             const rect = this.app.view.getBoundingClientRect();
-            const isMobile = (this.app.screen.width <= 768 || this.app.screen.width < this.app.screen.height);
-            const baseDiameter = isMobile
-                ? Math.min(this.app.screen.width * 0.96, this.app.screen.height * 0.62)
-                : Math.min(920, this.app.screen.height * 0.94, this.app.screen.width * 0.92);
-            const targetDiameter = baseDiameter * (isMobile ? 1.28 : 1.38);
-            const s = (targetDiameter / D) * (this.pan.zoom || 1.0);
-            const cx = rect.left + (this.app.screen.width) / 2 + this.pan.x;
-            const cy = rect.top + (this.app.screen.height) / 2 + this.pan.y - (isMobile ? 16 : 0);
-            return { x: cx, y: cy, radius: (D * s) / 2 };
+            const m = this.getStageMetrics();
+            const cx = rect.left + m.width / 2 + (this.pan.x || 0);
+            const cy = rect.top + m.height / 2 + (this.pan.y || 0) - (m.isMobile ? 16 : 0);
+            return { x: cx, y: cy, radius: (D * m.scale) / 2 };
+        },
+
+        getSpotScreenPosition(clockPos) {
+            if (!this.stage || !this.app || !this.app.view || !window.PIXI) return null;
+            try {
+                const p = this.polar(clockPos);
+                const globalPos = this.stage.toGlobal(new PIXI.Point(p.x, p.y));
+                const rect = this.app.view.getBoundingClientRect();
+                return {
+                    x: rect.left + globalPos.x,
+                    y: rect.top + globalPos.y
+                };
+            } catch (_) {
+                return null;
+            }
         },
 
         isInsideClock(clientX, clientY) {
@@ -386,9 +434,15 @@
             this.app.stage.addChild(this.stage);
 
             // 分層架構：背景柔光 -> 星塵 -> 咬合齒輪群 -> 背景鐘擺 -> 星芒鐘面與指針 -> 牽引線 -> 12時辰格 -> 中央核心 -> 玩家棋子
+            const decorativeLayers = new Set(['bg', 'dust', 'gears', 'pendulum', 'rings', 'hands', 'lines']);
             ['bg', 'dust', 'gears', 'pendulum', 'rings', 'hands', 'lines', 'spots', 'center', 'tokens'].forEach(k => {
-                this.L[k] = new PIXI.Container();
-                this.stage.addChild(this.L[k]);
+                const layer = new PIXI.Container();
+                if (decorativeLayers.has(k)) {
+                    layer.interactiveChildren = false;
+                    if ('eventMode' in layer) layer.eventMode = 'none';
+                }
+                this.L[k] = layer;
+                this.stage.addChild(layer);
             });
             this.L.tokens.sortableChildren = true;
 
@@ -433,20 +487,44 @@
             this.host = host;
             if (window.ResizeObserver) {
                 this._ro = new ResizeObserver(() => {
-                    this.syncRendererSize();
+                    this.syncRendererSize(true);
                 });
                 this._ro.observe(host);
+            }
+            if (!this._viewportEventsBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+                this._viewportEventsBound = true;
+                const handleViewportChange = () => {
+                    this.syncRendererSize(true);
+                    if (typeof window.requestAnimationFrame === 'function') {
+                        window.requestAnimationFrame(() => this.syncRendererSize(true));
+                    }
+                };
+                window.addEventListener('resize', handleViewportChange);
+                window.addEventListener('orientationchange', handleViewportChange);
+                if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+                    window.visualViewport.addEventListener('resize', handleViewportChange);
+                }
             }
             this.app.ticker.add(dt => this.onTick(dt));
         },
 
         // ---------- 1. 背景微光與微塵（與純黑網頁背景無縫融合） ----------
-        syncRendererSize() {
+        syncRendererSize(forceEmit = false) {
             if (!this.app || !this.host) return;
             const hw = Math.round(this.host.clientWidth);
             const hh = Math.round(this.host.clientHeight);
-            if (hw > 0 && hh > 0 && (hw !== this.app.screen.width || hh !== this.app.screen.height)) {
+            const resized = (hw > 0 && hh > 0 && (hw !== this.app.screen.width || hh !== this.app.screen.height));
+            if (resized) {
                 this.app.renderer.resize(hw, hh);
+            }
+            if (resized || forceEmit) {
+                this.clampPanToViewport();
+                this.syncStageTransform();
+                if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+                    try {
+                        window.dispatchEvent(new CustomEvent('modernboard:layoutchange', { detail: this.getClockCenter() }));
+                    } catch (_) {}
+                }
             }
         },
 
@@ -1215,6 +1293,7 @@
             spark.blendMode = PIXI.BLEND_MODES.ADD;
             spark.animationSpeed = opts.speed || 0.32;
             spark.loop = false;
+            if ('eventMode' in spark) spark.eventMode = 'none';
             spark.onComplete = () => {
                 if (!spark.destroyed) spark.destroy();
             };
@@ -1303,18 +1382,7 @@
             this.pan.zoom += (this.pan.targetZoom - this.pan.zoom) * 0.22;
             if (Math.abs(this.pan.targetZoom - this.pan.zoom) < 0.005) this.pan.zoom = this.pan.targetZoom;
 
-            const app = this.app;
-            const isMobile = (app.screen.width <= 768 || app.screen.width < app.screen.height);
-            const baseDiameter = isMobile
-                ? Math.min(app.screen.width * 0.96, app.screen.height * 0.62)
-                : Math.min(920, app.screen.height * 0.94, app.screen.width * 0.92);
-            const targetDiameter = baseDiameter * (isMobile ? 1.28 : 1.38);
-            const s = (targetDiameter / D) * this.pan.zoom;
-            this.stage.scale.set(s);
-            this.stage.position.set(
-                (app.screen.width - D * s) / 2 + this.pan.x,
-                (app.screen.height - D * s) / 2 + this.pan.y - (isMobile ? 16 : 0)
-            );
+            this.syncStageTransform();
 
             // 1. 齒輪動態咬合旋轉（回合推進時帶有加速脈衝）
             this.gearBoost += (1 - this.gearBoost) * 0.06;

@@ -44,7 +44,7 @@
                 tier_low: '低點避險',
                 tier_mid: '中段核心',
                 tier_high: '高點王牌',
-                tap_again_hint: '再點一次或上滑出牌'
+                tap_again_hint: '再點卡牌、點鐘面或上滑出牌'
             },
             buttons: {
                 confirm_move: '確認出牌',

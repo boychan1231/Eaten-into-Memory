@@ -27,28 +27,7 @@
     font-display: swap;
 }
 
-:root {
-    --glass: rgba(8, 9, 13, 0.84);
-    --line: rgba(255, 255, 255, 0.07);
-    --accent: #7c8cff;
-    --gold: #ffd27f;
-    --danger: #ff4757;
-    --text: #e8ebf7;
-    --dim: #8a90b8;
-    --radius: 16px;
-
-    /* 🔤 四大多資訊維度字型變數 (途徑一) */
-    --font-ui: 'Noto Sans TC', Inter, system-ui, -apple-system, sans-serif;
-    --font-number: 'Courier New', monospace;
-    --font-title: 'Cinzel-VariableFont', 'Cinzel', serif;
-    --font-story: 'Noto Serif TC', Georgia, serif;
-
-    /* 🕰️ 鐘面專屬字型 (Cinzel-VariableFont) */
-    --font-clock: 'Cinzel-VariableFont', 'Cinzel', serif;
-
-    /* 🎴 分鐘卡牌數字專屬字型 (Cinzel-VariableFont) */
-    --font-minute-card: 'Cinzel-VariableFont', 'Cinzel', serif;
-}
+/* 基礎色票、字型與層級變數統一由 styles/tokens.css 管理 */
 
 html, body { height: 100%; }
 
@@ -99,13 +78,14 @@ body {
     font-family: var(--font-clock) !important;
 }
 
-/* ---- 全局容器與 100vh 零捲軸無邊界舞台 ---- */
+/* ---- 全局容器與 100dvh 零捲軸無邊界舞台 ---- */
 .game-wrapper {
     max-width: 100% !important;
     width: 100vw !important;
     height: 100vh !important;
+    height: 100dvh !important;
     margin: 0 !important;
-    padding: 8px 18px 8px 18px !important;
+    padding: max(8px, var(--safe-top)) max(18px, var(--safe-right)) max(8px, var(--safe-bottom)) max(18px, var(--safe-left)) !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
@@ -125,7 +105,7 @@ body {
 /* ---- 頂部無頂欄化（左上導覽、正中局況膠囊、右上控制直接懸浮於背景） ---- */
 header {
     position: relative;
-    z-index: 90;
+    z-index: var(--z-hud, 90);
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
     align-items: center !important;
@@ -426,7 +406,7 @@ button:disabled {
     position: absolute !important;
     top: 10px !important;
     max-height: calc(100% - 20px) !important;
-    z-index: 80 !important;
+    z-index: var(--z-drawer, 80) !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 8px !important;
@@ -1308,7 +1288,7 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
     backdrop-filter: none !important;
     overflow: hidden !important;
     pointer-events: none !important;
-    z-index: 10 !important;
+    z-index: var(--z-board, 10) !important;
 }
 .clock-panel .clock-section,
 .clock-section {
@@ -1360,7 +1340,7 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
     position: absolute;
     bottom: 16px;
     right: 16px;
-    z-index: 85;
+    z-index: var(--z-hud, 90);
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1432,7 +1412,7 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
 .minute-clash-overlay {
     position: absolute;
     inset: 0;
-    z-index: 95;
+    z-index: var(--z-clash, 95);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1445,12 +1425,12 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
 .minute-clash-overlay.hidden {
     display: none !important;
     opacity: 0;
-    pointer-events: none;
+    pointer-events: none !important;
 }
 .minute-clash-overlay.is-leaving {
     opacity: 0;
     transform: scale(0.95);
-    pointer-events: none;
+    pointer-events: none !important;
 }
 .minute-clash-banner {
     background: rgba(5, 6, 12, 0.88);

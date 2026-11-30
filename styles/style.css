@@ -59,6 +59,7 @@ body {
     margin: 0;
     padding: 0;
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
 	font-size: var(--base-font-size); /* 使用變數控制基礎字體 */
 }
@@ -106,6 +107,7 @@ body {
 	display: flex;
     flex-direction: column;
     height: 100vh;
+    height: 100dvh;
     max-width: 1500px;
     width: 100%;
     margin: 0 auto;
