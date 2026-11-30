@@ -61,7 +61,14 @@
                 restart: '再玩一局',
                 view_board: '查看盤面',
                 tutorial_hint: '教學提示',
-                tutorial_hint_tip: '重新顯示教學提示'
+                tutorial_hint_tip: '重新顯示教學提示',
+                cheat_sheet: '速查卡',
+                cheat_sheet_tip: '隨時展開規則速查卡'
+            },
+            settlement: {
+                details_summary: '查看全場排名與數值拆解',
+                mvp_title: '本場 MVP',
+                player_standing: '您的名次'
             },
             phase_tracker: {
                 bid: '出牌競標',
@@ -309,6 +316,8 @@
         tutorial: {
             prev_btn: '◀ 上一則教學',
             next_btn: '下一則 ▶',
+            skip_btn: '跳過教學',
+            sheet_btn: '速查卡',
             history_tag: '（歷史閱覽）',
             latest_tag: '最新進度',
             turn_prefix: '<div style="font-size:0.8rem; color:#aaa; margin-bottom:4px;">※ 可於「設定」隨時關閉教學模式</div>',
@@ -346,7 +355,8 @@
             role_progress_sin: '特殊加分：未吞噬【{targets}】（已吞噬 {count}/3 位）',
             role_progress_sin_complete: '特殊加分：全場時魔都曾被吞噬！★',
             role_progress_young: '背包已收集小時卡：{count} 張，繼續收集以達成進化',
-            pure_mode_intro: '<strong>【純競標模式 · 簡易規則說明】</strong><br>• <strong>無角色與能力：</strong>全場玩家規則完全對等，無特殊異能、無 MP 消耗、無進化與珍貴卡。<br>• <strong>開局與競標：</strong>每回合翻開 2 張小時卡，打出最大與次大分鐘卡的前 2 名依序挑選小時卡並移動至該刻度；未取得小時卡者維持原狀（未上鐘面者不參與受罰）。<br>• <strong>懲罰與吞噬：</strong>每回合結束時，鐘面位置數字最大（最接近 12）者扣除 1 GP；GP 扣至負數即「被吞噬」出局。<br>• <strong>勝負結算：</strong>共進行 {rounds} 局手牌輪替，保留下來的 GP 即為分數，累計總分最高者獲勝！<br><br>點擊「<strong>下一回合</strong>」即可開始第 1 回合。'
+            pure_mode_intro: '<strong>【純競標模式 · 簡易規則說明】</strong><br>• <strong>無角色與能力：</strong>全場玩家規則完全對等，無特殊異能、無 MP 消耗、無進化與珍貴卡。<br>• <strong>開局與競標：</strong>每回合翻開 2 張小時卡，打出最大與次大分鐘卡的前 2 名依序挑選小時卡並移動至該刻度；未取得小時卡者維持原狀（未上鐘面者不參與受罰）。<br>• <strong>懲罰與吞噬：</strong>每回合結束時，鐘面位置數字最大（最接近 12）者扣除 1 GP；GP 扣至負數即「被吞噬」出局。<br>• <strong>勝負結算：</strong>共進行 {rounds} 局手牌輪替，保留下來的 GP 即為分數，累計總分最高者獲勝！<br><br>點擊「<strong>下一回合</strong>」即可開始第 1 回合。',
+            step_penalty_spotlight: '<strong>處決受罰提醒：</strong>刻度最高或最接近時之惡者受罰！時魔直接扣 GP，時之惡與受詛者先扣護盾抵消。'
         },
         logs: {
             round_start: '--- 開始第 {round} 局 第 {turn} 回合 ---',
@@ -587,7 +597,17 @@
                         <li><strong>Q：4P 模式中時之惡為什麼每局開局會少 1 張牌？</strong><br>4P 每人發 13 張牌、每局打 12 回合；時之惡開局必須先棄掉最低或最高點數 1 張牌，因此每局剛好以 12 張手牌應戰。</li>
                     </ul>
                 </div>
-            `
+            `,
+            quick_sheet_title: '規則速查卡',
+            quick_sheet_close: '關閉速查卡',
+            sheet_bid_title: '競標移動',
+            sheet_bid_desc: '每回合翻開 2 張小時卡；打出最大與次大分鐘卡者挑選小時卡並移至該刻度，其餘避險留在原位。',
+            sheet_penalty_title: '處決受罰',
+            sheet_penalty_desc: '刻度最高（或最接近時之惡）者處決；時魔直接扣 GP，時之惡與受詛者先扣護盾。',
+            sheet_roles_title: '6 角色定位',
+            sheet_roles_desc: '時魔（幼體變身）/ 時針（洗頂牌）/ 分針（跳格）/ 秒針（二選一）/ 時之惡（獵殺）/ 受詛者（鎖卡解放）。',
+            sheet_evo_title: '幼體進化配方',
+            sheet_evo_desc: '時針（點數和≥24）/ 分針（同時代3張）/ 秒針（連續3數）/ 時之惡（任4張）。'
         }
     };
 })();

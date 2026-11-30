@@ -1102,6 +1102,75 @@
             else if (p.roleCard === '分針') texKey = isHuman ? 'p_min' : 'min';
             else if (p.roleCard === '秒針') texKey = isHuman ? 'p_sec' : 'sec';
 
+            // 辨識 6 大角色幾何輪廓與色盲友善高對比標記
+            let roleShape = 'demon';
+            let roleChar = '幼';
+            let strokeColor = 0xb084cc; // 幽紫
+            let fillColor = 0x24123a;
+
+            if (p.type === '時之惡' || texKey.includes('sin')) {
+                roleShape = 'sin';
+                roleChar = '惡';
+                strokeColor = 0xff4757; // 緋紅
+                fillColor = 0x3a0812;
+            } else if (p.type === '受詛者' || texKey.includes('scz')) {
+                roleShape = 'scz';
+                roleChar = '詛';
+                strokeColor = 0x00d2d3; // 冷青
+                fillColor = 0x06282e;
+            } else if (p.roleCard === '時針' || texKey.includes('hour')) {
+                roleShape = 'hour';
+                roleChar = '時';
+                strokeColor = 0xfeca57; // 曜金
+                fillColor = 0x382200;
+            } else if (p.roleCard === '分針' || texKey.includes('min')) {
+                roleShape = 'min';
+                roleChar = '分';
+                strokeColor = 0x2ed573; // 翠綠
+                fillColor = 0x042e20;
+            } else if (p.roleCard === '秒針' || texKey.includes('sec')) {
+                roleShape = 'sec';
+                roleChar = '秒';
+                strokeColor = 0xfffa65; // 星黃
+                fillColor = 0x3a2c00;
+            }
+
+            // 1. 底層幾何剪影底盤 (幾何剪影外觀在色盲或小螢幕下瞬間立體可辨)
+            const plateG = new PIXI.Graphics();
+            plateG.lineStyle(2.5, strokeColor, 0.95);
+            plateG.beginFill(fillColor, 0.88);
+
+            if (roleShape === 'demon') {
+                // 幼體：雙角圓輪
+                plateG.drawCircle(0, 0, 22);
+                plateG.moveTo(-16, -12); plateG.lineTo(-12, -23); plateG.lineTo(-7, -16);
+                plateG.moveTo(7, -16); plateG.lineTo(12, -23); plateG.lineTo(16, -12);
+            } else if (roleShape === 'sin') {
+                // 時之惡：倒尖銳三角
+                plateG.moveTo(0, 26); plateG.lineTo(-24, -18); plateG.lineTo(24, -18); plateG.closePath();
+            } else if (roleShape === 'scz') {
+                // 受詛者：六角高壘壁盾
+                plateG.moveTo(-20, -18); plateG.lineTo(20, -18); plateG.lineTo(22, 6); plateG.lineTo(0, 26); plateG.lineTo(-22, 6); plateG.closePath();
+            } else if (roleShape === 'hour') {
+                // 時針：厚重方輪八角
+                const s = 16, b = 23;
+                plateG.moveTo(-s, -b); plateG.lineTo(s, -b); plateG.lineTo(b, -s); plateG.lineTo(b, s); plateG.lineTo(s, b); plateG.lineTo(-s, b); plateG.lineTo(-b, s); plateG.lineTo(-b, -s); plateG.closePath();
+            } else if (roleShape === 'min') {
+                // 分針：菱形尖角箭頭
+                plateG.moveTo(0, -27); plateG.lineTo(22, 0); plateG.lineTo(0, 27); plateG.lineTo(-22, 0); plateG.closePath();
+            } else if (roleShape === 'sec') {
+                // 秒針：四芒銳角星
+                plateG.moveTo(0, -27); plateG.lineTo(8, -8); plateG.lineTo(27, 0); plateG.lineTo(8, 8); plateG.lineTo(0, 27); plateG.lineTo(-8, 8); plateG.lineTo(-27, 0); plateG.lineTo(-8, -8); plateG.closePath();
+            }
+            plateG.endFill();
+
+            if (isHuman) {
+                // 玩家專屬金色光環與外輪廓
+                plateG.lineStyle(1.8, 0xffd27f, 0.9);
+                plateG.drawCircle(0, 0, 30);
+            }
+            c.addChild(plateG);
+
             const tex = this.textures[texKey];
             let sprite = null;
             let baseScale = 1;
@@ -1127,6 +1196,32 @@
                 // 後備方案：無貼圖時以符號標記
                 const fallbackTxt = this.text(labelOf(p), 15, col, '800');
                 c.addChild(fallbackTxt);
+            }
+
+            // 2. 右下角高對比角色漢字微標記（黑底白字，即使縮至極小也能直接秒讀）
+            const badgeG = new PIXI.Graphics();
+            badgeG.lineStyle(1.5, strokeColor, 1.0);
+            badgeG.beginFill(0x111111, 0.95);
+            badgeG.drawCircle(14, 13, 8);
+            badgeG.endFill();
+            c.addChild(badgeG);
+
+            const badgeTxt = this.text(roleChar, 9.5, 0xffffff, '900');
+            badgeTxt.position.set(14, 13);
+            c.addChild(badgeTxt);
+
+            // 3. 人類玩家專屬上方「YOU」高光膠囊
+            if (isHuman) {
+                const youPill = new PIXI.Graphics();
+                youPill.lineStyle(1, 0xffffff, 0.6);
+                youPill.beginFill(0xffd27f, 0.98);
+                youPill.drawRoundedRect(-14, -32, 28, 12, 6);
+                youPill.endFill();
+                c.addChild(youPill);
+
+                const youTxt = this.text('YOU', 8, 0x111111, '900');
+                youTxt.position.set(0, -26);
+                c.addChild(youTxt);
             }
 
             // 支援滑鼠移入微幅彈跳懸停特效

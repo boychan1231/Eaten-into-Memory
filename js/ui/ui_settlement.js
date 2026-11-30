@@ -273,6 +273,31 @@ function renderGameOverPanel(gameState) {
     // 2. 積分排序
     const sortedPlayers = [...gameState.players].sort((a, b) => b.score - a.score);
 
+    // 渲染第 1 層 MVP / 冠軍高光卡
+    const mvpPlayer = sortedPlayers[0];
+    const mvpNameEl = document.getElementById('game-over-mvp-name');
+    const mvpMetaEl = document.getElementById('game-over-mvp-meta');
+    if (mvpNameEl && mvpPlayer) {
+        const mvpRole = window.i18n ? window.i18n.getRoleName(mvpPlayer.roleCard || mvpPlayer.type) : (mvpPlayer.roleCard || mvpPlayer.type);
+        mvpNameEl.textContent = `★ ${mvpPlayer.name} (${mvpRole})`;
+        if (mvpMetaEl) {
+            const humanId = (typeof getCurrentHumanPlayerId === 'function')
+                ? getCurrentHumanPlayerId()
+                : ((typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : 'SM_1');
+            const humanPlayer = gameState.players.find(p => p.id === humanId);
+            const humanRank = sortedPlayers.findIndex(p => p.id === humanId) + 1;
+            const myScore = humanPlayer ? humanPlayer.score : 0;
+            const myRankLabel = window.i18n ? window.i18n.t('ui.settlement.player_standing') : '您的名次';
+            mvpMetaEl.textContent = `最高總分：${mvpPlayer.score} 分 ｜ ${myRankLabel}：第 ${humanRank} 名 (${myScore} 分)`;
+        }
+    }
+
+    // 重置第 2 層詳細抽屜為收折狀態
+    const detailsDrawer = document.querySelector('.settlement-details-drawer');
+    if (detailsDrawer) {
+        detailsDrawer.open = false;
+    }
+
     // 3. 生成列表 HTML
     listEl.innerHTML = '';
     sortedPlayers.forEach((p, index) => {

@@ -225,6 +225,11 @@ function deductGearCards(gameState) {
 
     const protectedSet = new Set(Array.isArray(gameState.cursedProtectedIds) ? gameState.cursedProtectedIds : []);
 
+    // 新手教學聚光燈指引：首次觸發處決受罰時以 Spotlight 聚焦提示
+    if (typeof window !== 'undefined' && window.TutorialModeManager && typeof window.TutorialModeManager.showPenaltySpotlight === 'function' && playersToDeduct.length > 0) {
+        window.TutorialModeManager.showPenaltySpotlight(playersToDeduct, targetingMode, gameState);
+    }
+
     // 2. 執行扣除
     playersToDeduct.forEach(player => {
         if (protectedSet.has(player.id)) {

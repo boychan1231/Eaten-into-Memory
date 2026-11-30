@@ -61,7 +61,14 @@
                 restart: 'Play Again',
                 view_board: 'View Board',
                 tutorial_hint: 'Hint',
-                tutorial_hint_tip: 'Replay tutorial guidance for the current step'
+                tutorial_hint_tip: 'Replay tutorial guidance for the current step',
+                cheat_sheet: 'Cheat Sheet',
+                cheat_sheet_tip: 'Open quick reference cheat sheet anytime'
+            },
+            settlement: {
+                details_summary: 'View Detailed Rankings & Score Breakdown',
+                mvp_title: 'Match MVP',
+                player_standing: 'Your Standing'
             },
             phase_tracker: {
                 bid: 'Minute Bidding',
@@ -309,6 +316,8 @@
         tutorial: {
             prev_btn: '◀ Previous',
             next_btn: 'Next ▶',
+            skip_btn: 'Skip Tutorial',
+            sheet_btn: 'Cheat Sheet',
             history_tag: '(History)',
             latest_tag: 'Latest',
             turn_prefix: '<div style="font-size:0.8rem; color:#aaa; margin-bottom:4px;">◈ Tutorial can be disabled in Settings</div>',
@@ -346,7 +355,8 @@
             role_progress_sin: 'Special Victory Progress: Not yet devoured: [{targets}] ({count}/3 devoured)',
             role_progress_sin_complete: 'Special Victory Progress: All 3 Time Demons have been devoured! ✦',
             role_progress_young: 'Backpack Hour Cards: {count} collected. Continue collecting to evolve!',
-            pure_mode_intro: '<strong>【Pure Bidding Mode · Quick Rules】</strong><br>• <strong>No Roles or Abilities:</strong> All players are equal—no special abilities, no MP, no evolution, and no Precious Cards.<br>• <strong>Bidding & Movement:</strong> Each round reveals 2 Hour Cards; the top 2 Minute Card bidders pick an Hour Card and move there, while others stay as they are (players not yet on the clock face are immune to penalties).<br>• <strong>Penalty & Devour:</strong> At round end, the player(s) at the highest clock position (nearest 12) lose 1 GP; dropping below 0 GP devours you out of the current game.<br>• <strong>Victory:</strong> Play {rounds} rotating games—surviving GP converts 1:1 to score, and the highest total score wins!<br><br>Click "<strong>Next Round</strong>" to begin.'
+            pure_mode_intro: '<strong>【Pure Bidding Mode · Quick Rules】</strong><br>• <strong>No Roles or Abilities:</strong> All players are equal—no special abilities, no MP, no evolution, and no Precious Cards.<br>• <strong>Bidding & Movement:</strong> Each round reveals 2 Hour Cards; the top 2 Minute Card bidders pick an Hour Card and move there, while others stay as they are (players not yet on the clock face are immune to penalties).<br>• <strong>Penalty & Devour:</strong> At round end, the player(s) at the highest clock position (nearest 12) lose 1 GP; dropping below 0 GP devours you out of the current game.<br>• <strong>Victory:</strong> Play {rounds} rotating games—surviving GP converts 1:1 to score, and the highest total score wins!<br><br>Click "<strong>Next Round</strong>" to begin.',
+            step_penalty_spotlight: '<strong>Execution Notice:</strong> Highest hour or player closest to Sin is penalized! Demons lose GP directly; Sin and Cursed absorb with shields first.'
         },
         logs: {
             round_start: '--- Game {round} Round {turn} Started ---',
@@ -570,7 +580,17 @@
                         <li><strong>Q: Does Time Sin's score count for the 4P Catch-up Card?</strong><br>No. Only the 3 Time Demons are compared for the sole lowest score.</li>
                     </ul>
                 </div>
-            `
+            `,
+            quick_sheet_title: 'Quick Rules Cheat Sheet',
+            quick_sheet_close: 'Close Cheat Sheet',
+            sheet_bid_title: 'Bidding & Movement',
+            sheet_bid_desc: 'Flip 2 Hour cards each round; top 2 minute bids claim Hour cards and move to clock spots, others stay safe.',
+            sheet_penalty_title: 'Execution & Penalty',
+            sheet_penalty_desc: 'Highest clock spot (or closest to Sin) faces execution; demons lose GP directly, Sin and Cursed lose shield first.',
+            sheet_roles_title: '6 Role Profiles',
+            sheet_roles_desc: 'Demons (evolve) / Hour (decktop) / Min (hop) / Sec (pick 2) / Sin (hunt) / Cursed (lock precious).',
+            sheet_evo_title: 'Demon Evolution',
+            sheet_evo_desc: 'Hour (sum>=24) / Min (same age x3) / Sec (consecutive x3) / Sin (any 4 cards).'
         }
     };
 })();

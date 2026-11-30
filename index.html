@@ -420,6 +420,10 @@
 								<span class="replay-icon material-symbols-outlined">lightbulb</span>
 								<span class="replay-text" data-i18n="ui.buttons.tutorial_hint">教學提示</span>
 							</button>
+							<button id="btn-quick-cheat-sheet" class="icon-btn quick-cheat-btn" type="button" title="隨時展開規則速查卡" aria-label="規則速查" data-i18n-title="ui.buttons.cheat_sheet_tip">
+								<span class="replay-icon material-symbols-outlined">menu_book</span>
+								<span class="replay-text" data-i18n="ui.buttons.cheat_sheet">速查卡</span>
+							</button>
 
 							<div class="resource-chip resource-chip--mana has-mech-gauge" title="法力發條管 (MP)">
 								<div class="mech-mana-gauge is-depleted" title="法力發條管 (MP): 0/1">
@@ -1305,21 +1309,67 @@
 					<h1 id="winner-title" class="game-over-title" data-i18n="ui.buttons.game_over">遊戲結束</h1>
 					<p id="winner-subtitle" class="game-over-subtitle">--</p>
 
-					<!-- 特殊勝利達成進度 -->
-					<div id="special-victory-progress-container" class="special-victory-section" style="display:none;"></div>
-
-					<div class="ranking-header">
-						<span data-i18n="ui.round_ready.col_rank">排名</span>
-						<span data-i18n="ui.round_ready.col_player">玩家</span>
-						<span data-i18n="ui.round_ready.col_role">身份</span>
-						<span data-i18n="ui.round_ready.col_total_score">得分</span>
-					</div>
-					<div id="game-over-ranking-list" class="ranking-list">
+					<!-- 第 1 層：核心勝負結果與冠軍/MVP高光卡 -->
+					<div id="game-over-summary-card" class="settlement-summary-card">
+						<div class="settlement-mvp-pill"><span class="material-symbols-outlined icon-inline">military_tech</span> <span id="game-over-mvp-label" data-i18n="ui.settlement.mvp_title">本場 MVP</span></div>
+						<div id="game-over-mvp-name" class="settlement-mvp-name">--</div>
+						<div id="game-over-mvp-meta" class="settlement-mvp-meta">--</div>
 					</div>
 
+					<!-- 第 1 層：主行動按鈕區（置頂清晰可見，不被長列表遮蔽） -->
 					<div class="modal-actions game-over-actions">
 						<button id="btn-restart-game" class="primary btn-restart-game"><span class="material-symbols-outlined icon-inline">restart_alt</span><span data-i18n="ui.buttons.restart">再玩一局</span></button>
 						<button id="btn-close-gameover" class="btn-close-gameover"><span class="material-symbols-outlined icon-inline">visibility</span><span data-i18n="ui.buttons.view_board">查看盤面</span></button>
+					</div>
+
+					<!-- 第 2 層：詳細對局數據與數值拆解（收折於次要抽屜中） -->
+					<details class="settlement-details-drawer">
+						<summary class="settlement-details-summary">
+							<span class="material-symbols-outlined icon-inline">analytics</span>
+							<span data-i18n="ui.settlement.details_summary">查看全場排名與數值拆解</span>
+							<span class="settlement-drawer-arrow">▼</span>
+						</summary>
+						<div class="settlement-drawer-content">
+							<!-- 特殊勝利達成進度 -->
+							<div id="special-victory-progress-container" class="special-victory-section" style="display:none;"></div>
+
+							<div class="ranking-header">
+								<span data-i18n="ui.round_ready.col_rank">排名</span>
+								<span data-i18n="ui.round_ready.col_player">玩家</span>
+								<span data-i18n="ui.round_ready.col_role">身份</span>
+								<span data-i18n="ui.round_ready.col_total_score">得分</span>
+							</div>
+							<div id="game-over-ranking-list" class="ranking-list">
+							</div>
+						</div>
+					</details>
+				</div>
+			</div>
+
+			<!-- 局內隨時可展開的規則速查卡 -->
+			<div id="quick-cheat-sheet-modal" class="modal-overlay hidden" aria-modal="true" role="dialog">
+				<div class="modal quick-cheat-modal">
+					<div class="quick-cheat-header">
+						<h2 class="modal-title"><span class="material-symbols-outlined icon-inline">menu_book</span> <span data-i18n="rules.quick_sheet_title">規則速查卡</span></h2>
+						<button id="quick-cheat-close-btn" class="modal-close-btn" type="button" title="關閉速查卡" aria-label="關閉" data-i18n-title="rules.quick_sheet_close">&times;</button>
+					</div>
+					<div class="quick-cheat-grid">
+						<div class="quick-cheat-card">
+							<div class="quick-cheat-card-title"><span class="material-symbols-outlined icon-inline">style</span> <span data-i18n="rules.sheet_bid_title">競標移動</span></div>
+							<p data-i18n="rules.sheet_bid_desc">每回合翻開 2 張小時卡；打出最大與次大分鐘卡者挑選小時卡並移至該刻度，其餘避險留在原位。</p>
+						</div>
+						<div class="quick-cheat-card">
+							<div class="quick-cheat-card-title"><span class="material-symbols-outlined icon-inline">gavel</span> <span data-i18n="rules.sheet_penalty_title">處決受罰</span></div>
+							<p data-i18n="rules.sheet_penalty_desc">刻度最高（或最接近時之惡）者處決；時魔直接扣 GP，時之惡與受詛者先扣護盾。</p>
+						</div>
+						<div class="quick-cheat-card">
+							<div class="quick-cheat-card-title"><span class="material-symbols-outlined icon-inline">group</span> <span data-i18n="rules.sheet_roles_title">6 角色定位</span></div>
+							<p data-i18n="rules.sheet_roles_desc">時魔（幼體變身）/ 時針（洗頂牌）/ 分針（跳格）/ 秒針（二選一）/ 時之惡（獵殺）/ 受詛者（鎖卡解放）。</p>
+						</div>
+						<div class="quick-cheat-card">
+							<div class="quick-cheat-card-title"><span class="material-symbols-outlined icon-inline">auto_awesome</span> <span data-i18n="rules.sheet_evo_title">幼體進化配方</span></div>
+							<p data-i18n="rules.sheet_evo_desc">時針（點數和≥24）/ 分針（同時代3張）/ 秒針（連續3數）/ 時之惡（任4張）。</p>
+						</div>
 					</div>
 				</div>
 			</div>
@@ -1331,7 +1381,8 @@
 		<div class="tutorial-tooltip-header">
 			<span class="tutorial-badge"><span class="material-symbols-outlined icon-inline">lightbulb</span> 教學指南</span>
 			<div class="tutorial-header-actions">
-				<button id="tutorial-mute-btn" class="tutorial-mute-action" type="button" title="關閉教學模式">不再提示</button>
+				<button id="tutorial-sheet-btn" class="tutorial-sheet-action" type="button" title="隨時展開規則速查卡" data-i18n="tutorial.sheet_btn">速查卡</button>
+				<button id="tutorial-mute-btn" class="tutorial-mute-action" type="button" title="跳過教學並關閉引導" data-i18n="tutorial.skip_btn">跳過教學</button>
 				<button id="tutorial-close-btn" class="tutorial-close-x" type="button" title="關閉此提示" aria-label="關閉此提示">&times;</button>
 			</div>
 		</div>

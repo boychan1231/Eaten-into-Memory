@@ -55,7 +55,7 @@
             const isActionBtn = Boolean(
                 target &&
                 typeof target.closest === 'function' &&
-                target.closest('#tutorial-mute-btn, #tutorial-close-btn, #btn-replay-tutorial')
+                target.closest('#tutorial-mute-btn, #tutorial-close-btn, #btn-replay-tutorial, #tutorial-sheet-btn, #btn-quick-cheat-sheet, #quick-cheat-close-btn')
             );
 
             disarmNoHourClickAck();
@@ -1067,6 +1067,50 @@
         renderTutorialMessage(entry.targetSelector, displayMsg, entry.preferredPlacement, entry.options);
     }
 
+    // 隨時展開簡化規則速查卡
+    function openQuickCheatSheet() {
+        const modal = document.getElementById('quick-cheat-sheet-modal');
+        if (!modal) return;
+        if (typeof window.openModal === 'function') {
+            window.openModal(modal, document.getElementById('quick-cheat-close-btn') || undefined);
+        } else {
+            modal.style.display = 'flex';
+            modal.classList.remove('hidden');
+        }
+    }
+
+    // 關閉簡化規則速查卡
+    function closeQuickCheatSheet() {
+        const modal = document.getElementById('quick-cheat-sheet-modal');
+        if (!modal) return;
+        if (typeof window.closeModal === 'function') {
+            window.closeModal(modal);
+        } else {
+            modal.style.display = 'none';
+            modal.classList.add('hidden');
+        }
+    }
+
+    // 首次觸發處決懲罰時以 Spotlight 聚光燈聚焦並給予 1 至 2 句行動指引
+    function showPenaltySpotlight(targets, penaltyType, gameState) {
+        if (!isTutorialModeEnabled() || shownSteps.has('step_penalty_spotlight')) return;
+        shownSteps.add('step_penalty_spotlight');
+        const penaltyMsg = (window.i18n ? window.i18n.t('tutorial.step_penalty_spotlight') : '<strong>處決受罰提醒：</strong>刻度最高或最接近時之惡者受罰！時魔直接扣 GP，時之惡與受詛者先扣護盾抵消。');
+        let targetEl = null;
+        if (Array.isArray(targets) && targets.length > 0) {
+            const first = targets[0];
+            if (first.isHuman) {
+                targetEl = document.querySelector('#human-player-area .resource-chip--gear') || document.getElementById('human-player-area');
+            } else if (typeof first.currentClockPosition === 'number') {
+                targetEl = document.querySelector(`.clock-spot[data-hour="${first.currentClockPosition}"]`);
+            }
+        }
+        if (!targetEl) {
+            targetEl = document.getElementById('clock-face') || '#next-step-btn';
+        }
+        showTutorialPointer(targetEl, penaltyMsg, 'top');
+    }
+
     // 掛載全域物件
     window.TutorialModeManager = {
         showTutorialPointer,
@@ -1078,6 +1122,9 @@
         replayCurrentTutorial,
         hasCompletedAllTutorialSteps,
         navigateTutorialHistory,
+        openQuickCheatSheet,
+        closeQuickCheatSheet,
+        showPenaltySpotlight,
         getTutorialHistory: () => [...tutorialHistory],
         isAwaitingClickAck: () => awaitingNoHourClickAck
     };
@@ -1176,6 +1223,41 @@
             replayBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 replayCurrentTutorial(window.globalGameState);
+            });
+        }
+
+        // 綁定規則速查卡按鈕
+        const cheatBtn = document.getElementById('btn-quick-cheat-sheet');
+        if (cheatBtn && !cheatBtn._bound) {
+            cheatBtn._bound = true;
+            cheatBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openQuickCheatSheet();
+            });
+        }
+        const toolSheetBtn = document.getElementById('tutorial-sheet-btn');
+        if (toolSheetBtn && !toolSheetBtn._bound) {
+            toolSheetBtn._bound = true;
+            toolSheetBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openQuickCheatSheet();
+            });
+        }
+        const cheatCloseBtn = document.getElementById('quick-cheat-close-btn');
+        if (cheatCloseBtn && !cheatCloseBtn._bound) {
+            cheatCloseBtn._bound = true;
+            cheatCloseBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeQuickCheatSheet();
+            });
+        }
+        const cheatModal = document.getElementById('quick-cheat-sheet-modal');
+        if (cheatModal && !cheatModal._bound) {
+            cheatModal._bound = true;
+            cheatModal.addEventListener('click', (e) => {
+                if (e.target === cheatModal) {
+                    closeQuickCheatSheet();
+                }
             });
         }
     });
