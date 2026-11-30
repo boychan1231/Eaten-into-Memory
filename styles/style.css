@@ -608,7 +608,7 @@ input:checked + .slider:before { transform: translateX(16px); }
 
 /* --- 玩家專屬的靈魂棋子 (p_ 前綴) --- */
 .token-player-demon { background-image: url('../assets/player/p_soul_demon.png'); width: 32px; height: 32px; } /* 幼體時魔 (玩家) 80% */
-.token-player-sin   { background-image: url('../assets/player/P_soul_sin.png'); }   /* 時之惡 (玩家) */
+.token-player-sin   { background-image: url('../assets/player/p_soul_sin.png'); }   /* 時之惡 (玩家) */
 .token-player-scz   { background-image: url('../assets/player/p_soul_scz.png'); }   /* 受詛者 (玩家) */
 .token-player-hour  { background-image: url('../assets/player/p_soul_hour.png'); width: 48px; height: 48px; }  /* 時針 (玩家) 120% */
 .token-player-min   { background-image: url('../assets/player/p_soul_min.png'); width: 48px; height: 48px; }   /* 分針 (玩家) 120% */

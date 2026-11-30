@@ -335,7 +335,7 @@
                 'sec': 'assets/soul_sec.png',
                 // 玩家專屬靈魂圖案
                 'p_demon': 'assets/player/p_soul_demon.png',
-                'p_sin': 'assets/player/P_soul_sin.png',
+                'p_sin': 'assets/player/p_soul_sin.png',
                 'p_scz': 'assets/player/p_soul_scz.png',
                 'p_hour': 'assets/player/p_soul_hour.png',
                 'p_min': 'assets/player/p_soul_min.png',
