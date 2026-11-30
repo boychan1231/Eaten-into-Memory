@@ -1435,8 +1435,8 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    /* 中央偏下位移：留出上方視野，讓玩家能清楚看到鐘面中央已抽出的小時卡 */
-    padding-top: clamp(80px, 18vh, 135px);
+    /* 中央偏下位移：加大偏移距離，剛好完整露出鐘面中心小時卡卡面與數字 */
+    padding-top: clamp(140px, 24vh, 185px);
     box-sizing: border-box;
     pointer-events: auto;
     cursor: pointer;

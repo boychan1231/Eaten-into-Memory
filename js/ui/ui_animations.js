@@ -407,93 +407,14 @@ if (typeof window !== 'undefined') {
 function triggerClockBlurInEffect(player) {
     if (!player) return;
 
-    let overlay = document.getElementById('clock-blur-in-overlay') || document.getElementById('clock-drift-overlay');
-    if (!overlay) {
-        overlay = document.createElement('div');
-        overlay.id = 'clock-blur-in-overlay';
-        overlay.className = 'clock-blur-in-overlay';
-        document.body.appendChild(overlay);
-    }
-
-    // 取得角色在鐘面刻度的精確螢幕座標（支援 PixiJS 世界座標與 DOM 幾何換算）
-    const coords = getPlayerClockScreenCoords(player);
-
+    // 取消進入鐘面時的遮罩與動畫，改為即時文字提示
     const rawRole = player.roleCard || player.type;
-    const roleKey = (rawRole && String(rawRole).includes('時魔')) ? '時魔' : rawRole;
-    // 嚴格依照網站既有主題色與風格搭配，不另外指定顏色
-    const glowColor = (window.UI_CONFIG?.ROLE_COLORS && window.UI_CONFIG.ROLE_COLORS[roleKey]) || '#ffd27f';
     const localizedRole = window.i18n ? window.i18n.getRoleName(rawRole) : rawRole;
-    const soulImg = getRoleSoulImage(player);
+    const pos = (typeof player.currentClockPosition === 'number') ? `${player.currentClockPosition} 點` : '鐘面';
+    const msg = `【落位】${localizedRole} (${player.name}) 進入鐘面 (${pos})`;
 
-    const itemEl = document.createElement('div');
-    itemEl.className = 'clock-blur-in-item';
-    itemEl.style.left = `${coords.x}px`;
-    itemEl.style.top = `${coords.y}px`;
-    itemEl.style.setProperty('--drift-glow', glowColor);
-
-    // 1. 光環靈魂徽記（依網站既有暗金、暗夜藍與角色專屬主題色光暈）
-    const emblemEl = document.createElement('div');
-    emblemEl.className = 'clock-blur-in-emblem';
-    const avatarEl = document.createElement('img');
-    avatarEl.className = 'clock-blur-in-avatar';
-    avatarEl.src = soulImg;
-    avatarEl.alt = localizedRole;
-    emblemEl.appendChild(avatarEl);
-    itemEl.appendChild(emblemEl);
-
-    // 2. 逐字模糊浮現標題 (Blur In Letters)
-    const titleEl = document.createElement('div');
-    titleEl.className = 'clock-blur-in-title';
-    titleEl.style.borderColor = `${glowColor}50`;
-
-    // 拆分個別字元為 span，供 GSAP 進行依序（stagger）模糊落位
-    const textChars = localizedRole.split('');
-    const letterEls = textChars.map(char => {
-        const span = document.createElement('span');
-        span.className = 'blur-letter';
-        span.textContent = char;
-        titleEl.appendChild(span);
-        return span;
-    });
-    itemEl.appendChild(titleEl);
-    overlay.appendChild(itemEl);
-
-    // 3. GSAP 模糊浮現（Blur In Letters）動態效果（納管於 AnimationController）：
-    const cleanupItem = () => {
-        if (itemEl.parentNode) itemEl.remove();
-    };
-
-    if (window.gsap) {
-        const tl = AnimationController.create({
-            watchdogMs: 3800,
-            onCleanup: cleanupItem
-        });
-
-        // (1) 徽記率先由「模糊(blur: 10px)、透明(opacity: 0)、略大(scale: 1.15)、略低(y: 12px)」清楚落到位
-        tl.fromTo(emblemEl,
-            { opacity: 0, filter: 'blur(10px)', y: 12, scale: 1.15 },
-            { opacity: 1, filter: 'blur(0px)', y: 0, scale: 1, duration: 0.55, ease: 'power2.out' },
-            0
-        );
-
-        // (2) 標題字元依序（stagger: 0.07）由「模糊(blur: 10px)、透明(opacity: 0)、略大(scale: 1.15)、略低(y: .25em)」
-        // 變成清楚並落到位
-        if (letterEls.length > 0) {
-            tl.fromTo(letterEls,
-                { opacity: 0, filter: 'blur(10px)', y: '.25em', scale: 1.15 },
-                { opacity: 1, filter: 'blur(0px)', y: 0, scale: 1, duration: 0.65, ease: 'power2.out', stagger: 0.07 },
-                0.05
-            );
-        }
-
-        // (3) 定位清楚停留展示約 1.4 秒後，柔和模糊淡出退場
-        tl.to([emblemEl, titleEl],
-            { opacity: 0, filter: 'blur(8px)', duration: 0.45, ease: 'power2.in' },
-            '+=1.4'
-        );
-    } else {
-        itemEl.style.opacity = '1';
-        AnimationController.setTimeout(cleanupItem, 2200);
+    if (typeof appLogger !== 'undefined' && typeof appLogger.log === 'function') {
+        appLogger.log(msg);
     }
 }
 
