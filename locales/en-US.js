@@ -34,7 +34,7 @@
                 resize_grip: 'Drag to resize (Double click to reset)'
             },
             mobile_bar: {
-                played: 'Played',
+                played: 'Card History',
                 scores: 'Scores',
                 log: 'Log',
                 players: 'Roles',
@@ -583,7 +583,7 @@
                     <h3>Quick FAQ</h3>
                     <ul>
                         <li><strong>Q: Am I devoured immediately at 0 GP?</strong><br>No. At 0 GP you are still alive; you are devoured only when taking another unshielded hit (dropping below 0).</li>
-                        <li><strong>Q: Why is Second Hand 1 / 60 Swap disabled?</strong><br>The target card (1 or 60) must already be in this game's discard pile, you must hold the opposite card, have &ge; 1 MP, and not be Sealed.</li>
+                        <li><strong>Q: Why is Second Hand 1 / 60 Swap disabled?</strong><br>The target card (1 or 60) must already be in this game's card history, you must hold the opposite card, have &ge; 1 MP, and not be Sealed.</li>
                         <li><strong>Q: Does Time Sin's score count for the 4P Catch-up Card?</strong><br>No. Only the 3 Time Demons are compared for the sole lowest score.</li>
                     </ul>
                 </div>
@@ -597,7 +597,7 @@
             sheet_roles_title: '6 Role Profiles',
             sheet_roles_desc: 'Demons (evolve) / Hour (decktop) / Min (hop) / Sec (pick 2) / Sin (hunt) / Cursed (lock precious).',
             sheet_evo_title: 'Demon Evolution',
-            sheet_evo_desc: 'Hour (sum>=24) / Min (same age x3) / Sec (consecutive x3) / Sin (any 4 cards).'
+            sheet_evo_desc: 'Any of 4 recipes (Timeless Life / Journey Excerpt / Long Career / Cherished Stars) to evolve into Hour, Minute, or Second Hand.'
         }
     };
 })();
