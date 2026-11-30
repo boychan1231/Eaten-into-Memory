@@ -1,22 +1,29 @@
 /* styles/modern_hand_responsive.css — 底部手牌塢、扇形手牌與響應式斷點（由 modern.css 拆出） */
 /* ---- 底部操作台：無框懸浮手牌塢 + 暗金色手牌（無星芒） ---- */
+:root {
+    --card-width: clamp(28px, 2.6vw, 42px);
+    --card-height: clamp(48px, 4.5vw, 58px);
+    --card-font-size: clamp(0.88rem, 1.25vw, 1.04rem);
+    --hand-gap: clamp(2px, 0.4vw, 5px);
+}
+
 .human-area,
 #human-player-area {
-    max-width: min(1360px, 98vw) !important;
-    width: 100% !important;
-    margin: 0 auto !important;
-    padding: 2px 8px 4px 8px !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    gap: 5px !important;
-    position: relative !important;
-    z-index: var(--z-hand, 60) !important;
-    pointer-events: none !important; /* 空白縫隙穿透至底層畫布，方便隨處拖曳鐘面 */
+    max-width: min(1360px, 98vw);
+    width: 100%;
+    margin: 0 auto;
+    padding: 2px 8px 4px 8px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    position: relative;
+    z-index: var(--z-hand, 60);
+    pointer-events: none; /* 空白縫隙穿透至底層畫布，方便隨處拖曳鐘面 */
 }
 /* 讓手牌塢內部所有需要點擊、拖曳、互動的元素恢復響應 */
 #human-player-area > *,
@@ -25,46 +32,46 @@
 .hand-action-btns button,
 .icon-btn,
 .action-hint {
-    pointer-events: auto !important;
+    pointer-events: auto;
 }
 .human-top-bar {
-    width: auto !important;
-    background: rgba(6, 8, 14, 0.28) !important;
-    border: 1px solid rgba(255, 210, 127, 0.18) !important;
-    border-radius: 999px !important;
-    padding: 3px 14px !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
-    backdrop-filter: blur(4px) !important;
+    width: auto;
+    background: rgba(6, 8, 14, 0.28);
+    border: 1px solid rgba(255, 210, 127, 0.18);
+    border-radius: 999px;
+    padding: 3px 14px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
 }
 .human-stats-row {
-    gap: 6px !important;
-    align-items: center !important;
-    flex-wrap: wrap !important;
-    justify-content: center !important;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
 }
 .human-top-bar h4 {
-    font-size: 0.82rem !important;
-    color: var(--gold) !important;
-    margin: 0 4px 0 0 !important;
+    font-size: 0.82rem;
+    color: var(--gold);
+    margin: 0 4px 0 0;
 }
 .human-stats-row > div:not(.has-mech-gauge) {
-    background: rgba(255, 255, 255, 0.04) !important;
-    border: 1px solid rgba(255, 210, 127, 0.15) !important;
-    border-radius: 999px !important;
-    padding: 2px 9px !important;
-    font-size: 0.75rem !important;
-    color: var(--text) !important;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 210, 127, 0.15);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 0.75rem;
+    color: var(--text);
 }
 .human-stats-row > div:not(.has-mech-gauge) span,
 .human-stats-row > span {
-    font-size: 0.8rem !important;
-    color: var(--gold) !important;
-    font-weight: 700 !important;
+    font-size: 0.8rem;
+    color: var(--gold);
+    font-weight: 700;
 }
 .human-more-body {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 8px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-size: 0.75rem;
 }
 
@@ -75,143 +82,143 @@
 #human-tab-hand,
 #human-hand,
 .hand-display {
-    background: transparent !important;
-    background-image: none !important;
-    border: none !important;
-    box-shadow: none !important;
+    background: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
 }
 .hand-display::before {
-    display: none !important;
+    display: none;
 }
 #human-hand.tutorial-spotlight,
 .hand-display.tutorial-spotlight {
-    border-radius: 10px !important;
-    box-shadow: 0 0 20px rgba(254, 202, 87, 0.85), inset 0 0 10px rgba(254, 202, 87, 0.4) !important;
+    border-radius: 10px;
+    box-shadow: 0 0 20px rgba(254, 202, 87, 0.85), inset 0 0 10px rgba(254, 202, 87, 0.4);
 }
 .human-tabs {
-    width: 100% !important;
+    width: 100%;
 }
 .human-play-row {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
-    align-items: center !important;
-    column-gap: 14px !important;
-    width: 100% !important;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 14px;
+    width: 100%;
 }
 
 .human-play-row > #discard-pile-zone {
-    justify-self: end !important;
+    justify-self: end;
 }
 
 .human-play-row > #human-hand {
-    justify-self: center !important;
+    justify-self: center;
 }
 
 .human-play-row > #human-controls {
-    justify-self: start !important;
-    align-items: flex-start !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
+    justify-self: start;
+    align-items: flex-start;
+    min-width: 0;
+    max-width: 100%;
 }
 .hand-display {
-    flex: 0 1 auto !important;
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    justify-content: center !important;
-    align-items: center !important;
-    gap: clamp(2px, 0.4vw, 5px) !important;
-    padding: 4px 8px !important;
-    max-width: 100% !important;
+    flex: 0 1 auto;
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--hand-gap);
+    padding: 4px 8px;
+    max-width: 100%;
 }
 
 /* 暗金色分鐘手牌（無星芒、沉穩古銅金質感） */
 .minute-card {
-    width: clamp(28px, 2.6vw, 42px) !important;
-    flex: 0 1 auto !important;
-    min-width: 26px !important;
-    height: clamp(48px, 4.5vw, 58px) !important;
-    font-size: clamp(0.88rem, 1.25vw, 1.04rem) !important;
-    font-weight: 800 !important;
-    background: linear-gradient(165deg, #4b3817 0%, #2c200c 55%, #191206 100%) !important;
-    border: 1px solid rgba(218, 175, 92, 0.55) !important;
-    border-radius: 0 !important;
-    color: #f4d799 !important;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85) !important;
-    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 224, 150, 0.22) !important;
+    width: var(--card-width);
+    height: var(--card-height);
+    font-size: var(--card-font-size);
+    flex: 0 1 auto;
+    min-width: 26px;
+    font-weight: 800;
+    background: linear-gradient(165deg, #4b3817 0%, #2c200c 55%, #191206 100%);
+    border: 1px solid rgba(218, 175, 92, 0.55);
+    border-radius: 0;
+    color: #f4d799;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 224, 150, 0.22);
     transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
 .minute-card .card-gear {
-    color: #c49a4e !important;
-    font-size: 0.68rem !important;
-    opacity: 0.9 !important;
+    color: #c49a4e;
+    font-size: 0.68rem;
+    opacity: 0.9;
 }
 .minute-card:hover:not(.is-dragging):not(.is-committing) {
-    transform: translateY(-4px) !important;
-    background: linear-gradient(165deg, #5e461d 0%, #382910 55%, #221808 100%) !important;
-    border-color: rgba(255, 210, 127, 0.88) !important;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.75), 0 0 8px rgba(218, 175, 92, 0.28) !important;
+    transform: translateY(-4px);
+    background: linear-gradient(165deg, #5e461d 0%, #382910 55%, #221808 100%);
+    border-color: rgba(255, 210, 127, 0.88);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.75), 0 0 8px rgba(218, 175, 92, 0.28);
 }
 .minute-card.selected:not(.is-dragging):not(.is-committing) {
-    transform: translateY(-7px) scale(1.04) !important;
-    background: linear-gradient(165deg, #785a26 0%, #4a3515 58%, #2b1f0b 100%) !important;
-    border-color: #ffd27f !important;
-    color: #fff4d6 !important;
-    box-shadow: 0 0 0 1.5px #ffd27f, 0 10px 20px rgba(218, 175, 92, 0.4) !important;
+    transform: translateY(-7px) scale(1.04);
+    background: linear-gradient(165deg, #785a26 0%, #4a3515 58%, #2b1f0b 100%);
+    border-color: #ffd27f;
+    color: #fff4d6;
+    box-shadow: 0 0 0 1.5px #ffd27f, 0 10px 20px rgba(218, 175, 92, 0.4);
 }
 
 /* 手牌牌力區間視覺輔助 */
 .minute-card.card-tier-low {
-    border-color: rgba(0, 210, 211, 0.45) !important;
-    background: linear-gradient(165deg, #182e34 0%, #112126 55%, #0a1417 100%) !important;
+    border-color: rgba(0, 210, 211, 0.45);
+    background: linear-gradient(165deg, #182e34 0%, #112126 55%, #0a1417 100%);
 }
 .minute-card.card-tier-low:hover:not(.is-dragging):not(.is-committing) {
-    border-color: rgba(0, 210, 211, 0.88) !important;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.75), 0 0 10px rgba(0, 210, 211, 0.35) !important;
+    border-color: rgba(0, 210, 211, 0.88);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.75), 0 0 10px rgba(0, 210, 211, 0.35);
 }
 .minute-card.card-tier-mid {
-    border-color: rgba(218, 175, 92, 0.55) !important;
+    border-color: rgba(218, 175, 92, 0.55);
 }
 .minute-card.card-tier-high {
-    border-color: rgba(255, 215, 0, 0.7) !important;
-    background: linear-gradient(165deg, #594218 0%, #35250c 55%, #1f1506 100%) !important;
-    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.65), 0 0 8px rgba(255, 215, 0, 0.25) !important;
+    border-color: rgba(255, 215, 0, 0.7);
+    background: linear-gradient(165deg, #594218 0%, #35250c 55%, #1f1506 100%);
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.65), 0 0 8px rgba(255, 215, 0, 0.25);
 }
 .minute-card.card-tier-high:hover:not(.is-dragging):not(.is-committing) {
-    border-color: #ffd700 !important;
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.75), 0 0 14px rgba(255, 215, 0, 0.45) !important;
+    border-color: #ffd700;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.75), 0 0 14px rgba(255, 215, 0, 0.45);
 }
 
 /* 桌機現代版：右側交疊扇形手牌列（由 ui_hand_drag.js 依手牌張數動態計算變數） */
 #human-hand.hand-display.hand-fan-layout {
-    gap: 0 !important;
-    overflow: visible !important;
-    align-items: flex-end !important;
-    padding: 18px 18px 12px 18px !important;
+    --card-width: clamp(34px, 3.0vw, 46px);
+    --card-height: clamp(54px, 4.9vw, 66px);
+    gap: 0;
+    overflow: visible;
+    align-items: flex-end;
+    padding: 18px 18px 12px 18px;
 }
 #human-hand.hand-display.hand-fan-layout .minute-card {
-    width: clamp(34px, 3.0vw, 46px) !important;
-    height: clamp(54px, 4.9vw, 66px) !important;
-    border-radius: 2px !important;
+    border-radius: 2px;
     transform-origin: 50% 100%;
     transform: translate3d(var(--fan-spread-x, 0px), var(--fan-y, 0px), 0) rotate(var(--fan-angle, 0deg));
     z-index: calc(10 + var(--fan-index, 0));
-    box-shadow: -3px 6px 14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 224, 150, 0.24) !important;
+    box-shadow: -3px 6px 14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 224, 150, 0.24);
     transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), margin-left 0.2s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
 #human-hand.hand-display.hand-fan-layout .minute-card:not(:first-child) {
-    margin-left: var(--fan-overlap, -8px) !important;
+    margin-left: var(--fan-overlap, -8px);
 }
 #human-hand.hand-display.hand-fan-layout .minute-card:hover:not(.is-dragging):not(.is-committing) {
-    z-index: 120 !important;
-    transform: translate3d(0px, calc(var(--fan-y, 0px) - 24px), 0) rotate(0deg) scale(1.16) !important;
+    z-index: 120;
+    transform: translate3d(0px, calc(var(--fan-y, 0px) - 24px), 0) rotate(0deg) scale(1.16);
 }
 #human-hand.hand-display.hand-fan-layout .minute-card.selected:not(.is-dragging):not(.is-committing) {
-    z-index: 100 !important;
-    transform: translate3d(var(--fan-spread-x, 0px), calc(var(--fan-y, 0px) - 18px), 0) rotate(calc(var(--fan-angle, 0deg) * 0.35)) scale(1.08) !important;
+    z-index: 100;
+    transform: translate3d(var(--fan-spread-x, 0px), calc(var(--fan-y, 0px) - 18px), 0) rotate(calc(var(--fan-angle, 0deg) * 0.35)) scale(1.08);
 }
 #human-hand.hand-display.hand-fan-layout .minute-card.selected:hover:not(.is-dragging):not(.is-committing) {
-    z-index: 125 !important;
-    transform: translate3d(0px, calc(var(--fan-y, 0px) - 26px), 0) rotate(0deg) scale(1.16) !important;
+    z-index: 125;
+    transform: translate3d(0px, calc(var(--fan-y, 0px) - 26px), 0) rotate(0deg) scale(1.16);
 }
 
 /* 拖放分鐘卡（Drag & Drop）互動狀態 */
@@ -1102,52 +1109,54 @@
         background: rgba(255, 210, 127, 0.45) !important;
         border-radius: 3px !important;
     }
-    .minute-card {
-        min-width: 34px !important;
-        width: 36px !important;
-        height: 50px !important;
-        font-size: 0.92rem !important;
-        flex: 0 0 auto !important;
-        scroll-snap-align: center !important;
-        touch-action: pan-x !important;
-        user-select: none !important;
-        -webkit-user-select: none !important;
-    }
-    .minute-card.is-dragging {
-        touch-action: none !important;
-    }
-    .minute-card.selected:not(.is-dragging):not(.is-committing) {
-        transform: translateY(-6px) scale(1.04) !important;
-    }
-    .minute-card.selected.is-touch-preview:not(.is-dragging):not(.is-committing) {
-        transform: translateY(-10px) scale(1.08) !important;
-        box-shadow: 0 0 0 2px var(--sem-gold, #ffd27f), 0 8px 18px rgba(0, 0, 0, 0.75) !important;
+    :root, #human-player-area {
+        --card-width: 36px;
+        --card-height: 50px;
+        --card-font-size: 0.92rem;
+        --hand-gap: 4px;
     }
 
-    /* 手機端維持原有橫向滑動平列，嚴格覆寫任何扇形變數 */
+    .minute-card {
+        min-width: 34px;
+        flex: 0 0 auto;
+        scroll-snap-align: center;
+        touch-action: pan-x;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+    .minute-card.is-dragging {
+        touch-action: none;
+    }
+    .minute-card.selected:not(.is-dragging):not(.is-committing) {
+        transform: translateY(-6px) scale(1.04);
+    }
+    .minute-card.selected.is-touch-preview:not(.is-dragging):not(.is-committing) {
+        transform: translateY(-10px) scale(1.08);
+        box-shadow: 0 0 0 2px var(--sem-gold, #ffd27f), 0 8px 18px rgba(0, 0, 0, 0.75);
+    }
+
+    /* 手機端維持原有橫向滑動平列，覆寫扇形變數與佈局 */
     #human-hand.hand-display.hand-fan-layout {
-        overflow-x: auto !important;
-        overflow-y: hidden !important;
-        align-items: center !important;
-        gap: 4px !important;
-        padding: 12px 38px 6px 10px !important;
+        overflow-x: auto;
+        overflow-y: hidden;
+        align-items: center;
+        gap: 4px;
+        padding: 12px 38px 6px 10px;
     }
     #human-hand.hand-display.hand-fan-layout .minute-card {
-        margin-left: 0 !important;
-        transform: none !important;
-        z-index: auto !important;
-        width: 36px !important;
-        height: 50px !important;
-        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 224, 150, 0.22) !important;
+        margin-left: 0;
+        transform: none;
+        z-index: auto;
+        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 224, 150, 0.22);
     }
     #human-hand.hand-display.hand-fan-layout .minute-card:hover:not(.is-dragging):not(.is-committing) {
-        transform: translateY(-4px) !important;
-        z-index: auto !important;
+        transform: translateY(-4px);
+        z-index: auto;
     }
     #human-hand.hand-display.hand-fan-layout .minute-card.selected:not(.is-dragging):not(.is-committing),
     #human-hand.hand-display.hand-fan-layout .minute-card.selected:hover:not(.is-dragging):not(.is-committing) {
-        transform: translateY(-6px) scale(1.04) !important;
-        z-index: auto !important;
+        transform: translateY(-6px) scale(1.04);
+        z-index: auto;
     }
 
     /* 2. 出牌記錄緊湊徽章（左下角） */
@@ -1589,28 +1598,32 @@
         margin: 0 !important;
     }
 
+    #human-player-area {
+        --card-width: 32px;
+        --card-height: 42px;
+        --card-font-size: 0.82rem;
+        --hand-gap: 4px;
+    }
+
     #human-hand.hand-display {
-        flex: 1 1 auto !important;
-        min-width: 0 !important;
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        justify-content: flex-start !important;
-        align-items: center !important;
-        overflow-x: auto !important;
-        overflow-y: hidden !important;
-        -webkit-overflow-scrolling: touch !important;
-        touch-action: pan-x !important;
-        padding: 4px 10px 4px 6px !important;
-        gap: 4px !important;
-        box-sizing: border-box !important;
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        align-items: center;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x;
+        padding: 4px 10px 4px 6px;
+        gap: 4px;
+        box-sizing: border-box;
     }
     #human-hand .minute-card {
-        min-width: 30px !important;
-        width: 32px !important;
-        height: 42px !important;
-        font-size: 0.82rem !important;
-        flex: 0 0 auto !important;
+        min-width: 30px;
+        flex: 0 0 auto;
     }
 
     #human-controls.hand-controls {
