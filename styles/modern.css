@@ -581,35 +581,14 @@ details.hud-drawer[open] > .hud-drawer-body {
     width: 100% !important;
     box-sizing: border-box !important;
 }
+/* 全數視窗展開時統一採用「方案 B（邊框對齊一體化標題欄）」
+   特色：頂部圓角對齊外框 (10px 10px 0 0)，去除頂部與左右邊框，底部採細緻暗金分隔線，融入視窗頂部 Titlebar */
 details.hud-drawer[open] > .side-panel-summary {
     display: flex !important;
     width: 100% !important;
     align-items: center !important;
     justify-content: space-between !important;
     margin-bottom: 8px !important;
-    background: rgba(255, 210, 127, 0.1) !important;
-    border-color: rgba(255, 210, 127, 0.35) !important;
-    flex: 0 0 auto !important;
-    box-sizing: border-box !important;
-}
-
-/* =========================================================
-   【方案比較實驗】針對不同視窗套用不同頂欄風格
-   ========================================================= */
-
-/* 方案 A（精緻頂欄卡片化）：套用於「能力與進化 (#evo-panel-details)」與「遊戲日誌 (#log-panel-details)」
-   特色：適度圓角 (9px)，左右均勻內縮，重置按鈕與箭頭位於安全區內，保留獨立卡片層次感 */
-#evo-panel-details[open] > .side-panel-summary,
-#log-panel-details[open] > .side-panel-summary {
-    border-radius: 9px !important;
-    padding: 6px 12px 6px 14px !important;
-}
-
-/* 方案 B（邊框對齊一體化）：套用於「本回合出牌 (#played-panel-details)」與「積分榜 (#scores-panel-details)」
-   特色：頂部圓角對齊外框 (10px 10px 0 0)，底部採單一分隔線，融入視窗結構類似經典系統 Titlebar */
-#played-panel-details[open] > .side-panel-summary,
-#scores-panel-details[open] > .side-panel-summary,
-#players-panel-details[open] > .side-panel-summary {
     border-radius: 10px 10px 0 0 !important;
     border-top: none !important;
     border-left: none !important;
@@ -617,13 +596,16 @@ details.hud-drawer[open] > .side-panel-summary {
     border-bottom: 1px solid rgba(255, 210, 127, 0.28) !important;
     background: rgba(255, 210, 127, 0.08) !important;
     padding: 7px 12px 7px 12px !important;
+    flex: 0 0 auto !important;
+    box-sizing: border-box !important;
 }
 
 details.hud-drawer[open] > .side-panel-summary::after {
     transform: rotate(180deg);
 }
 .side-panel-summary:hover {
-    border-color: rgba(255, 210, 127, 0.5) !important;
+    border-bottom-color: rgba(255, 210, 127, 0.6) !important;
+    background: rgba(255, 210, 127, 0.12) !important;
     color: #fff4d6 !important;
 }
 
@@ -804,18 +786,23 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
     gap: 4px;
     width: 100%;
 }
+/* 角色項目頂部標題區：依「方案 A（卡片化圓角）」精進，獨立圓角卡片包覆 */
 .player-card-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    padding-bottom: 3px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 210, 127, 0.09) !important;
+    border: 1px solid rgba(255, 210, 127, 0.22) !important;
+    border-radius: 9px !important;
+    padding: 4px 8px !important;
+    margin-bottom: 3px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .player-card-name-group {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     min-width: 0;
     flex: 1;
 }
@@ -831,7 +818,7 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
 .player-you-pill {
     display: inline-block;
     padding: 0 4px;
-    border-radius: 3px;
+    border-radius: 4px;
     background: var(--gold);
     color: #111;
     font-size: 0.6rem;
@@ -843,10 +830,10 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 5px;
-    padding: 1px 5px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 210, 127, 0.25);
+    border-radius: 6px;
+    padding: 1px 6px;
     font-size: 0.68rem;
     white-space: nowrap;
     flex-shrink: 0;
