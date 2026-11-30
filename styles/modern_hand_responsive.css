@@ -1325,8 +1325,7 @@
    特點：精簡單行頂部 Header、側邊抽屜滑出面板、沉浸式鐘面與橫向底部手牌塢
    ========================================================= */
 @media (max-height: 520px) and (orientation: landscape),
-       (max-height: 520px) and (min-width: 521px),
-       body[data-device-mode="mobile-landscape"] {
+       (max-height: 520px) and (min-width: 521px) {
 
     html, body {
         height: 100% !important;
@@ -1678,130 +1677,100 @@
    減少重複元素展示，隱藏裝飾性試管液體與齒輪鏈，只保留清晰數值
    ========================================================= */
 @media (max-width: 1024px), (max-height: 520px) {
-    .resource-chip--mana.has-mech-gauge,
-    .resource-chip--gear.has-mech-gauge,
-    body.is-compact-device .resource-chip--mana.has-mech-gauge,
-    body.is-compact-device .resource-chip--gear.has-mech-gauge,
-    body.is-device-mobile-portrait .resource-chip--mana.has-mech-gauge,
-    body.is-device-mobile-portrait .resource-chip--gear.has-mech-gauge,
-    body.is-device-mobile-landscape .resource-chip--mana.has-mech-gauge,
-    body.is-device-mobile-landscape .resource-chip--gear.has-mech-gauge,
-    body.is-device-tablet .resource-chip--mana.has-mech-gauge,
-    body.is-device-tablet .resource-chip--gear.has-mech-gauge {
-        background: transparent !important;
-        box-shadow: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        border: none !important;
+    :is(.resource-chip--mana, .resource-chip--gear).has-mech-gauge {
+        background: transparent;
+        box-shadow: none;
+        padding: 0;
+        margin: 0;
+        border: none;
     }
 
-    .mech-mana-gauge,
-    .mech-gear-gauge,
-    body.is-compact-device .mech-mana-gauge,
-    body.is-compact-device .mech-gear-gauge,
-    body.is-device-mobile-portrait .mech-mana-gauge,
-    body.is-device-mobile-portrait .mech-gear-gauge,
-    body.is-device-mobile-landscape .mech-mana-gauge,
-    body.is-device-mobile-landscape .mech-gear-gauge,
-    body.is-device-tablet .mech-mana-gauge,
-    body.is-device-tablet .mech-gear-gauge {
-        transform: none !important;
-        margin: 0 !important;
-        padding: 2px 7px !important;
-        display: inline-flex !important;
-        flex-direction: row !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 4px !important;
-        border-radius: 999px !important;
-        border: 1px solid rgba(255, 210, 127, 0.28) !important;
-        background: rgba(14, 18, 28, 0.85) !important;
-        backdrop-filter: blur(8px) !important;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45) !important;
-        height: 24px !important;
-        box-sizing: border-box !important;
+    :is(.mech-mana-gauge, .mech-gear-gauge) {
+        transform: none;
+        margin: 0;
+        padding: 2px 7px;
+        display: inline-flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 210, 127, 0.28);
+        background: rgba(14, 18, 28, 0.85);
+        backdrop-filter: blur(8px);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+        height: 24px;
+        box-sizing: border-box;
     }
 
     /* 隱藏裝飾性試管液體及多餘複雜零件 */
     .mech-mana-gauge .aether-vial,
-    body.is-compact-device .mech-mana-gauge .aether-vial,
-    body.is-device-mobile-portrait .mech-mana-gauge .aether-vial,
-    body.is-device-mobile-landscape .mech-mana-gauge .aether-vial,
-    body.is-device-tablet .mech-mana-gauge .aether-vial {
-        display: none !important;
-    }
-
-    /* 隱藏裝飾性齒輪鏈軌道 */
-    .mech-gear-gauge .mech-gear-track,
-    body.is-compact-device .mech-gear-gauge .mech-gear-track,
-    body.is-device-mobile-portrait .mech-gear-gauge .mech-gear-track,
-    body.is-device-mobile-landscape .mech-gear-gauge .mech-gear-track,
-    body.is-device-tablet .mech-gear-gauge .mech-gear-track {
-        display: none !important;
+    .mech-gear-gauge .mech-gear-track {
+        display: none;
     }
 
     /* 標籤極簡化 */
     .mech-mana-gauge .mech-gauge-label,
     .mech-gear-gauge .mech-gauge-label {
-        display: inline-block !important;
-        font-size: 0.68rem !important;
-        font-weight: 800 !important;
-        letter-spacing: 0.5px !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        line-height: 1 !important;
+        display: inline-block;
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        margin: 0;
+        padding: 0;
+        line-height: 1;
     }
     .mech-mana-gauge .mech-gauge-label {
-        color: #70a1ff !important;
-        text-shadow: 0 0 5px rgba(112, 161, 255, 0.6) !important;
+        color: #70a1ff;
+        text-shadow: 0 0 5px rgba(112, 161, 255, 0.6);
     }
     .mech-gear-gauge .mech-gauge-label {
-        color: #ffd27f !important;
-        text-shadow: 0 0 5px rgba(255, 210, 127, 0.6) !important;
+        color: #ffd27f;
+        text-shadow: 0 0 5px rgba(255, 210, 127, 0.6);
     }
 
     /* 數值錶盤改為緊湊數值 */
     .mech-mana-gauge .mech-counter-dial,
     .mech-gear-gauge .mech-counter-dial {
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        min-width: unset !important;
-        line-height: 1 !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        padding: 0;
+        margin: 0;
+        min-width: unset;
+        line-height: 1;
     }
 
     .mech-mana-gauge .aether-val,
     .mech-gear-gauge .mech-gear-val {
-        font-size: 0.84rem !important;
-        font-weight: 900 !important;
-        line-height: 1 !important;
-        font-family: inherit !important;
+        font-size: 0.84rem;
+        font-weight: 900;
+        line-height: 1;
+        font-family: inherit;
     }
     .mech-mana-gauge .aether-val {
-        color: #e0f2fe !important;
-        text-shadow: 0 0 6px rgba(112, 161, 255, 0.7) !important;
+        color: #e0f2fe;
+        text-shadow: 0 0 6px rgba(112, 161, 255, 0.7);
     }
     .mech-gear-gauge .mech-gear-val {
-        color: #fffbeb !important;
-        text-shadow: 0 0 6px rgba(255, 210, 127, 0.7) !important;
+        color: #fffbeb;
+        text-shadow: 0 0 6px rgba(255, 210, 127, 0.7);
     }
 
     /* 狀態色彩反饋：處決／危險狀態輕量化提示 */
     .mech-gear-gauge.is-danger {
-        border-color: rgba(255, 71, 87, 0.6) !important;
-        background: rgba(45, 12, 18, 0.85) !important;
+        border-color: rgba(255, 71, 87, 0.6);
+        background: rgba(45, 12, 18, 0.85);
     }
     .mech-gear-gauge.is-danger .mech-gear-val {
-        color: #ff6b81 !important;
+        color: #ff6b81;
     }
 
     .mech-mana-gauge.is-depleted {
-        opacity: 0.6 !important;
+        opacity: 0.6;
     }
 }
 

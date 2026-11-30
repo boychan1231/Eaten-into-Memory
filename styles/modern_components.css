@@ -695,29 +695,29 @@
 
 /* --- ⚙️ 蒸氣龐克擬物化機構：機芯齒輪鏈 & MP 能量管 (Modern PixiJS 改良) --- */
 .resource-chip.has-mech-gauge {
-    display: inline-flex !important;
-    align-items: center !important;
-    padding: 3px 8px !important;
-    border-radius: 8px !important;
-    background: rgba(18, 14, 26, 0.85) !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
-    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.8), 0 2px 6px rgba(0, 0, 0, 0.4) !important;
-    overflow: visible !important;
-    white-space: nowrap !important;
-    min-height: 28px !important;
-    box-sizing: border-box !important;
+    display: inline-flex;
+    align-items: center;
+    padding: var(--chip-padding, 3px 8px);
+    border-radius: var(--chip-radius, 8px);
+    background: var(--chip-bg, rgba(18, 14, 26, 0.85));
+    border: var(--chip-border, 1px solid rgba(255, 255, 255, 0.14));
+    box-shadow: var(--chip-shadow, inset 0 1px 4px rgba(0, 0, 0, 0.8), 0 2px 6px rgba(0, 0, 0, 0.4));
+    overflow: visible;
+    white-space: nowrap;
+    min-height: var(--chip-min-h, 28px);
+    box-sizing: border-box;
 }
 
 .resource-chip--gear.has-mech-gauge {
-    border-color: rgba(255, 210, 127, 0.5) !important;
-    background: linear-gradient(180deg, rgba(38, 28, 18, 0.92) 0%, rgba(18, 13, 8, 0.98) 100%) !important;
-    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 8px rgba(255, 210, 127, 0.22) !important;
+    border-color: var(--chip-gear-border, rgba(255, 210, 127, 0.5));
+    background: var(--chip-gear-bg, linear-gradient(180deg, rgba(38, 28, 18, 0.92) 0%, rgba(18, 13, 8, 0.98) 100%));
+    box-shadow: var(--chip-gear-shadow, inset 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 8px rgba(255, 210, 127, 0.22));
 }
 
 .resource-chip--mana.has-mech-gauge {
-    border-color: rgba(174, 108, 255, 0.55) !important;
-    background: linear-gradient(180deg, rgba(32, 20, 48, 0.92) 0%, rgba(14, 9, 24, 0.98) 100%) !important;
-    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 8px rgba(174, 108, 255, 0.25) !important;
+    border-color: var(--chip-mana-border, rgba(174, 108, 255, 0.55));
+    background: var(--chip-mana-bg, linear-gradient(180deg, rgba(32, 20, 48, 0.92) 0%, rgba(14, 9, 24, 0.98) 100%));
+    box-shadow: var(--chip-mana-shadow, inset 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 8px rgba(174, 108, 255, 0.25));
 }
 
 .player-stats-grid .resource-chip.has-mech-gauge {
@@ -838,22 +838,22 @@
 }
 
 .mech-counter-dial {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 1px 6px !important;
-    background: #0d0a08 !important;
-    border: 1px solid rgba(255, 210, 127, 0.45) !important;
-    border-radius: 4px !important;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 4px rgba(255, 210, 127, 0.2) !important;
-    margin-left: auto !important;
-    min-width: 20px !important;
-    flex-shrink: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1px 6px;
+    background: #0d0a08;
+    border: 1px solid rgba(255, 210, 127, 0.45);
+    border-radius: 4px;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 4px rgba(255, 210, 127, 0.2);
+    margin-left: auto;
+    min-width: 20px;
+    flex-shrink: 0;
 }
 
 .mech-counter-dial.aether-dial {
-    border-color: rgba(174, 108, 255, 0.5) !important;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 5px rgba(174, 108, 255, 0.25) !important;
+    border-color: rgba(174, 108, 255, 0.5);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 5px rgba(174, 108, 255, 0.25);
 }
 
 .mech-gear-val {
