@@ -590,7 +590,35 @@ details.hud-drawer[open] > .side-panel-summary {
     background: rgba(255, 210, 127, 0.1) !important;
     border-color: rgba(255, 210, 127, 0.35) !important;
     flex: 0 0 auto !important;
+    box-sizing: border-box !important;
 }
+
+/* =========================================================
+   【方案比較實驗】針對不同視窗套用不同頂欄風格
+   ========================================================= */
+
+/* 方案 A（精緻頂欄卡片化）：套用於「能力與進化 (#evo-panel-details)」與「遊戲日誌 (#log-panel-details)」
+   特色：適度圓角 (9px)，左右均勻內縮，重置按鈕與箭頭位於安全區內，保留獨立卡片層次感 */
+#evo-panel-details[open] > .side-panel-summary,
+#log-panel-details[open] > .side-panel-summary {
+    border-radius: 9px !important;
+    padding: 6px 12px 6px 14px !important;
+}
+
+/* 方案 B（邊框對齊一體化）：套用於「本回合出牌 (#played-panel-details)」與「積分榜 (#scores-panel-details)」
+   特色：頂部圓角對齊外框 (10px 10px 0 0)，底部採單一分隔線，融入視窗結構類似經典系統 Titlebar */
+#played-panel-details[open] > .side-panel-summary,
+#scores-panel-details[open] > .side-panel-summary,
+#players-panel-details[open] > .side-panel-summary {
+    border-radius: 10px 10px 0 0 !important;
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-bottom: 1px solid rgba(255, 210, 127, 0.28) !important;
+    background: rgba(255, 210, 127, 0.08) !important;
+    padding: 7px 12px 7px 12px !important;
+}
+
 details.hud-drawer[open] > .side-panel-summary::after {
     transform: rotate(180deg);
 }
