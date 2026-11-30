@@ -258,29 +258,13 @@
 							</div>
 						</div>
 
-						<!-- 1. 遊戲日誌（預設收合） -->
-						<details id="log-panel-details" class="log-section side-panel-group hud-drawer">
-							<summary class="side-panel-summary">
-								<span class="summary-label"><span class="material-symbols-outlined icon-inline">edit_note</span><span data-i18n="ui.drawers.log">遊戲日誌</span></span>
-								<span class="drawer-size-btn-group">
-									<button type="button" class="drawer-size-action-btn btn-size-reset" title="重置預設尺寸">↺</button>
-								</span>
-							</summary>
-							<div class="hud-drawer-body">
-								<div class="drawer-mobile-header">
-									<div class="drawer-mobile-handle"></div>
-									<div class="drawer-mobile-title-bar">
-										<span class="drawer-mobile-title"><span class="material-symbols-outlined icon-inline">edit_note</span><span data-i18n="ui.drawers.log">遊戲日誌</span></span>
-										<button type="button" class="drawer-mobile-close-btn" aria-label="關閉">✕</button>
-									</div>
-								</div>
-								<div id="game-log-container">
-									<ul id="log-list">
-										<li>點擊「開始新遊戲」，然後點擊「下一回合」翻開小時卡</li>
-									</ul>
-								</div>
-							</div>
-						</details>
+						<!-- 1. 遊戲日誌（獨立大視窗按鈕） -->
+						<div id="log-panel-details" class="log-panel-trigger-wrap">
+							<button type="button" id="btn-open-log-modal" class="side-panel-summary game-log-open-btn" title="打開遊戲日誌大視窗" aria-label="打開遊戲日誌大視窗">
+								<span class="summary-label"><span class="material-symbols-outlined icon-inline">history_edu</span><span data-i18n="ui.drawers.log">遊戲日誌</span></span>
+								<span class="material-symbols-outlined icon-inline" style="font-size:0.95rem; margin-left:4px; opacity:0.85;">open_in_new</span>
+							</button>
+						</div>
 
 						<!-- 2. 積分 -->
 						<details id="scores-panel-details" class="side-panel-group hud-drawer">
@@ -1352,6 +1336,32 @@
 							</div>
 						</div>
 					</details>
+				</div>
+			</div>
+
+			<!-- 獨立大視窗遊戲日誌彈窗 (Game Log Modal) -->
+			<div id="game-log-modal-overlay" class="modal-overlay hidden" aria-modal="true" role="dialog">
+				<div class="modal game-log-modal">
+					<div class="game-log-modal-header">
+						<h2 class="game-log-modal-title"><span class="material-symbols-outlined icon-inline">history_edu</span> <span data-i18n="ui.log_modal.title">遊戲日誌</span></h2>
+						<div class="game-log-modal-actions">
+							<button id="btn-log-modal-scroll-bottom" class="game-log-action-btn" type="button" title="滾動至最新日誌">
+								<span class="material-symbols-outlined icon-inline">arrow_downward</span>
+								<span data-i18n="ui.log_modal.scroll_bottom">跳至最新</span>
+							</button>
+							<span id="game-log-modal-close-btn" class="modal-close-btn" role="button" tabindex="0" title="關閉日誌" aria-label="關閉日誌">&times;</span>
+						</div>
+					</div>
+					<div class="game-log-modal-body">
+						<div id="game-log-container">
+							<ul id="log-list">
+								<li>點擊「開始新遊戲」，然後點擊「下一回合」翻開小時卡</li>
+							</ul>
+						</div>
+					</div>
+					<div class="game-log-modal-footer">
+						<span data-i18n="ui.log_modal.hint">可按 ESC 或點擊右上角關閉視窗</span>
+					</div>
 				</div>
 			</div>
 

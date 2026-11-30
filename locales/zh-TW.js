@@ -40,6 +40,11 @@
                 players: '角色',
                 evo: '異能'
             },
+            log_modal: {
+                title: '遊戲日誌',
+                scroll_bottom: '跳至最新',
+                hint: '可按 ESC 或點擊右上角關閉視窗'
+            },
             touch_preview: {
                 tier_low: '低點避險',
                 tier_mid: '中段核心',

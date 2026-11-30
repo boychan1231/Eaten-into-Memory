@@ -42,14 +42,12 @@
 			<div id="game-content" class="tab-content active-tab">
 				<div class="main-area">
 					<div class="log-section game-panel">
-						<details id="log-panel-details" class="classic-log-details">
-							<summary class="log-section-title classic-log-summary"><span class="material-symbols-outlined icon-inline">edit_note</span><span data-i18n="ui.drawers.log">遊戲日誌</span></summary>
-							<div id="game-log-container">
-								<ul id="log-list">
-									<li>點擊「開始新遊戲」，然後點擊「下一回合」翻開小時卡</li>
-								</ul>
-							</div>
-						</details>
+						<div id="log-panel-details" class="classic-log-trigger-wrap" style="margin-bottom:8px;">
+							<button type="button" id="btn-open-log-modal" class="side-panel-summary game-log-open-btn" style="width:100%; justify-content:center; padding:10px; border-radius:8px; font-size:0.95rem;" title="打開遊戲日誌大視窗" aria-label="打開遊戲日誌大視窗">
+								<span class="summary-label"><span class="material-symbols-outlined icon-inline">history_edu</span><span data-i18n="ui.drawers.log">遊戲日誌</span></span>
+								<span class="material-symbols-outlined icon-inline" style="font-size:1.05rem; margin-left:6px; opacity:0.85;">open_in_new</span>
+							</button>
+						</div>
 						<div id="evolution-progress-area" class="progress-area"></div>
 					</div>
 
@@ -897,6 +895,32 @@
 							</div>
 						</div>
 					</details>
+				</div>
+			</div>
+
+			<!-- 獨立大視窗遊戲日誌彈窗 (Game Log Modal) -->
+			<div id="game-log-modal-overlay" class="modal-overlay hidden" aria-modal="true" role="dialog">
+				<div class="modal game-log-modal">
+					<div class="game-log-modal-header">
+						<h2 class="game-log-modal-title"><span class="material-symbols-outlined icon-inline">history_edu</span> <span data-i18n="ui.log_modal.title">遊戲日誌</span></h2>
+						<div class="game-log-modal-actions">
+							<button id="btn-log-modal-scroll-bottom" class="game-log-action-btn" type="button" title="滾動至最新日誌">
+								<span class="material-symbols-outlined icon-inline">arrow_downward</span>
+								<span data-i18n="ui.log_modal.scroll_bottom">跳至最新</span>
+							</button>
+							<span id="game-log-modal-close-btn" class="modal-close-btn" role="button" tabindex="0" title="關閉日誌" aria-label="關閉日誌">&times;</span>
+						</div>
+					</div>
+					<div class="game-log-modal-body">
+						<div id="game-log-container">
+							<ul id="log-list">
+								<li>點擊「開始新遊戲」，然後點擊「下一回合」翻開小時卡</li>
+							</ul>
+						</div>
+					</div>
+					<div class="game-log-modal-footer">
+						<span data-i18n="ui.log_modal.hint">可按 ESC 或點擊右上角關閉視窗</span>
+					</div>
 				</div>
 			</div>
 

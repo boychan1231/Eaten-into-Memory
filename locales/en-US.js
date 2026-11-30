@@ -40,6 +40,11 @@
                 players: 'Roles',
                 evo: 'Skills'
             },
+            log_modal: {
+                title: 'Game Log',
+                scroll_bottom: 'Jump to Latest',
+                hint: 'Press ESC or click top-right close button to exit'
+            },
             touch_preview: {
                 tier_low: 'Low Safe',
                 tier_mid: 'Mid Core',

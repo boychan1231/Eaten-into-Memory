@@ -1,5 +1,115 @@
 /* styles/style_modals_fx.css — 彈窗、特殊勝利、AI 卡片、進化面板與戰鬥特效（由 style.css 拆出） */
-/* --- 彈窗 Overlay --- */
+/* --- 遊戲日誌大視窗彈窗 (Game Log Modal) --- */
+.game-log-modal {
+    width: min(880px, calc(100vw - 32px));
+    max-width: 880px;
+    height: min(780px, 86vh);
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 24px 20px 24px;
+    background: rgba(14, 18, 28, 0.98);
+    border: 1.5px solid var(--sem-gold-border, rgba(201, 162, 75, 0.72));
+    border-radius: 18px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.88), 0 0 35px rgba(255, 210, 127, 0.18);
+    backdrop-filter: blur(20px);
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.game-log-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 14px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 210, 127, 0.28);
+    flex: 0 0 auto;
+}
+
+.game-log-modal-title {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--color-gold, #ffd27f);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 10px rgba(255, 210, 127, 0.35);
+}
+
+.game-log-modal-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.game-log-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 210, 127, 0.35);
+    color: var(--color-gold, #ffd27f);
+    transition: all 0.2s ease;
+}
+
+.game-log-action-btn:hover {
+    background: rgba(255, 210, 127, 0.2);
+    border-color: var(--color-gold, #ffd27f);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(255, 210, 127, 0.3);
+}
+
+.game-log-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 6px;
+    border-radius: 10px;
+    background: rgba(6, 8, 14, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    padding: 12px;
+    box-sizing: border-box;
+}
+
+.game-log-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 0.82rem;
+    color: #94a3b8;
+    flex: 0 0 auto;
+}
+
+/* 讓大視窗內的日誌清單擁有大空間舒適閱讀排版 */
+.game-log-modal #game-log-container {
+    height: 100%;
+    max-height: none !important;
+    overflow-y: auto;
+}
+
+.game-log-modal #log-list li {
+    font-size: 0.96rem;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    border-radius: 6px;
+    line-height: 1.6;
+}
+
+.game-log-open-btn {
+    cursor: pointer;
+}
 .modal-overlay {
     position: fixed; inset: 0; background: rgba(0,0,0,0.65);
     display: none; align-items: center; justify-content: center; z-index: var(--z-modal, 5000);

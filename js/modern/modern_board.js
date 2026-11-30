@@ -1679,6 +1679,23 @@
                 e.preventDefault();
                 e.stopPropagation();
                 const targetId = btn.dataset ? btn.dataset.drawerTarget : btn.getAttribute('data-drawer-target');
+
+                if (targetId === 'log-panel-details') {
+                    // 日誌直接開啟獨立大視窗彈窗
+                    const logModalOverlay = document.getElementById('game-log-modal-overlay');
+                    const logModalCloseBtn = document.getElementById('game-log-modal-close-btn');
+                    if (logModalOverlay && typeof window.openModal === 'function') {
+                        window.openModal(logModalOverlay, logModalCloseBtn || undefined);
+                        if (typeof window.scrollLogToBottom === 'function') {
+                            setTimeout(window.scrollLogToBottom, 40);
+                        }
+                    }
+                    if (window.gameAudio && typeof window.gameAudio.playClick === 'function') {
+                        window.gameAudio.playClick();
+                    }
+                    return;
+                }
+
                 const target = targetId ? document.getElementById(targetId) : null;
                 if (!target) return;
 
@@ -1687,9 +1704,6 @@
                     if (other !== target && other.open) other.open = false;
                 });
                 target.open = willOpen;
-                if (willOpen && target.id === 'log-panel-details' && typeof window.scrollLogToBottom === 'function') {
-                    setTimeout(window.scrollLogToBottom, 60);
-                }
                 if (window.gameAudio && typeof window.gameAudio.playClick === 'function') {
                     window.gameAudio.playClick();
                 }
@@ -1781,9 +1795,6 @@
                             drawers.forEach(other => {
                                 if (other !== drawer && other.open) other.open = false;
                             });
-                        }
-                        if (drawer.id === 'log-panel-details' && typeof window.scrollLogToBottom === 'function') {
-                            setTimeout(window.scrollLogToBottom, 60);
                         }
                     }
                     setTimeout(updateMobileDrawerState, 30);
