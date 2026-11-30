@@ -1201,6 +1201,30 @@
         padding: 0 !important;
         background: transparent !important;
         border: none !important;
+        position: relative !important;
+        overflow: visible !important;
+    }
+    .minute-hand-float-bar {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 4px !important;
+        padding: 2px 6px !important;
+        margin-bottom: 3px !important;
+        border-radius: 6px !important;
+        max-width: 90vw !important;
+    }
+    .minute-hand-float-label {
+        font-size: 0.72rem !important;
+        white-space: nowrap !important;
+    }
+    .minute-float-btn {
+        height: 24px !important;
+        padding: 2px 6px !important;
+        font-size: 0.72rem !important;
+        border-radius: 4px !important;
+        white-space: nowrap !important;
     }
     .hand-action-btns {
         display: flex !important;
@@ -1611,9 +1635,76 @@
     }
 
     #human-controls.hand-controls {
+        position: relative !important;
+        overflow: visible !important;
         flex: 0 0 auto !important;
         margin: 0 !important;
         padding: 0 !important;
+    }
+    /* 橫屏專屬：浮動能力列改為向上懸浮浮島，避免推擠按鈕列與遮擋手牌滑動 */
+    .minute-hand-float-bar {
+        position: absolute !important;
+        bottom: calc(100% + 4px) !important;
+        right: 0 !important;
+        z-index: 75 !important;
+        max-width: min(280px, 55vw) !important;
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 4px !important;
+        margin-bottom: 0 !important;
+        padding: 2px 6px !important;
+        border-radius: 6px !important;
+        background: rgba(18, 12, 28, 0.92) !important;
+        border: 1px solid rgba(243, 104, 224, 0.5) !important;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7) !important;
+        backdrop-filter: blur(6px) !important;
+        white-space: nowrap !important;
+    }
+    .minute-hand-float-label {
+        font-size: 0.72rem !important;
+    }
+    .minute-hand-float-btns {
+        display: flex !important;
+        gap: 3px !important;
+        flex-wrap: nowrap !important;
+    }
+    .minute-float-btn {
+        height: 24px !important;
+        padding: 2px 6px !important;
+        font-size: 0.72rem !important;
+        border-radius: 4px !important;
+        white-space: nowrap !important;
+    }
+
+    /* 橫屏專屬：教學提示氣泡尺寸上限截斷，避免遮擋中央小時卡與按鈕 */
+    .tutorial-tooltip {
+        width: min(260px, 45vw) !important;
+        max-width: min(260px, 45vw) !important;
+        max-height: 120px !important;
+        overflow-y: auto !important;
+        padding: 6px 10px !important;
+        border-radius: 8px !important;
+        font-size: 0.76rem !important;
+        line-height: 1.35 !important;
+    }
+    .tutorial-tooltip-header {
+        margin-bottom: 3px !important;
+        padding-bottom: 2px !important;
+    }
+    .tutorial-tooltip-body {
+        font-size: 0.76rem !important;
+        line-height: 1.35 !important;
+    }
+    .tutorial-nav-bar {
+        margin-top: 4px !important;
+        padding-top: 3px !important;
+    }
+    .tutorial-nav-btn {
+        height: 20px !important;
+        padding: 1px 6px !important;
+        font-size: 0.7rem !important;
     }
     .hand-action-btns {
         display: flex !important;

@@ -264,10 +264,38 @@
             arrow = 'left';
         }
 
+        // 強化低高度橫屏 (viewportHeight <= 540) 下對手牌與出牌按鈕的幾何避讓
+        const isHandOrControlTarget = (typeof targetEl.closest === 'function') && (
+            targetEl.closest('#human-player-area') ||
+            targetEl.closest('#human-controls') ||
+            targetEl.closest('#human-hand') ||
+            targetEl.closest('.minute-card') ||
+            targetEl.id === 'confirm-move-btn' ||
+            targetEl.id === 'next-step-btn' ||
+            targetEl.id === 'next-round-btn'
+        );
+
+        if (viewportHeight <= 540 && isHandOrControlTarget) {
+            // 動態測量手牌或控制區上緣
+            const handContainer = document.getElementById('human-player-area') || document.getElementById('human-hand');
+            const handTop = handContainer ? handContainer.getBoundingClientRect().top : rect.top;
+            
+            // Y 軸：安全頂在手牌上緣之上至少 10px，且不超出頂部 Header
+            top = Math.max(38, Math.min(top, handTop - tooltipHeight - 10));
+            chosen = 'top';
+            arrow = 'bottom';
+
+            // X 軸避讓右側按鈕區：若目標為右下角按鈕或手牌右緣，將氣泡左移，為右下角出牌按鈕保留至少 130px 絕對淨空
+            const maxRightAllowed = viewportWidth - tooltipWidth - 130;
+            if (maxRightAllowed > 16) {
+                left = Math.max(16, Math.min(left, maxRightAllowed));
+            }
+        }
+
         // 確保提示框完全在可視視窗安全邊界之內
         // 當氣泡位於目標上方時，maxTopAllowed 嚴格限制在目標頂部上方，絕對防止向下推擠覆蓋手牌卡牌
         const maxTopAllowed = (chosen === 'top')
-            ? Math.max(10, rect.top - tooltipHeight - 12)
+            ? Math.max(10, rect.top - tooltipHeight - 10)
             : viewportHeight - tooltipHeight - 10;
         const safeLeft = Math.max(10, Math.min(left, viewportWidth - tooltipWidth - 10));
         const safeTop = Math.max(10, Math.min(top, maxTopAllowed));
