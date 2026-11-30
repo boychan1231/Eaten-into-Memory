@@ -1454,95 +1454,7 @@
     window.getDeviceMode = getDeviceMode;
     window.updateDeviceMode = updateDeviceMode;
 
-    // 左右兩側懸浮抽屜／獨立浮動視窗管理系統 (Floating Windows Manager)
-    const HUD_LAYOUT_STORAGE_KEY = 'eaten_hud_windows_layout';
-    let highestWindowZ = 85;
-
-    function getHudWindowDefaults() {
-        const isWide = (window.innerWidth >= 1200);
-        const leftWidth = isWide ? 260 : 230;
-        const rightWidth = isWide ? 260 : 230;
-        const rightX = Math.max(leftWidth + 40, window.innerWidth - rightWidth - 16);
-        return {
-            'log-panel-details': { x: 16, y: 70, height: 320, open: false },
-            'scores-panel-details': { x: 16, y: 410, height: 280, open: false },
-            'players-panel-details': { x: 16, y: 710, height: 240, open: false },
-            'evo-panel-details': { x: rightX, y: 70, height: 360, open: true },
-            'played-panel-details': { x: rightX, y: 450, height: 280, open: false }
-        };
-    }
-
-    function loadHudWindowsLayout() {
-        try {
-            const raw = localStorage.getItem(HUD_LAYOUT_STORAGE_KEY);
-            if (raw) return JSON.parse(raw);
-        } catch (_) {}
-        return {};
-    }
-
-    function saveHudWindowsLayout(layout) {
-        try {
-            localStorage.setItem(HUD_LAYOUT_STORAGE_KEY, JSON.stringify(layout));
-        } catch (_) {}
-    }
-
-    function bringHudWindowToFront(drawer) {
-        if (!drawer) return;
-        highestWindowZ += 1;
-        drawer.style.setProperty('--window-z-index', highestWindowZ);
-        document.querySelectorAll('details.hud-drawer').forEach(d => {
-            d.classList.toggle('is-focused-window', d === drawer);
-        });
-    }
-
-    function clampWindowPosition(x, y, w, h) {
-        const minX = 6;
-        const maxX = Math.max(minX, window.innerWidth - (w || 190) - 6);
-        const minY = 56;
-        const maxY = Math.max(minY, window.innerHeight - (h || 48) - 10);
-        return {
-            x: Math.max(minX, Math.min(x, maxX)),
-            y: Math.max(minY, Math.min(y, maxY))
-        };
-    }
-
-    function clampWindowHeight(h) {
-        if (!h) return null;
-        const minH = 110;
-        const maxH = Math.max(minH, window.innerHeight - 150);
-        return Math.max(minH, Math.min(h, maxH));
-    }
-
-    function resetHudWindowsLayout() {
-        try { localStorage.removeItem(HUD_LAYOUT_STORAGE_KEY); } catch (_) {}
-        const defaults = getHudWindowDefaults();
-        const isDesktop = (getDeviceMode() === 'desktop');
-        document.querySelectorAll('details.hud-drawer').forEach(drawer => {
-            const def = defaults[drawer.id];
-            if (!def) return;
-            if (isDesktop) {
-                drawer.open = !!def.open;
-                drawer.style.left = `${Math.round(def.x)}px`;
-                drawer.style.top = `${Math.round(def.y)}px`;
-                if (def.height) {
-                    drawer.style.setProperty('--drawer-custom-height', `${Math.round(def.height)}px`);
-                } else {
-                    drawer.style.removeProperty('--drawer-custom-height');
-                }
-            } else {
-                drawer.style.removeProperty('left');
-                drawer.style.removeProperty('top');
-                drawer.style.removeProperty('--drawer-custom-height');
-                drawer.open = false;
-            }
-        });
-        if (window.gameAudio && typeof window.gameAudio.playClick === 'function') {
-            window.gameAudio.playClick();
-        }
-    }
-    window.resetHudWindowsLayout = resetHudWindowsLayout;
-
-    // 左右兩側懸浮抽屜／視窗管理與行動端 Bottom Sheet 開關管理
+    // 左右兩側懸浮抽屜管理與行動端 Bottom Sheet 開關管理
     function initHudDrawerAccordions() {
         updateDeviceMode();
         const mode = getDeviceMode();
@@ -1652,12 +1564,6 @@
             drawers.forEach(drawer => {
                 drawer.addEventListener('toggle', () => {
                     updateMobileDrawerState();
-                    if (getDeviceMode() === 'desktop') {
-                        const layout = loadHudWindowsLayout();
-                        if (!layout[drawer.id]) layout[drawer.id] = {};
-                        layout[drawer.id].open = drawer.open;
-                        saveHudWindowsLayout(layout);
-                    }
                 });
 
                 if (drawer._accordionBound) return;
@@ -1665,10 +1571,15 @@
                 const summary = drawer.querySelector(':scope > summary');
                 if (!summary) return;
                 summary.addEventListener('click', () => {
-                    const isMobile = (getDeviceMode() !== 'desktop');
+                    // 若點擊前為收合狀態，代表即將展開 -> 預先收合同側（手機端則收合全場）其他已展開的抽屜
                     if (!drawer.open) {
+                        const isMobile = (getDeviceMode() !== 'desktop');
                         if (isMobile) {
                             document.querySelectorAll('details.hud-drawer').forEach(other => {
+                                if (other !== drawer && other.open) other.open = false;
+                            });
+                        } else {
+                            drawers.forEach(other => {
                                 if (other !== drawer && other.open) other.open = false;
                             });
                         }
@@ -1682,115 +1593,134 @@
         });
     }
 
-    // 獨立浮動視窗化系統 (桌機拖曳位置、調整高度、點擊置頂與持久化儲存)
+    // 左右兩側懸浮抽屜自訂調整大小 (拖曳拉伸、雙擊重置、快捷尺寸切換、localStorage 記憶)
     function initHudDrawerResize() {
-        const defaults = getHudWindowDefaults();
-        const savedLayout = loadHudWindowsLayout();
-        const isDesktop = (getDeviceMode() === 'desktop');
+        ['.hud-drawer-left', '.hud-drawer-right'].forEach(stackSelector => {
+            const isLeft = stackSelector.includes('left');
+            const stack = document.querySelector(stackSelector);
+            if (!stack) return;
+            const drawers = Array.from(stack.querySelectorAll(':scope > details.hud-drawer'));
 
-        const drawers = Array.from(document.querySelectorAll('details.hud-drawer'));
-
-        // 1. 初始化各視窗座標、高度與摺疊狀態
-        drawers.forEach(drawer => {
-            const def = defaults[drawer.id] || { x: 20, y: 80, height: 260, open: false };
-            const saved = savedLayout[drawer.id] || {};
-            const initialX = (typeof saved.x === 'number') ? saved.x : def.x;
-            const initialY = (typeof saved.y === 'number') ? saved.y : def.y;
-            const initialH = clampWindowHeight((typeof saved.height === 'number') ? saved.height : def.height);
-            const initialOpen = (typeof saved.open === 'boolean') ? saved.open : def.open;
-
-            if (isDesktop) {
-                const clamped = clampWindowPosition(initialX, initialY, 240, initialH);
-                drawer.style.left = `${Math.round(clamped.x)}px`;
-                drawer.style.top = `${Math.round(clamped.y)}px`;
-                if (initialH) drawer.style.setProperty('--drawer-custom-height', `${Math.round(initialH)}px`);
-                drawer.open = !!initialOpen;
-            } else {
+            drawers.forEach(drawer => {
+                // 清理殘留的行內絕對定位座標
                 drawer.style.removeProperty('left');
                 drawer.style.removeProperty('top');
-                drawer.style.removeProperty('--drawer-custom-height');
-                drawer.open = false;
-            }
+                drawer.classList.remove('is-moving', 'is-focused-window');
 
-            // 點擊視窗內任意元素立即置頂 z-index
-            drawer.addEventListener('pointerdown', () => {
-                if (getDeviceMode() === 'desktop') {
-                    bringHudWindowToFront(drawer);
+                if (drawer._resizeBound) return;
+                drawer._resizeBound = true;
+
+                const clampWidth = (w) => {
+                    if (!w) return null;
+                    const maxAllowedW = Math.max(190, Math.min(Math.floor(window.innerWidth * 0.45) - 20, 750));
+                    return Math.max(190, Math.min(w, maxAllowedW));
+                };
+                const clampHeight = (h) => {
+                    if (!h) return null;
+                    const maxAllowedH = Math.max(120, window.innerHeight - 190);
+                    return Math.max(120, Math.min(h, maxAllowedH));
+                };
+
+                const storageKey = `eaten_hud_drawer_size_${drawer.id}`;
+                const applySize = (w, h) => {
+                    const cw = clampWidth(w);
+                    const ch = clampHeight(h);
+                    if (cw) drawer.style.setProperty('--drawer-custom-width', `${Math.round(cw)}px`);
+                    else drawer.style.removeProperty('--drawer-custom-width');
+                    if (ch) drawer.style.setProperty('--drawer-custom-height', `${Math.round(ch)}px`);
+                    else drawer.style.removeProperty('--drawer-custom-height');
+                };
+
+                // 恢復歷史記錄之尺寸
+                try {
+                    const saved = JSON.parse(localStorage.getItem(storageKey));
+                    if (saved && (saved.width || saved.height)) {
+                        applySize(saved.width, saved.height);
+                    }
+                } catch (_) { }
+
+                // 當 PC 視窗大小改變時，動態重新夾限自訂寬高，防止左右側欄或上下重疊
+                const handleResize = () => {
+                    try {
+                        const saved = JSON.parse(localStorage.getItem(storageKey));
+                        if (saved && (saved.width || saved.height)) {
+                            applySize(saved.width, saved.height);
+                        }
+                    } catch (_) { }
+                };
+                window.addEventListener('resize', handleResize);
+
+                // 注入角落拉伸把手與邊界把手
+                const corner = document.createElement('div');
+                corner.className = `hud-drawer-resizer resizer-corner ${isLeft ? 'corner-se' : 'corner-sw'}`;
+                corner.title = '拖曳調整大小 (雙擊重置)';
+                if (isLeft) {
+                    corner.innerHTML = `<svg viewBox="0 0 16 16"><path d="M14 14H10V12H12V10H14V14ZM14 8H12V6H14V8ZM8 14H6V12H8V14Z"/></svg>`;
+                } else {
+                    corner.innerHTML = `<svg viewBox="0 0 16 16"><path d="M2 14H6V12H4V10H2V14ZM2 8H4V6H2V8ZM8 14H10V12H8V14Z"/></svg>`;
                 }
-            }, { passive: true });
+                drawer.appendChild(corner);
 
-            if (drawer._windowSetupDone) return;
-            drawer._windowSetupDone = true;
+                const edgeSide = document.createElement('div');
+                edgeSide.className = `hud-drawer-resizer resizer-edge ${isLeft ? 'resizer-right' : 'resizer-left'}`;
+                edgeSide.title = '拖曳調整寬度';
+                drawer.appendChild(edgeSide);
 
-            const summary = drawer.querySelector(':scope > summary');
+                const edgeBottom = document.createElement('div');
+                edgeBottom.className = 'hud-drawer-resizer resizer-edge resizer-bottom';
+                edgeBottom.title = '拖曳調整高度';
+                drawer.appendChild(edgeBottom);
 
-            // 2. 新增標題列拖曳把手 (Drag Handle)
-            if (summary && !summary.querySelector('.side-panel-drag-handle')) {
-                const dragHandle = document.createElement('span');
-                dragHandle.className = 'side-panel-drag-handle';
-                dragHandle.title = '拖曳移動視窗';
-                dragHandle.setAttribute('aria-label', '拖曳移動視窗');
-                dragHandle.innerHTML = '<span class="material-symbols-outlined">drag_indicator</span>';
-                summary.insertBefore(dragHandle, summary.firstChild);
-
-                // 綁定標題列拖曳移動視窗 (阻斷冒泡避免干擾 PixiJS 鐘面平移)
-                const bindWindowMove = (targetEl) => {
-                    targetEl.addEventListener('pointerdown', (e) => {
-                        if (getDeviceMode() !== 'desktop') return;
-                        if (e.button !== 0 && e.pointerType === 'mouse') return;
-                        // 若點擊了尺寸按鈕或把手之外的特定互動元素，不觸發拖曳
-                        if (e.target && e.target.closest && e.target.closest('.drawer-size-btn-group, .btn-size-reset')) return;
-
+                // 拖曳處理函式 (跨瀏覽器 PointerEvents 相容)
+                const bindDrag = (handle, resizeType) => {
+                    handle.addEventListener('pointerdown', (e) => {
+                        if (!drawer.open) return;
                         e.preventDefault();
-                        e.stopPropagation(); // 關鍵阻斷：防止冒泡至 PixiJS 鐘面或觸發 summary 折疊
-                        bringHudWindowToFront(drawer);
+                        e.stopPropagation();
 
-                        const startPointerX = e.clientX;
-                        const startPointerY = e.clientY;
+                        const startX = e.clientX;
+                        const startY = e.clientY;
                         const rect = drawer.getBoundingClientRect();
-                        const startLeft = rect.left;
-                        const startTop = rect.top;
-                        const drawerW = rect.width;
-                        const drawerH = rect.height;
+                        const startWidth = rect.width;
+                        const startHeight = rect.height;
 
-                        let currentLeft = startLeft;
-                        let currentTop = startTop;
-                        let hasMoved = false;
+                        drawer.classList.add('is-resizing');
+                        document.body.classList.add('hud-drawer-resizing');
+                        try { handle.setPointerCapture(e.pointerId); } catch (_) { }
 
-                        drawer.classList.add('is-moving');
-                        document.body.classList.add('hud-window-moving');
-                        try { targetEl.setPointerCapture(e.pointerId); } catch (_) {}
+                        let currentW = startWidth;
+                        let currentH = startHeight;
 
                         const onPointerMove = (moveEvt) => {
-                            const dx = moveEvt.clientX - startPointerX;
-                            const dy = moveEvt.clientY - startPointerY;
-                            if (!hasMoved && Math.hypot(dx, dy) > 4) {
-                                hasMoved = true;
+                            const dx = moveEvt.clientX - startX;
+                            const dy = moveEvt.clientY - startY;
+
+                            if (resizeType.includes('w') || resizeType.includes('e')) {
+                                const newW = isLeft ? (startWidth + dx) : (startWidth - dx);
+                                currentW = clampWidth(newW);
+                                drawer.style.setProperty('--drawer-custom-width', `${Math.round(currentW)}px`);
                             }
-                            const nextX = startLeft + dx;
-                            const nextY = startTop + dy;
-                            const clamped = clampWindowPosition(nextX, nextY, drawerW, drawerH);
-                            currentLeft = clamped.x;
-                            currentTop = clamped.y;
-                            drawer.style.left = `${Math.round(currentLeft)}px`;
-                            drawer.style.top = `${Math.round(currentTop)}px`;
+                            if (resizeType.includes('s')) {
+                                const newH = startHeight + dy;
+                                currentH = clampHeight(newH);
+                                drawer.style.setProperty('--drawer-custom-height', `${Math.round(currentH)}px`);
+                            }
                         };
 
                         const onPointerUp = (upEvt) => {
-                            drawer.classList.remove('is-moving');
-                            document.body.classList.remove('hud-window-moving');
-                            try { targetEl.releasePointerCapture(upEvt.pointerId); } catch (_) {}
+                            drawer.classList.remove('is-resizing');
+                            document.body.classList.remove('hud-drawer-resizing');
+                            try { handle.releasePointerCapture(upEvt.pointerId); } catch (_) { }
                             window.removeEventListener('pointermove', onPointerMove);
                             window.removeEventListener('pointerup', onPointerUp);
                             window.removeEventListener('pointercancel', onPointerUp);
 
-                            if (hasMoved) {
-                                const layout = loadHudWindowsLayout();
-                                if (!layout[drawer.id]) layout[drawer.id] = {};
-                                layout[drawer.id].x = Math.round(currentLeft);
-                                layout[drawer.id].y = Math.round(currentTop);
-                                saveHudWindowsLayout(layout);
-                            }
+                            try {
+                                localStorage.setItem(storageKey, JSON.stringify({
+                                    width: Math.round(currentW),
+                                    height: Math.round(currentH)
+                                }));
+                            } catch (_) { }
                         };
 
                         window.addEventListener('pointermove', onPointerMove);
@@ -1799,138 +1729,67 @@
                     });
                 };
 
-                bindWindowMove(dragHandle);
-            }
+                bindDrag(corner, isLeft ? 'se' : 'sw');
+                bindDrag(edgeSide, isLeft ? 'e' : 'w');
+                bindDrag(edgeBottom, 's');
 
-            // 3. 注入底部高度調整把手 (Resize Handle - 專注調整高度與最小/最大夾緊)
-            let edgeBottom = drawer.querySelector('.hud-drawer-resizer.resizer-bottom');
-            if (!edgeBottom) {
-                edgeBottom = document.createElement('div');
-                edgeBottom.className = 'hud-drawer-resizer resizer-edge resizer-bottom';
-                edgeBottom.title = '拖曳調整高度';
-                edgeBottom.setAttribute('aria-label', '拖曳調整高度');
-                drawer.appendChild(edgeBottom);
-            }
-
-            edgeBottom.addEventListener('pointerdown', (e) => {
-                if (getDeviceMode() !== 'desktop') return;
-                if (!drawer.open) return;
-                e.preventDefault();
-                e.stopPropagation(); // 阻斷冒泡至鐘面平移
-                bringHudWindowToFront(drawer);
-
-                const startY = e.clientY;
-                const rect = drawer.getBoundingClientRect();
-                const startHeight = rect.height;
-
-                drawer.classList.add('is-resizing');
-                document.body.classList.add('hud-drawer-resizing');
-                try { edgeBottom.setPointerCapture(e.pointerId); } catch (_) {}
-
-                let currentH = startHeight;
-
-                const onPointerMove = (moveEvt) => {
-                    const dy = moveEvt.clientY - startY;
-                    currentH = clampWindowHeight(startHeight + dy);
-                    drawer.style.setProperty('--drawer-custom-height', `${Math.round(currentH)}px`);
-                };
-
-                const onPointerUp = (upEvt) => {
-                    drawer.classList.remove('is-resizing');
-                    document.body.classList.remove('hud-drawer-resizing');
-                    try { edgeBottom.releasePointerCapture(upEvt.pointerId); } catch (_) {}
-                    window.removeEventListener('pointermove', onPointerMove);
-                    window.removeEventListener('pointerup', onPointerUp);
-                    window.removeEventListener('pointercancel', onPointerUp);
-
-                    const layout = loadHudWindowsLayout();
-                    if (!layout[drawer.id]) layout[drawer.id] = {};
-                    layout[drawer.id].height = Math.round(currentH);
-                    saveHudWindowsLayout(layout);
-                };
-
-                window.addEventListener('pointermove', onPointerMove);
-                window.addEventListener('pointerup', onPointerUp);
-                window.addEventListener('pointercancel', onPointerUp);
-            });
-
-            // 雙擊高度把手重設高度
-            edgeBottom.addEventListener('dblclick', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                drawer.style.removeProperty('--drawer-custom-height');
-                const layout = loadHudWindowsLayout();
-                if (layout[drawer.id]) {
-                    delete layout[drawer.id].height;
-                    saveHudWindowsLayout(layout);
-                }
-            });
-
-            // 綁定 summary 內的尺寸重設按鈕 (↺)
-            const resetBtn = drawer.querySelector('.btn-size-reset');
-            if (resetBtn && !resetBtn._bound) {
-                resetBtn._bound = true;
-                resetBtn.addEventListener('click', (e) => {
+                // 雙擊角落重置
+                corner.addEventListener('dblclick', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    drawer.style.removeProperty('--drawer-custom-height');
-                    const layout = loadHudWindowsLayout();
-                    if (layout[drawer.id]) {
-                        delete layout[drawer.id].height;
-                        saveHudWindowsLayout(layout);
-                    }
+                    applySize(null, null);
+                    try { localStorage.removeItem(storageKey); } catch (_) { }
                 });
-            }
-        });
 
-        // 視窗尺寸改變時更新裝置狀態並自動夾緊回可視區
-        const handleWindowResize = () => {
-            updateDeviceMode();
-            const isNowDesktop = (getDeviceMode() === 'desktop');
-            if (!isNowDesktop) {
-                drawers.forEach(drawer => {
-                    drawer.style.removeProperty('left');
-                    drawer.style.removeProperty('top');
-                    drawer.style.removeProperty('--drawer-custom-height');
-                });
-                return;
-            }
-            const layout = loadHudWindowsLayout();
-            drawers.forEach(drawer => {
-                const rect = drawer.getBoundingClientRect();
-                const curLeft = parseFloat(drawer.style.left) || rect.left;
-                const curTop = parseFloat(drawer.style.top) || rect.top;
-                const clamped = clampWindowPosition(curLeft, curTop, rect.width, rect.height);
-                drawer.style.left = `${Math.round(clamped.x)}px`;
-                drawer.style.top = `${Math.round(clamped.y)}px`;
-
-                const curH = parseFloat(drawer.style.getPropertyValue('--drawer-custom-height'));
-                if (curH) {
-                    const clampedH = clampWindowHeight(curH);
-                    drawer.style.setProperty('--drawer-custom-height', `${Math.round(clampedH)}px`);
+                // 綁定 summary 內的尺寸重置按鈕 (↺)
+                const resetBtn = drawer.querySelector('.btn-size-reset');
+                if (resetBtn) {
+                    resetBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        applySize(null, null);
+                        try { localStorage.removeItem(storageKey); } catch (_) { }
+                    });
                 }
-
-                if (!layout[drawer.id]) layout[drawer.id] = {};
-                layout[drawer.id].x = Math.round(clamped.x);
-                layout[drawer.id].y = Math.round(clamped.y);
             });
-            saveHudWindowsLayout(layout);
-        };
-
-        window.addEventListener('resize', handleWindowResize);
-        window.addEventListener('orientationchange', () => {
-            setTimeout(handleWindowResize, 150);
         });
 
-        // 綁定設定面板或全域提供的「重設視窗版面」按鈕
-        const resetLayoutBtn = document.getElementById('reset-window-layout-btn');
-        if (resetLayoutBtn && !resetLayoutBtn._bound) {
-            resetLayoutBtn._bound = true;
-            resetLayoutBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                resetHudWindowsLayout();
+        // 綁定視窗尺寸快捷切換按鈕 (S / M / L)
+        document.querySelectorAll('.drawer-size-btn-group').forEach(group => {
+            if (group._bound) return;
+            group._bound = true;
+            const drawer = group.closest('details.hud-drawer');
+            if (!drawer) return;
+            const storageKey = `eaten_hud_drawer_size_${drawer.id}`;
+
+            group.querySelectorAll('.btn-size-preset').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const preset = btn.dataset.size;
+                    let targetW = 230;
+                    let targetH = 260;
+                    if (preset === 'sm') {
+                        targetW = 200;
+                        targetH = 200;
+                    } else if (preset === 'md') {
+                        targetW = 240;
+                        targetH = 320;
+                    } else if (preset === 'lg') {
+                        targetW = 300;
+                        targetH = 450;
+                    }
+                    drawer.style.setProperty('--drawer-custom-width', `${targetW}px`);
+                    drawer.style.setProperty('--drawer-custom-height', `${targetH}px`);
+                    try {
+                        localStorage.setItem(storageKey, JSON.stringify({
+                            width: targetW,
+                            height: targetH
+                        }));
+                    } catch (_) { }
+                });
             });
-        }
+        });
     }
 
     document.addEventListener('DOMContentLoaded', () => {

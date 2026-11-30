@@ -443,15 +443,6 @@ button:disabled {
     align-items: flex-end !important;
 }
 
-@media (min-width: 769px) and (min-height: 521px) {
-    .hud-drawer-stack {
-        position: static !important;
-        max-height: none !important;
-        display: contents !important;
-        pointer-events: none !important;
-    }
-}
-
 details.hud-drawer {
     pointer-events: auto !important;
     margin: 0 !important;
@@ -493,16 +484,6 @@ details.hud-drawer:not([open]) .drawer-size-btn-group {
         position: relative !important;
         overflow: visible !important;
         box-sizing: border-box !important;
-    }
-
-    details.hud-drawer {
-        position: absolute !important;
-        z-index: var(--window-z-index, 80) !important;
-    }
-    details.hud-drawer.is-moving {
-        transition: none !important;
-        opacity: 0.92 !important;
-        cursor: grab !important;
     }
 }
 
@@ -608,29 +589,6 @@ details.hud-drawer[open] > .side-panel-summary::after {
     color: #fff4d6 !important;
 }
 
-.side-panel-drag-handle {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    margin-right: 6px !important;
-    cursor: grab !important;
-    color: var(--gold) !important;
-    opacity: 0.6 !important;
-    font-size: 0.88rem !important;
-    user-select: none !important;
-    touch-action: none !important;
-    transition: opacity 0.16s ease, transform 0.16s ease !important;
-}
-.side-panel-drag-handle:hover,
-details.hud-drawer.is-moving .side-panel-drag-handle {
-    opacity: 1 !important;
-    transform: scale(1.15) !important;
-}
-.side-panel-drag-handle .material-symbols-outlined {
-    font-size: 1rem !important;
-    pointer-events: none !important;
-}
-
 /* 抽屜標題列中的尺寸快捷控制項 (Size Presets & Reset) */
 .drawer-size-btn-group {
     display: inline-flex !important;
@@ -659,23 +617,15 @@ details.hud-drawer.is-moving .side-panel-drag-handle {
     transform: translateY(-1px) !important;
 }
 
-/* 全域拉伸與移動拖曳狀態保護 */
-body.hud-drawer-resizing,
-body.hud-window-moving {
+/* 全域拉伸狀態保護 */
+body.hud-drawer-resizing {
     user-select: none !important;
     -webkit-user-select: none !important;
-}
-body.hud-window-moving {
-    cursor: grab !important;
 }
 details.hud-drawer.is-resizing {
     border-color: rgba(255, 210, 127, 0.8) !important;
     box-shadow: 0 0 25px rgba(255, 210, 127, 0.35), 0 20px 50px rgba(0, 0, 0, 0.95) !important;
     transition: none !important;
-}
-details.hud-drawer.is-focused-window {
-    border-color: rgba(255, 210, 127, 0.6) !important;
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75), 0 0 16px rgba(255, 210, 127, 0.2) !important;
 }
 
 /* 抽屜自訂拉伸把手 (Corner Grip & Edge Resizers) */
