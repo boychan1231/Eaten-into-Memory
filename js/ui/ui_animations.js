@@ -600,10 +600,10 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
         }
     });
 
-    // 階段 1 (0.00s ~ 0.75s)：[集結] 各玩家蓋牌匯聚於鐘面中央偏下（下移至 y: 92px，完全避開中央小時卡）
+    // 階段 1 (0.00s ~ 0.75s)：[集結] 各玩家蓋牌匯聚於鐘面中央偏下（下移至 y: 140px，徹底避開中央小時卡與數字）
     clashTl.fromTo(banner,
-        { opacity: 0, y: 104, scale: 0.94 },
-        { opacity: 1, y: 92, scale: 1, duration: 0.24, ease: 'power2.out' },
+        { opacity: 0, y: 154, scale: 0.94 },
+        { opacity: 1, y: 140, scale: 1, duration: 0.24, ease: 'power2.out' },
         0
     );
     clashTl.fromTo(slotEls,

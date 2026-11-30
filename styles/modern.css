@@ -1463,8 +1463,8 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
     align-items: center;
     gap: 12px;
     max-width: 94vw;
-    /* 核心下移：鐘面中心小時卡半高約 34px，下移 92px 剛好完全避開小時卡底緣，數字清晰可見且絕不被裁切 */
-    transform: translateY(92px);
+    /* 核心下移：鐘面中心小時卡半高約 34px，下移 140px 徹底避開小時卡與數字範圍，數字清晰可見且絕不被遮擋 */
+    transform: translateY(140px);
     will-change: transform, opacity;
 }
 .minute-clash-title {
