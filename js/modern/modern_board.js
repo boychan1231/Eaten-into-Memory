@@ -1745,6 +1745,15 @@
             });
         }
 
+        // 綁定所有 details.hud-drawer 的原生 toggle 事件，確保任何途徑（點擊 summary、代碼設定）皆雙向同步快捷列 is-active 與 aria-expanded
+        document.querySelectorAll('details.hud-drawer').forEach(drawer => {
+            if (drawer._mobileSyncBound) return;
+            drawer._mobileSyncBound = true;
+            drawer.addEventListener('toggle', () => {
+                updateMobileDrawerState();
+            });
+        });
+
         // 綁定行動端抽屜頂部專屬關閉鈕 (✕)
         document.querySelectorAll('.drawer-mobile-close-btn').forEach(btn => {
             if (btn._bound) return;
