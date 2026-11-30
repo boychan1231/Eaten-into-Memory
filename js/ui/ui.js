@@ -1581,15 +1581,35 @@ document.addEventListener('DOMContentLoaded', () => {
     const logModalOverlay = document.getElementById('game-log-modal-overlay');
     const logModalCloseBtn = document.getElementById('game-log-modal-close-btn');
 
-    if (btnOpenLogModal && logModalOverlay) {
-        btnOpenLogModal.addEventListener('click', () => {
-            if (window.gameAudio) window.gameAudio.playClick();
-            openModal(logModalOverlay, logModalCloseBtn || undefined);
-            if (typeof window.scrollLogToBottom === 'function') {
-                setTimeout(window.scrollLogToBottom, 40);
-            }
-        });
+    const handleOpenLogModal = (e) => {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
+        const overlay = document.getElementById('game-log-modal-overlay');
+        const closeBtn = document.getElementById('game-log-modal-close-btn');
+        if (!overlay) return;
+        if (window.gameAudio && typeof window.gameAudio.playClick === 'function') {
+            window.gameAudio.playClick();
+        }
+        if (typeof openModal === 'function') {
+            openModal(overlay, closeBtn || undefined);
+        } else if (typeof window.openModal === 'function') {
+            window.openModal(overlay, closeBtn || undefined);
+        }
+        if (typeof window.scrollLogToBottom === 'function') {
+            setTimeout(window.scrollLogToBottom, 40);
+        }
+    };
+
+    if (btnOpenLogModal) {
+        btnOpenLogModal.addEventListener('click', handleOpenLogModal);
     }
+
+    // 事件委派雙重保險：處理任何點擊 .game-log-open-btn 或其內部子元素的情形
+    document.addEventListener('click', (e) => {
+        const trigger = e.target && e.target.closest && e.target.closest('.game-log-open-btn, [data-drawer-target="log-panel-details"]');
+        if (trigger) {
+            handleOpenLogModal(e);
+        }
+    });
 
     if (logModalCloseBtn && logModalOverlay) {
         logModalCloseBtn.addEventListener('click', () => {
