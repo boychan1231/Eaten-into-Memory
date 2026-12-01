@@ -108,20 +108,38 @@ function openModal(overlay, focusTarget) {
 
 function closeModal(overlay) {
     if (!overlay) return;
-    overlay.style.display = 'none';
-    overlay.classList.add('hidden');
-    overlay.setAttribute('aria-hidden', 'true');
+
+    // 必須在設定 aria-hidden="true" 之前先移出彈窗內的焦點，避免瀏覽器報 Blocked aria-hidden 警告
+    if (typeof document !== 'undefined' && document.activeElement && typeof overlay.contains === 'function' && overlay.contains(document.activeElement)) {
+        if (typeof document.activeElement.blur === 'function') {
+            try { document.activeElement.blur(); } catch (_) {}
+        }
+    }
 
     const previousFocus = modalFocusMap.get(overlay);
-    if (previousFocus && document.body && document.body.contains(previousFocus) && typeof previousFocus.focus === 'function') {
+    const canRestoreFocus = Boolean(
+        previousFocus &&
+        document.body &&
+        document.body.contains(previousFocus) &&
+        !(typeof overlay.contains === 'function' && overlay.contains(previousFocus)) &&
+        previousFocus.offsetParent !== null &&
+        typeof previousFocus.focus === 'function'
+    );
+
+    if (canRestoreFocus) {
         try { previousFocus.focus(); } catch (_) {}
     } else {
         // Fallback 到主操作區或安全錨點
-        const fallbackEl = document.getElementById('main-area') || document.querySelector('.human-area') || document.body;
+        const fallbackEl = document.getElementById('next-step-btn') || document.getElementById('start-game-btn') || document.body;
         if (fallbackEl && typeof fallbackEl.focus === 'function') {
             try { fallbackEl.focus(); } catch (_) {}
         }
     }
+
+    overlay.style.display = 'none';
+    overlay.classList.add('hidden');
+    overlay.setAttribute('aria-hidden', 'true');
+
     modalFocusMap.delete(overlay);
     const idx = modalOpenOrder.indexOf(overlay);
     if (idx >= 0) modalOpenOrder.splice(idx, 1);
