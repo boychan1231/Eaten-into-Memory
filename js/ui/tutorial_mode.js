@@ -191,15 +191,20 @@
 
         // 若指定為「中央偏右 (center-right)」（如開局歡迎教學指南指向下一回合按鈕），懸浮於中央偏右安全區並指向目標
         if (preferredPlacement === 'center-right') {
+            const isLowHeight = viewportHeight <= 540;
             const idealLeft = viewportWidth > 768
-                ? Math.round(viewportWidth * 0.52)
+                ? Math.round(viewportWidth * 0.50)
                 : Math.round((viewportWidth - tooltipWidth) / 2);
-            const idealTop = Math.round((viewportHeight - tooltipHeight) * 0.42);
-            const maxAllowedTop = rect.top > tooltipHeight + 24
-                ? rect.top - tooltipHeight - 16
-                : viewportHeight - tooltipHeight - 16;
-            const safeLeft = Math.max(12, Math.min(idealLeft, viewportWidth - tooltipWidth - 16));
-            const safeTop = Math.max(64, Math.min(idealTop, maxAllowedTop));
+            const idealTop = Math.round((viewportHeight - tooltipHeight) * (isLowHeight ? 0.30 : 0.42));
+            const minSafeTop = isLowHeight ? 40 : 64;
+            const handContainer = isLowHeight ? (document.getElementById('human-player-area') || document.getElementById('human-hand')) : null;
+            const handTopLimit = handContainer ? handContainer.getBoundingClientRect().top : rect.top;
+            const bottomBoundary = Math.min(rect.top, handTopLimit);
+            const maxAllowedTop = bottomBoundary > tooltipHeight + minSafeTop + 8
+                ? bottomBoundary - tooltipHeight - 12
+                : Math.max(minSafeTop, viewportHeight - tooltipHeight - 12);
+            const safeLeft = Math.max(12, Math.min(idealLeft, viewportWidth - tooltipWidth - 12));
+            const safeTop = Math.max(minSafeTop, Math.min(idealTop, maxAllowedTop));
             const targetCenterX = rect.left + rect.width / 2;
             const arrowX = Math.max(18, Math.min(tooltipWidth - 18, Math.round(targetCenterX - safeLeft)));
             return { left: safeLeft, top: safeTop, arrow: 'bottom', arrowX, arrowY: tooltipHeight };

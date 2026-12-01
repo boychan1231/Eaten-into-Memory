@@ -747,14 +747,14 @@
     outline-offset: 4px;
     box-shadow: 0 0 20px rgba(254, 202, 87, 0.95), inset 0 0 10px rgba(254, 202, 87, 0.5) !important;
     animation: tutorialPulse 1.2s ease-in-out infinite alternate !important;
-    z-index: var(--z-tutorial-spotlight, 7010) !important; /* 保證高於 tooltip，防止氣泡本體或箭頭邊緣誤遮擋按鈕點擊 */
+    z-index: var(--z-tutorial-spotlight, 7000) !important; /* 低於教學指南氣泡，防止大型高亮容器（如手牌塢或面板）遮蓋教學指南 */
     pointer-events: auto !important;
 }
 
 /* 歡迎教學提示：高亮光環上方指向按鈕的跳動箭頭 */
 #tutorial-bounce-arrow {
     position: fixed;
-    z-index: var(--z-tutorial-arrow, 7020);
+    z-index: var(--z-tutorial-arrow, 7030);
     pointer-events: none;
     color: #feca57;
     font-size: 28px;
@@ -805,7 +805,7 @@
     color: #eee;
     font-size: 0.9rem;
     line-height: 1.5;
-    z-index: var(--z-tutorial-tooltip, 7000) !important;
+    z-index: var(--z-tutorial-tooltip, 7020) !important;
     transition: opacity 0.2s ease-in-out;
     pointer-events: auto !important; /* 確保提示框本體可選取閱讀、點擊關閉與切換設定，不穿透至底層按鈕 */
 }

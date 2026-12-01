@@ -164,8 +164,8 @@
     --z-dragging-card: 4000;
     --z-modal: 5000;
     --z-intro: 6000;
-    --z-tutorial-tooltip: 7000;
-    --z-tutorial-spotlight: 7010;
-    --z-tutorial-arrow: 7020;
+    --z-tutorial-spotlight: 7000;
+    --z-tutorial-tooltip: 7020;
+    --z-tutorial-arrow: 7030;
     --z-fx-top: 8000;
 }

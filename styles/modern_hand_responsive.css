@@ -389,7 +389,7 @@
     border: 1.5px solid rgba(255, 210, 127, 0.65) !important;
     border-radius: 14px !important;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 16px rgba(254, 202, 87, 0.25) !important;
-    z-index: var(--z-tutorial-tooltip, 7000) !important;
+    z-index: var(--z-tutorial-tooltip, 7020) !important;
     pointer-events: auto !important;
 }
 .tutorial-tooltip.tutorial-fade-in {
@@ -1690,28 +1690,35 @@
         white-space: nowrap !important;
     }
 
-    /* 橫屏專屬：教學提示氣泡尺寸上限截斷，避免遮擋中央小時卡與按鈕 */
+    /* 橫屏專屬：教學提示氣泡採彈性縱向佈局，放寬高度並僅由內容區捲動，避免標題列與導覽列遭截斷 */
     .tutorial-tooltip {
-        width: min(260px, 45vw) !important;
-        max-width: min(260px, 45vw) !important;
-        max-height: 120px !important;
-        overflow-y: auto !important;
-        padding: 6px 10px !important;
-        border-radius: 8px !important;
-        font-size: 0.76rem !important;
-        line-height: 1.35 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        width: min(320px, 56vw) !important;
+        max-width: min(320px, 56vw) !important;
+        max-height: calc(100dvh - 110px) !important;
+        overflow: visible !important;
+        padding: 7px 10px !important;
+        border-radius: 10px !important;
+        font-size: 0.78rem !important;
+        line-height: 1.38 !important;
     }
     .tutorial-tooltip-header {
-        margin-bottom: 3px !important;
-        padding-bottom: 2px !important;
+        flex: 0 0 auto !important;
+        margin-bottom: 4px !important;
+        padding-bottom: 3px !important;
     }
     .tutorial-tooltip-body {
-        font-size: 0.76rem !important;
-        line-height: 1.35 !important;
+        flex: 1 1 auto !important;
+        max-height: calc(100dvh - 175px) !important;
+        overflow-y: auto !important;
+        font-size: 0.78rem !important;
+        line-height: 1.38 !important;
     }
     .tutorial-nav-bar {
-        margin-top: 4px !important;
-        padding-top: 3px !important;
+        flex: 0 0 auto !important;
+        margin-top: 5px !important;
+        padding-top: 4px !important;
     }
     .tutorial-nav-btn {
         height: 20px !important;
