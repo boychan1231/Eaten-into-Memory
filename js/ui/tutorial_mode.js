@@ -188,15 +188,49 @@
         const tooltipWidth = tooltipRect.width || Math.min(340, viewportWidth - 24);
         const tooltipHeight = tooltipRect.height || 140;
 
-        // 【使用者指示】：當視窗寬度足夠時，統一放到畫面最左邊安全區，絕不干擾中央鐘面、右側面板或底部手牌
+        // 【方案 A】：寬螢幕時動態避讓左側選單群 (.hud-drawer-left)
+        // 優先置於左側選單正下方安全區；若左側抽屜展開導致下方空間不足，則自動移至左側抽屜右緣外側
         const isWideScreen = viewportWidth >= 1000;
         if (isWideScreen) {
-            const left = 20;
-            const minTop = 130; // 避開頂部 header 與左上角抽屜按鈕群
-            const idealTop = Math.round((viewportHeight - tooltipHeight) * 0.38);
-            const maxTop = Math.max(minTop, viewportHeight - tooltipHeight - 20);
+            let leftStackBottom = 72;
+            let leftStackRight = 20;
+            const leftStack = (typeof document !== 'undefined' && typeof document.querySelector === 'function')
+                ? document.querySelector('.hud-drawer-left')
+                : null;
+            if (leftStack && leftStack.children) {
+                Array.from(leftStack.children).forEach(child => {
+                    if (!child || typeof child.getBoundingClientRect !== 'function') return;
+                    const cr = child.getBoundingClientRect();
+                    if (cr.width > 0 && cr.height > 0) {
+                        if (cr.bottom > leftStackBottom) leftStackBottom = cr.bottom;
+                        if (cr.right > leftStackRight) leftStackRight = cr.right;
+                    }
+                });
+            }
+
+            const handArea = (typeof document !== 'undefined' && typeof document.getElementById === 'function')
+                ? document.getElementById('human-player-area')
+                : null;
+            let bottomLimit = viewportHeight - 16;
+            if (handArea && typeof handArea.getBoundingClientRect === 'function') {
+                const hr = handArea.getBoundingClientRect();
+                if (hr.height > 0 && hr.top > 120) {
+                    bottomLimit = Math.min(bottomLimit, hr.top - 10);
+                }
+            }
+
+            const belowTop = Math.round(leftStackBottom + 12);
+            if (belowTop + tooltipHeight <= bottomLimit) {
+                return { left: 20, top: belowTop, arrow: 'none', arrowX: tooltipWidth / 2, arrowY: 0 };
+            }
+
+            // 左側抽屜展開導致正下方空間不足：改置於左側選單右緣外側，絕不遮擋左側選單
+            const safeLeft = Math.max(20, Math.min(Math.round(leftStackRight + 14), viewportWidth - tooltipWidth - 16));
+            const minTop = 72;
+            const maxTop = Math.max(minTop, Math.round(bottomLimit - tooltipHeight));
+            const idealTop = Math.round((viewportHeight - tooltipHeight) * 0.36);
             const safeTop = Math.max(minTop, Math.min(idealTop, maxTop));
-            return { left, top: safeTop, arrow: 'none', arrowX: tooltipWidth / 2, arrowY: 0 };
+            return { left: safeLeft, top: safeTop, arrow: 'none', arrowX: tooltipWidth / 2, arrowY: 0 };
         }
 
         // 若目標為全屏鐘面/桌面容器：懸浮於畫面中央偏右安全區，防止阻擋中央鐘面
@@ -1300,6 +1334,22 @@
                     shownSteps.clear();
                 }
             });
+        }
+
+        // 左側選單抽屜展開／收合或階段進度條縮放時，即時重新計算教學指南避讓位置
+        const scheduleLeftDrawerReposition = () => {
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(() => repositionCurrentTooltip());
+            } else {
+                setTimeout(() => repositionCurrentTooltip(), 16);
+            }
+        };
+        document.querySelectorAll('.hud-drawer-left > details.hud-drawer').forEach(drawerEl => {
+            drawerEl.addEventListener('toggle', scheduleLeftDrawerReposition);
+        });
+        const phaseToggleBtn = document.getElementById('phase-tracker-toggle-btn');
+        if (phaseToggleBtn) {
+            phaseToggleBtn.addEventListener('click', scheduleLeftDrawerReposition);
         }
 
         // 點擊人類角色徽章：隨時展示該角色專屬得分與勝負指南
