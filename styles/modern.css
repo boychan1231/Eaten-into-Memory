@@ -1332,6 +1332,8 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
     inset: 0 !important;
     width: 100% !important;
     height: 100% !important;
+    z-index: 1 !important;
+    isolation: isolate !important;
     pointer-events: auto !important;
     touch-action: none !important;
     cursor: grab;
@@ -1344,6 +1346,7 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
     inset: 0 !important;
     width: 100% !important;
     height: 100% !important;
+    z-index: 1 !important;
     pointer-events: auto !important;
     touch-action: none !important;
 }
