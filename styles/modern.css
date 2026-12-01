@@ -1599,6 +1599,10 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
     text-shadow: 0 0 10px rgba(255, 210, 127, 0.55);
     animation: clashFooterPulse 1.4s ease-in-out infinite;
 }
+@keyframes clashFooterPulse {
+    0%, 100% { opacity: 0.72; transform: translateY(0); }
+    50% { opacity: 1; transform: translateY(-2px); }
+}
 /* =========================================================
    【方案 1】出牌與推進按鈕職責純粹化
    出牌階段只顯示「確認出牌」，結算完成推進階段只顯示「下一回合」

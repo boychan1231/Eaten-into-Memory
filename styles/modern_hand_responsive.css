@@ -1645,8 +1645,13 @@
         position: relative !important;
         overflow: visible !important;
         flex: 0 0 auto !important;
+        width: auto !important;
+        max-width: none !important;
         margin: 0 !important;
         padding: 0 !important;
+    }
+    #action-hint {
+        display: none !important;
     }
     /* 橫屏專屬：浮動能力列改為向上懸浮浮島，避免推擠按鈕列與遮擋手牌滑動 */
     .minute-hand-float-bar {
