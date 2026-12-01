@@ -14,6 +14,28 @@
     let awaitingNoHourClickAck = false;
     let noHourClickAckHandler = null;
     let noHourClickArmTimer = null;
+    // 追蹤當前畫面上正在展示之教學步驟所屬局次與階段，防止同階段內重複 updateUI() 誤呼叫 clearTutorialPointers() 秒殺氣泡
+    let activeTutorialContext = null;
+
+    function setActiveTutorialContext(stepId, stage, gameState) {
+        activeTutorialContext = {
+            stepId,
+            stage,
+            gameRound: gameState ? gameState.gameRound : null,
+            roundMarker: gameState ? gameState.roundMarker : null
+        };
+    }
+
+    function isKeepingActiveStep(stage, gameState) {
+        if (!activeTutorialContext || !gameState) return false;
+        const tooltip = document.getElementById('tutorial-pointer-tooltip');
+        if (!tooltip || tooltip.classList.contains('hidden')) return false;
+        return (
+            activeTutorialContext.stage === stage &&
+            activeTutorialContext.gameRound === gameState.gameRound &&
+            activeTutorialContext.roundMarker === gameState.roundMarker
+        );
+    }
 
     function disarmNoHourClickAck() {
         awaitingNoHourClickAck = false;
@@ -118,6 +140,7 @@
     // 清除目前畫面上所有引導高亮與氣泡提示
     function clearTutorialPointers() {
         const wasAwaitingAck = awaitingNoHourClickAck;
+        activeTutorialContext = null;
         disarmNoHourClickAck();
         clearAutoDismissTimer();
 
@@ -670,6 +693,7 @@
                     || document.querySelector('#human-player-area .human-top-bar')
                     || '#human-hand';
                 showTutorialPointer(roleTarget, turnPrefix + evoNotice + '<br><br>' + evoScoring, 'top');
+                setActiveTutorialContext(evoStepKey, 'bid', gameState);
                 return;
             }
 
@@ -687,6 +711,7 @@
                         : '<strong>秒針能力：點擊「確認出牌」</strong><br>將挑選的 2 張分鐘卡蓋牌送出！';
                     showTutorialPointer('#confirm-move-btn', turnPrefix + msg, 'top');
                 }
+                setActiveTutorialContext('step1_sec_ability', 'bid', gameState);
                 return;
             }
 
@@ -702,6 +727,7 @@
                 const confirmBtn = document.getElementById('confirm-move-btn');
                 if (confirmBtn && isElementVisible(confirmBtn)) {
                     showTutorialPointer(confirmBtn, turnPrefix + hintMsg, 'top');
+                    setActiveTutorialContext('step1_select_minute_hint', 'bid', gameState);
                     return;
                 }
             }
@@ -729,6 +755,7 @@
                         || document.getElementById('evolution-progress-area')
                         || '#human-hand';
                     showTutorialPointer(target, turnPrefix + msg, 'top');
+                    setActiveTutorialContext('step_hour_ability', 'bid', gameState);
                     return;
                 }
 
@@ -749,6 +776,7 @@
                         || document.getElementById('evolution-progress-area')
                         || '#human-hand';
                     showTutorialPointer(target, turnPrefix + msg, 'top');
+                    setActiveTutorialContext('step_sin_ability', 'bid', gameState);
                     return;
                 }
 
@@ -775,6 +803,7 @@
                         || document.getElementById('evolution-progress-area')
                         || '#human-hand';
                     showTutorialPointer(target, turnPrefix + msg, 'top');
+                    setActiveTutorialContext('step_sec_ability_intro', 'bid', gameState);
                     return;
                 }
 
@@ -792,12 +821,16 @@
                         || document.querySelector('#human-player-area .human-top-bar')
                         || '#human-hand';
                     showTutorialPointer(target, turnPrefix + msg, 'top');
+                    setActiveTutorialContext('step_young_shield', 'bid', gameState);
                     return;
                 }
             }
 
             // 【1-E】：一般未選牌處理與階段防穿透結尾
             if (!force && shownSteps.has('step1_drag_minute') && gameState.roundMarker > 1) {
+                if (isKeepingActiveStep('bid', gameState)) {
+                    return;
+                }
                 clearTutorialPointers();
                 return;
             }
@@ -809,6 +842,7 @@
                 : '<strong>步驟 1：挑選一張分鐘卡出牌</strong><br>• <strong>操作方式：</strong>按住卡牌往鐘面方向拉動並放開，或<strong>點擊卡牌後點擊「確認出牌」</strong>。<br>◈ <strong>戰術思維：</strong>數字大者可搶佔鐘面安全位與回憶卡；數字較小未進前 2 名則無須進入鐘面，能安全避開受罰！';
             const handTarget = document.getElementById('human-hand') || '#human-hand';
             showTutorialPointer(handTarget, turnPrefix + step1Msg, 'top');
+            setActiveTutorialContext('step1_drag_minute', 'bid', gameState);
             return;
         }
 
@@ -837,6 +871,9 @@
 
         if (isHumanHourTurn) {
             if (!force && shownSteps.has('step3_select_hour') && gameState.roundMarker > 1) {
+                if (isKeepingActiveStep('pick', gameState)) {
+                    return;
+                }
                 clearTutorialPointers();
                 return;
             }
@@ -869,6 +906,7 @@
             } else {
                 showTutorialPointer('#clock-face', turnPrefix + step3Msg, 'center-right');
             }
+            setActiveTutorialContext('step3_select_hour', 'pick', gameState);
             return;
         }
 
@@ -893,6 +931,7 @@
                     ? window.i18n.t('tutorial.click_anywhere_continue')
                     : '<br><span style="color:#ffd27f; font-size:0.85em;">▸ 點擊畫面任意處繼續下一條教學</span>';
                 showTutorialPointer('#clock-face', turnPrefix + noHourNotice + clickHint, 'center-right');
+                setActiveTutorialContext('step3_no_hour_notice', 'pick_no_hour', gameState);
                 armNoHourClickAck();
                 return;
             }
@@ -902,35 +941,47 @@
         }
 
         // 【階段 3】：分針能力選擇中
-        if (gameState.waitingMinuteHandChoice && (!shownSteps.has('step_minute_ability') || force)) {
-            const turnPrefix = gameState.roundMarker > 1
-                ? (window.i18n ? window.i18n.t('tutorial.turn_prefix') : '<div style="font-size:0.8rem; color:#aaa; margin-bottom:4px;">◈ 可於「設定」隨時關閉教學模式</div>')
-                : '';
-            shownSteps.add('step_minute_ability');
-            const minMsg = window.i18n
-                ? window.i18n.t('tutorial.step_minute_ability')
-                : '<strong>分針能力：</strong>可選擇順/逆時針移動一格，或點擊「下一回合」略過能力。';
+        if (gameState.waitingMinuteHandChoice) {
+            if (!shownSteps.has('step_minute_ability') || force) {
+                const turnPrefix = gameState.roundMarker > 1
+                    ? (window.i18n ? window.i18n.t('tutorial.turn_prefix') : '<div style="font-size:0.8rem; color:#aaa; margin-bottom:4px;">◈ 可於「設定」隨時關閉教學模式</div>')
+                    : '';
+                shownSteps.add('step_minute_ability');
+                const minMsg = window.i18n
+                    ? window.i18n.t('tutorial.step_minute_ability')
+                    : '<strong>分針能力：</strong>可選擇順/逆時針移動一格，或點擊「下一回合」略過能力。';
 
-            openEvoDrawerIfCollapsed();
+                openEvoDrawerIfCollapsed();
 
-            const target = document.querySelector('#evolution-progress-area .evo-btn')
-                || document.getElementById('evolution-progress-area')
-                || document.getElementById('next-step-btn');
-            showTutorialPointer(target, turnPrefix + minMsg, 'top');
-            return;
+                const target = document.querySelector('#evolution-progress-area .evo-btn')
+                    || document.getElementById('evolution-progress-area')
+                    || document.getElementById('next-step-btn');
+                showTutorialPointer(target, turnPrefix + minMsg, 'top');
+                setActiveTutorialContext('step_minute_ability', 'minute_ability', gameState);
+                return;
+            }
+            if (isKeepingActiveStep('minute_ability', gameState)) {
+                return;
+            }
         }
 
         // 【階段 4】：秒針二選一
-        if (gameState.waitingSecondHandFinalChoice && gameState.waitingSecondHandFinalChoicePlayerId === humanId && (!shownSteps.has('step_second_ability') || force)) {
-            const turnPrefix = gameState.roundMarker > 1
-                ? (window.i18n ? window.i18n.t('tutorial.turn_prefix') : '<div style="font-size:0.8rem; color:#aaa; margin-bottom:4px;">◈ 可於「設定」隨時關閉教學模式</div>')
-                : '';
-            shownSteps.add('step_second_ability');
-            const secMsg = window.i18n
-                ? window.i18n.t('tutorial.step_second_ability')
-                : '<strong>秒針能力：</strong>請在兩張蓋放的分鐘卡中選擇最終打出的一張！';
-            showTutorialPointer('#seconds-choice-overlay .modal', turnPrefix + secMsg, 'top');
-            return;
+        if (gameState.waitingSecondHandFinalChoice && gameState.waitingSecondHandFinalChoicePlayerId === humanId) {
+            if (!shownSteps.has('step_second_ability') || force) {
+                const turnPrefix = gameState.roundMarker > 1
+                    ? (window.i18n ? window.i18n.t('tutorial.turn_prefix') : '<div style="font-size:0.8rem; color:#aaa; margin-bottom:4px;">◈ 可於「設定」隨時關閉教學模式</div>')
+                    : '';
+                shownSteps.add('step_second_ability');
+                const secMsg = window.i18n
+                    ? window.i18n.t('tutorial.step_second_ability')
+                    : '<strong>秒針能力：</strong>請在兩張蓋放的分鐘卡中選擇最終打出的一張！';
+                showTutorialPointer('#seconds-choice-overlay .modal', turnPrefix + secMsg, 'top');
+                setActiveTutorialContext('step_second_ability', 'second_ability', gameState);
+                return;
+            }
+            if (isKeepingActiveStep('second_ability', gameState)) {
+                return;
+            }
         }
 
         // 【階段 5】：回合結束，準備進入下一回合
@@ -946,12 +997,19 @@
                         ? window.i18n.t('tutorial.step0_welcome')
                         : '<strong>歡迎來到《Eaten into Memory》</strong><br>請點擊「<strong>下一回合</strong>」翻開鐘面上的小時卡，展開第一回合競標。';
                     showTutorialPointer(nextBtn, welcomeMsg, 'center-right', { showBounceArrow: true });
+                    setActiveTutorialContext('step0_welcome', 'opening', gameState);
                 } else if (force) {
                     const startActionMsg = window.i18n
                         ? window.i18n.t('tutorial.step0_start_action')
                         : '請點擊「<strong>下一回合</strong>」翻開鐘面上的小時卡，展開第一回合競標。';
                     showTutorialPointer(nextBtn, startActionMsg, 'center-right', { showBounceArrow: true });
+                    setActiveTutorialContext('step0_start_action', 'opening', gameState);
                 }
+                return;
+            }
+
+            // 若剛於本回合顯示首次處決受罰指引，保留畫面不讓後續 updateUI 瞬間覆寫
+            if (!force && activeTutorialContext && activeTutorialContext.stepId === 'step_penalty_spotlight' && isKeepingActiveStep('resolve', gameState)) {
                 return;
             }
 
@@ -1002,6 +1060,11 @@
                         : '<br><span style="color:#ffd27f; font-size:0.88em;">※ <strong>扣分機制提醒：</strong>時魔受罰會直接扣除 GP（幼體僅 MP ≥ 3 可消耗全部 MP 抵免 1 次）；而<strong>時之惡</strong>（護盾上限 5）與<strong>受詛者</strong>（護盾無上限，等於當前 GP）皆會<strong>先扣 2 點護盾抵消</strong>，護盾歸零才會扣除 GP 並重新補充護盾。</span>')
                     : '';
                 showTutorialPointer('#next-step-btn', turnPrefix + roundDoneMsg + deductionDiffNote + roleProgressHint, 'left');
+                setActiveTutorialContext('step4_next_round', 'resolve', gameState);
+                return;
+            }
+
+            if (isKeepingActiveStep('resolve', gameState)) {
                 return;
             }
 
@@ -1035,6 +1098,7 @@
     }
 
     function resetTutorialProgress() {
+        activeTutorialContext = null;
         disarmNoHourClickAck();
         hasShownWelcomeInCurrentGame = false;
         shownSteps.clear();
@@ -1147,6 +1211,7 @@
             targetEl = document.getElementById('clock-face') || '#next-step-btn';
         }
         showTutorialPointer(targetEl, penaltyMsg, 'top');
+        setActiveTutorialContext('step_penalty_spotlight', 'resolve', gameState || window.globalGameState);
     }
 
     // 掛載全域物件
