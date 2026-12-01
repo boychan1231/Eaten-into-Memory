@@ -1,27 +1,22 @@
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,400&family=Cinzel:wght@600;700;800&display=swap');
 
-/* 宣告 Cinzel-VariableFont 本地與網路字型 */
+/* 宣告 Cinzel-VariableFont 系統本地字型對應（網路字型由上方 Google Fonts @import 載入） */
 @font-face {
     font-family: 'Cinzel-VariableFont';
     src: local('Cinzel-VariableFont'),
          local('Cinzel-VariableFont_wght'),
          local('Cinzel Variable'),
-         local('Cinzel'),
-         url('../fonts/Cinzel-VariableFont_wght.ttf') format('truetype-variations'),
-         url('../fonts/Cinzel-VariableFont.ttf') format('truetype'),
-         url('https://fonts.gstatic.com/s/cinzel/v23/8vIQ7w0mTEm-2Wfsr5NGrTeP.woff2') format('woff2');
+         local('Cinzel');
     font-weight: 100 900;
     font-display: swap;
 }
 
-/* 宣告 Playfair Display Regular 400 Italic 本地與網路字型 */
+/* 宣告 Playfair Display Regular 400 Italic 系統本地字型對應 */
 @font-face {
     font-family: 'Playfair Display';
     src: local('Playfair Display Italic'),
          local('PlayfairDisplay-Italic'),
-         local('Playfair Display'),
-         url('../fonts/PlayfairDisplay-Italic.ttf') format('truetype'),
-         url('../fonts/PlayfairDisplay-Italic.woff2') format('woff2');
+         local('Playfair Display');
     font-weight: 400;
     font-style: italic;
     font-display: swap;
