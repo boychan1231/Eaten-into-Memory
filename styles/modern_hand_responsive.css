@@ -382,21 +382,7 @@
     color: var(--gold);
     text-shadow: 0 0 6px rgba(255, 210, 127, 0.8);
 }
-.tutorial-tooltip {
-    background: #0e1426 !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border: 1.5px solid #ffd27f !important;
-    border-radius: 14px !important;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85), 0 0 16px rgba(254, 202, 87, 0.35) !important;
-    opacity: 1 !important;
-    z-index: var(--z-tutorial-tooltip, 7020) !important;
-    pointer-events: auto !important;
-}
-.tutorial-tooltip.tutorial-fade-in {
-    animation: none !important;
-    opacity: 1 !important;
-}
+/* .tutorial-tooltip 基礎實色樣式已統一收斂於 styles/style_extras.css */
 
 /* =========================================================
    🖥️ 桌機與平板中尺寸視窗縮放防重疊適配 (769px ~ 1280px)
@@ -1197,7 +1183,7 @@
         overflow: visible !important;
     }
     .minute-hand-float-bar {
-        display: flex !important;
+        /* 不可使用 display: flex !important，以免覆蓋 JS 的 inline style="display: none" 隱藏控制 */
         flex-direction: row !important;
         flex-wrap: nowrap !important;
         align-items: center !important;
@@ -1652,7 +1638,7 @@
         right: 0 !important;
         z-index: 75 !important;
         max-width: min(280px, 55vw) !important;
-        display: flex !important;
+        /* 不可使用 display: flex !important，由 JS 依狀態切換 style.display = 'flex' / 'none' */
         flex-direction: row !important;
         flex-wrap: nowrap !important;
         align-items: center !important;
@@ -1683,7 +1669,7 @@
     }
 
     /* 橫屏專屬：教學提示氣泡採彈性縱向佈局，放寬高度並僅由內容區捲動，避免標題列與導覽列遭截斷 */
-    .tutorial-tooltip {
+    .tutorial-tooltip:not(.hidden) {
         display: flex !important;
         flex-direction: column !important;
         width: min(320px, 56vw) !important;

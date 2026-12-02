@@ -188,9 +188,9 @@
         const tooltipWidth = tooltipRect.width || Math.min(340, viewportWidth - 24);
         const tooltipHeight = tooltipRect.height || 140;
 
-        // 【方案 A】：寬螢幕時動態避讓左側選單群 (.hud-drawer-left)
+        // 【方案 A】：寬螢幕（且非低高度橫屏）時動態避讓左側選單群 (.hud-drawer-left)
         // 優先置於左側選單正下方安全區；若左側抽屜展開導致下方空間不足，則自動移至左側抽屜右緣外側
-        const isWideScreen = viewportWidth >= 1000;
+        const isWideScreen = viewportWidth >= 1000 && viewportHeight > 520;
         if (isWideScreen) {
             let leftStackBottom = 72;
             let leftStackRight = 20;
@@ -683,6 +683,7 @@
                         ? window.i18n.t(`tutorial.role_scoring_${roleKey}`)
                         : getDefaultRoleScoringText(roleKey);
                     showTutorialPointer(nextBtn, `${welcomeMsg}<br><br>${roleScoringMsg}`, 'center-right', { showBounceArrow: true });
+                    setActiveTutorialContext('step0_welcome', 'opening', gameState);
                     return;
                 }
                 if (force) {
@@ -693,6 +694,7 @@
                         ? window.i18n.t(`tutorial.role_scoring_${roleKey}`)
                         : getDefaultRoleScoringText(roleKey);
                     showTutorialPointer(nextBtn, `${startActionMsg}<br><br>${roleScoringMsg}`, 'center-right', { showBounceArrow: true });
+                    setActiveTutorialContext('step0_start_action', 'opening', gameState);
                     return;
                 }
                 // 已顯示過歡迎詞且非手動重播：維持目前狀態，不重複彈出也不清除
@@ -862,7 +864,11 @@
 
             // 【1-E】：一般未選牌處理與階段防穿透結尾
             if (!force && shownSteps.has('step1_drag_minute') && gameState.roundMarker > 1) {
-                if (isKeepingActiveStep('bid', gameState)) {
+                if (
+                    isKeepingActiveStep('bid', gameState) &&
+                    activeTutorialContext.stepId !== 'step1_select_minute_hint' &&
+                    activeTutorialContext.stepId !== 'step1_sec_ability'
+                ) {
                     return;
                 }
                 clearTutorialPointers();
@@ -1185,17 +1191,47 @@
         }
     }
 
-    // 僅重新計算當前顯示中 Tooltip 的螢幕座標，不重新觸發步驟判定或歡迎詞
+    // 僅重新計算當前顯示中 Tooltip 的螢幕座標，不重寫內文（保留捲軸位置）亦不重觸發步驟判定
     function repositionCurrentTooltip() {
         const tooltip = document.getElementById('tutorial-pointer-tooltip');
         if (!tooltip || tooltip.classList.contains('hidden')) return;
         const entry = tutorialHistory[currentHistoryIndex];
         if (!entry) return;
-        const isLatest = (currentHistoryIndex === tutorialHistory.length - 1);
-        const displayMsg = isLatest
-            ? entry.messageText
-            : `<div style="font-size:0.78rem; color:#ff9ff3; margin-bottom:4px; font-weight:bold;">◈【歷史教學回顧】</div>` + entry.messageText;
-        renderTutorialMessage(entry.targetSelector, displayMsg, entry.preferredPlacement, entry.options);
+
+        let targetEl = null;
+        if (typeof entry.targetSelector === 'string') {
+            targetEl = document.querySelector(entry.targetSelector);
+        } else if (
+            (typeof HTMLElement !== 'undefined' && entry.targetSelector instanceof HTMLElement) ||
+            (entry.targetSelector && typeof entry.targetSelector === 'object' && (entry.targetSelector.nodeType === 1 || entry.targetSelector._rect))
+        ) {
+            targetEl = entry.targetSelector;
+        }
+        if (!targetEl || !isElementVisible(targetEl)) {
+            targetEl = document.body;
+        }
+
+        const pos = computeOptimalPosition(targetEl, tooltip, entry.preferredPlacement);
+        tooltip.setAttribute('data-arrow', pos.arrow);
+        tooltip.style.left = `${pos.left}px`;
+        tooltip.style.top = `${pos.top}px`;
+        if (typeof tooltip.style.setProperty === 'function') {
+            tooltip.style.setProperty('--arrow-x', `${pos.arrowX}px`);
+            tooltip.style.setProperty('--arrow-y', `${pos.arrowY}px`);
+        } else {
+            tooltip.style['--arrow-x'] = `${pos.arrowX}px`;
+            tooltip.style['--arrow-y'] = `${pos.arrowY}px`;
+        }
+
+        const bounceArrow = document.getElementById('tutorial-bounce-arrow');
+        if (bounceArrow && !bounceArrow.classList.contains('hidden')) {
+            const isClockContainer = targetEl.id === 'clock-face' || targetEl.id === 'modern-board' || targetEl.id === 'table-top' || targetEl === document.body;
+            if (!isClockContainer && isElementVisible(targetEl) && typeof targetEl.getBoundingClientRect === 'function') {
+                const rect = targetEl.getBoundingClientRect();
+                bounceArrow.style.left = `${Math.round(rect.left + rect.width / 2)}px`;
+                bounceArrow.style.top = `${Math.round(rect.top - 10)}px`;
+            }
+        }
     }
 
     // 隨時展開簡化規則速查卡
@@ -1336,12 +1372,19 @@
             });
         }
 
-        // 左側選單抽屜展開／收合或階段進度條縮放時，即時重新計算教學指南避讓位置
+        // 左側選單抽屜展開／收合、拖曳縮放或階段進度條縮放時，即時重新計算教學指南避讓位置
+        let leftDrawerRepositionPending = false;
         const scheduleLeftDrawerReposition = () => {
+            if (leftDrawerRepositionPending) return;
+            leftDrawerRepositionPending = true;
+            const run = () => {
+                leftDrawerRepositionPending = false;
+                repositionCurrentTooltip();
+            };
             if (typeof requestAnimationFrame === 'function') {
-                requestAnimationFrame(() => repositionCurrentTooltip());
+                requestAnimationFrame(run);
             } else {
-                setTimeout(() => repositionCurrentTooltip(), 16);
+                setTimeout(run, 16);
             }
         };
         document.querySelectorAll('.hud-drawer-left > details.hud-drawer').forEach(drawerEl => {
@@ -1350,6 +1393,20 @@
         const phaseToggleBtn = document.getElementById('phase-tracker-toggle-btn');
         if (phaseToggleBtn) {
             phaseToggleBtn.addEventListener('click', scheduleLeftDrawerReposition);
+        }
+        if (typeof ResizeObserver === 'function') {
+            const leftStackEl = document.querySelector('.hud-drawer-left');
+            if (leftStackEl) {
+                const leftResizeObserver = new ResizeObserver(() => {
+                    scheduleLeftDrawerReposition();
+                });
+                leftResizeObserver.observe(leftStackEl);
+                if (leftStackEl.children) {
+                    Array.from(leftStackEl.children).forEach(child => {
+                        leftResizeObserver.observe(child);
+                    });
+                }
+            }
         }
 
         // 點擊人類角色徽章：隨時展示該角色專屬得分與勝負指南

@@ -59,17 +59,31 @@ function checkGameCountdownState() {
     }
 }
 
+function isElementVisiblyFocusable(el) {
+    if (!el || typeof el.focus !== 'function') return false;
+    if (el.disabled) return false;
+    if (typeof el.getAttribute === 'function' && el.getAttribute('aria-hidden') === 'true') return false;
+    const style = (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function')
+        ? window.getComputedStyle(el)
+        : null;
+    if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) return false;
+    const pos = (style && style.position) || (el.style && el.style.position);
+    if (
+        el.offsetParent === null &&
+        pos !== 'fixed' &&
+        (typeof document === 'undefined' || (el !== document.body && el !== document.documentElement))
+    ) {
+        return false;
+    }
+    if (typeof el.closest === 'function' && el.closest('[aria-hidden="true"], .hidden')) return false;
+    return true;
+}
+
 function getFocusableElements(root) {
-    if (!root) return [];
+    if (!root || typeof root.querySelectorAll !== 'function') return [];
     const selector = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]):not([disabled])';
     const list = Array.from(root.querySelectorAll(selector));
-    return list.filter(el => {
-        if (el.getAttribute('aria-hidden') === 'true') return false;
-        if (el.offsetParent === null && el.style.position !== 'fixed') return false;
-        const style = (typeof window !== 'undefined' && window.getComputedStyle) ? window.getComputedStyle(el) : null;
-        if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) return false;
-        return true;
-    });
+    return list.filter(el => isElementVisiblyFocusable(el));
 }
 
 function getFocusableElement(root) {
@@ -98,7 +112,12 @@ function openModal(overlay, focusTarget) {
     if (!modalOpenOrder.includes(overlay)) {
         modalOpenOrder.push(overlay);
     }
-    const focusEl = focusTarget || document.getElementById('btn-restart-game') || getFocusableElement(overlay);
+    const restartBtnInOverlay = (typeof overlay.querySelector === 'function')
+        ? overlay.querySelector('#btn-restart-game')
+        : null;
+    const focusEl = focusTarget
+        || (isElementVisiblyFocusable(restartBtnInOverlay) ? restartBtnInOverlay : null)
+        || getFocusableElement(overlay);
     if (focusEl && typeof focusEl.focus === 'function') {
         try { focusEl.focus(); } catch (_) {}
     }
@@ -122,15 +141,27 @@ function closeModal(overlay) {
         document.body &&
         document.body.contains(previousFocus) &&
         !(typeof overlay.contains === 'function' && overlay.contains(previousFocus)) &&
-        previousFocus.offsetParent !== null &&
-        typeof previousFocus.focus === 'function'
+        isElementVisiblyFocusable(previousFocus)
     );
 
     if (canRestoreFocus) {
         try { previousFocus.focus(); } catch (_) {}
     } else {
-        // Fallback 到主操作區或安全錨點
-        const fallbackEl = document.getElementById('next-step-btn') || document.getElementById('start-game-btn') || document.body;
+        // Fallback 到第一個可見且未禁用的主操作按鈕或安全錨點
+        const fallbackIds = ['confirm-move-btn', 'next-step-btn', 'start-game-btn'];
+        let fallbackEl = null;
+        for (const id of fallbackIds) {
+            const candidate = document.getElementById(id);
+            if (
+                candidate &&
+                !(typeof overlay.contains === 'function' && overlay.contains(candidate)) &&
+                isElementVisiblyFocusable(candidate)
+            ) {
+                fallbackEl = candidate;
+                break;
+            }
+        }
+        if (!fallbackEl) fallbackEl = document.body;
         if (fallbackEl && typeof fallbackEl.focus === 'function') {
             try { fallbackEl.focus(); } catch (_) {}
         }
