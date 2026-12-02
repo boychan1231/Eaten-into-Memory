@@ -1,0 +1,77 @@
+# 《蝕入記憶》(Eaten into Memory) — 變更日誌與設計決策備忘 (CHANGELOG)
+
+本文件供開發者、Antigravity 與外部 AI 工具（ChatGPT、Claude、AI Studio 等）快速掌握本專案的**核心設計決策、歷史防踩雷規範**，以及每次重大修改的**問題原因、修改目標與改動摘要**。
+
+---
+
+## 一、核心設計決策與防踩雷清單（AI 必讀）
+
+> [!IMPORTANT]
+> 進行任何 UI、CSS、教學或互動修改前，請務必先檢視以下已定案規範，避免改動回潮或重踩歷史地雷：
+
+1. **教學指南（`#tutorial-pointer-tooltip`）不可使用半透明背景、CSS `backdrop-filter` 或 `transform` 淡入動畫**：
+   - **原因**：在 Windows 瀏覽器（Chrome / Edge）硬體加速的 PixiJS WebGL `<canvas>`（`#modern-board canvas`）上方，對 `position: fixed` 元素套用半透明＋`backdrop-filter`／`transform` 動畫會觸發 Chromium GPU 合成層缺陷，導致教學指南在遊戲頁閃現一瞬間後消失（切到規則／設定分頁時因畫布隱藏又重新出現）。
+   - **現行規格**：維持 100% 不透明實色 `#0e1426`、無 `backdrop-filter`、無 `tutorial-fade-in` 動畫、`z-index: var(--z-tutorial-tooltip, 7020)`（高於 `.tutorial-spotlight: 7000`）。
+2. **教學指南同階段防秒殺機制（`activeTutorialContext`）**：
+   - **原因**：`updateUI()` 在自動倒數或結算刷新時會重複觸發 `updateTutorialPointers()`，原本單次步驟在 `shownSteps.add()` 後第二次呼叫會直接落入 `clearTutorialPointers()` 而瞬間消失。
+   - **現行規格**：於 `js/ui/tutorial_mode.js` 透過 `activeTutorialContext` 與 `isKeepingActiveStep(stage, gameState)` 保護同局同回合同階段正在閱讀的教學指南。
+3. **教學指南寬螢幕避讓左側選單（方案 A）**：
+   - **現行規格**：視窗寬度 ≥ `1000px` 時動態量測 `.hud-drawer-left` 子元素實佔底緣與右緣；收合時置於左側選單正下方，抽屜展開空間不足時即時往右側讓位。
+4. **推進遊戲主按鈕統一「翡翠金框」強調色＋「方案 1」階段獨顯**：
+   - **現行規格**：`#confirm-move-btn` 與 `#next-step-btn` 在桌機與行動端一律採用翡翠綠漸層＋`#ffd166` 金框（不可被 `modern_hand_responsive.css` 舊版紅色規則覆蓋）。出牌／選卡階段隱藏 `#next-step-btn`，結算推進階段隱藏 `#confirm-move-btn`，消除與左上角提示燈文案重複。
+5. **側邊抽屜停靠排版與標題欄風格**：
+   - **現行規格**：取消自由浮動拖曳，維持左右停靠堆疊且同側單一展開防重疊；所有抽屜展開標題列統一採用 **方案 B（一體化標題欄：`border-radius: 10px 10px 0 0` + 底部暗金分隔線）**；「角色狀態」內的角色卡片頂部 `.player-card-header` 採用 **方案 A（卡片化圓角：`border-radius: 9px`）**。
+6. **彈窗關閉無障礙焦點順序（`closeModal`）**：
+   - **原因**：在焦點仍位於彈窗內按鈕時就設定 `aria-hidden="true"` 會觸發瀏覽器 `Blocked aria-hidden` 警告。
+   - **現行規格**：`js/ui/ui_modals.js` 的 `closeModal()` 必須先對內部焦點執行 `blur()` 並移回可視安全元素，最後才設定 `display: none`、`hidden` 與 `aria-hidden="true"`。
+7. **行動裝置橫屏與直屏防溢出規範**：
+   - 橫屏（`max-height: 520px`）中 `#human-controls.hand-controls` 必須顯式宣告 `width: auto !important`，避免繼承 `style_extras.css` 在 `@media (max-width: 900px)` 下的 `width: 100%` 而將手牌區壓扁並把按鈕推出視窗外。
+   - 行動端 `.human-stats-row` 具 `overflow-x: auto` 時必須使用 `justify-content: flex-start !important`（不可用 `center`），防止左側 `#btn-replay-tutorial` 按鈕被擠出負座標畫面外。
+8. **`file://` 本機協議字型載入潔淨原則**：
+   - `styles/style.css` 與 `styles/modern.css` 之 `@font-face` 不可引用儲存庫內不存在的本地 `.ttf` 或過期 `gstatic` `.woff2` 連結，由頂部 Google Fonts `@import` 與系統 `local()` 負責載入。
+
+---
+
+## 二、近期更新紀錄（原因、目標與改動）
+
+### 2026-12-01
+- **[`89a11ba`](https://github.com/boychan1231/Eaten-into-Memory/commit/89a11ba) `feat(tutorial)`: 寬螢幕教學指南動態避讓左側選單（方案 A）**
+  - **問題原因**：寬螢幕下教學指南硬編碼固定於 `left: 20px, top: 130px+`，與停靠於左上方的 `.hud-drawer-left` 重疊並遮擋左側選單。
+  - **修改目標**：動態量測左側選單實佔底緣與右緣，預設擺放於正下方空白區，抽屜展開時即時自動往右側讓位。
+  - **改動檔案**：`js/ui/tutorial_mode.js`。
+- **[`ddc55a3`](https://github.com/boychan1231/Eaten-into-Memory/commit/ddc55a3) `style(tutorial)` / [`7683611`](https://github.com/boychan1231/Eaten-into-Memory/commit/7683611) `fix(render)`: 移除教學指南半透明背景、`backdrop-filter` 與淡入動畫**
+  - **問題原因**：在 Windows 瀏覽器硬體加速 PixiJS WebGL `<canvas>` 上方，半透明＋`backdrop-filter` 與動畫合成層導致教學指南於遊戲頁閃現即逝、切至規則／設定頁才重現。
+  - **修改目標**：改為 100% 不透明實色 `#0e1426` 靜態顯示並隔離 `#modern-board` 堆疊上下文，確保教學指南於所有裝置穩定可視。
+  - **改動檔案**：`styles/style_extras.css`, `styles/modern_hand_responsive.css`, `styles/modern.css`。
+- **[`c29aaf8`](https://github.com/boychan1231/Eaten-into-Memory/commit/c29aaf8) `fix(a11y)`: 修正關閉彈窗時 `Blocked aria-hidden` 焦點警告**
+  - **問題原因**：`closeModal()` 先設定 `aria-hidden="true"` 才移出焦點，導致焦點殘留於 `#role-choice-confirm` 等已隱藏彈窗按鈕上。
+  - **修改目標**：先移出焦點並還原至外部可視安全元素，再執行隱藏與 `aria-hidden="true"`。
+  - **改動檔案**：`js/ui/ui_modals.js`。
+- **[`1a10063`](https://github.com/boychan1231/Eaten-into-Memory/commit/1a10063) `fix(styles)`: 移除無效本地字型與過期 `gstatic` 連結**
+  - **問題原因**：`file://` 本機開啟時因引用不存在的 `fonts/Cinzel-VariableFont*.ttf` 與失效 `woff2` 連結而在 Console 產生 3 筆 404／`ERR_FILE_NOT_FOUND` 報錯。
+  - **修改目標**：清零本機 `file://` 開啟時的 Console 錯誤。
+  - **改動檔案**：`styles/style.css`, `styles/modern.css`。
+- **[`c920ab9`](https://github.com/boychan1231/Eaten-into-Memory/commit/c920ab9) `fix(tutorial)` / [`439e4ce`](https://github.com/boychan1231/Eaten-into-Memory/commit/439e4ce) `fix(tutorial)`: 修復教學指南同階段誤清空、圖層倒置、橫屏截斷與行動狀態列左溢**
+  - **問題原因**：(1) 同階段重複 `updateUI()` 觸發 `clearTutorialPointers()` 秒殺剛顯示的單次教學；(2) `.tutorial-spotlight` 層級（7010）高於 `.tutorial-tooltip`（7000）；(3) 橫屏 `max-height: 120px` 截斷長文與導覽列；(4) 行動端 `.human-stats-row` 的 `justify-content: center` 將左側按鈕推至負座標。
+  - **修改目標**：導入 `activeTutorialContext` 階段保護、校正 z-index 順序、放寬橫屏高度並改由內容區捲動、改以 `flex-start` 防止左溢。
+  - **改動檔案**：`js/ui/tutorial_mode.js`, `styles/tokens.css`, `styles/style_extras.css`, `styles/modern_hand_responsive.css`。
+- **[`abc85b7`](https://github.com/boychan1231/Eaten-into-Memory/commit/abc85b7) `fix(responsive, css)`: 修正行動裝置橫屏（844×390）操作列寬度溢出並補回比牌動畫**
+  - **問題原因**：橫屏未覆蓋 `style_extras.css` 的 `.hand-controls { width: 100% }`，使 `#human-controls` 寬達 `816px`，將手牌區壓扁至 `16px` 並把 `#next-step-btn` 推出螢幕外；另 `styles/modern.css` 遺失 `@keyframes clashFooterPulse`。
+  - **修改目標**：橫屏補上 `width: auto !important` 與隱藏 `#action-hint`，補回脈衝動畫，恢復 `npm run audit:mobile` 全數通過。
+  - **改動檔案**：`styles/modern_hand_responsive.css`, `styles/modern.css`。
+- **[`c0e1362`](https://github.com/boychan1231/Eaten-into-Memory/commit/c0e1362) ~ [`7a13047`](https://github.com/boychan1231/Eaten-into-Memory/commit/7a13047) 大規模系統重構與功能升級（21 筆 Commit）**
+  - **修改目標**：CSS 變數驅動與 `!important` 收斂、彈窗 `role="dialog"` 與 Focus Trap、日誌獨立大視窗彈窗、色盲幾何剪影模式、分鐘比牌下移露出小時卡數字、經典版受詛者數值與雙語字典對齊。
+
+### 2026-11-29
+- **[`efa744b`](https://github.com/boychan1231/Eaten-into-Memory/commit/efa744b) `feat(ui)`: 實作方案 1 按鈕職責純粹化**
+  - **問題原因**：出牌階段 `#next-step-btn` 顯示禁用態「請出牌...」，與左上角階段提示燈文案重複。
+  - **修改目標**：出牌／選卡階段隱藏 `#next-step-btn`，結算推進階段隱藏 `#confirm-move-btn`。
+  - **改動檔案**：`styles/modern.css`。
+- **[`f720fc9`](https://github.com/boychan1231/Eaten-into-Memory/commit/f720fc9) `style(modern)`: 抽屜標題列全面套用方案 B、角色狀態項目套用方案 A**
+  - **問題原因**：抽屜展開後膠囊圓角標題列右上角遭外框大圓角（`16px`）裁切遮擋。
+  - **修改目標**：全數抽屜標題列改採一體化頂欄（方案 B），角色狀態子卡片頂部採獨立卡片圓角（方案 A）。
+  - **改動檔案**：`styles/modern.css`。
+- **[`faafa7b`](https://github.com/boychan1231/Eaten-into-Memory/commit/faafa7b) `style(ui)`: 推進遊戲按鈕統一為翡翠金框強調色**
+  - **問題原因**：`modern_hand_responsive.css` 殘留舊版深緋紅 `!important` 規則，覆蓋 `style_extras.css` 導致按鈕改色在行動端回潮。
+  - **修改目標**：跨裝置將 `#confirm-move-btn` 與 `#next-step-btn` 統一為翡翠金框強調色與翡翠金光呼吸動畫。
+  - **改動檔案**：`styles/style_extras.css`, `styles/modern_hand_responsive.css`。

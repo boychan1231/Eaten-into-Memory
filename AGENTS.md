@@ -37,7 +37,7 @@
 | **教學系統** | [`js/ui/tutorial_mode.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/tutorial_mode.js) | 新手教學聚光燈高亮、引導泡泡與步驟推進。 |
 | **雙語多國語系** | [`js/core/i18n.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/i18n.js), [`locales/zh-TW.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/locales/zh-TW.js), [`locales/en-US.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/locales/en-US.js) | 中英文 UI 文案、故事回憶、規則手冊文字字典。 |
 | **樣式與入口** | [`index.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/index.html), [`classic.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/classic.html), [`styles/style.css`](file:///home/antigravity/boychan1231/Eaten-into-Memory/styles/style.css), [`styles/modern.css`](file:///home/antigravity/boychan1231/Eaten-into-Memory/styles/modern.css) | DOM 結構、內嵌規則說明、星芒視覺與經典樣式表。 |
-| **文件與驗證** | [`docs/ARCHITECTURE.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/ARCHITECTURE.md), [`docs/GAMEPLAY.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/GAMEPLAY.md), [`scripts/verify.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/verify.js), [`scripts/balance_report.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/balance_report.js) | 架構技術規格、玩法手冊、`npm run verify` 自動化驗證與 `npm run balance` 勝率模擬腳本。 |
+| **文件與驗證** | [`docs/ARCHITECTURE.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/ARCHITECTURE.md), [`docs/GAMEPLAY.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/GAMEPLAY.md), [`docs/CHANGELOG.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/CHANGELOG.md), [`scripts/verify.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/verify.js), [`scripts/balance_report.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/balance_report.js) | 架構技術規格、玩法手冊、變更日誌與防踩雷決策清單、`npm run verify` 自動化驗證與 `npm run balance` 勝率模擬腳本。 |
 
 ---
 
@@ -52,5 +52,10 @@
    - 生命齒輪統一稱為**「GP」**。
 3. **鏈接格式**：
    - 引用檔案與程式符號時，務必提供可點擊的 markdown 連結（`[檔名](file:///路徑)`）。
-4. **自動提交與推送鐵則 (Auto Commit & Push)**：
-   - 凡涉及任何程式碼、樣式、語系或文檔修改，驗證無誤後代理**必須主動執行 `git commit` 與 `git push origin main`**，並在回覆中附上最新 Commit 雜湊值，確保工作進度與 GitHub 遠端儲存庫保持即時同步。
+4. **修改前計劃確認鐵則 (Plan Before Edit)**：
+   - 凡涉及任何程式碼、樣式、語系或文檔修改，代理**必須先向使用者說明問題原因並完整列出修改計劃**，待使用者明確確認後才可開始執行修改。
+5. **雙軌變更紀錄鐵則（利於 Antigravity 與外部 AI 讀取）**：
+   - 每次修改提交前，代理必須同步於 [`docs/CHANGELOG.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/CHANGELOG.md) 追加本次更新的**問題原因、修改目標、改動檔案與防踩雷決策**（若涉及設計規範變動）。
+   - 執行 `git commit` 時必須附上**多行結構化 Commit 內文**（含「問題原因」、「修改目標」、「改動摘要」與「驗證結果」），確保在 GitHub 與 GitHub Desktop 皆能完整查閱前因後果。
+6. **自動提交與推送鐵則 (Auto Commit & Push)**：
+   - 經使用者確認並完成修改、驗證無誤後，代理**必須主動執行 `git commit` 與 `git push origin main`**，並在回覆中附上最新 Commit 雜湊值，確保工作進度與 GitHub 遠端儲存庫保持即時同步。
