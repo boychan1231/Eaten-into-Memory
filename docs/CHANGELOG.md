@@ -39,7 +39,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-03
-- **`style(ui)`: 重新設計遊戲模式選單（`#game-mode-overlay`）與角色選擇視窗（`#role-choice-overlay`）用色與版面**
+- **`refactor(ui)`: 移除左下角「出牌記錄」方框上的重複「手牌數」標籤（`#discard-hand-count-tag`）**
+  - **問題原因**：畫面同時存在上方狀態列「手牌：`#h-hand-count`」與左下角「出牌記錄」方框上的 `#discard-hand-count-tag`，資訊重複且易與出牌記錄本身的已出牌張數混淆。
+  - **修改目標**：僅保留手牌區上方狀態列的「手牌數」（`#h-hand-count`），簡化「出牌記錄」外觀並清除雙入口 HTML、JS 與 CSS 冗餘程式碼。
+  - **改動檔案**：`index.html`, `classic.html`, `js/ui/ui_panels.js`, `styles/modern_components.css`, `styles/style_extras.css`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。
+- **[`8f107c8`](https://github.com/boychan1231/Eaten-into-Memory/commit/8f107c8) `style(ui)`: 重新設計遊戲模式選單（`#game-mode-overlay`）與角色選擇視窗（`#role-choice-overlay`）用色與版面**
   - **問題原因**：原開局視窗寬度偏窄（`420px`）導致模式按鈕折行參差、`✓` 勾選符號易壓到長文案、底部 `.primary` 主按鈕未上色而與遊戲內翡翠金框風格斷裂、說明字色過暗且「匯入存檔碼」常駐展開喧賓奪主，小螢幕開啟連線大廳亦缺乏安全捲動高度。
   - **修改目標**：對齊全站「星芒暗金 × 方案 B 一體化頂欄 × 翡翠金框推進鈕」視覺語彙，改為對稱 2 欄模式卡片（5P 滿版不加推薦標籤）與 3 欄角色陣營專屬微光卡片，並加入獨立暗金資訊卡、可摺疊存檔碼收合列及響應式三段捲動結構。
   - **改動檔案**：`index.html`, `styles/modern_hand_responsive.css`, `js/ui/ui.js`, `docs/CHANGELOG.md`。

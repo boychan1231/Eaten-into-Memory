@@ -1163,12 +1163,6 @@
         padding: 1px 5px !important;
         font-size: 0.68rem !important;
     }
-    #discard-pile-zone.discard-pile-zone .discard-hand-count-tag {
-        margin-top: 0 !important;
-        padding: 1px 5px !important;
-        font-size: 0.66rem !important;
-        border-radius: 8px !important;
-    }
 
     /* 3. 確認出牌與下一回合按鈕列（右下角，大按鈕單手好按） */
     #human-controls.hand-controls {
