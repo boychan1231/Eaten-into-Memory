@@ -254,6 +254,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const pureCountSection = document.getElementById('pure-count-section');
         const onlineLobbySection = document.getElementById('online-lobby-section');
         const confirmBtn = document.getElementById('game-mode-confirm');
+        const noteCallout = document.getElementById('start-mode-note-callout');
+        const modeFooter = document.getElementById('game-mode-footer');
         const mode = getSelectionValue('start-game-mode', '5P');
         const isPureSel = mode === 'PURE';
         const isOnlineSel = mode === 'ONLINE';
@@ -261,8 +263,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (startModeNote4P) startModeNote4P.style.display = (mode === '4P') ? 'block' : 'none';
         if (startModeNote5P) startModeNote5P.style.display = (mode === '5P') ? 'block' : 'none';
         if (startModeNotePure) startModeNotePure.style.display = isPureSel ? 'block' : 'none';
+        if (noteCallout) noteCallout.style.display = isOnlineSel ? 'none' : '';
         if (pureCountSection) pureCountSection.classList.toggle('is-hidden', !isPureSel);
         if (onlineLobbySection) onlineLobbySection.classList.toggle('is-hidden', !isOnlineSel);
+        if (modeFooter) modeFooter.style.display = isOnlineSel ? 'none' : '';
         if (confirmBtn) {
             confirmBtn.style.display = isOnlineSel ? 'none' : '';
             confirmBtn.textContent = isPureSel ? '開始遊戲' : '下一步';

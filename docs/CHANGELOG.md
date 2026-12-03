@@ -29,10 +29,20 @@
    - 行動端 `.human-stats-row` 具 `overflow-x: auto` 時必須使用 `justify-content: flex-start !important`（不可用 `center`），防止左側 `#btn-replay-tutorial` 按鈕被擠出負座標畫面外。
 8. **`file://` 本機協議字型載入潔淨原則**：
    - `styles/style.css` 與 `styles/modern.css` 之 `@font-face` 不可引用儲存庫內不存在的本地 `.ttf` 或過期 `gstatic` `.woff2` 連結，由頂部 Google Fonts `@import` 與系統 `local()` 負責載入。
+9. **開局遊戲模式與角色選擇視窗（`#game-mode-overlay` / `#role-choice-overlay`）設計規範**：
+   - 採「星夜暗金漸層底色 ＋ 方案 B 一體化暗金標題欄 ＋ 翡翠金框主按鈕（`#game-mode-confirm`、`#role-choice-confirm`）」。
+   - 5P 模式卡片跨滿首列，**不附加「推薦」標籤**；其餘 4 模式對稱雙欄排布，選中態以右上角獨立圓形勾選徽章標示避免壓字；「匯入存檔碼」採可摺疊 `<details>` 避免干擾主選單。
+   - 採頂欄／底欄固定、中段 `.setup-modal-body` 獨立捲動結構，確保小螢幕直屏、橫屏與連線大廳展開時操作按鈕絕不溢出視口。
 
 ---
 
 ## 二、近期更新紀錄（原因、目標與改動）
+
+### 2026-12-03
+- **`style(ui)`: 重新設計遊戲模式選單（`#game-mode-overlay`）與角色選擇視窗（`#role-choice-overlay`）用色與版面**
+  - **問題原因**：原開局視窗寬度偏窄（`420px`）導致模式按鈕折行參差、`✓` 勾選符號易壓到長文案、底部 `.primary` 主按鈕未上色而與遊戲內翡翠金框風格斷裂、說明字色過暗且「匯入存檔碼」常駐展開喧賓奪主，小螢幕開啟連線大廳亦缺乏安全捲動高度。
+  - **修改目標**：對齊全站「星芒暗金 × 方案 B 一體化頂欄 × 翡翠金框推進鈕」視覺語彙，改為對稱 2 欄模式卡片（5P 滿版不加推薦標籤）與 3 欄角色陣營專屬微光卡片，並加入獨立暗金資訊卡、可摺疊存檔碼收合列及響應式三段捲動結構。
+  - **改動檔案**：`index.html`, `styles/modern_hand_responsive.css`, `js/ui/ui.js`, `docs/CHANGELOG.md`。
 
 ### 2026-12-01
 - **[`89a11ba`](https://github.com/boychan1231/Eaten-into-Memory/commit/89a11ba) `feat(tutorial)`: 寬螢幕教學指南動態避讓左側選單（方案 A）**

@@ -1053,150 +1053,240 @@
 			</div>
 
 			<div id="role-choice-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-hidden="true" data-no-esc="true">
-				<div class="modal">
-					<span id="role-choice-close-btn" class="modal-close-btn">&times;</span>
-					<h2 id="role-choice-title">選擇角色</h2>
-					<p id="role-choice-hint" class="modal-desc">請選擇要扮演的角色。</p>
-					<div id="role-choice-5p" class="modal-section">
-						<div class="settings-button-group" data-selection-group="start-five-player-role"
-							role="radiogroup" aria-label="5P 身份選擇">
-							<button class="selection-btn is-selected" type="button" data-value="SM_1" role="radio"
-								aria-checked="true" aria-pressed="true">
-								<img src="assets/soul_demon.png" width="50" height="50"><br>時魔
-							</button>
-							<button class="selection-btn" type="button" data-value="sin" role="radio"
-								aria-checked="false" aria-pressed="false">
-								<img src="assets/soul_sin.png" width="50" height="50"><br>時之惡
-							</button>
-							<button class="selection-btn" type="button" data-value="SCZ" role="radio"
-								aria-checked="false" aria-pressed="false">
-								<img src="assets/soul_scz.png" width="50" height="50"><br>受詛者
-							</button>
+				<div class="modal game-setup-modal role-choice-modal">
+					<div class="setup-modal-header">
+						<div class="setup-modal-title-wrap">
+							<span class="setup-modal-icon material-symbols-outlined" aria-hidden="true">person_play</span>
+							<div>
+								<h2 id="role-choice-title" class="setup-modal-title">選擇角色</h2>
+								<p id="role-choice-hint" class="setup-modal-subtitle modal-desc">請選擇要扮演的角色。</p>
+							</div>
 						</div>
-						<p id="role-choice-5p-note" class="setting-note">5P 模式中時魔玩家將扮演<b>幼體時魔</b>。</p>
+						<button id="role-choice-close-btn" class="modal-close-btn setup-close-btn" type="button" aria-label="關閉">&times;</button>
 					</div>
-					<div id="role-choice-3p" class="modal-section">
-						<div class="settings-button-group" data-selection-group="start-time-demon-role"
-							role="radiogroup" aria-label="時魔身份">
-							<button class="selection-btn is-selected" type="button" data-value="時針" role="radio"
-								aria-checked="true" aria-pressed="true">
-								<img src="assets/soul_hour.png" width="50" height="50"><br>時針
-							</button>
-							<button class="selection-btn" type="button" data-value="分針" role="radio"
-								aria-checked="false" aria-pressed="false">
-								<img src="assets/soul_min.png" width="50" height="50"><br>分針
-							</button>
-							<button class="selection-btn" type="button" data-value="秒針" role="radio"
-								aria-checked="false" aria-pressed="false">
-								<img src="assets/soul_sec.png" width="50" height="50"><br>秒針
-							</button>
+					<div class="setup-modal-body">
+						<div id="role-choice-5p" class="modal-section">
+							<div class="setup-section-label">
+								<span class="material-symbols-outlined" aria-hidden="true">groups</span>
+								<span>陣營身份</span>
+							</div>
+							<div class="settings-button-group role-card-grid" data-selection-group="start-five-player-role"
+								role="radiogroup" aria-label="5P 身份選擇">
+								<button class="selection-btn role-card-btn role-card-btn--demon is-selected" type="button" data-value="SM_1" role="radio"
+									aria-checked="true" aria-pressed="true">
+									<span class="role-card-avatar"><img src="assets/soul_demon.png" width="48" height="48" alt="時魔"></span>
+									<span class="role-card-name">時魔</span>
+									<span class="role-card-meta">幼體進化 · 收集配方</span>
+								</button>
+								<button class="selection-btn role-card-btn role-card-btn--sin" type="button" data-value="sin" role="radio"
+									aria-checked="false" aria-pressed="false">
+									<span class="role-card-avatar"><img src="assets/soul_sin.png" width="48" height="48" alt="時之惡"></span>
+									<span class="role-card-name">時之惡</span>
+									<span class="role-card-meta">惡之牽引 · 獵殺吞噬</span>
+								</button>
+								<button class="selection-btn role-card-btn role-card-btn--scz" type="button" data-value="SCZ" role="radio"
+									aria-checked="false" aria-pressed="false">
+									<span class="role-card-avatar"><img src="assets/soul_scz.png" width="48" height="48" alt="受詛者"></span>
+									<span class="role-card-name">受詛者</span>
+									<span class="role-card-meta">鎖定珍貴 · 護盾守護</span>
+								</button>
+							</div>
+							<div class="setup-info-callout">
+								<span class="setup-info-icon material-symbols-outlined" aria-hidden="true">info</span>
+								<p id="role-choice-5p-note" class="setting-note">5P 模式中時魔玩家將扮演<b>幼體時魔</b>。</p>
+							</div>
 						</div>
-						<p class="setting-note">3P 模式僅有時魔玩家</p>
+						<div id="role-choice-3p" class="modal-section">
+							<div class="setup-section-label">
+								<span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+								<span>時魔指針身份</span>
+							</div>
+							<div class="settings-button-group role-card-grid" data-selection-group="start-time-demon-role"
+								role="radiogroup" aria-label="時魔身份">
+								<button class="selection-btn role-card-btn role-card-btn--hour is-selected" type="button" data-value="時針" role="radio"
+									aria-checked="true" aria-pressed="true">
+									<span class="role-card-avatar"><img src="assets/soul_hour.png" width="48" height="48" alt="時針"></span>
+									<span class="role-card-name">時針</span>
+									<span class="role-card-meta">預知頂牌 · 移底操弄</span>
+								</button>
+								<button class="selection-btn role-card-btn role-card-btn--minute" type="button" data-value="分針" role="radio"
+									aria-checked="false" aria-pressed="false">
+									<span class="role-card-avatar"><img src="assets/soul_min.png" width="48" height="48" alt="分針"></span>
+									<span class="role-card-name">分針</span>
+									<span class="role-card-meta">順逆躍遷 · 靈活避險</span>
+								</button>
+								<button class="selection-btn role-card-btn role-card-btn--second" type="button" data-value="秒針" role="radio"
+									aria-checked="false" aria-pressed="false">
+									<span class="role-card-avatar"><img src="assets/soul_sec.png" width="48" height="48" alt="秒針"></span>
+									<span class="role-card-name">秒針</span>
+									<span class="role-card-meta">雙牌伏擊 · 1/60 互換</span>
+								</button>
+							</div>
+							<div class="setup-info-callout">
+								<span class="setup-info-icon material-symbols-outlined" aria-hidden="true">info</span>
+								<p class="setting-note">3P 模式僅有時魔玩家</p>
+							</div>
+						</div>
 					</div>
-					<div class="modal-actions">
-						<button id="role-choice-confirm" class="primary" type="button">開始遊戲</button>
+					<div class="modal-actions setup-modal-footer">
+						<button id="role-choice-confirm" class="primary setup-primary-btn" type="button">開始遊戲</button>
 					</div>
 				</div>
 			</div>
 
 			<div id="game-mode-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-hidden="true">
-				<div class="modal">
-					<span id="game-mode-close-btn" class="modal-close-btn">&times;</span>
-					<h2>開始新遊戲</h2>
-					<div class="modal-section">
-						<h3>遊戲模式</h3>
-						<div class="settings-button-group" data-selection-group="start-game-mode" role="radiogroup"
-							aria-label="遊戲模式">
-							<button class="selection-btn is-selected" type="button" data-value="5P" role="radio"
-								aria-checked="true" aria-pressed="true">5P 模式 (原設定)</button>
-							<button class="selection-btn" type="button" data-value="4P" role="radio"
-								aria-checked="false" aria-pressed="false">4P 模式 (時魔×3 + 時之惡×1)</button>
-							<button class="selection-btn" type="button" data-value="3P" role="radio"
-								aria-checked="false" aria-pressed="false">3P 模式</button>
-							<button class="selection-btn" type="button" data-value="PURE" role="radio"
-								aria-checked="false" aria-pressed="false">純競標模式</button>
-							<button class="selection-btn" type="button" data-value="ONLINE" role="radio"
-								aria-checked="false" aria-pressed="false">連線對戰大廳</button>
-						</div>
-						<div id="pure-count-section" class="modal-section is-hidden" style="margin-top: 12px;">
-							<h4>選擇純競標人數</h4>
-							<div class="settings-button-group" data-selection-group="start-pure-player-count" role="radiogroup"
-								aria-label="純競標人數">
-								<button class="selection-btn" type="button" data-value="3" role="radio"
-									aria-checked="false" aria-pressed="false">3P（3 人）</button>
-								<button class="selection-btn is-selected" type="button" data-value="4" role="radio"
-									aria-checked="true" aria-pressed="true">4P（4 人）</button>
-								<button class="selection-btn" type="button" data-value="5" role="radio"
-									aria-checked="false" aria-pressed="false">5P（5 人）</button>
+				<div class="modal game-setup-modal game-mode-modal">
+					<div class="setup-modal-header">
+						<div class="setup-modal-title-wrap">
+							<span class="setup-modal-icon material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+							<div>
+								<h2 class="setup-modal-title">開始新遊戲</h2>
+								<p class="setup-modal-subtitle">選擇對局模式或進入多人連線大廳</p>
 							</div>
 						</div>
-						<div id="online-lobby-section" class="online-lobby-section is-hidden">
-							<div class="online-lobby-form">
-								<label class="online-field">
-									<span>多人伺服器網址 (ws:// 或 wss://)</span>
-									<input id="online-server-url" type="text" value="wss://eaten-into-memory-server-952146793317.asia-east1.run.app"
-										placeholder="wss://eaten-into-memory-server-952146793317.asia-east1.run.app" autocomplete="off">
-								</label>
-								<div class="online-field-row">
+						<button id="game-mode-close-btn" class="modal-close-btn setup-close-btn" type="button" aria-label="關閉">&times;</button>
+					</div>
+					<div class="setup-modal-body">
+						<div class="modal-section setup-mode-section">
+							<h3 class="setup-section-label">
+								<span class="material-symbols-outlined" aria-hidden="true">tune</span>
+								<span>遊戲模式</span>
+							</h3>
+							<div class="settings-button-group mode-card-grid" data-selection-group="start-game-mode" role="radiogroup"
+								aria-label="遊戲模式">
+								<button class="selection-btn mode-card-btn mode-card-btn--featured is-selected" type="button" data-value="5P" role="radio"
+									aria-checked="true" aria-pressed="true">
+									<span class="mode-card-head">
+										<span class="mode-card-icon material-symbols-outlined" aria-hidden="true">stars</span>
+										<span class="mode-card-title">5P 模式 (原設定)</span>
+									</span>
+									<span class="mode-card-sub">時魔 ×3 ＋ 時之惡 ×1 ＋ 受詛者 ×1 · 完整進化與珍貴卡</span>
+								</button>
+								<button class="selection-btn mode-card-btn mode-card-btn--violet" type="button" data-value="4P" role="radio"
+									aria-checked="false" aria-pressed="false">
+									<span class="mode-card-head">
+										<span class="mode-card-icon material-symbols-outlined" aria-hidden="true">local_fire_department</span>
+										<span class="mode-card-title">4P 模式</span>
+									</span>
+									<span class="mode-card-sub">時魔 ×3 ＋ 時之惡 ×1</span>
+								</button>
+								<button class="selection-btn mode-card-btn mode-card-btn--gold" type="button" data-value="3P" role="radio"
+									aria-checked="false" aria-pressed="false">
+									<span class="mode-card-head">
+										<span class="mode-card-icon material-symbols-outlined" aria-hidden="true">schedule</span>
+										<span class="mode-card-title">3P 模式</span>
+									</span>
+									<span class="mode-card-sub">純時魔三針快節奏對局</span>
+								</button>
+								<button class="selection-btn mode-card-btn mode-card-btn--cyan" type="button" data-value="PURE" role="radio"
+									aria-checked="false" aria-pressed="false">
+									<span class="mode-card-head">
+										<span class="mode-card-icon material-symbols-outlined" aria-hidden="true">style</span>
+										<span class="mode-card-title">純競標模式</span>
+									</span>
+									<span class="mode-card-sub">無角色異能 · 純粹數字博弈</span>
+								</button>
+								<button class="selection-btn mode-card-btn mode-card-btn--accent" type="button" data-value="ONLINE" role="radio"
+									aria-checked="false" aria-pressed="false">
+									<span class="mode-card-head">
+										<span class="mode-card-icon material-symbols-outlined" aria-hidden="true">public</span>
+										<span class="mode-card-title">連線對戰大廳</span>
+									</span>
+									<span class="mode-card-sub">輸入房號跨平台即時對戰</span>
+								</button>
+							</div>
+							<div id="pure-count-section" class="modal-section pure-count-panel is-hidden">
+								<h4 class="setup-sub-label">選擇純競標人數</h4>
+								<div class="settings-button-group pure-count-grid" data-selection-group="start-pure-player-count" role="radiogroup"
+									aria-label="純競標人數">
+									<button class="selection-btn pure-count-btn" type="button" data-value="3" role="radio"
+										aria-checked="false" aria-pressed="false">3P（3 人）</button>
+									<button class="selection-btn pure-count-btn is-selected" type="button" data-value="4" role="radio"
+										aria-checked="true" aria-pressed="true">4P（4 人）</button>
+									<button class="selection-btn pure-count-btn" type="button" data-value="5" role="radio"
+										aria-checked="false" aria-pressed="false">5P（5 人）</button>
+								</div>
+							</div>
+							<div id="online-lobby-section" class="online-lobby-section is-hidden">
+								<div class="online-lobby-form">
 									<label class="online-field">
-										<span>玩家暱稱</span>
-										<input id="online-player-name" type="text" maxlength="20" placeholder="輸入你的暱稱" autocomplete="off">
+										<span>多人伺服器網址 (ws:// 或 wss://)</span>
+										<input id="online-server-url" type="text" value="wss://eaten-into-memory-server-952146793317.asia-east1.run.app"
+											placeholder="wss://eaten-into-memory-server-952146793317.asia-east1.run.app" autocomplete="off">
 									</label>
-									<label class="online-field">
-										<span>房間代碼</span>
-										<div class="online-room-input-wrap">
-											<input id="online-room-id" type="text" maxlength="12" value="TEST01" placeholder="TEST01" autocomplete="off">
-											<button id="online-random-room-btn" class="selection-btn" type="button">隨機房號</button>
-										</div>
-									</label>
+									<div class="online-field-row">
+										<label class="online-field">
+											<span>玩家暱稱</span>
+											<input id="online-player-name" type="text" maxlength="20" placeholder="輸入你的暱稱" autocomplete="off">
+										</label>
+										<label class="online-field">
+											<span>房間代碼</span>
+											<div class="online-room-input-wrap">
+												<input id="online-room-id" type="text" maxlength="12" value="TEST01" placeholder="TEST01" autocomplete="off">
+												<button id="online-random-room-btn" class="selection-btn" type="button">隨機房號</button>
+											</div>
+										</label>
+									</div>
+									<div class="online-btn-row">
+										<button id="online-connect-btn" class="primary setup-primary-btn" type="button">建立 / 加入房間</button>
+										<button id="online-disconnect-btn" class="selection-btn is-hidden" type="button">中斷連線</button>
+									</div>
+									<p id="online-lobby-status" class="online-lobby-status">可與網頁版或 Android 手機版跨平台輸入相同房號開房（缺人自動補 AI）。</p>
 								</div>
-								<div class="online-btn-row">
-									<button id="online-connect-btn" class="primary" type="button">建立 / 加入房間</button>
-									<button id="online-disconnect-btn" class="selection-btn is-hidden" type="button">中斷連線</button>
+								<div id="online-room-panel" class="online-room-panel is-hidden">
+									<h4 id="online-room-title">房間大廳</h4>
+									<ul id="online-lobby-members" class="online-member-list"></ul>
+									<div id="online-lobby-emote-bar" class="online-lobby-emote-bar"></div>
+									<div class="online-sub-label">角色能力模式</div>
+									<div class="online-btn-row">
+										<button class="primary setup-primary-btn" type="button" data-online-start-mode="5P">5P 模式 (原設定)</button>
+										<button class="selection-btn" type="button" data-online-start-mode="4P">4P 模式 (時魔×3+時之惡×1)</button>
+										<button class="selection-btn" type="button" data-online-start-mode="3P">3P 模式 (純時魔三針)</button>
+									</div>
+									<div class="online-sub-label" style="margin-top:8px;">純競標模式（無角色與特殊能力）</div>
+									<div class="online-btn-row">
+										<button class="selection-btn" type="button" data-online-start-mode="PURE_3P">純競標 3P</button>
+										<button class="selection-btn" type="button" data-online-start-mode="PURE_4P">純競標 4P</button>
+										<button class="selection-btn" type="button" data-online-start-mode="PURE_5P">純競標 5P</button>
+									</div>
 								</div>
-								<p id="online-lobby-status" class="online-lobby-status">可與網頁版或 Android 手機版跨平台輸入相同房號開房（缺人自動補 AI）。</p>
-							</div>
-							<div id="online-room-panel" class="online-room-panel is-hidden">
-								<h4 id="online-room-title">房間大廳</h4>
-								<ul id="online-lobby-members" class="online-member-list"></ul>
-								<div id="online-lobby-emote-bar" class="online-lobby-emote-bar"></div>
-								<div class="online-sub-label">角色能力模式</div>
-								<div class="online-btn-row">
-									<button class="primary" type="button" data-online-start-mode="5P">5P 模式 (原設定)</button>
-									<button class="selection-btn" type="button" data-online-start-mode="4P">4P 模式 (時魔×3+時之惡×1)</button>
-									<button class="selection-btn" type="button" data-online-start-mode="3P">3P 模式 (純時魔三針)</button>
-								</div>
-								<div class="online-sub-label" style="margin-top:8px;">純競標模式（無角色與特殊能力）</div>
-								<div class="online-btn-row">
-									<button class="selection-btn" type="button" data-online-start-mode="PURE_3P">純競標 3P</button>
-									<button class="selection-btn" type="button" data-online-start-mode="PURE_4P">純競標 4P</button>
-									<button class="selection-btn" type="button" data-online-start-mode="PURE_5P">純競標 5P</button>
+								<div id="online-match-panel" class="online-match-panel is-hidden">
+									<div id="online-match-summary" class="online-match-summary"></div>
+									<div id="online-match-players" class="online-match-players"></div>
+									<div id="online-match-actions" class="online-match-actions"></div>
+									<div id="online-match-hand" class="online-match-hand"></div>
+									<div id="online-match-logs" class="online-match-logs"></div>
 								</div>
 							</div>
-							<div id="online-match-panel" class="online-match-panel is-hidden">
-								<div id="online-match-summary" class="online-match-summary"></div>
-								<div id="online-match-players" class="online-match-players"></div>
-								<div id="online-match-actions" class="online-match-actions"></div>
-								<div id="online-match-hand" class="online-match-hand"></div>
-								<div id="online-match-logs" class="online-match-logs"></div>
+							<div id="start-mode-note-callout" class="setup-info-callout">
+								<span class="setup-info-icon material-symbols-outlined" aria-hidden="true">info</span>
+								<div class="setup-info-notes">
+									<p id="start-mode-note-3p" class="setting-note">3P 模式： 3 局 / 13 張手牌，24 張小時卡</p>
+									<p id="start-mode-note-4p" class="setting-note" style="display:none;">4P 模式： 4 局 / 13 張手牌，時魔 ×3 ＋ 時之惡 ×1（無受詛者與珍貴卡）</p>
+									<p id="start-mode-note-5p" class="setting-note">5P 模式： 5 局 / 12 張手牌，24 張小時卡 ＋ 12 張珍貴小時卡</p>
+									<p id="start-mode-note-pure" class="setting-note" style="display:none;">純競標模式：無角色與特殊能力，輪替 N 局累計保留 GP 最高者獲勝</p>
+								</div>
 							</div>
-						</div>
-						<p id="start-mode-note-3p" class="setting-note">3P 模式： 3 局/13張手牌，24張小時卡</p>
-						<p id="start-mode-note-4p" class="setting-note" style="display:none;">4P 模式： 4 局/13張手牌，時魔 ×3 ＋ 時之惡 ×1（無受詛者與珍貴卡）</p>
-						<p id="start-mode-note-5p" class="setting-note">5P 模式： 5 局/12張手牌，24張小時卡 + 12張珍貴小時卡</p>
-						<p id="start-mode-note-pure" class="setting-note" style="display:none;">純競標模式：無角色與特殊能力，輪替 N 局累計保留 GP 最高者獲勝</p>
-						<div class="modal-section" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.12);">
-							<h4 style="margin: 0 0 6px;" data-i18n="ui.settings.import_save_code_title">匯入存檔碼繼續遊戲</h4>
-							<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch;">
-								<input id="import-save-code-input" type="text" placeholder="貼上 EIM1:... 存檔碼" style="flex: 1; min-width: 180px; padding: 8px 10px; border-radius: 6px; border: 1px solid #555; background: rgba(0,0,0,0.35); color: #fff; font-family: monospace; font-size: 0.82rem;">
-								<button id="import-save-code-btn" class="selection-btn" type="button" data-i18n="ui.settings.import_save_code_btn">載入並繼續</button>
-							</div>
-							<div id="import-save-code-status" style="margin-top: 6px; font-size: 0.82rem; color: #aaa;"></div>
+							<details class="save-code-drawer">
+								<summary class="save-code-summary">
+									<span class="save-code-summary-title">
+										<span class="material-symbols-outlined" aria-hidden="true">key</span>
+										<span data-i18n="ui.settings.import_save_code_title">匯入存檔碼繼續遊戲</span>
+									</span>
+									<span class="save-code-chevron material-symbols-outlined" aria-hidden="true">expand_more</span>
+								</summary>
+								<div class="save-code-body">
+									<div class="save-code-input-row">
+										<input id="import-save-code-input" class="save-code-input" type="text" placeholder="貼上 EIM1:... 存檔碼">
+										<button id="import-save-code-btn" class="selection-btn save-code-load-btn" type="button" data-i18n="ui.settings.import_save_code_btn">載入並繼續</button>
+									</div>
+									<div id="import-save-code-status" class="save-code-status"></div>
+								</div>
+							</details>
 						</div>
 					</div>
-					<div class="modal-actions">
-
-						<button id="game-mode-confirm" class="primary" type="button">下一步</button>
+					<div id="game-mode-footer" class="modal-actions setup-modal-footer">
+						<button id="game-mode-confirm" class="primary setup-primary-btn" type="button">下一步</button>
 					</div>
 				</div>
 			</div>
