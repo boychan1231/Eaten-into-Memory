@@ -177,6 +177,45 @@
         return false;
     }
 
+    // 依當前視口尺寸動態調整教學提示框寬度與最大高度（保留實色背景且不使用 backdrop-filter 或 transform）
+    function applyResponsiveTooltipSize(tooltip) {
+        if (!tooltip || !tooltip.style) return;
+        const vv = (typeof window !== 'undefined' && window.visualViewport) ? window.visualViewport : null;
+        const vw = (vv && vv.width > 0) ? Math.round(vv.width) : ((typeof window !== 'undefined' && window.innerWidth) || 1280);
+        const vh = (vv && vv.height > 0) ? Math.round(vv.height) : ((typeof window !== 'undefined' && window.innerHeight) || 720);
+
+        let targetW;
+        if (vh <= 540) {
+            targetW = Math.round(Math.max(240, Math.min(vw * 0.52, 330, vw - 24)));
+        } else if (vw <= 768) {
+            targetW = Math.round(Math.max(240, Math.min(vw - 24, 360)));
+        } else if (vw >= 1200) {
+            targetW = Math.round(Math.max(300, Math.min(vw * 0.25, 380)));
+        } else {
+            targetW = Math.round(Math.max(260, Math.min(vw * 0.30, 340)));
+        }
+
+        let maxH;
+        if (vh <= 540) {
+            maxH = Math.max(120, vh - 108);
+        } else if (vh <= 720) {
+            maxH = Math.max(160, Math.min(360, vh - 160));
+        } else {
+            maxH = Math.max(220, Math.min(440, vh - 190));
+        }
+
+        tooltip.style.width = `${targetW}px`;
+        tooltip.style.maxWidth = `${Math.max(240, vw - 20)}px`;
+        tooltip.style.maxHeight = `${maxH}px`;
+
+        if (typeof tooltip.querySelector === 'function') {
+            const bodyEl = tooltip.querySelector('.tutorial-tooltip-body');
+            if (bodyEl && bodyEl.style) {
+                bodyEl.style.maxHeight = `${Math.max(64, maxH - 92)}px`;
+            }
+        }
+    }
+
     // 計算提示框的最佳定位與指向箭頭
     function computeOptimalPosition(targetEl, tooltipEl, preferredPlacement = 'auto') {
         const isClockContainer = targetEl.id === 'clock-face' || targetEl.id === 'modern-board' || targetEl.id === 'table-top' || targetEl === document.body;
@@ -488,7 +527,8 @@
         // 設定訊息內容
         textEl.innerHTML = messageText;
 
-        // 關鍵強化：在 visibility: hidden 狀態下解除 display: none，強制瀏覽器重排以獲取注入最新文字後的真實幾何尺寸
+        // 關鍵強化：先依當前視窗動態調整教學氣泡安全寬高，再於 visibility: hidden 下強制重排取得真實尺寸
+        applyResponsiveTooltipSize(tooltip);
         tooltip.classList.remove('hidden');
         tooltip.style.visibility = 'hidden';
         tooltip.style.transition = 'none';
@@ -1211,6 +1251,8 @@
             targetEl = document.body;
         }
 
+        applyResponsiveTooltipSize(tooltip);
+        void tooltip.offsetWidth;
         const pos = computeOptimalPosition(targetEl, tooltip, entry.preferredPlacement);
         tooltip.setAttribute('data-arrow', pos.arrow);
         tooltip.style.left = `${pos.left}px`;
@@ -1298,6 +1340,7 @@
         openQuickCheatSheet,
         closeQuickCheatSheet,
         showPenaltySpotlight,
+        applyResponsiveTooltipSize,
         getTutorialHistory: () => [...tutorialHistory],
         isAwaitingClickAck: () => awaitingNoHourClickAck
     };

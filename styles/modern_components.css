@@ -419,12 +419,17 @@
    ========================================================= */
 .round-ready-modal {
     max-width: 580px !important;
-    width: 92% !important;
+    width: min(580px, calc(100vw - 20px)) !important;
+    max-height: min(88dvh, var(--modal-avail-h, calc(100dvh - 20px))) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
     background: rgba(10, 12, 18, 0.96) !important;
     border: 1px solid rgba(255, 210, 127, 0.4) !important;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 30px rgba(255, 210, 127, 0.15) !important;
     backdrop-filter: blur(14px) !important;
-    padding: 28px 24px 24px 24px !important;
+    padding: 24px 22px 20px 22px !important;
     border-radius: 20px !important;
 }
 .round-score-table-container {

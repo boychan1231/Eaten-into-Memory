@@ -39,6 +39,13 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-04
+- **`feat(ui)`: 實作全站彈窗自動調整大小、教學視窗響應式縮放與桌機日誌／出牌記錄拖拉改大小**
+  - **問題原因**：教學指南（`#tutorial-pointer-tooltip`）、詳細日誌（`.game-log-modal`）、模式／角色選擇選單（`.game-setup-modal`）以及出牌記錄、回合就緒、收藏清單與終局結算等彈窗原先多採固定寬高或舊版 `vh` 單位，在筆電中高度、行動端直橫屏與不同視窗縮放比例下容易出現內容壓迫或頂底溢出；同時桌機玩家無法針對詳細日誌與出牌記錄自由拖拉調整檢視尺寸。
+  - **修改目標**：
+    1. 於 `js/ui/ui_modals.js` 建立統一視口計算與三段密度分級（`comfortable`／`compact`／`ultra`，寫入 `data-modal-density` 與 `--modal-avail-w`/`--modal-avail-h`），並監聽 `window.resize` 與 `visualViewport.resize` 即時同步；為 `#game-log-modal-overlay` 與 `#discard-pile-overlay` 加上桌機專屬右下角拖拉縮放把手（`.modal-resize-handle`），支援居中 2 倍對稱跟手縮放、`localStorage` 尺寸記憶、雙擊還原與視窗縮小時自動安全限幅。
+    2. 於 `js/ui/tutorial_mode.js` 與 `styles/style_extras.css` 實作 `applyResponsiveTooltipSize()`，在維持實色 `#0e1426`、無 `backdrop-filter`／`transform` 動畫的前提下，於開窗與視窗變動時動態計算寬度與 `maxHeight`，並讓 `.tutorial-tooltip-body` 獨立捲動。
+    3. 全面將 `.game-log-modal`、`.game-setup-modal`（含連線大廳展開加寬）、`.discard-pile-modal`、`.round-ready-modal`、`.collection-list-scroll` 與 `.game-over-modal` 升級為 `clamp()`／`dvh` 流體安全尺寸與 `compact`／`ultra` 密度排版。
+  - **改動檔案**：`js/ui/ui_modals.js`, `js/ui/tutorial_mode.js`, `styles/style_modals_fx.css`, `styles/style_extras.css`, `styles/modern_components.css`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。
 - **`fix(ui)`: 修復極矮視窗／手機橫屏模式抽屜（含能力視窗）遮擋畫面與按鈕且無法摺疊問題**
   - **問題原因**：在極矮／寬橫屏模式（`max-height: 520px` 且 `width > 768px`）下，桌機 `<summary>` 被隱藏，卻遺漏啟用 `.drawer-mobile-header`（含 `✕` 關閉鈕）與 `.hud-drawer-backdrop`（點擊空白處關閉遮罩）；側邊面板又以 `100dvh` 壓蓋底部捷徑列，且視窗由桌機縮矮或旋轉進入橫屏時未自動收合預設展開的 `#evo-panel-details`。
   - **修改目標**：補齊橫屏 `.hud-drawer-backdrop` 與常駐 `sticky` `.drawer-mobile-header`（含高對比 `✕` 鈕），將側邊面板安全頂緣設為 `top: 36px` 不遮擋頂欄；於 `modern_board.js` 綁定 `resize` 裝置模式切換自動收合全部抽屜，並支援 `Esc` 鍵與向右滑動手勢關閉。

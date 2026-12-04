@@ -3118,6 +3118,177 @@
     }
 }
 
+/* =========================================================
+   全站彈窗自動調整大小密度規則 (comfortable / compact / ultra)
+   與桌機「詳細日誌／出牌記錄」手動拖拉邊角縮放支援
+   ========================================================= */
+/* 1. 桌機手動拖拉邊角調整大小把手（僅大於 768×520 桌機顯示，雙擊還原自動尺寸） */
+.modal-resize-handle {
+    display: none;
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 22px;
+    height: 22px;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 3px;
+    cursor: nwse-resize;
+    z-index: 25;
+    color: rgba(255, 210, 127, 0.55);
+    user-select: none;
+    touch-action: none;
+    border-radius: 6px;
+    transition: color 0.16s ease, background 0.16s ease;
+}
+.modal-resize-handle svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+    pointer-events: none;
+}
+.modal-resize-handle:hover,
+.modal.is-modal-resizing .modal-resize-handle {
+    color: #ffe299;
+    background: rgba(255, 210, 127, 0.16);
+}
+body.modal-resizing-active,
+body.modal-resizing-active * {
+    user-select: none !important;
+    cursor: nwse-resize !important;
+}
+@media (min-width: 769px) and (min-height: 521px) {
+    .modal-resize-handle {
+        display: inline-flex;
+    }
+    .modal.has-custom-modal-size {
+        width: var(--modal-custom-w) !important;
+        max-width: var(--modal-avail-w, calc(100vw - 24px)) !important;
+        height: var(--modal-custom-h) !important;
+        max-height: var(--modal-avail-h, calc(100dvh - 24px)) !important;
+    }
+}
+
+/* 2. 模式選單／角色選擇流體寬度與中高度筆電過渡（521px~720px） */
+.modal.game-setup-modal {
+    width: clamp(300px, 90vw, 600px) !important;
+    max-height: min(780px, var(--modal-avail-h, calc(100dvh - 20px))) !important;
+}
+.modal.game-setup-modal:has(.online-lobby-section:not(.is-hidden)) {
+    width: clamp(310px, 92vw, 680px) !important;
+}
+@media (max-height: 720px) and (min-height: 521px) {
+    .setup-modal-header {
+        padding: 11px 16px 10px;
+    }
+    .setup-modal-body {
+        padding: 12px 16px;
+    }
+    .setup-modal-footer.modal-actions {
+        padding: 10px 16px 12px;
+    }
+}
+
+/* 3. 緊湊密度 (compact：高度 <= 640px 或寬度 <= 560px) */
+.modal-overlay[data-modal-density="compact"] .game-log-modal {
+    width: calc(100vw - 20px);
+    height: var(--modal-avail-h, calc(100dvh - 20px));
+    padding: 13px 15px;
+    border-radius: 14px;
+}
+.modal-overlay[data-modal-density="compact"] .game-log-modal-header {
+    padding-bottom: 9px;
+    margin-bottom: 8px;
+}
+.modal-overlay[data-modal-density="compact"] .game-log-modal-title {
+    font-size: 1.08rem;
+}
+.modal-overlay[data-modal-density="compact"] .game-log-action-btn {
+    padding: 4px 10px;
+    font-size: 0.76rem;
+}
+.modal-overlay[data-modal-density="compact"] .game-log-modal-body {
+    padding: 9px;
+}
+.modal-overlay[data-modal-density="compact"] .game-log-modal #log-list li {
+    font-size: 0.86rem;
+    padding: 6px 9px;
+    line-height: 1.48;
+}
+.modal-overlay[data-modal-density="compact"] .game-log-modal-footer {
+    margin-top: 8px;
+    padding-top: 7px;
+    font-size: 0.74rem;
+}
+.modal-overlay[data-modal-density="compact"] .discard-pile-modal,
+.modal-overlay[data-modal-density="compact"] .round-ready-modal,
+.modal-overlay[data-modal-density="compact"] .game-over-modal,
+.modal-overlay[data-modal-density="compact"] .quick-cheat-modal {
+    padding: 14px 14px !important;
+    border-radius: 14px !important;
+}
+
+/* 4. 極緊湊密度 (ultra：高度 <= 460px 手機橫屏／矮窗 或 寬度 <= 380px) */
+.modal-overlay[data-modal-density="ultra"] .game-log-modal {
+    width: calc(100vw - 16px);
+    height: var(--modal-avail-h, calc(100dvh - 16px));
+    padding: 9px 12px;
+    border-radius: 12px;
+}
+.modal-overlay[data-modal-density="ultra"] .game-log-modal-header {
+    padding-bottom: 6px;
+    margin-bottom: 6px;
+}
+.modal-overlay[data-modal-density="ultra"] .game-log-modal-title {
+    font-size: 0.96rem;
+    gap: 5px;
+}
+.modal-overlay[data-modal-density="ultra"] .game-log-action-btn {
+    padding: 3px 8px;
+    font-size: 0.72rem;
+}
+.modal-overlay[data-modal-density="ultra"] .game-log-modal-body {
+    padding: 7px;
+}
+.modal-overlay[data-modal-density="ultra"] .game-log-modal #log-list li {
+    font-size: 0.8rem;
+    padding: 4px 8px;
+    margin-bottom: 4px;
+    line-height: 1.4;
+}
+.modal-overlay[data-modal-density="ultra"] .game-log-modal-footer {
+    display: none;
+}
+.modal-overlay[data-modal-density="ultra"] .modal.game-setup-modal {
+    max-height: var(--modal-avail-h, calc(100dvh - 14px)) !important;
+    border-radius: 12px !important;
+}
+.modal-overlay[data-modal-density="ultra"] .setup-modal-header {
+    padding: 7px 12px;
+}
+.modal-overlay[data-modal-density="ultra"] .setup-modal-body {
+    padding: 8px 12px;
+}
+.modal-overlay[data-modal-density="ultra"] .setup-modal-footer.modal-actions {
+    padding: 7px 12px 8px;
+}
+.modal-overlay[data-modal-density="ultra"] .discard-pile-modal,
+.modal-overlay[data-modal-density="ultra"] .round-ready-modal,
+.modal-overlay[data-modal-density="ultra"] .game-over-modal,
+.modal-overlay[data-modal-density="ultra"] .quick-cheat-modal {
+    padding: 10px 12px !important;
+    border-radius: 12px !important;
+}
+.modal-overlay[data-modal-density="ultra"] .discard-pile-meta-bar,
+.modal-overlay[data-modal-density="ultra"] .discard-view-tabs {
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+}
+.modal-overlay[data-modal-density="ultra"] .discard-tab-btn {
+    padding: 5px 8px;
+    font-size: 0.78rem;
+}
+
 
 
 

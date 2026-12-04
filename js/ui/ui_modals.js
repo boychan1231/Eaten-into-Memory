@@ -123,6 +123,197 @@ function getFocusableElement(root) {
     return list.length > 0 ? list[0] : null;
 }
 
+const RESIZABLE_MODAL_OVERLAY_IDS = new Set(['game-log-modal-overlay', 'discard-pile-overlay']);
+
+function getModalViewportMetrics() {
+    if (typeof window === 'undefined') return { vw: 1280, vh: 720 };
+    const vv = window.visualViewport;
+    const vw = (vv && vv.width > 0) ? Math.round(vv.width) : (window.innerWidth || 1280);
+    const vh = (vv && vv.height > 0) ? Math.round(vv.height) : (window.innerHeight || 720);
+    return { vw, vh };
+}
+
+function getModalDensity(vw, vh) {
+    if (vh <= 460 || vw <= 380) return 'ultra';
+    if (vh <= 640 || vw <= 560) return 'compact';
+    return 'comfortable';
+}
+
+function isDesktopModalResizable(vw, vh) {
+    return vw > 768 && vh > 520;
+}
+
+function clampModalDimension(val, minVal, maxVal) {
+    if (typeof val !== 'number' || !Number.isFinite(val)) return null;
+    const safeMax = Math.max(minVal, maxVal);
+    return Math.round(Math.max(minVal, Math.min(val, safeMax)));
+}
+
+function applyCustomModalSize(overlay, modal, w, h, vw, vh) {
+    if (!modal || !modal.style) return;
+    const maxW = Math.max(320, vw - 24);
+    const maxH = Math.max(240, vh - 24);
+    const cw = clampModalDimension(w, 340, maxW);
+    const ch = clampModalDimension(h, 280, maxH);
+    if (cw && ch) {
+        if (typeof modal.style.setProperty === 'function') {
+            modal.style.setProperty('--modal-custom-w', `${cw}px`);
+            modal.style.setProperty('--modal-custom-h', `${ch}px`);
+        } else {
+            modal.style['--modal-custom-w'] = `${cw}px`;
+            modal.style['--modal-custom-h'] = `${ch}px`;
+        }
+        if (modal.classList) modal.classList.add('has-custom-modal-size');
+    } else {
+        if (typeof modal.style.removeProperty === 'function') {
+            modal.style.removeProperty('--modal-custom-w');
+            modal.style.removeProperty('--modal-custom-h');
+        }
+        if (modal.classList) modal.classList.remove('has-custom-modal-size');
+    }
+}
+
+function ensureModalResizeHandle(overlay) {
+    if (!overlay || !RESIZABLE_MODAL_OVERLAY_IDS.has(overlay.id)) return;
+    if (typeof overlay.querySelector !== 'function') return;
+    const modal = overlay.querySelector('.modal');
+    if (!modal) return;
+
+    const storageKey = `eaten_modal_size_${overlay.id}`;
+
+    if (!modal._modalResizeBound && typeof document !== 'undefined' && typeof document.createElement === 'function') {
+        modal._modalResizeBound = true;
+        const handle = document.createElement('div');
+        handle.className = 'modal-resize-handle';
+        handle.setAttribute('role', 'separator');
+        handle.setAttribute('aria-label', '拖曳調整視窗大小，雙擊還原自動尺寸');
+        handle.setAttribute('title', '拖曳調整視窗大小（雙擊還原自動尺寸）');
+        handle.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 14H10V12H12V10H14V14ZM14 8H12V6H14V8ZM8 14H6V12H8V14Z"/></svg>';
+        modal.appendChild(handle);
+
+        handle.addEventListener('pointerdown', (e) => {
+            const { vw, vh } = getModalViewportMetrics();
+            if (!isDesktopModalResizable(vw, vh)) return;
+            e.preventDefault();
+            e.stopPropagation();
+
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const rect = modal.getBoundingClientRect();
+            const startW = rect.width;
+            const startH = rect.height;
+            let curW = startW;
+            let curH = startH;
+
+            modal.classList.add('is-modal-resizing');
+            if (document.body && document.body.classList) {
+                document.body.classList.add('modal-resizing-active');
+            }
+            if (typeof handle.setPointerCapture === 'function') {
+                try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+
+            const onPointerMove = (moveEvt) => {
+                const { vw: curVw, vh: curVh } = getModalViewportMetrics();
+                // 彈窗居中顯示，寬高以 2 倍位移量同步縮放可使右下角精準跟隨鼠標
+                const dx = moveEvt.clientX - startX;
+                const dy = moveEvt.clientY - startY;
+                curW = clampModalDimension(startW + dx * 2, 340, Math.max(340, curVw - 24));
+                curH = clampModalDimension(startH + dy * 2, 280, Math.max(280, curVh - 24));
+                applyCustomModalSize(overlay, modal, curW, curH, curVw, curVh);
+            };
+
+            const onPointerUp = (upEvt) => {
+                modal.classList.remove('is-modal-resizing');
+                if (document.body && document.body.classList) {
+                    document.body.classList.remove('modal-resizing-active');
+                }
+                if (typeof handle.releasePointerCapture === 'function') {
+                    try { handle.releasePointerCapture(upEvt.pointerId); } catch (_) {}
+                }
+                window.removeEventListener('pointermove', onPointerMove);
+                window.removeEventListener('pointerup', onPointerUp);
+                window.removeEventListener('pointercancel', onPointerUp);
+                try {
+                    if (typeof localStorage !== 'undefined') {
+                        localStorage.setItem(storageKey, JSON.stringify({ width: curW, height: curH }));
+                    }
+                } catch (_) {}
+            };
+
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerup', onPointerUp);
+            window.addEventListener('pointercancel', onPointerUp);
+        });
+
+        handle.addEventListener('dblclick', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const { vw, vh } = getModalViewportMetrics();
+            applyCustomModalSize(overlay, modal, null, null, vw, vh);
+            try {
+                if (typeof localStorage !== 'undefined') localStorage.removeItem(storageKey);
+            } catch (_) {}
+        });
+    }
+
+    const { vw, vh } = getModalViewportMetrics();
+    if (!isDesktopModalResizable(vw, vh)) {
+        applyCustomModalSize(overlay, modal, null, null, vw, vh);
+        return;
+    }
+
+    try {
+        if (typeof localStorage !== 'undefined') {
+            const raw = localStorage.getItem(storageKey);
+            if (raw) {
+                const saved = JSON.parse(raw);
+                if (saved && saved.width && saved.height) {
+                    applyCustomModalSize(overlay, modal, saved.width, saved.height, vw, vh);
+                }
+            }
+        }
+    } catch (_) {}
+}
+
+function syncOpenModalSize(overlay) {
+    if (!overlay) return;
+    const { vw, vh } = getModalViewportMetrics();
+    const density = getModalDensity(vw, vh);
+    const availW = Math.max(280, vw - 20);
+    const availH = Math.max(220, vh - 20);
+
+    if (typeof overlay.setAttribute === 'function') {
+        overlay.setAttribute('data-modal-density', density);
+    }
+    if (overlay.style && typeof overlay.style.setProperty === 'function') {
+        overlay.style.setProperty('--modal-avail-w', `${availW}px`);
+        overlay.style.setProperty('--modal-avail-h', `${availH}px`);
+    }
+    if (typeof document !== 'undefined' && document.documentElement) {
+        if (typeof document.documentElement.setAttribute === 'function') {
+            document.documentElement.setAttribute('data-modal-density', density);
+        }
+        if (document.documentElement.style && typeof document.documentElement.style.setProperty === 'function') {
+            document.documentElement.style.setProperty('--modal-avail-w', `${availW}px`);
+            document.documentElement.style.setProperty('--modal-avail-h', `${availH}px`);
+        }
+    }
+
+    if (RESIZABLE_MODAL_OVERLAY_IDS.has(overlay.id)) {
+        ensureModalResizeHandle(overlay);
+    }
+}
+
+function syncAllOpenModals() {
+    const { vw, vh } = getModalViewportMetrics();
+    const density = getModalDensity(vw, vh);
+    if (typeof document !== 'undefined' && document.documentElement && typeof document.documentElement.setAttribute === 'function') {
+        document.documentElement.setAttribute('data-modal-density', density);
+    }
+    modalOpenOrder.forEach(overlay => syncOpenModalSize(overlay));
+}
+
 function openModal(overlay, focusTarget) {
     if (!overlay) return;
     if (!modalFocusMap.has(overlay)) {
@@ -144,6 +335,9 @@ function openModal(overlay, focusTarget) {
     if (!modalOpenOrder.includes(overlay)) {
         modalOpenOrder.push(overlay);
     }
+
+    syncOpenModalSize(overlay);
+
     const restartBtnInOverlay = (typeof overlay.querySelector === 'function')
         ? overlay.querySelector('#btn-restart-game')
         : null;
@@ -256,9 +450,17 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 }
 
 if (typeof window !== 'undefined') {
+    if (typeof window.addEventListener === 'function') {
+        window.addEventListener('resize', syncAllOpenModals);
+    }
+    if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+        window.visualViewport.addEventListener('resize', syncAllOpenModals);
+    }
     window.openModal = openModal;
     window.closeModal = closeModal;
     window.closeTopModal = closeTopModal;
     window.isPlayerAwayFromGame = isPlayerAwayFromGame;
     window.checkGameCountdownState = checkGameCountdownState;
+    window.syncOpenModalSize = syncOpenModalSize;
+    window.syncAllOpenModals = syncAllOpenModals;
 }

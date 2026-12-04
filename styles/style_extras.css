@@ -860,8 +860,11 @@
 /* 浮動氣泡提示框（100% 不透明實色，移除半透明與額外合成層屬性確保穩定顯示；雙入口唯一基礎來源） */
 .tutorial-tooltip {
     position: fixed;
-    width: min(340px, calc(100vw - 24px));
+    display: flex;
+    flex-direction: column;
+    width: min(360px, calc(100vw - 24px));
     max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 110px);
     box-sizing: border-box;
     background: #0e1426 !important;
     backdrop-filter: none !important;
@@ -949,6 +952,9 @@
 }
 
 .tutorial-tooltip-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
     color: #f1f2f6;
     font-size: 0.88rem;
     word-break: break-word;
@@ -960,6 +966,7 @@
 
 /* 教學視窗上一則/下一則導覽工具列 */
 .tutorial-nav-bar {
+    flex: 0 0 auto;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -1229,10 +1236,12 @@
 
 /* 彈窗樣式 */
 .discard-pile-modal {
-    width: min(620px, calc(100vw - 28px)) !important;
-    max-height: 84vh;
+    width: clamp(300px, 86vw, 680px) !important;
+    max-width: var(--modal-avail-w, calc(100vw - 24px));
+    max-height: min(86dvh, var(--modal-avail-h, calc(100dvh - 24px)));
     display: flex;
     flex-direction: column;
+    overflow: hidden;
 }
 .modal-title-discard {
     color: #ffd27f !important;

@@ -1,13 +1,13 @@
 /* styles/style_modals_fx.css — 彈窗、特殊勝利、AI 卡片、進化面板與戰鬥特效（由 style.css 拆出） */
 /* --- 遊戲日誌大視窗彈窗 (Game Log Modal) --- */
 .game-log-modal {
-    width: min(880px, calc(100vw - 32px));
-    max-width: 880px;
-    height: min(780px, 86vh);
-    max-height: 86vh;
+    width: clamp(300px, 84vw, 920px);
+    max-width: var(--modal-avail-w, calc(100vw - 20px));
+    height: min(800px, calc(100dvh - 24px));
+    max-height: var(--modal-avail-h, calc(100dvh - 24px));
     display: flex;
     flex-direction: column;
-    padding: 20px 24px 20px 24px;
+    padding: 18px 22px;
     background: rgba(14, 18, 28, 0.98);
     border: 1.5px solid var(--sem-gold-border, rgba(201, 162, 75, 0.72));
     border-radius: 18px;
@@ -21,6 +21,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
     padding-bottom: 14px;
     margin-bottom: 12px;
     border-bottom: 1px solid rgba(255, 210, 127, 0.28);
@@ -53,6 +54,7 @@
     border-radius: 999px;
     font-size: 0.82rem;
     font-weight: 700;
+    white-space: nowrap;
     cursor: pointer;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 210, 127, 0.35);
@@ -111,12 +113,23 @@
     cursor: pointer;
 }
 .modal-overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.65);
-    display: none; align-items: center; justify-content: center; z-index: var(--z-modal, 5000);
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    box-sizing: border-box;
+    z-index: var(--z-modal, 5000);
 }
 .modal {
     position: relative;/* 設定相對定位，讓內部的絕對定位按鈕參考此框 */
-    width: min(420px, calc(100vw - 24px));
+    width: min(440px, calc(100vw - 20px));
+    max-width: var(--modal-avail-w, calc(100vw - 20px));
+    max-height: var(--modal-avail-h, calc(100dvh - 20px));
+    overflow-y: auto;
+    box-sizing: border-box;
     background: rgba(25, 25, 25, 0.98);
     border: 1px solid rgba(255,255,255,0.18);
     border-radius: 14px; padding: 16px;
@@ -178,7 +191,9 @@
 }
 
 .collection-list-scroll {
-    max-height: 400px;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: min(460px, calc(100dvh - 170px));
     overflow-y: auto;
 }
 
@@ -186,8 +201,8 @@
     text-align: center;
     border: 2px solid #ffd27f;
     box-shadow: 0 0 30px rgba(255, 210, 127, 0.2);
-    width: min(540px, calc(100vw - 20px));
-    max-height: 88vh;
+    width: min(560px, calc(100vw - 20px));
+    max-height: min(88dvh, var(--modal-avail-h, calc(100dvh - 20px)));
     overflow-y: auto;
 }
 
