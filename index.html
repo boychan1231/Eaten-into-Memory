@@ -167,13 +167,6 @@
 				<button class="tab-btn active" data-target="game-content" data-i18n="ui.tabs.game">遊戲</button>
 				<button class="tab-btn" data-target="rules-content" data-i18n="ui.tabs.rules">規則</button>
 				<button class="tab-btn" data-target="settings-content" data-i18n="ui.tabs.settings">設定</button>
-				<details class="version-switch-details">
-					<summary class="version-switch-summary"><span class="material-symbols-outlined icon-inline">folder_copy</span> 版本切換</summary>
-					<div class="version-switch-menu">
-						<span class="version-item is-current"><span class="material-symbols-outlined icon-inline">auto_awesome</span> 現代 PixiJS 版（目前）</span>
-						<a href="classic.html" class="version-item"><span class="material-symbols-outlined icon-inline">restart_alt</span> 經典 DOM 版</a>
-					</div>
-				</details>
 			</div>
 
 			<div id="deck-info" class="hud-top-status-pill no-click">
@@ -450,10 +443,9 @@
 								護盾 <span id="h-dice">--</span>
 							</div>
 							
-							<div class="resource-chip resource-chip--hour" title="已收集小時卡">
-								<span class="material-symbols-outlined icon-inline">style</span> 收集 <span id="h-hour">0</span>
-								<button id="btn-view-collection" class="icon-btn" title="查看已收集卡片" aria-label="查看已收集卡片"><span class="material-symbols-outlined">zoom_in</span></button>
-							</div>
+							<button id="btn-view-collection" type="button" class="resource-chip resource-chip--hour icon-btn" title="點擊查看已收集小時卡" aria-label="查看已收集卡片">
+								<span class="material-symbols-outlined icon-inline resource-chip__icon">style</span>收集 <span id="h-hour">0</span>
+							</button>
 
 							<div class="human-more-body">
 								<span>手牌：<strong id="h-hand-count">0</strong></span>
@@ -950,6 +942,15 @@
 									<span id="export-save-code-status" style="font-size: 0.82rem; color: #7ef9ff;"></span>
 								</div>
 								<textarea id="export-save-code-output" readonly rows="2" placeholder="點擊上方按鈕生成存檔碼..." style="width: 100%; margin-top: 8px; padding: 8px; border-radius: 6px; border: 1px solid #444; background: rgba(0,0,0,0.35); color: #ddd; font-family: monospace; font-size: 0.78rem; resize: vertical; display: none;"></textarea>
+							</div>
+
+							<div class="setting-item" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.12);">
+								<div style="font-weight: 700; margin-bottom: 6px;"><span class="material-symbols-outlined icon-inline">folder_copy</span> 介面版本切換</div>
+								<div style="font-size: 0.82rem; color: #aaa; margin-bottom: 8px;">如需於舊裝置使用純 DOM 經典介面，可由此切換版本。</div>
+								<div class="settings-version-switch-row">
+									<span class="settings-version-badge"><span class="material-symbols-outlined icon-inline">auto_awesome</span> 現代 PixiJS 版（目前）</span>
+									<a href="classic.html" class="settings-version-link"><span class="material-symbols-outlined icon-inline">restart_alt</span> 切換至經典 DOM 版</a>
+								</div>
 							</div>
 						</div>
 

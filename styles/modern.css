@@ -613,14 +613,19 @@ details.hud-drawer[open] > .side-panel-summary::after {
     color: #fff4d6 !important;
 }
 
-/* 抽屜標題列中的尺寸快捷控制項 (Size Presets & Reset) */
+/* 抽屜標題列中的尺寸快捷控制項（預設隱藏，僅於手動調整過尺寸時顯示 ↺ 重置鈕） */
 .drawer-size-btn-group {
-    display: inline-flex !important;
+    display: none !important;
     align-items: center !important;
     gap: 4px !important;
     margin-left: auto !important;
     margin-right: 8px !important;
     z-index: 2 !important;
+}
+@media (min-width: 769px) and (min-height: 521px) {
+    details.hud-drawer[open].has-custom-size .drawer-size-btn-group {
+        display: inline-flex !important;
+    }
 }
 .drawer-size-action-btn {
     background: rgba(255, 210, 127, 0.12) !important;

@@ -39,7 +39,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-03
-- **`refactor(ui)`: 將「教學提示」按鈕（`#btn-replay-tutorial`）自底部狀態列移至右上「開始新遊戲」旁**
+- **`refactor(ui)`: 精簡遊戲主頁重複與非必要元素（頂欄版本切換移入設定頁、收斂 `#action-hint`、抽屜 `↺` 條件顯示、「收集 N」整顆可點）**
+  - **問題原因**：主頁頂欄常駐低頻「版本切換」下拉選單壓縮窄螢幕空間；右下 `#action-hint` 常規階段與左上 `#phase-status-text` 提示高度重複；4 個側邊抽屜未拉動尺寸時仍常駐 `↺` 按鈕；底部「收集 N」膠囊內又多套一顆獨立放大鏡按鈕。
+  - **修改目標**：將「版本切換」移至設定分頁；`#action-hint` 僅於秒針二選一等特殊多步操作時顯示；抽屜 `↺` 改為具 `.has-custom-size` 時才於桌機顯示；將「收集 N」整顆膠囊改為直接可點按鈕（保留 `#btn-view-collection` 與 `#h-hour` ID）。（「本回合出牌」抽屜依需求暫緩調整。）
+  - **改動檔案**：`index.html`, `js/ui/ui_hand_drag.js`, `js/modern/modern_board.js`, `styles/modern.css`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。
+- **[`10b0703`](https://github.com/boychan1231/Eaten-into-Memory/commit/10b0703) `refactor(ui)`: 將「教學提示」按鈕（`#btn-replay-tutorial`）自底部狀態列移至右上「開始新遊戲」旁**
   - **問題原因**：原「教學提示」按鈕位於底部手牌狀態列 `.human-stats-row`，既佔據行動端橫向狀態空間，也不如頂欄操作區直覺易找。
   - **修改目標**：將 `#btn-replay-tutorial` 同步移至 `index.html` 與 `classic.html` 右上角 `.game-status` 內緊鄰「開始新遊戲」左側；統一頂欄膠囊高度與間距，於超窄手機直屏（`<= 480px`）自動收合文字保留燈泡圖示避免頂欄擠壓溢出，並於比牌點擊放行清單納入此按鈕。
   - **改動檔案**：`index.html`, `classic.html`, `styles/modern.css`, `styles/modern_hand_responsive.css`, `js/ui/ui_animations.js`, `docs/CHANGELOG.md`。

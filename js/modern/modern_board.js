@@ -1888,6 +1888,7 @@
                     else drawer.style.removeProperty('--drawer-custom-width');
                     if (ch) drawer.style.setProperty('--drawer-custom-height', `${Math.round(ch)}px`);
                     else drawer.style.removeProperty('--drawer-custom-height');
+                    drawer.classList.toggle('has-custom-size', Boolean(cw || ch));
                 };
 
                 // 恢復歷史記錄之尺寸
@@ -1958,11 +1959,13 @@
                                 const newW = isLeft ? (startWidth + dx) : (startWidth - dx);
                                 currentW = clampWidth(newW);
                                 drawer.style.setProperty('--drawer-custom-width', `${Math.round(currentW)}px`);
+                                drawer.classList.add('has-custom-size');
                             }
                             if (resizeType.includes('s')) {
                                 const newH = startHeight + dy;
                                 currentH = clampHeight(newH);
                                 drawer.style.setProperty('--drawer-custom-height', `${Math.round(currentH)}px`);
+                                drawer.classList.add('has-custom-size');
                             }
                         };
 

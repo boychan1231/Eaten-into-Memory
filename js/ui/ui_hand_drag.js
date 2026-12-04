@@ -468,26 +468,15 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
 
         if (actionHint) {
             let hintText = '';
-            if (flags.gameEnded) {
-                hintText = '遊戲已結束，可查看盤面或重新開始。';
-            } else if (flags.isWaitingSecondFinalChoice) {
+            if (flags.isWaitingSecondFinalChoice) {
                 hintText = '請完成秒針二選一選擇。';
-            } else if (flags.isWaitingAbilityChoice) {
-                hintText = '請選擇是否使用特殊能力。';
-            } else if (flags.isWaitingHourInput) {
-                hintText = '請在鐘面選擇小時卡。';
-            } else if (flags.isWaitingMinuteInput) {
-                if (uiState.isSecondHandSelectingTwo) {
-                    hintText = uiState.selectedCardValues.length < 2
-                        ? '◆ 秒針能力：請點選 2 張分鐘卡。'
-                        : '◆ 已選 2 張卡牌，請點擊「確認出牌」。';
-                } else {
-                    hintText = '▲ 向上拖曳一張分鐘卡至鐘面即可出牌';
-                }
-            } else {
-                hintText = '準備完成，點擊「下一回合」繼續遊戲。';
+            } else if (flags.isWaitingMinuteInput && uiState.isSecondHandSelectingTwo) {
+                hintText = uiState.selectedCardValues.length < 2
+                    ? '◆ 秒針能力：請點選 2 張分鐘卡。'
+                    : '◆ 已選 2 張卡牌，請點擊「確認出牌」。';
             }
             actionHint.textContent = hintText;
+            actionHint.style.display = hintText ? '' : 'none';
         }
     }
 
