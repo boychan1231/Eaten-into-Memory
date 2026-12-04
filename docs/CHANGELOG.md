@@ -39,7 +39,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-03
-- **`feat(board)`: 中央時鐘秒針改為逐秒跳格（帶細微機械回彈止動感）**
+- **`refactor(ui)`: 將「教學提示」按鈕（`#btn-replay-tutorial`）自底部狀態列移至右上「開始新遊戲」旁**
+  - **問題原因**：原「教學提示」按鈕位於底部手牌狀態列 `.human-stats-row`，既佔據行動端橫向狀態空間，也不如頂欄操作區直覺易找。
+  - **修改目標**：將 `#btn-replay-tutorial` 同步移至 `index.html` 與 `classic.html` 右上角 `.game-status` 內緊鄰「開始新遊戲」左側；統一頂欄膠囊高度與間距，於超窄手機直屏（`<= 480px`）自動收合文字保留燈泡圖示避免頂欄擠壓溢出，並於比牌點擊放行清單納入此按鈕。
+  - **改動檔案**：`index.html`, `classic.html`, `styles/modern.css`, `styles/modern_hand_responsive.css`, `js/ui/ui_animations.js`, `docs/CHANGELOG.md`。
+- **[`3fd2b95`](https://github.com/boychan1231/Eaten-into-Memory/commit/3fd2b95) `feat(board)`: 中央時鐘秒針改為逐秒跳格（帶細微機械回彈止動感）**
   - **問題原因**：中央時鐘秒針原將毫秒直接併入角度（`now.getSeconds() + ms / 1000`），呈連續平滑掃秒，缺少實體機械鐘一格一格跳動的節奏感。
   - **修改目標**：改為每秒於前 `110ms` 以細微機械回彈曲線跳進 6°（含 `59 → 0` 跨分無倒轉），其餘 `890ms` 靜止對準刻度；時針與分針維持平滑推進。
   - **改動檔案**：`js/modern/modern_board.js`, `docs/CHANGELOG.md`。

@@ -410,7 +410,8 @@
         padding: 2px 8px !important;
         font-size: 0.72rem !important;
     }
-    .header-audio-btn {
+    .header-audio-btn,
+    .game-status .tutorial-replay-btn {
         padding: 4px 9px !important;
         font-size: 0.78rem !important;
     }
@@ -521,6 +522,12 @@
     .header-audio-btn {
         padding: 3px 6px !important;
         font-size: 0.72rem !important;
+    }
+    .game-status .tutorial-replay-btn {
+        padding: 3px 7px !important;
+        font-size: 0.72rem !important;
+        height: 26px !important;
+        margin-left: 0 !important;
     }
     .start-game-btn,
     #start-game-btn {
@@ -1405,6 +1412,12 @@
         padding: 2px 5px !important;
         font-size: 0.68rem !important;
         height: 24px !important;
+    }
+    .game-status .tutorial-replay-btn {
+        padding: 2px 6px !important;
+        font-size: 0.68rem !important;
+        height: 24px !important;
+        margin-left: 0 !important;
     }
     .start-game-btn,
     #start-game-btn {
@@ -2606,6 +2619,17 @@
     #role-choice-overlay .setup-modal-footer button.primary {
         padding: 8px 18px !important;
         font-size: 0.92rem !important;
+    }
+}
+
+/* 超窄手機直屏（<=480px）：頂欄「教學提示」收合文字保留金色燈泡圖示，避免擠壓頂部導覽列 */
+@media (max-width: 480px) {
+    .game-status .tutorial-replay-btn {
+        padding: 3px 6px !important;
+        gap: 0 !important;
+    }
+    .game-status .tutorial-replay-btn .replay-text {
+        display: none !important;
     }
 }
 

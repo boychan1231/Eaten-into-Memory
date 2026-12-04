@@ -137,9 +137,20 @@ header {
 }
 .tab-btn,
 .start-game-btn,
-.header-audio-btn {
+.header-audio-btn,
+.game-status .tutorial-replay-btn {
     white-space: nowrap;
     flex-shrink: 0;
+}
+.game-status .start-game-btn {
+    margin-left: 0;
+}
+.game-status .tutorial-replay-btn {
+    margin-left: 0;
+    padding: 5px 11px;
+    font-size: 0.84rem;
+    border-radius: 999px;
+    line-height: 1.2;
 }
 .tab-btn {
     background: rgba(255, 255, 255, 0.03);
