@@ -1543,15 +1543,26 @@
                 this.pendulumArm.rotation = Math.sin(this.t * 2.1) * 0.24;
             }
 
-            // 3. 中央時鐘指針精準顯示真實世界時間（時、分、秒連續平滑轉動）
+            // 3. 中央時鐘指針精準顯示真實世界時間（時、分針平滑推進，秒針逐秒跳格帶微回彈止動）
             if (this.hands) {
                 const now = new Date();
                 const ms = now.getMilliseconds();
-                const s = now.getSeconds() + ms / 1000;
-                const m = now.getMinutes() + s / 60;
+                const secInt = now.getSeconds();
+                const smoothSec = secInt + ms / 1000;
+                const m = now.getMinutes() + smoothSec / 60;
                 const h = (now.getHours() % 12) + m / 60;
 
-                const targetSec = (s / 60) * Math.PI * 2;
+                // 秒針跳秒：前 110ms 俐落跳格並帶細微機械回彈，其餘 890ms 靜止對準刻度
+                const TICK_MS = 110;
+                const STEP_RAD = (Math.PI * 2) / 60;
+                let tickFrac = 1;
+                if (ms < TICK_MS) {
+                    const p = ms / TICK_MS;
+                    const c1 = 1.6;
+                    const c3 = c1 + 1;
+                    tickFrac = 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
+                }
+                const targetSec = (secInt - 1 + tickFrac) * STEP_RAD;
                 const targetMin = (m / 60) * Math.PI * 2;
                 const targetHour = (h / 12) * Math.PI * 2;
 

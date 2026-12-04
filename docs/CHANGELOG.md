@@ -39,7 +39,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-03
-- **`feat(timer)`: 單人遊戲開啟任一彈出式視窗（如出牌記錄）時暫停倒數，關閉後從剩餘秒數繼續**
+- **`feat(board)`: 中央時鐘秒針改為逐秒跳格（帶細微機械回彈止動感）**
+  - **問題原因**：中央時鐘秒針原將毫秒直接併入角度（`now.getSeconds() + ms / 1000`），呈連續平滑掃秒，缺少實體機械鐘一格一格跳動的節奏感。
+  - **修改目標**：改為每秒於前 `110ms` 以細微機械回彈曲線跳進 6°（含 `59 → 0` 跨分無倒轉），其餘 `890ms` 靜止對準刻度；時針與分針維持平滑推進。
+  - **改動檔案**：`js/modern/modern_board.js`, `docs/CHANGELOG.md`。
+- **[`6d24154`](https://github.com/boychan1231/Eaten-into-Memory/commit/6d24154) `feat(timer)`: 單人遊戲開啟任一彈出式視窗（如出牌記錄）時暫停倒數，關閉後從剩餘秒數繼續**
   - **問題原因**：`js/ui/ui_modals.js` 的 `isPlayerAwayFromGame()` 原僅偵測收集視窗（`#collection-overlay`）與設定／規則分頁，未涵蓋出牌記錄（`#discard-pile-overlay`）、遊戲日誌、記憶劇情、速查卡等其他 `.modal-overlay` 彈窗；且尚未區分單人與連線模式，比牌倒數期間點擊彈窗亦會誤觸跳過比牌，恢復倒數時亦會重設回完整秒數。
   - **修改目標**：限定單人模式（`!gs.isOnlineMatch`）開啟任一彈出式視窗時，同步暫停 7 秒下一回合倒數、5 秒比牌倒數與逾時保險；關閉全部彈窗後保留剩餘秒數／原進度繼續倒數，且比牌期間操作彈窗不誤跳比牌，連線對戰完全不受影響。
   - **改動檔案**：`js/ui/ui_modals.js`, `js/ui/ui_settlement.js`, `js/ui/ui_animations.js`, `docs/CHANGELOG.md`。
