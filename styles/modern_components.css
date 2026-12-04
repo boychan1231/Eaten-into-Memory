@@ -1251,16 +1251,16 @@
     transform: none !important;
     z-index: 70 !important;
     pointer-events: auto !important;
-    width: clamp(200px, 21vw, 260px) !important;
+    width: clamp(220px, 22vw, 280px) !important;
     max-width: min(46vw, 750px) !important;
-    padding: 8px 10px !important;
+    padding: 9px 11px !important;
     margin: 0 !important;
     border-radius: 14px !important;
     background: rgba(6, 7, 11, 0.95) !important;
     border: 1px solid rgba(255, 210, 127, 0.32) !important;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8) !important;
     box-sizing: border-box !important;
-    gap: 6px !important;
+    gap: 7px !important;
 }
 .hud-drawer-left > .round-phase-tracker .phase-track-steps {
     display: grid !important;
@@ -1274,8 +1274,8 @@
 .hud-drawer-left > .round-phase-tracker .phase-step {
     width: 100% !important;
     justify-content: flex-start !important;
-    padding: 4px 7px !important;
-    font-size: 0.76rem !important;
+    padding: 5px 8px !important;
+    font-size: 0.88rem !important;
     box-sizing: border-box !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
@@ -1284,8 +1284,9 @@
     width: 100% !important;
     justify-content: center !important;
     box-sizing: border-box !important;
-    padding: 3px 8px !important;
-    font-size: 0.75rem !important;
+    padding: 4px 9px !important;
+    font-size: 0.88rem !important;
+    font-weight: 700 !important;
     text-align: center !important;
     white-space: normal !important;
 }
@@ -1294,7 +1295,7 @@
 .hud-drawer-left > .round-phase-tracker.is-collapsed {
     padding: 5px 32px 5px 12px !important;
     width: auto !important;
-    min-width: 140px !important;
+    min-width: 150px !important;
     cursor: pointer;
 }
 .hud-drawer-left > .round-phase-tracker.is-collapsed .phase-track-steps {
@@ -1312,7 +1313,7 @@
 }
 .hud-drawer-left > .round-phase-tracker.is-collapsed .phase-step.active {
     width: auto !important;
-    padding: 3px 12px !important;
+    padding: 4px 12px !important;
     transform: none !important;
 }
 
@@ -1338,11 +1339,12 @@
     }
     .hud-drawer-left > .round-phase-tracker .phase-step {
         width: auto !important;
-        padding: 2px 6px !important;
-        font-size: 0.72rem !important;
+        padding: 3px 7px !important;
+        font-size: 0.8rem !important;
     }
     .hud-drawer-left > .round-phase-tracker .phase-status-badge {
         width: auto !important;
+        font-size: 0.8rem !important;
         white-space: nowrap !important;
     }
 }

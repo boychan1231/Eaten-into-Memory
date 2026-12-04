@@ -871,8 +871,20 @@
     #evo-panel-details .condition-row {
         font-size: 0.82rem !important;
         padding: 6px 8px !important;
-        border-radius: 7px !important;
-        line-height: 1.4 !important;
+        border-radius: 8px !important;
+        line-height: 1.35 !important;
+    }
+    #evo-panel-details .condition-icon {
+        width: 18px !important;
+        height: 18px !important;
+        font-size: 0.7rem !important;
+    }
+    #evo-panel-details .cond-capsules {
+        gap: 5px 6px !important;
+    }
+    #evo-panel-details .cond-capsule {
+        padding: 3px 9px !important;
+        font-size: 0.76rem !important;
     }
     #evo-panel-details .evo-btn {
         min-height: 40px !important;
@@ -2697,7 +2709,7 @@
    重要資訊訊息顯示欄 (#major-event-bar) — 左上流程欄下方雙列戰報卡（取代原遊戲日誌按鈕）
    ========================================================= */
 .hud-drawer-left #log-panel-details.log-panel-trigger-wrap {
-    width: clamp(200px, 21vw, 260px);
+    width: clamp(220px, 22vw, 280px);
     max-width: 100%;
 }
 #major-event-bar.major-event-bar {
@@ -2705,18 +2717,18 @@
     flex-direction: column;
     align-items: stretch;
     justify-content: center;
-    gap: 5px;
+    gap: 6px;
     width: 100%;
-    padding: 8px 11px;
+    padding: 9px 12px;
     margin: 0;
     border-radius: 12px;
     background: rgba(10, 13, 24, 0.86);
     border: 1px solid rgba(255, 210, 127, 0.34);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.48);
     color: #dce2f4;
-    font-size: 0.78rem;
+    font-size: 0.92rem;
     font-weight: 600;
-    line-height: 1.35;
+    line-height: 1.42;
     text-align: left;
     cursor: pointer;
     pointer-events: auto;
@@ -2738,15 +2750,15 @@
     min-width: 0;
 }
 #major-event-bar.major-event-bar .major-event-icon {
-    font-size: 0.96rem;
+    font-size: 1.1rem;
     flex-shrink: 0;
     color: #ffd27f;
 }
 #major-event-bar.major-event-bar .major-event-tag {
     flex-shrink: 0;
-    padding: 1px 7px;
+    padding: 1px 8px;
     border-radius: 999px;
-    font-size: 0.7rem;
+    font-size: 0.8rem;
     font-weight: 800;
     letter-spacing: 0.35px;
     color: #ffd27f;
@@ -2755,18 +2767,18 @@
 }
 #major-event-bar.major-event-bar .major-event-round {
     flex-shrink: 0;
-    font-size: 0.68rem;
+    font-size: 0.76rem;
     font-weight: 700;
-    color: rgba(203, 213, 240, 0.72);
+    color: rgba(203, 213, 240, 0.78);
     margin-left: auto;
 }
 #major-event-bar.major-event-bar .major-event-round:empty {
     display: none;
 }
 #major-event-bar.major-event-bar .major-event-open-icon {
-    font-size: 0.9rem;
+    font-size: 0.98rem;
     flex-shrink: 0;
-    color: rgba(255, 210, 127, 0.78);
+    color: rgba(255, 210, 127, 0.82);
     margin-left: auto;
 }
 #major-event-bar.major-event-bar .major-event-round:not(:empty) + .major-event-open-icon {
@@ -2781,8 +2793,8 @@
     white-space: normal;
     word-break: break-word;
     color: #eef2ff;
-    font-size: 0.78rem;
-    line-height: 1.38;
+    font-size: 0.92rem;
+    line-height: 1.42;
 }
 
 /* 待機態 */
@@ -2792,9 +2804,9 @@
     color: rgba(203, 213, 240, 0.82);
 }
 #major-event-bar.major-event-bar[data-level="idle"] .major-event-text {
-    color: rgba(203, 213, 240, 0.74);
+    color: rgba(203, 213, 240, 0.78);
     font-weight: 500;
-    font-size: 0.74rem;
+    font-size: 0.85rem;
 }
 
 /* 危急紅：吞噬、扣除 GP、飢餓懲罰、勝負揭曉 */
@@ -2885,24 +2897,24 @@
 @media (max-width: 768px) {
     .hud-drawer-left #log-panel-details.log-panel-trigger-wrap {
         width: auto;
-        max-width: min(240px, 64vw);
+        max-width: min(260px, 68vw);
     }
     #major-event-bar.major-event-bar {
-        padding: 4px 8px;
-        gap: 2px;
+        padding: 5px 9px;
+        gap: 3px;
         border-radius: 10px;
-        font-size: 0.7rem;
+        font-size: 0.8rem;
     }
     #major-event-bar.major-event-bar .major-event-tag {
-        font-size: 0.64rem;
-        padding: 0 5px;
+        font-size: 0.74rem;
+        padding: 0 6px;
     }
     #major-event-bar.major-event-bar .major-event-round {
         display: none;
     }
     #major-event-bar.major-event-bar .major-event-text {
         -webkit-line-clamp: 1;
-        font-size: 0.7rem;
+        font-size: 0.8rem;
     }
     #major-event-bar.major-event-bar.is-space-hidden {
         display: none !important;

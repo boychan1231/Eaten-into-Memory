@@ -39,7 +39,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-04
-- **`refactor(ui)`: 將重要資訊訊息顯示欄（`#major-event-bar`）移至左上流程欄下方並取代原「遊戲日誌」按鈕**
+- **`feat(ui)`: 加大流程欄與戰報欄文字，並融入文字膠囊進化條件燈號設計**
+  - **問題原因**：左上流程欄（`#round-phase-tracker`）與戰報欄（`#major-event-bar`）字體偏小不易遠距掃讀；同時幼體時魔的進化條件原為純文字列表，缺乏直覺的進度視覺化燈號回饋。
+  - **修改目標**：同步放大流程欄與戰報欄桌機／行動端字級並對齊寬度；完整融入文字膠囊進化條件燈號（未達成呈暗底玻璃膠囊、部分達成由左向右點亮內光條、完全達成全亮為翠綠／暖金光、整列滿足同步點亮左側圓形編號燈），並補齊雙語鍵。
+  - **改動檔案**：`js/ui/ui_panel_abilities.js`, `locales/zh-TW.js`, `locales/en-US.js`, `styles/style.css`, `styles/modern.css`, `styles/modern_components.css`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。
+- **[`6ef6cf6`](https://github.com/boychan1231/Eaten-into-Memory/commit/6ef6cf6) `refactor(ui)`: 將重要資訊訊息顯示欄（`#major-event-bar`）移至左上流程欄下方並取代原「遊戲日誌」按鈕**
   - **問題原因**：底部手牌區上方仍多佔一條高度，且左上已有獨立「遊戲日誌」按鈕，兩者入口功能重疊。
   - **修改目標**：將 `#major-event-bar` 移入 `.hud-drawer-left` 內流程進度條（`#round-phase-tracker`）正下方的 `#log-panel-details`，直接取代原 `#btn-open-log-modal` 按鈕（保留 `.game-log-open-btn` 委派一鍵開啟詳細日誌大視窗）；改為雙列緊湊暗金戰報卡，桌機空間不足時自動收合內文保留單列入口，行動端空間不足時自動隱藏（由底部捷徑列開啟日誌）。
   - **改動檔案**：`index.html`, `js/ui/ui_hud_fx.js`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。

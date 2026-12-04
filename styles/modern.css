@@ -1274,19 +1274,39 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
 #evolution-progress-area .condition-row {
     background: rgba(255, 255, 255, 0.04) !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    border-radius: 6px !important;
+    border-radius: 7px !important;
     padding: 4px 6px !important;
     margin-bottom: 4px !important;
-    font-size: 0.75rem !important;
-    line-height: 1.35 !important;
+    font-size: 0.72rem !important;
+    line-height: 1.3 !important;
     display: flex !important;
-    align-items: flex-start !important;
+    align-items: center !important;
     gap: 6px !important;
 }
 #evolution-progress-area .condition-row.met {
-    background: rgba(46, 204, 113, 0.12) !important;
-    border-color: rgba(46, 204, 113, 0.35) !important;
+    background: rgba(46, 204, 113, 0.14) !important;
+    border-color: rgba(46, 204, 113, 0.48) !important;
+    box-shadow: 0 0 8px rgba(46, 204, 113, 0.18) !important;
     color: #e8f8f0 !important;
+}
+#evolution-progress-area .condition-icon {
+    width: 16px !important;
+    height: 16px !important;
+    margin-top: 0 !important;
+    border-radius: 50% !important;
+    font-size: 0.64rem !important;
+    opacity: 1 !important;
+}
+#evolution-progress-area .condition-text {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+}
+#evolution-progress-area .cond-capsules {
+    gap: 4px 5px !important;
+}
+#evolution-progress-area .cond-capsule {
+    padding: 2px 7px !important;
+    font-size: 0.7rem !important;
 }
 #evolution-progress-area .evo-btn {
     border-radius: 7px !important;

@@ -100,6 +100,11 @@ function renderYoungTimeDemonProgress(gameState, humanPlayer, container) {
         const cond3Text = window.i18n ? window.i18n.t('abilities.cond_total', { total: totalCount, precious: preciousCount }) : `3. 總數 ${totalCount}/5, 珍貴 ${preciousCount}/2`;
         const cond4Text = window.i18n ? window.i18n.t('abilities.cond_precious', { precious: preciousCount }) : `4. 珍貴 ${preciousCount}/3 (任意)`;
 
+        const lblAges = window.i18n ? window.i18n.t('abilities.cond_label_ages') : '時代';
+        const lblNumbers = window.i18n ? window.i18n.t('abilities.cond_label_numbers') : '數字';
+        const lblTotal = window.i18n ? window.i18n.t('abilities.cond_label_total') : '總數';
+        const lblPrecious = window.i18n ? window.i18n.t('abilities.cond_label_precious') : '珍貴';
+
         // 將 optionsHtml 放入 select 中
         let html = `
             <div class="target-role-header">
@@ -110,10 +115,21 @@ function renderYoungTimeDemonProgress(gameState, humanPlayer, container) {
                 <div style="font-size:0.8rem; line-height:1.4; color:#ddd;">${roleDescriptions[currentTarget] || ''}</div>
             </div>
             <div style="margin-top:10px;">
-                ${renderConditionRow(cond1, cond1Text)}
-                ${renderConditionRow(cond2, cond2Text)}
-                ${renderConditionRow(cond3, cond3Text)}
-                ${renderConditionRow(cond4, cond4Text)}
+                ${renderConditionRow(cond1, cond1Text, [
+                    { label: lblAges, current: uniqueAges, target: 3, variant: 'normal' },
+                    { label: lblPrecious, current: preciousCount, target: 1, variant: 'precious' }
+                ], 1)}
+                ${renderConditionRow(cond2, cond2Text, [
+                    { label: lblNumbers, current: uniqueNumbers, target: 4, variant: 'normal' },
+                    { label: lblPrecious, current: preciousCount, target: 1, variant: 'precious' }
+                ], 2)}
+                ${renderConditionRow(cond3, cond3Text, [
+                    { label: lblTotal, current: totalCount, target: 5, variant: 'normal' },
+                    { label: lblPrecious, current: preciousCount, target: 2, variant: 'precious' }
+                ], 3)}
+                ${renderConditionRow(cond4, cond4Text, [
+                    { label: lblPrecious, current: preciousCount, target: 3, variant: 'precious' }
+                ], 4)}
             </div>
         `;
         if (isReady) {
@@ -143,8 +159,36 @@ function renderYoungTimeDemonProgress(gameState, humanPlayer, container) {
     }
 }
 
-function renderConditionRow(isMet, text) {
-    return `<div class="condition-row ${isMet ? 'met' : ''}"><div class="condition-icon"></div><div class="condition-text">${text}</div></div>`;
+function renderConditionRow(isMet, text, lampGroups, index) {
+    const safeTitle = String(text || '').replace(/"/g, '&quot;');
+    const badgeLabel = index != null ? String(index) : '';
+    let bodyHtml = text;
+    if (Array.isArray(lampGroups) && lampGroups.length > 0) {
+        const capsulesHtml = lampGroups.map(group => {
+            const target = Math.max(1, Number(group.target) || 1);
+            const current = Math.max(0, Number(group.current) || 0);
+            const pct = Math.min(100, Math.round((current / target) * 100));
+            const isLit = current >= target;
+            const isPartial = !isLit && current > 0;
+            const isPrecious = group.variant === 'precious';
+            const cls = [
+                'cond-capsule',
+                isPrecious ? 'is-precious' : '',
+                isLit ? 'is-lit' : '',
+                isPartial ? 'is-partial' : ''
+            ].filter(Boolean).join(' ');
+            return `
+                <span class="${cls}" style="--cond-fill:${pct}%;">
+                    <span class="cond-capsule-text">
+                        <span class="cond-capsule-label">${group.label}</span>
+                        <span class="cond-capsule-count">${current}/${target}</span>
+                    </span>
+                </span>
+            `;
+        }).join('');
+        bodyHtml = `<div class="cond-capsules">${capsulesHtml}</div>`;
+    }
+    return `<div class="condition-row ${isMet ? 'met' : ''}" title="${safeTitle}" aria-label="${safeTitle}"><div class="condition-icon" aria-hidden="true">${badgeLabel}</div><div class="condition-text">${bodyHtml}</div></div>`;
 }
 
 function makeAbilityReasonTag(text) {
