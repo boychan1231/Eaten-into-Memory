@@ -1462,15 +1462,14 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
    ⚔️ 分鐘卡比大小與次序排列動畫舞台 (Minute Clash Stage)
    ========================================================= */
 .minute-clash-overlay {
-    position: absolute;
+    position: fixed;
     inset: 0;
     z-index: var(--z-clash, 95);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    pointer-events: auto;
-    cursor: pointer;
+    pointer-events: none;
     user-select: none;
     box-sizing: border-box;
     transition: opacity 0.25s ease, transform 0.25s ease;
@@ -1486,8 +1485,8 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
     pointer-events: none !important;
 }
 .minute-clash-banner {
-    background: rgba(5, 6, 12, 0.88);
-    border: 1px solid rgba(255, 210, 127, 0.38);
+    background: rgba(5, 6, 12, 0.9);
+    border: 1px solid rgba(255, 210, 127, 0.42);
     border-radius: 20px;
     padding: 14px 20px 16px 20px;
     box-shadow: 0 22px 60px rgba(0, 0, 0, 0.92), 0 0 32px rgba(255, 210, 127, 0.14);
@@ -1496,9 +1495,11 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
     flex-direction: column;
     align-items: center;
     gap: 12px;
-    max-width: 94vw;
-    /* 核心下移：鐘面中心小時卡半高約 34px，下移 140px 徹底避開小時卡與數字範圍，數字清晰可見且絕不被遮擋 */
-    transform: translateY(140px);
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
+    pointer-events: auto;
+    cursor: pointer;
+    /* 垂直偏移與防溢縮放由 playMinuteClashAnimation 動態量測頂欄與手牌區計算 */
     will-change: transform, opacity;
 }
 .minute-clash-title {

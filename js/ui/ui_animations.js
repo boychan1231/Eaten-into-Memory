@@ -476,7 +476,9 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
     const cleanupDismissListener = () => {
         window.removeEventListener('pointerdown', onGlobalPointerDown, true);
         window.removeEventListener('keydown', onGlobalKeyDown, true);
+        window.removeEventListener('resize', onWindowResize);
         overlay.onclick = null;
+        if (banner) banner.onclick = null;
     };
 
     const cleanupOverlayDom = () => {
@@ -586,6 +588,60 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
     overlay.appendChild(banner);
     overlay.classList.remove('hidden', 'is-leaving');
 
+    // 動態計算安全垂直偏移與防溢縮放：大視窗優先下移 130px 避開鐘面正中央小時卡，小視窗自動避讓手牌與頂欄
+    const computeClashBannerLayout = () => {
+        const vw = (typeof window !== 'undefined' && window.innerWidth) || 1280;
+        const vh = (typeof window !== 'undefined' && window.innerHeight) || 720;
+        const centerY = vh / 2;
+
+        const headerEl = typeof document !== 'undefined' ? document.querySelector('header') : null;
+        const handEl = typeof document !== 'undefined' ? document.getElementById('human-player-area') : null;
+        const headerRect = (headerEl && typeof headerEl.getBoundingClientRect === 'function') ? headerEl.getBoundingClientRect() : null;
+        const handRect = (handEl && typeof handEl.getBoundingClientRect === 'function') ? handEl.getBoundingClientRect() : null;
+
+        const topSafe = (headerRect && headerRect.bottom > 0 && headerRect.bottom < vh * 0.45)
+            ? headerRect.bottom + 8
+            : 52;
+        const bottomSafe = (handRect && handRect.height > 0 && handRect.top > topSafe + 40 && handRect.top < vh)
+            ? handRect.top - 10
+            : vh - 12;
+
+        const availH = Math.max(96, bottomSafe - topSafe);
+        const availW = Math.max(240, vw - 16);
+        const naturalH = Math.max(banner.offsetHeight || 0, 120);
+        const naturalW = Math.max(banner.offsetWidth || 0, 260);
+        const fitScale = Math.min(1, availH / naturalH, availW / naturalW);
+        const scaledH = naturalH * fitScale;
+
+        const idealOffsetY = 130;
+        const minY = topSafe - centerY + scaledH / 2;
+        const maxY = bottomSafe - centerY - scaledH / 2;
+
+        let targetY;
+        if (minY > maxY) {
+            targetY = ((topSafe + bottomSafe) / 2) - centerY;
+        } else {
+            targetY = Math.max(minY, Math.min(idealOffsetY, maxY));
+        }
+
+        return {
+            targetY: Math.round(targetY),
+            fitScale: Number(fitScale.toFixed(3))
+        };
+    };
+
+    const onWindowResize = () => {
+        if (finished) return;
+        const { targetY, fitScale } = computeClashBannerLayout();
+        if (typeof window !== 'undefined' && window.gsap && typeof window.gsap.set === 'function') {
+            window.gsap.set(banner, { y: targetY, scale: fitScale });
+        } else {
+            banner.style.transform = `translateY(${targetY}px) scale(${fitScale})`;
+        }
+    };
+
+    const initialLayout = computeClashBannerLayout();
+
     // 建立受控 GSAP Timeline（預設 5s 演出 + 5s 倒數 = 10s，外加 11.5s Watchdog 超時保護）
     clashTl = AnimationController.create({
         watchdogMs: 11500,
@@ -595,10 +651,10 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
         }
     });
 
-    // 階段 1 (0.00s ~ 0.75s)：[集結] 各玩家蓋牌匯聚於鐘面中央偏下（下移至 y: 140px，徹底避開中央小時卡與數字）
+    // 階段 1 (0.00s ~ 0.75s)：[集結] 依動態安全偏移（大視窗 130px，小視窗自動停在手牌區上方並等比防溢）
     clashTl.fromTo(banner,
-        { opacity: 0, y: 154, scale: 0.94 },
-        { opacity: 1, y: 140, scale: 1, duration: 0.24, ease: 'power2.out' },
+        { opacity: 0, y: initialLayout.targetY + 14, scale: Number((initialLayout.fitScale * 0.94).toFixed(3)) },
+        { opacity: 1, y: initialLayout.targetY, scale: initialLayout.fitScale, duration: 0.24, ease: 'power2.out' },
         0
     );
     clashTl.fromTo(slotEls,
@@ -607,11 +663,13 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
         0.04
     );
 
+    window.addEventListener('resize', onWindowResize);
+
     clashTl.call(() => {
         if (finished) return;
         window.addEventListener('pointerdown', onGlobalPointerDown, true);
         window.addEventListener('keydown', onGlobalKeyDown, true);
-        overlay.onclick = () => {
+        banner.onclick = () => {
             if (clashTl && clashTl.isPausedByUser) return;
             finishNow();
         };

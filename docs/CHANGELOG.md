@@ -39,11 +39,15 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-04
-- **`style(ui)`: 直接精簡主遊戲介面文字，全面改為「圖示＋數值」優先顯示**
+- **`fix(ui)`: 修正小視窗分鐘卡比較視窗被手牌區遮擋並新增手機／極矮視窗響應式簡約模式**
+  - **問題原因**：`#minute-clash-overlay` 原嵌於 `z-index: 10` 且 `overflow: hidden` 的 `.clock-panel` 內，導致 `z-index: 60` 的手牌區（`#human-player-area`）必然壓在其上方並截斷卡片；加上硬編碼固定下移 `140px` 且缺乏小螢幕響應式樣式，手機直屏 5 張卡總寬（`428px`）會溢邊、橫屏高度（`216px`）亦過高。
+  - **修改目標**：將 `#minute-clash-overlay` 移出 `.clock-panel` 至 `#game-content` 頂層並採 `position: fixed; pointer-events: none`（卡片本體 `pointer-events: auto`）徹底脫離遮擋；於 `playMinuteClashAnimation` 動態量測頂欄與手牌區頂緣（大視窗理想下移 `130px`，小視窗自動上推避讓並於極矮視窗等比縮放，且 `resize` 即時同步）；並新增筆電／手機直屏簡約版與極矮橫屏超薄版樣式。
+  - **改動檔案**：`index.html`, `js/ui/ui_animations.js`, `styles/modern.css`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。
+- **[`b5af2c5`](https://github.com/boychan1231/Eaten-into-Memory/commit/b5af2c5) `style(ui)`: 直接精簡主遊戲介面文字，全面改為「圖示＋數值」優先顯示**
   - **問題原因**：主遊戲介面於頂部狀態列、左側行動流程條、玩家資訊卡、底部手牌提示、鐘面「置中」按鈕與右側異能面板同時顯示大量重複說明文字，影響視覺清爽度與畫面空間利用率。
   - **修改目標**：不額外增加切換開關，直接隱藏頂欄 `局次／回合／牌庫／開關／教學提示` 文字、將左側行動流程條精簡為純圖示步驟燈號、移除玩家卡片 `位置／小時卡:／分數:` 文字前綴、隱藏常駐 `#action-hint` 與鐘面 `置中` 文字（保留圖示與秒針／分針／4P 棄牌等特殊操作按鈕），並隱藏右側異能面板 `.evo-desc` 輔助長文，保留 `title` 懸停提示。
   - **改動檔案**：`index.html`, `js/ui/ui_components.js`, `styles/style_extras.css`, `docs/CHANGELOG.md`。
-- **`feat(ui)`: 加大流程欄與戰報欄文字，並融入文字膠囊進化條件燈號設計**
+- **[`04fe34b`](https://github.com/boychan1231/Eaten-into-Memory/commit/04fe34b) `feat(ui)`: 加大流程欄與戰報欄文字，並融入文字膠囊進化條件燈號設計**
   - **問題原因**：左上流程欄（`#round-phase-tracker`）與戰報欄（`#major-event-bar`）字體偏小不易遠距掃讀；同時幼體時魔的進化條件原為純文字列表，缺乏直覺的進度視覺化燈號回饋。
   - **修改目標**：同步放大流程欄與戰報欄桌機／行動端字級並對齊寬度；完整融入文字膠囊進化條件燈號（未達成呈暗底玻璃膠囊、部分達成由左向右點亮內光條、完全達成全亮為翠綠／暖金光、整列滿足同步點亮左側圓形編號燈），並補齊雙語鍵。
   - **改動檔案**：`js/ui/ui_panel_abilities.js`, `locales/zh-TW.js`, `locales/en-US.js`, `styles/style.css`, `styles/modern.css`, `styles/modern_components.css`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。
