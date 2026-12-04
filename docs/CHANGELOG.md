@@ -39,7 +39,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-03
-- **`refactor(ui)`: 移除左下角「出牌記錄」方框上的重複「手牌數」標籤（`#discard-hand-count-tag`）**
+- **`feat(board)`: 鐘面齒輪改為依局數漸進轉速（第 1 局 10% 起步，每局等幅加速至最終局 60%）**
+  - **問題原因**：原鐘面 8 枚背景齒輪全程維持 100% 基礎轉速（`0.14`～`0.45` rad/s）且回合切換脈衝高達 `4.2` 倍，整體偏快且缺少隨對局推進的節奏層次感。
+  - **修改目標**：保留 8 枚齒輪彼此齒數咬合比例，改為第 1 局以 `10%` 沉穩起步，每經過一局依該模式總局數（3P=3 局、4P=4 局、5P=5 局）等幅加速，於最終局精準達到 `60%`，並以平滑插值過渡與收斂回合切換脈衝（`4.2` → `2.2`）。
+  - **改動檔案**：`js/modern/modern_board.js`, `docs/CHANGELOG.md`。
+- **[`16306ae`](https://github.com/boychan1231/Eaten-into-Memory/commit/16306ae) `refactor(ui)`: 移除左下角「出牌記錄」方框上的重複「手牌數」標籤（`#discard-hand-count-tag`）**
   - **問題原因**：畫面同時存在上方狀態列「手牌：`#h-hand-count`」與左下角「出牌記錄」方框上的 `#discard-hand-count-tag`，資訊重複且易與出牌記錄本身的已出牌張數混淆。
   - **修改目標**：僅保留手牌區上方狀態列的「手牌數」（`#h-hand-count`），簡化「出牌記錄」外觀並清除雙入口 HTML、JS 與 CSS 冗餘程式碼。
   - **改動檔案**：`index.html`, `classic.html`, `js/ui/ui_panels.js`, `styles/modern_components.css`, `styles/style_extras.css`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。

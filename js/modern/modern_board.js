@@ -6,6 +6,9 @@
     const CX = 320, CY = 320, R = 222;   // 鐘面中心與時辰環半徑
     const TOKEN_R = R - 58;              // 棋子所在的內圈半徑
     const ROMAN = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+    const GEAR_MIN_SCALE = 0.10;         // 第 1 局起始齒輪轉速倍率 (10%)
+    const GEAR_MAX_SCALE = 0.60;         // 最後一局齒輪轉速倍率上限 (60%)
+    const GEAR_BOOST_PEAK = 2.2;         // 回合推進時的短暫加速脈衝峰值
 
     const PAL = {
         glow: 0x7c8cff,
@@ -70,6 +73,7 @@
         targetHandAngle: 0,
         targetHourAngle: 0,
         gearBoost: 1,
+        gearSpeedScale: GEAR_MIN_SCALE,
         lastRoundKey: '',
         t: 0,
         textures: {},
@@ -632,6 +636,27 @@
             });
         },
 
+        // 依當前局數計算目標齒輪轉速倍率：第 1 局 10% 起步，每局等幅加速，最終局達 60%
+        getTargetGearSpeedScale(gs) {
+            if (!gs) return GEAR_MIN_SCALE;
+            let totalRounds = 5;
+            if (Array.isArray(gs.players) && gs.players.length > 1) {
+                totalRounds = gs.players.length;
+            } else if (typeof window.isPureMode === 'function' && window.isPureMode(gs.gameMode)) {
+                totalRounds = typeof window.getPurePlayerCount === 'function'
+                    ? window.getPurePlayerCount(gs.gameMode)
+                    : 4;
+            } else if (gs.gameMode === '3P') {
+                totalRounds = 3;
+            } else if (gs.gameMode === '4P') {
+                totalRounds = 4;
+            }
+            const currentRound = Math.max(1, Number(gs.gameRound) || 1);
+            const denom = Math.max(1, totalRounds - 1);
+            const progress = Math.max(0, Math.min(1, (currentRound - 1) / denom));
+            return GEAR_MIN_SCALE + (GEAR_MAX_SCALE - GEAR_MIN_SCALE) * progress;
+        },
+
         // ---------- 3. 背景微擺暗金鐘擺 ----------
         buildBackgroundPendulum() {
             const pivotY = CY - 210;
@@ -792,7 +817,7 @@
             const roundKey = `${gs.gameRound}-${gs.roundMarker}-${drawn.length}`;
             if (roundKey !== this.lastRoundKey) {
                 this.lastRoundKey = roundKey;
-                this.gearBoost = 4.2;
+                this.gearBoost = GEAR_BOOST_PEAK;
             }
 
             this.drawSpots(gs, waitingHour ? drawn : []);
@@ -1503,10 +1528,14 @@
 
             this.syncStageTransform();
 
-            // 1. 齒輪動態咬合旋轉（回合推進時帶有加速脈衝）
+            // 1. 齒輪動態咬合旋轉（第 1 局 10% 起步，每局等幅加速至最終局 60%，回合推進帶短暫脈衝）
+            const targetGearScale = this.getTargetGearSpeedScale(this.gs);
+            const scaleLerp = Math.min(1, deltaSec * 2.4);
+            this.gearSpeedScale += (targetGearScale - this.gearSpeedScale) * scaleLerp;
             this.gearBoost += (1 - this.gearBoost) * 0.06;
+            const effectiveGearScale = this.gearSpeedScale * this.gearBoost;
             this.gears.forEach(gr => {
-                gr.node.rotation += gr.speed * gr.dir * deltaSec * this.gearBoost;
+                gr.node.rotation += gr.speed * gr.dir * deltaSec * effectiveGearScale;
             });
 
             // 2. 背景鐘擺簡諧擺動
