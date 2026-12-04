@@ -222,8 +222,8 @@
             case 'GAME_STATE':
                 state.latestState = msg.state || null;
                 processEvents(msg.events || []);
-                syncNextRoundVoteUI(state.latestState);
                 renderOnlineState(state.latestState);
+                syncNextRoundVoteUI(state.latestState);
                 break;
             case 'EMOTE_BROADCAST':
                 showOnlineEmoteBubble(msg);
