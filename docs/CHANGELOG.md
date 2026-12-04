@@ -39,7 +39,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-04
-- **`fix(ui)`: 修正小視窗分鐘卡比較視窗被手牌區遮擋並新增手機／極矮視窗響應式簡約模式**
+- **`fix(ui)`: 修復極矮視窗／手機橫屏模式抽屜（含能力視窗）遮擋畫面與按鈕且無法摺疊問題**
+  - **問題原因**：在極矮／寬橫屏模式（`max-height: 520px` 且 `width > 768px`）下，桌機 `<summary>` 被隱藏，卻遺漏啟用 `.drawer-mobile-header`（含 `✕` 關閉鈕）與 `.hud-drawer-backdrop`（點擊空白處關閉遮罩）；側邊面板又以 `100dvh` 壓蓋底部捷徑列，且視窗由桌機縮矮或旋轉進入橫屏時未自動收合預設展開的 `#evo-panel-details`。
+  - **修改目標**：補齊橫屏 `.hud-drawer-backdrop` 與常駐 `sticky` `.drawer-mobile-header`（含高對比 `✕` 鈕），將側邊面板安全頂緣設為 `top: 36px` 不遮擋頂欄；於 `modern_board.js` 綁定 `resize` 裝置模式切換自動收合全部抽屜，並支援 `Esc` 鍵與向右滑動手勢關閉。
+  - **改動檔案**：`styles/modern_hand_responsive.css`, `js/modern/modern_board.js`, `docs/CHANGELOG.md`。
+- **[`2c8b469`](https://github.com/boychan1231/Eaten-into-Memory/commit/2c8b469) `fix(ui)`: 修正小視窗分鐘卡比較視窗被手牌區遮擋並新增手機／極矮視窗響應式簡約模式**
   - **問題原因**：`#minute-clash-overlay` 原嵌於 `z-index: 10` 且 `overflow: hidden` 的 `.clock-panel` 內，導致 `z-index: 60` 的手牌區（`#human-player-area`）必然壓在其上方並截斷卡片；加上硬編碼固定下移 `140px` 且缺乏小螢幕響應式樣式，手機直屏 5 張卡總寬（`428px`）會溢邊、橫屏高度（`216px`）亦過高。
   - **修改目標**：將 `#minute-clash-overlay` 移出 `.clock-panel` 至 `#game-content` 頂層並採 `position: fixed; pointer-events: none`（卡片本體 `pointer-events: auto`）徹底脫離遮擋；於 `playMinuteClashAnimation` 動態量測頂欄與手牌區頂緣（大視窗理想下移 `130px`，小視窗自動上推避讓並於極矮視窗等比縮放，且 `resize` 即時同步）；並新增筆電／手機直屏簡約版與極矮橫屏超薄版樣式。
   - **改動檔案**：`index.html`, `js/ui/ui_animations.js`, `styles/modern.css`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。

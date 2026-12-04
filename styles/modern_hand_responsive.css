@@ -1460,7 +1460,27 @@
         position: relative !important;
     }
 
-    /* 3. 抽屜停靠群：橫屏時隱藏頂部浮動按鈕，改由底部捷徑列呼叫 */
+    /* 3. 抽屜停靠群與全螢幕背景遮罩：橫屏隱藏頂部浮動按鈕，改由底部捷徑列呼叫，點擊遮罩或 ✕ 即收合 */
+    .hud-drawer-backdrop {
+        position: fixed !important;
+        inset: 0 !important;
+        background: rgba(0, 0, 0, 0.58) !important;
+        backdrop-filter: blur(3px) !important;
+        -webkit-backdrop-filter: blur(3px) !important;
+        z-index: var(--z-drawer-backdrop, 3000) !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        transition: opacity 0.2s ease !important;
+        display: block !important;
+    }
+    body.mobile-drawer-open .hud-drawer-backdrop {
+        opacity: 1 !important;
+        pointer-events: auto !important;
+    }
+    body.mobile-drawer-open {
+        overflow: hidden !important;
+    }
+
     .hud-drawer-stack {
         position: fixed !important;
         top: 36px !important;
@@ -1494,25 +1514,25 @@
         display: none !important;
     }
 
-    /* 4. 橫屏專屬側邊滑出面板 (Side Slide-Over Sheet - 絕不遮蔽整個寬螢幕) */
+    /* 4. 橫屏專屬側邊滑出面板 (Side Slide-Over Sheet - 保留頂欄並附常駐 ✕ 關閉列) */
     details.hud-drawer[open] > .hud-drawer-body {
         position: fixed !important;
-        top: 0 !important;
+        top: 36px !important;
         bottom: 0 !important;
         right: 0 !important;
         left: auto !important;
         width: min(360px, 46vw) !important;
         max-width: 48vw !important;
-        min-width: 260px !important;
-        height: 100vh !important;
-        height: 100dvh !important;
-        max-height: 100dvh !important;
-        border-radius: 16px 0 0 16px !important;
+        min-width: 240px !important;
+        height: auto !important;
+        max-height: calc(100vh - 36px) !important;
+        max-height: calc(100dvh - 36px) !important;
+        border-radius: 14px 0 0 0 !important;
         z-index: var(--z-drawer-sheet, 3010) !important;
         background: rgba(10, 13, 20, 0.98) !important;
         box-shadow: -10px 0 40px rgba(0, 0, 0, 0.92) !important;
         border-left: 1.5px solid rgba(255, 210, 127, 0.45) !important;
-        border-top: none !important;
+        border-top: 1px solid rgba(255, 210, 127, 0.35) !important;
         border-right: none !important;
         border-bottom: none !important;
         padding: 0 max(12px, var(--safe-right)) max(12px, calc(8px + var(--safe-bottom))) 12px !important;
@@ -1525,6 +1545,66 @@
         -webkit-overflow-scrolling: touch !important;
         transform: translateX(0) !important;
         animation: sideSheetSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+    }
+
+    /* 橫屏／極矮視窗側邊面板專屬常駐標題列與 ✕ 關閉按鈕 */
+    details.hud-drawer[open] .drawer-mobile-header {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        padding: 8px 2px 6px 2px !important;
+        margin-bottom: 6px !important;
+        border-bottom: 1px solid rgba(255, 210, 127, 0.22) !important;
+        flex-shrink: 0 !important;
+        position: sticky !important;
+        top: 0 !important;
+        background: rgba(10, 13, 20, 0.98) !important;
+        z-index: 12 !important;
+    }
+    details.hud-drawer[open] .drawer-mobile-handle {
+        display: none !important;
+    }
+    details.hud-drawer[open] .drawer-mobile-title-bar {
+        width: 100% !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 8px !important;
+    }
+    details.hud-drawer[open] .drawer-mobile-title {
+        font-size: 0.88rem !important;
+        font-weight: 800 !important;
+        color: var(--gold) !important;
+        letter-spacing: 0.04em !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 5px !important;
+    }
+    details.hud-drawer[open] .drawer-mobile-header .drawer-mobile-close-btn {
+        width: 28px !important;
+        min-width: 28px !important;
+        height: 28px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        background: rgba(255, 210, 127, 0.14) !important;
+        border: 1px solid rgba(255, 210, 127, 0.45) !important;
+        color: #ffe39c !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-size: 0.88rem !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+        cursor: pointer !important;
+        box-shadow: none !important;
+        transition: background 0.15s ease, transform 0.15s ease !important;
+    }
+    details.hud-drawer[open] .drawer-mobile-header .drawer-mobile-close-btn:hover {
+        background: rgba(255, 210, 127, 0.28) !important;
+        color: #fff !important;
+    }
+    details.hud-drawer[open] .drawer-mobile-header .drawer-mobile-close-btn:active {
+        transform: scale(0.92) !important;
     }
 
     @keyframes sideSheetSlideIn {

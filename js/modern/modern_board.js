@@ -1683,16 +1683,22 @@
 
     // 左右兩側懸浮抽屜管理與行動端 Bottom Sheet 開關管理
     function initHudDrawerAccordions() {
-        updateDeviceMode();
-        const mode = getDeviceMode();
-        const isMobileInit = (mode !== 'desktop');
+        let lastDeviceMode = updateDeviceMode();
+        const isMobileInit = (lastDeviceMode !== 'desktop');
         if (isMobileInit) {
-            // 行動端載入時預先收合所有抽屜，確保鐘面不被遮擋
+            // 行動端／極矮視窗載入時預先收合所有抽屜，確保鐘面與按鈕不被遮擋
             document.querySelectorAll('details.hud-drawer').forEach(d => {
                 d.open = false;
             });
             document.body.classList.remove('mobile-drawer-open');
         }
+
+        const closeAllHudDrawers = () => {
+            document.querySelectorAll('details.hud-drawer').forEach(d => {
+                if (d.open) d.open = false;
+            });
+            updateMobileDrawerState();
+        };
 
         const updateMobileDrawerState = () => {
             const curMode = getDeviceMode();
@@ -1710,6 +1716,38 @@
                 if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
             });
         };
+
+        // 視窗縮放或手機旋轉切換裝置模式時：進入極矮／行動模式立即自動收合所有抽屜，避免預設展開的能力面板遮擋畫面
+        if (!window._hudDrawerResizeBound) {
+            window._hudDrawerResizeBound = true;
+            window.addEventListener('resize', () => {
+                const nextMode = updateDeviceMode();
+                if (nextMode !== lastDeviceMode) {
+                    if (nextMode !== 'desktop') {
+                        document.querySelectorAll('details.hud-drawer').forEach(d => {
+                            if (d.open) d.open = false;
+                        });
+                    }
+                    lastDeviceMode = nextMode;
+                }
+                updateMobileDrawerState();
+            });
+        }
+
+        // 極矮／行動模式按 Esc 鍵快速收合已展開抽屜（若已有彈出式視窗則優先交給彈窗關閉）
+        if (!window._hudDrawerEscBound) {
+            window._hudDrawerEscBound = true;
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape') return;
+                if (getDeviceMode() === 'desktop') return;
+                const openModalEl = document.querySelector('.modal-overlay:not(.hidden)');
+                if (openModalEl && openModalEl.style.display !== 'none') return;
+                const anyOpen = Array.from(document.querySelectorAll('details.hud-drawer')).some(d => d.open);
+                if (anyOpen) {
+                    closeAllHudDrawers();
+                }
+            });
+        }
 
         // 綁定行動端底部拇指友善抽屜捷徑列
         document.querySelectorAll('#mobile-bottom-shortcut-bar .mobile-shortcut-btn').forEach(btn => {
@@ -1751,21 +1789,25 @@
             });
         });
 
-        // 綁定行動端 Bottom Sheet 頂部把手下滑手勢關閉
+        // 綁定行動端面板頂部手勢關閉（直屏向下滑、橫屏向右滑）
         document.querySelectorAll('.drawer-mobile-header').forEach(header => {
             if (header._swipeCloseBound) return;
             header._swipeCloseBound = true;
+            let swipeStartX = null;
             let swipeStartY = null;
             header.addEventListener('touchstart', (e) => {
                 if (e && e.touches && e.touches[0]) {
+                    swipeStartX = e.touches[0].clientX;
                     swipeStartY = e.touches[0].clientY;
                 }
             }, { passive: true });
             header.addEventListener('touchend', (e) => {
                 if (swipeStartY === null || !e || !e.changedTouches || !e.changedTouches[0]) return;
+                const dx = e.changedTouches[0].clientX - swipeStartX;
                 const dy = e.changedTouches[0].clientY - swipeStartY;
+                swipeStartX = null;
                 swipeStartY = null;
-                if (dy > 55) {
+                if (dy > 55 || dx > 55) {
                     const drawer = header.closest('details.hud-drawer');
                     if (drawer) drawer.open = false;
                     updateMobileDrawerState();
@@ -1777,12 +1819,7 @@
         const backdrop = document.getElementById('hud-drawer-backdrop');
         if (backdrop && !backdrop._bound) {
             backdrop._bound = true;
-            backdrop.addEventListener('click', () => {
-                document.querySelectorAll('details.hud-drawer').forEach(d => {
-                    d.open = false;
-                });
-                updateMobileDrawerState();
-            });
+            backdrop.addEventListener('click', closeAllHudDrawers);
         }
 
         // 綁定所有 details.hud-drawer 的原生 toggle 事件，確保任何途徑（點擊 summary、代碼設定）皆雙向同步快捷列 is-active 與 aria-expanded
