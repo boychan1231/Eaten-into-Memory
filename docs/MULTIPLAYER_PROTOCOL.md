@@ -1,6 +1,6 @@
 # 《蝕入記憶》(Eaten into Memory) — 多人線上對戰通訊協議規格書 (WebSocket JSON Protocol)
 
-> **版本**：`v1.0`  
+> **版本**：`v1.1`  
 > **傳輸層**：WebSocket (`ws://` 本機測試 / `wss://` Google Cloud Run 正式環境)，UTF-8 JSON 字串  
 > **架構原則**：**權威伺服器（Authoritative Server）**。所有發牌、暗拍比牌、小時卡放置、角色異能、GP/MP 增減與吞噬判定均於伺服器端 [`server/game_engine.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/server/game_engine.js)（沙盒載入 [`js/core/`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/game.js)）執行；客戶端僅傳送動作意圖，並依伺服器回傳之 `state`（視野過濾快照）與 `events`（有序動畫事件）更新畫面。
 
@@ -42,7 +42,25 @@
 * `roomId`：房號字串（大寫英數，若房間不存在則自動建立並設為房主）。
 * `name`：顯示名稱（最多 20 字元）。
 
-### 2.3 開始對局 `START_GAME`
+### 2.3 恢復原房間席位 `RESUME_ROOM`
+
+斷線後 60 秒內，客戶端可使用伺服器簽發的 Resume Token 恢復原席位：
+
+```json
+{
+  "type": "RESUME_ROOM",
+  "roomId": "TEST01",
+  "token": "伺服器簽發的高強度隨機憑證"
+}
+```
+
+- Resume Token 僅在原房間及斷線寬限期內有效。
+- 伺服器只保存 Token 的 SHA-256 雜湊，不保存明文。
+- 恢復成功後回傳 `RESUMED`，並輪替新 Token；舊 Token 即刻失效。
+- 恢復期間 AI 暫時接管原席位；已由 AI 完成的遊戲動作不回滾，真人只接手當下尚未完成的後續操作。
+- 逾時或 Token 無效時回傳 `RESUME_FAILED`，客戶端可改以 `JOIN_ROOM` 加入新席位。
+
+### 2.4 開始對局 `START_GAME`
 由房主（或任一房內玩家於大廳狀態）發起，缺人自動補 AI：
 ```json
 {
@@ -58,7 +76,7 @@
 * `aiDifficulty`：`"normal"` | `"easy"`（預設 `"normal"`）。
 * `seed`：選填整數隨機種子（供測試重現）。
 
-### 2.4 打出分鐘卡暗拍 `PLAY_MINUTE_CARD`
+### 2.5 打出分鐘卡暗拍 `PLAY_MINUTE_CARD`
 普通出牌（單張）：
 ```json
 {
@@ -75,7 +93,7 @@
 }
 ```
 
-### 2.5 挑選小時卡 `PICK_HOUR_CARD`
+### 2.6 挑選小時卡 `PICK_HOUR_CARD`
 當 `state.pendingAction.type === "PICK_HOUR_CARD"` 且目標為本人時送出：
 ```json
 {
@@ -85,7 +103,7 @@
 ```
 * `cardIndex`：對應 `state.currentDrawnHourCards` 陣列索引（`0` 或 `1`）。
 
-### 2.6 發動主動異能 / 階段確認 `USE_ABILITY`
+### 2.7 發動主動異能 / 階段確認 `USE_ABILITY`
 ```json
 {
   "type": "USE_ABILITY",
@@ -102,11 +120,25 @@
 | `"SIN_SEAL"` | 時之惡出牌前（封印本回合全場異能） | 無額外參數 |
 | `"SIN_TARGETING"` | 時之惡出牌前（切換處決規則為惡之牽引） | 無額外參數 |
 
-### 2.7 推進下一回合 / 下一局 `NEXT_ROUND`
-當本回合處決結算完畢進入等待下一回合（或局末結算）時送出（伺服器亦可設定自動推進）：
+### 2.8 推進下一回合 / 下一局投票 `NEXT_ROUND`
+
+當 `state.pendingAction.type === "NEXT_ROUND"` 時，目前在線且仍控制真人席位的玩家可以投票：
+
 ```json
 { "type": "NEXT_ROUND" }
 ```
+
+撤回自己的票：
+
+```json
+{ "type": "NEXT_ROUND", "withdraw": true }
+```
+
+- 採簡單多數決，門檻為 `floor(合資格在線真人數 / 2) + 1`。
+- AI 不具投票資格；斷線席位在恢復寬限期內由 AI 接管，該席位不列入投票人數。
+- 每位合資格玩家每個推進階段最多一票，可撤回後重新投票。
+- 票數與個人投票狀態由伺服器透過 `GAME_STATE.state.nextRoundVote` 同步：`{ eligible, votes, required, votedByMe }`。
+- 只有伺服器判定票數達標後才會推進；推進成功即清空該階段票數。
 
 ---
 
@@ -114,6 +146,10 @@
 
 ### 3.1 基礎連線封包
 * `WELCOME`：`{ "type": "WELCOME", "playerId": "P_xxx" }`
+* `RESUMED`：恢復成功，包含 `roomId`、新 `playerId`、原 `seatId`、`name`、`isHost` 及輪替後的 `resumeToken`。
+* `RESUME_FAILED`：恢復失敗，包含錯誤代碼及訊息；客戶端可改用 `JOIN_ROOM`。
+* `JOINED`：新增 `resumeToken` 欄位，客戶端應安全保存以供斷線恢復。
+* `GAME_STATE.state.nextRoundVote`：包含 `eligible`、`votes`、`required`、`votedByMe`。
 * `JOINED`：`{ "type": "JOINED", "roomId": "TEST01", "playerId": "P_xxx", "name": "玩家A", "isHost": true }`
 * `PONG`：`{ "type": "PONG", "serverTime": 1700000000000 }`
 * `ERROR`：`{ "type": "ERROR", "code": "INVALID_ACTION", "message": "錯誤說明" }`
@@ -220,3 +256,23 @@
 | `EATEN` | 玩家 GP 歸零或條件觸發遭到吞噬 | `{ "type": "EATEN", "seatId": "SM_Y", "name": "時魔幼體" }` |
 | `ROUND_ENDED` | 本局結束，進入跨局分數結算 | `{ "type": "ROUND_ENDED", "gameRound": 1, "scores": [{ "seatId": "SM_1", "score": 6 }, ...] }` |
 | `GAME_OVER` | 全場對局終結 | `{ "type": "GAME_OVER", "winners": ["SM_1"], "scores": [...] }` |
+
+
+---
+
+## 5. 連線安全與資源限制（v1.1）
+
+伺服器端強制執行以下限制，客戶端不得假設可以繞過：
+
+| 項目 | 限制 |
+| :--- | :--- |
+| WebSocket 封包 | 單封最多 16 KB |
+| 訊息頻率 | 每條連線每 10 秒最多 40 個訊息 |
+| 同時連線 | 最多 500 條 |
+| 房間數量 | 最多 100 間 |
+| 每房席位 | 最多 5 席（包含暫時斷線保留席位） |
+| 房號格式 | 4 至 8 位英數字，伺服器統一轉為大寫 |
+| 玩家名稱 | 必須非空白，最多 20 字元 |
+| 斷線恢復 | 60 秒；逾時後席位由 AI 持續接管，不再接受舊 Token |
+
+伺服器另以 WebSocket Ping/Pong 檢查連線存活。Resume Token 由密碼學安全隨機來源產生，伺服器只儲存 SHA-256 雜湊；成功恢復後必須輪替憑證。

@@ -1,8 +1,16 @@
 import http from 'node:http';
+import crypto from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import { HeadlessGameEngine, normalizeGameMode } from './game_engine.js';
 
 const PORT = Number(process.env.PORT || 8080);
+const RESUME_GRACE_MS = Math.max(1000, Number(process.env.RESUME_GRACE_MS || 60000));
+const MAX_PAYLOAD_BYTES = 16 * 1024;
+const MAX_MESSAGES_PER_WINDOW = 40;
+const RATE_WINDOW_MS = 10000;
+const MAX_CONNECTIONS = 500;
+const MAX_ROOMS = 100;
+const MAX_PLAYERS_PER_ROOM = 5;
 
 // 記憶體房間表：roomId -> Room
 const rooms = new Map();
@@ -11,9 +19,39 @@ function createRoom(roomId, hostId) {
   return {
     id: roomId,
     hostId,
-    members: new Map(), // playerId -> { id, name, ws }
+    members: new Map(), // playerId -> { id, name, ws, resumeTokenHash }
+    disconnected: new Map(), // tokenHash -> { seatId, oldPlayerId, name, expiresAt, timer }
+    votes: new Set(),
     engine: null,       // HeadlessGameEngine | null
   };
+}
+
+function createResumeToken() {
+  const token = crypto.randomBytes(32).toString('base64url');
+  return { token, hash: crypto.createHash('sha256').update(token).digest('hex') };
+}
+
+function validRoomId(value) {
+  return typeof value === 'string' && /^[A-Z0-9]{4,8}$/.test(value);
+}
+
+function getVoteSnapshot(room, playerId) {
+  const eligible = room.engine
+    ? Array.from(room.members.values()).filter((member) => room.engine.getSeatIdByController(member.id))
+    : [];
+  const required = eligible.length > 0 ? Math.floor(eligible.length / 2) + 1 : 0;
+  return {
+    eligible: eligible.length,
+    votes: room.votes.size,
+    required,
+    votedByMe: room.votes.has(playerId),
+  };
+}
+
+function removeRoomIfEmpty(room) {
+  if (room.members.size === 0 && room.disconnected.size === 0) {
+    rooms.delete(room.id);
+  }
 }
 
 function sendJson(ws, payload) {
@@ -48,14 +86,32 @@ function broadcastGameState(room, events = []) {
     broadcastLobbyState(room);
     return;
   }
+  if (room.engine.getPendingAction().type !== 'NEXT_ROUND') room.votes.clear();
   for (const m of room.members.values()) {
     const filteredState = room.engine.getStateForController(room.id, m.id);
     sendJson(m.ws, {
       type: 'GAME_STATE',
-      state: filteredState,
+      state: {
+        ...filteredState,
+        nextRoundVote: getVoteSnapshot(room, m.id),
+      },
       events,
     });
   }
+}
+
+function tryAdvanceVote(room) {
+  if (!room.engine || room.engine.getPendingAction().type !== 'NEXT_ROUND') return false;
+  const vote = getVoteSnapshot(room, null);
+  if (vote.required === 0 || vote.votes < vote.required) return false;
+  const result = room.engine.advanceNextRound();
+  if (!result.ok) {
+    room.votes.clear();
+    return false;
+  }
+  room.votes.clear();
+  broadcastGameState(room, room.engine.consumeEvents());
+  return true;
 }
 
 // HTTP 伺服器（提供 Google Cloud Run 健康檢查端點）
@@ -75,7 +131,7 @@ const server = http.createServer((req, res) => {
   res.end('Not Found');
 });
 
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({ server, maxPayload: MAX_PAYLOAD_BYTES });
 
 const ALLOWED_EMOTE_IDS = new Set([
   'smile',
@@ -91,20 +147,43 @@ const EMOTE_COOLDOWN_MS = 1200;
 
 let nextSeq = 1;
 
+let activeConnections = 0;
 wss.on('connection', (ws) => {
+  if (activeConnections >= MAX_CONNECTIONS) {
+    ws.close(1013, 'Server capacity reached');
+    return;
+  }
+  activeConnections += 1;
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
+
   const playerId = `P_${Date.now().toString(36)}_${nextSeq++}`;
   let currentRoom = null;
   let lastEmoteAt = 0;
+  const messageTimes = [];
 
   console.log(`[WS] 玩家連線: ${playerId}`);
   sendJson(ws, { type: 'WELCOME', playerId });
 
   ws.on('message', (raw) => {
+    const now = Date.now();
+    while (messageTimes.length && now - messageTimes[0] > RATE_WINDOW_MS) messageTimes.shift();
+    if (messageTimes.length >= MAX_MESSAGES_PER_WINDOW) {
+      sendJson(ws, { type: 'ERROR', code: 'RATE_LIMITED', message: '訊息頻率過高，請稍後再試' });
+      return;
+    }
+    messageTimes.push(now);
+
     let msg;
     try {
       msg = JSON.parse(raw.toString('utf-8'));
     } catch {
       sendJson(ws, { type: 'ERROR', code: 'BAD_JSON', message: '無效的 JSON 封包格式' });
+      return;
+    }
+
+    if (!msg || typeof msg !== 'object' || Array.isArray(msg) || typeof msg.type !== 'string') {
+      sendJson(ws, { type: 'ERROR', code: 'BAD_MESSAGE', message: '封包必須為包含 type 的 JSON 物件' });
       return;
     }
 
@@ -115,69 +194,139 @@ wss.on('connection', (ws) => {
       }
 
       case 'JOIN_ROOM': {
-        const roomId = String(msg.roomId || 'TEST01').trim().toUpperCase();
-        const playerName = String(msg.name || `玩家${nextSeq}`).trim().slice(0, 20);
+        const roomId = String(msg.roomId || '').trim().toUpperCase();
+        const playerName = typeof msg.name === 'string' ? msg.name.trim().slice(0, 20) : '';
 
-        if (currentRoom) {
-          currentRoom.members.delete(playerId);
-          if (currentRoom.engine) {
-            currentRoom.engine.convertControllerToAI(playerId);
-            const evts = currentRoom.engine.consumeEvents();
-            broadcastGameState(currentRoom, evts);
-          } else if (currentRoom.members.size > 0) {
-            broadcastLobbyState(currentRoom);
-          }
-          if (currentRoom.members.size === 0) {
-            rooms.delete(currentRoom.id);
-          }
+        if (!validRoomId(roomId)) {
+          sendJson(ws, { type: 'ERROR', code: 'INVALID_ROOM_ID', message: '房號必須為 4 至 8 位英數字' });
+          return;
         }
-
-        if (!rooms.has(roomId)) {
-          rooms.set(roomId, createRoom(roomId, playerId));
+        if (!playerName) {
+          sendJson(ws, { type: 'ERROR', code: 'INVALID_NAME', message: '玩家名稱不可為空白' });
+          return;
         }
-        currentRoom = rooms.get(roomId);
-
-        if (currentRoom.engine && !currentRoom.engine.gs.gameEnded) {
-          sendJson(ws, { type: 'ERROR', code: 'ROOM_IN_PROGRESS', message: '此房間對局進行中，請建立或加入其他房號' });
-          currentRoom = null;
+        let targetRoom = rooms.get(roomId);
+        if (targetRoom && targetRoom.engine && !targetRoom.engine.gs.gameEnded) {
+          sendJson(ws, { type: 'ERROR', code: 'ROOM_IN_PROGRESS', message: '此房間對局進行中，無法加入新席位' });
+          return;
+        }
+        if (!targetRoom && rooms.size >= MAX_ROOMS) {
+          sendJson(ws, { type: 'ERROR', code: 'SERVER_BUSY', message: '伺服器房間數已達上限' });
+          return;
+        }
+        if (targetRoom && targetRoom.members.size + targetRoom.disconnected.size >= MAX_PLAYERS_PER_ROOM) {
+          sendJson(ws, { type: 'ERROR', code: 'ROOM_FULL', message: '此房間已達玩家席位上限' });
+          return;
+        }
+        if (currentRoom && currentRoom.id === roomId) {
+          sendJson(ws, { type: 'ERROR', code: 'ALREADY_IN_ROOM', message: '你已在此房間內' });
           return;
         }
 
-        currentRoom.members.set(playerId, { id: playerId, name: playerName, ws });
-        if (!currentRoom.members.has(currentRoom.hostId)) {
-          currentRoom.hostId = playerId;
+        if (currentRoom) {
+          const previousRoom = currentRoom;
+          previousRoom.members.delete(playerId);
+          previousRoom.votes.delete(playerId);
+          if (previousRoom.engine) previousRoom.engine.convertControllerToAI(playerId);
+          if (previousRoom.hostId === playerId) {
+            previousRoom.hostId = previousRoom.members.keys().next().value || null;
+          }
+          if (!tryAdvanceVote(previousRoom)) {
+            if (previousRoom.engine) broadcastGameState(previousRoom, previousRoom.engine.consumeEvents());
+            else broadcastLobbyState(previousRoom);
+          }
+          removeRoomIfEmpty(previousRoom);
+          currentRoom = null;
         }
 
-        console.log(`[Room ${roomId}] ${playerName} (${playerId}) 加入大廳，人數: ${currentRoom.members.size}`);
+        if (!targetRoom) {
+          targetRoom = createRoom(roomId, playerId);
+          rooms.set(roomId, targetRoom);
+        }
+        currentRoom = targetRoom;
+        if (!currentRoom.hostId) currentRoom.hostId = playerId;
+
+        const resume = createResumeToken();
+        currentRoom.members.set(playerId, {
+          id: playerId, name: playerName, ws, resumeTokenHash: resume.hash,
+        });
         sendJson(ws, {
           type: 'JOINED',
           roomId,
           playerId,
           name: playerName,
           isHost: currentRoom.hostId === playerId,
+          resumeToken: resume.token,
         });
-        broadcastLobbyState(currentRoom);
+        console.log(`[Room ${roomId}] ${playerName} (${playerId}) 加入，人數: ${currentRoom.members.size}`);
+        if (currentRoom.engine) broadcastGameState(currentRoom);
+        else broadcastLobbyState(currentRoom);
+        break;
+      }
+
+      case 'RESUME_ROOM': {
+        const roomId = typeof msg.roomId === 'string' ? msg.roomId.trim().toUpperCase() : '';
+        const token = typeof msg.token === 'string' ? msg.token : '';
+        const room = rooms.get(roomId);
+        if (!validRoomId(roomId) || !room || token.length < 32 || token.length > 128) {
+          sendJson(ws, { type: 'RESUME_FAILED', code: 'INVALID_RESUME', message: '恢復憑證無效或已失效' });
+          return;
+        }
+        const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+        const reservation = room.disconnected.get(tokenHash);
+        if (!reservation || reservation.expiresAt <= Date.now()) {
+          sendJson(ws, { type: 'RESUME_FAILED', code: 'RESUME_EXPIRED', message: '席位恢復期限已屆滿' });
+          return;
+        }
+        if (currentRoom) {
+          sendJson(ws, { type: 'ERROR', code: 'ALREADY_IN_ROOM', message: '目前連線已加入其他房間' });
+          return;
+        }
+        room.disconnected.delete(tokenHash);
+        const restored = room.engine && reservation.seatId
+          ? room.engine.restoreControllerFromAI(playerId, reservation.seatId)
+          : true;
+        if (!restored) {
+          room.disconnected.set(tokenHash, reservation);
+          sendJson(ws, { type: 'RESUME_FAILED', code: 'SEAT_RESTORE_FAILED', message: '原席位目前無法恢復' });
+          return;
+        }
+        clearTimeout(reservation.timer);
+        const nextToken = createResumeToken();
+        room.members.set(playerId, {
+          id: playerId, name: reservation.name, ws, resumeTokenHash: nextToken.hash,
+        });
+        if (!room.hostId) room.hostId = playerId;
+        currentRoom = room;
+        sendJson(ws, {
+          type: 'RESUMED',
+          roomId,
+          playerId,
+          seatId: reservation.seatId,
+          name: reservation.name,
+          isHost: room.hostId === playerId,
+          resumeToken: nextToken.token,
+        });
+        if (room.engine) broadcastGameState(room, room.engine.consumeEvents());
+        else broadcastLobbyState(room);
         break;
       }
 
       case 'LEAVE_ROOM': {
         if (currentRoom) {
-          currentRoom.members.delete(playerId);
-          if (currentRoom.members.size === 0) {
-            rooms.delete(currentRoom.id);
-          } else {
-            if (currentRoom.hostId === playerId) {
-              currentRoom.hostId = currentRoom.members.keys().next().value;
-            }
-            if (currentRoom.engine) {
-              currentRoom.engine.convertControllerToAI(playerId);
-              const evts = currentRoom.engine.consumeEvents();
-              broadcastGameState(currentRoom, evts);
-            } else {
-              broadcastLobbyState(currentRoom);
-            }
+          const room = currentRoom;
+          room.members.delete(playerId);
+          room.votes.delete(playerId);
+          if (room.engine) room.engine.convertControllerToAI(playerId);
+          if (room.hostId === playerId) {
+            room.hostId = room.members.keys().next().value || null;
           }
           currentRoom = null;
+          if (!tryAdvanceVote(room)) {
+            if (room.engine) broadcastGameState(room, room.engine.consumeEvents());
+            else broadcastLobbyState(room);
+          }
+          removeRoomIfEmpty(room);
         }
         sendJson(ws, { type: 'LEFT_ROOM' });
         break;
@@ -274,13 +423,20 @@ wss.on('connection', (ws) => {
           sendJson(ws, { type: 'ERROR', code: 'NOT_PLAYING', message: '房間尚未開始對局' });
           return;
         }
-        const res = currentRoom.engine.advanceNextRound();
-        if (!res.ok) {
-          sendJson(ws, { type: 'ERROR', code: 'INVALID_ACTION', message: res.message });
+        if (currentRoom.engine.getPendingAction().type !== 'NEXT_ROUND') {
+          sendJson(ws, { type: 'ERROR', code: 'INVALID_ACTION', message: '目前仍有未完成的操作，不能投票推進' });
           return;
         }
-        const events = currentRoom.engine.consumeEvents();
-        broadcastGameState(currentRoom, events);
+        if (!currentRoom.engine.getSeatIdByController(playerId)) {
+          sendJson(ws, { type: 'ERROR', code: 'NOT_ELIGIBLE', message: '只有目前在線的真人玩家可以投票' });
+          return;
+        }
+        if (msg.withdraw === true) currentRoom.votes.delete(playerId);
+        else currentRoom.votes.add(playerId);
+
+        const snapshot = getVoteSnapshot(currentRoom, playerId);
+        if (!tryAdvanceVote(currentRoom)) broadcastGameState(currentRoom);
+        else if (snapshot.required === 0) currentRoom.votes.clear();
         break;
       }
 
@@ -331,27 +487,60 @@ wss.on('connection', (ws) => {
   });
 
   ws.on('close', () => {
+    activeConnections = Math.max(0, activeConnections - 1);
     console.log(`[WS] 玩家離線: ${playerId}`);
     if (!currentRoom) return;
 
-    currentRoom.members.delete(playerId);
-    if (currentRoom.members.size === 0) {
-      rooms.delete(currentRoom.id);
-    } else {
-      if (currentRoom.hostId === playerId) {
-        currentRoom.hostId = currentRoom.members.keys().next().value;
-      }
-      if (currentRoom.engine) {
-        currentRoom.engine.convertControllerToAI(playerId);
-        const events = currentRoom.engine.consumeEvents();
-        broadcastGameState(currentRoom, events);
-      } else {
-        broadcastLobbyState(currentRoom);
-      }
+    const room = currentRoom;
+    const member = room.members.get(playerId);
+    room.members.delete(playerId);
+    room.votes.delete(playerId);
+    const seatId = room.engine ? room.engine.getSeatIdByController(playerId) : null;
+    if (room.engine) room.engine.convertControllerToAI(playerId);
+
+    if (member?.resumeTokenHash) {
+      const reservation = {
+        seatId,
+        oldPlayerId: playerId,
+        name: member.name,
+        expiresAt: Date.now() + RESUME_GRACE_MS,
+        timer: null,
+      };
+      reservation.timer = setTimeout(() => {
+        const existing = room.disconnected.get(member.resumeTokenHash);
+        if (existing !== reservation) return;
+        room.disconnected.delete(member.resumeTokenHash);
+        removeRoomIfEmpty(room);
+        if (room.members.size > 0) {
+          if (room.engine) broadcastGameState(room);
+          else broadcastLobbyState(room);
+        }
+      }, RESUME_GRACE_MS);
+      room.disconnected.set(member.resumeTokenHash, reservation);
+    }
+
+    if (room.hostId === playerId) {
+      room.hostId = room.members.keys().next().value || null;
+    }
+    if (!tryAdvanceVote(room)) {
+      if (room.engine) broadcastGameState(room, room.engine.consumeEvents());
+      else broadcastLobbyState(room);
     }
     currentRoom = null;
   });
 });
+
+const heartbeat = setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.isAlive === false) {
+      ws.terminate();
+      continue;
+    }
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, 30000);
+heartbeat.unref();
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`《蝕入記憶》權威多人伺服器已啟動：ws://0.0.0.0:${PORT}`);

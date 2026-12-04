@@ -10,6 +10,7 @@ function connectPlayer(name) {
       ws,
       name,
       playerId: null,
+      resumeToken: null,
       latestState: null,
       allEvents: [],
       errors: [],
@@ -17,6 +18,7 @@ function connectPlayer(name) {
     ws.on('message', (data) => {
       const msg = JSON.parse(data.toString('utf-8'));
       if (msg.type === 'WELCOME') client.playerId = msg.playerId;
+      if (msg.type === 'JOINED' || msg.type === 'RESUMED') client.resumeToken = msg.resumeToken;
       if (msg.type === 'GAME_STATE') {
         client.latestState = msg.state;
         if (Array.isArray(msg.events)) client.allEvents.push(...msg.events);
@@ -119,7 +121,19 @@ async function runFullGameTest(mode, roomId, seed) {
       const val = me?.secondHandPendingCards?.[0]?.value;
       send(actor, { type: 'USE_ABILITY', ability: 'SECOND_HAND_FINAL', value: val });
     } else if (action.type === 'NEXT_ROUND') {
+      const completedRound = st.gameRound;
       send(p1, { type: 'NEXT_ROUND' });
+      await waitFor(() => p1.latestState?.nextRoundVote?.votes === 1);
+      assert.equal(p1.latestState.gameRound, completedRound, `${mode} 單一玩家投票不得推進`);
+
+      send(p1, { type: 'NEXT_ROUND', withdraw: true });
+      await waitFor(() => p1.latestState?.nextRoundVote?.votes === 0);
+      assert.equal(p1.latestState.gameRound, completedRound, `${mode} 撤回投票後不得推進`);
+
+      send(p1, { type: 'NEXT_ROUND' });
+      await waitFor(() => p1.latestState?.nextRoundVote?.votes === 1);
+      send(p2, { type: 'NEXT_ROUND' });
+      await waitFor(() => p1.latestState?.gameRound !== completedRound || p1.latestState?.gameEnded);
     }
 
     await wait(12);
@@ -143,7 +157,38 @@ async function runFullGameTest(mode, roomId, seed) {
   p2.ws.close();
 }
 
+async function runResumeTest() {
+  const roomId = 'RESUME01';
+  const p1 = await connectPlayer('恢復測試A');
+  const p2 = await connectPlayer('恢復測試B');
+  send(p1, { type: 'JOIN_ROOM', roomId, name: '恢復測試A' });
+  await waitFor(() => p1.latestState?.players?.length === 1);
+  send(p2, { type: 'JOIN_ROOM', roomId, name: '恢復測試B' });
+  await waitFor(() => p2.latestState?.players?.length === 2);
+  const originalSeatId = p2.latestState.players.find((p) => p.controllerId === p2.playerId)?.seatId;
+  const oldToken = p2.resumeToken;
+  assert(originalSeatId && oldToken, '加入房間後必須取得真人席位與 Resume Token');
+
+  send(p1, { type: 'START_GAME', mode: '5P', seed: 20261204 });
+  await waitFor(() => p1.latestState?.status === 'playing');
+  p2.ws.close();
+  await waitFor(() => p1.latestState?.players?.some((p) => p.seatId === originalSeatId && p.isAI));
+
+  const restored = await connectPlayer('恢復測試B');
+  send(restored, { type: 'RESUME_ROOM', roomId, token: oldToken });
+  await waitFor(() => restored.resumeToken && restored.latestState?.status === 'playing');
+  const seat = restored.latestState.players.find((p) => p.seatId === originalSeatId);
+  assert(seat, '恢復連線必須回到原席位');
+  assert.equal(seat.isAI, false, '恢復後原席位必須由真人接管');
+  assert.notEqual(restored.resumeToken, oldToken, '成功恢復後必須輪替 Resume Token');
+
+  p1.ws.close();
+  restored.ws.close();
+  console.log('✅ [RESUME] 斷線 AI 接管、原席位恢復與 Token 輪替驗證通過');
+}
+
 async function run() {
+  await runResumeTest();
   await runFullGameTest('5P', 'FULL5P', 20261127);
   await runFullGameTest('4P', 'FULL4P', 20261128);
   await runFullGameTest('3P', 'FULL3P', 20261129);

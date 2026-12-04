@@ -478,9 +478,53 @@ export class HeadlessGameEngine {
         this.ctx.deductGearCards(this.gs);
       }
 
+      if (this.gs.waitingSecondHandFinalChoice && this.gs.waitingSecondHandFinalChoicePlayerId === seatId) {
+        const fallbackCard = Array.isArray(this.gs.secondHandPendingCards)
+          ? this.gs.secondHandPendingCards[0]
+          : null;
+        if (fallbackCard && typeof fallbackCard.value === 'number') {
+          if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
+          this.ctx.handleHumanSecondHandFinalChoice(this.gs, fallbackCard.value);
+          this.pendingSecondHandSeatId = null;
+        }
+      }
+
+      if (this.gs.waitingSinPreRoundDiscard && this.gs.waitingSinPreRoundDiscardPlayerId === seatId) {
+        if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
+        this.ctx.handleHumanSinPreRoundDiscard(this.gs, 'max');
+      }
+
+      if (this.gs.waitingCursedProtectChoice && this.gs.waitingCursedProtectPlayerId === seatId) {
+        const player = this.gs.players.find((p) => p.id === seatId);
+        const firstTarget = Array.isArray(this.gs.cursedProtectTargets)
+          ? this.gs.cursedProtectTargets[0]
+          : null;
+        const shouldProtect = Boolean(
+          firstTarget && player && typeof player.d6Die === 'number' && player.d6Die >= 3
+        );
+        if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
+        this.ctx.handleHumanCursedProtectChoice(this.gs, shouldProtect ? firstTarget.id : 'skip');
+      }
+
       this._flushTimers();
     });
 
+    return true;
+  }
+
+  /**
+   * 恢復斷線期間由 AI 暫時接管的原真人席位。
+   * 不回滾 AI 已完成的動作；玩家只接管恢復當下尚未完成的後續操作。
+   */
+  restoreControllerFromAI(controllerId, seatId) {
+    if (!controllerId || !seatId) return false;
+    if (this.controllerToSeat.has(controllerId) || this.seatToController.has(seatId)) return false;
+    const player = this.gs.players.find((p) => p.id === seatId);
+    if (!player) return false;
+
+    this.seatToController.set(seatId, controllerId);
+    this.controllerToSeat.set(controllerId, seatId);
+    this.humanSeatIds.add(seatId);
     return true;
   }
 

@@ -6,6 +6,7 @@
         SERVER_URL: 'eaten_online_server_url',
         PLAYER_NAME: 'eaten_online_player_name',
         ROOM_ID: 'eaten_online_room_id',
+        RESUME_TOKEN: 'eaten_online_resume_token',
     };
 
     const state = {
@@ -16,6 +17,7 @@
         latestState: null,
         recentLogs: [],
         lastEmoteSentAt: 0,
+        resumeToken: '',
     };
 
     const EMOTE_COOLDOWN_MS = 1200;
@@ -73,7 +75,9 @@
 
     function sendJson(payload) {
         if (state.ws && state.ws.readyState === WebSocket.OPEN) {
-            state.ws.send(JSON.stringify(payload));
+            const outgoing = { ...payload };
+            if (outgoing.type === 'NEXT_ROUND' && state.latestState?.nextRoundVote?.votedByMe) outgoing.withdraw = true;
+            state.ws.send(JSON.stringify(outgoing));
             return true;
         }
         setStatus('尚未連線至伺服器，請先建立或加入房間。', true);
@@ -138,6 +142,7 @@
             state.ws = null;
         }
 
+        state.roomId = roomId;
         setStatus(`正在連線至 ${wsUrl} ...`);
         let ws;
         try {
@@ -152,8 +157,12 @@
             if (state.ws !== ws) return;
             state.isConnected = true;
             updateConnectionButtons();
-            setStatus(`連線成功，正在加入房間 ${roomId} ...`);
-            sendJson({ type: 'JOIN_ROOM', roomId, name: playerName });
+            setStatus(`連線成功，正在恢復房間 ${roomId} ...`);
+            if (state.resumeToken && state.roomId === roomId) {
+                sendJson({ type: 'RESUME_ROOM', roomId, token: state.resumeToken });
+            } else {
+                sendJson({ type: 'JOIN_ROOM', roomId, name: playerName });
+            }
         });
 
         ws.addEventListener('message', (ev) => {
@@ -189,11 +198,31 @@
                 break;
             case 'JOINED':
                 state.roomId = String(msg.roomId || '');
+                state.resumeToken = String(msg.resumeToken || '');
+                try { localStorage.setItem(STORAGE_KEYS.RESUME_TOKEN, state.resumeToken); } catch (_) {}
                 setStatus(`已加入房間 ${state.roomId}（身分：${msg.name || ''}）`);
+                break;
+            case 'RESUMED':
+                state.roomId = String(msg.roomId || '');
+                state.playerId = String(msg.playerId || state.playerId);
+                state.resumeToken = String(msg.resumeToken || '');
+                try { localStorage.setItem(STORAGE_KEYS.RESUME_TOKEN, state.resumeToken); } catch (_) {}
+                setStatus(`已恢復房間 ${state.roomId} 的原席位`);
+                break;
+            case 'RESUME_FAILED':
+                state.resumeToken = '';
+                try { localStorage.removeItem(STORAGE_KEYS.RESUME_TOKEN); } catch (_) {}
+                setStatus('原席位已無法恢復，正在以新席位加入房間。');
+                sendJson({
+                    type: 'JOIN_ROOM',
+                    roomId: String($('online-room-id')?.value || state.roomId).trim().toUpperCase(),
+                    name: String($('online-player-name')?.value || '玩家').trim()
+                });
                 break;
             case 'GAME_STATE':
                 state.latestState = msg.state || null;
                 processEvents(msg.events || []);
+                syncNextRoundVoteUI(state.latestState);
                 renderOnlineState(state.latestState);
                 break;
             case 'EMOTE_BROADCAST':
@@ -321,6 +350,7 @@
             onlineRoomId: gs.roomId || state.roomId,
             onlineHumanId: mySeatId,
             pendingOnlineActionType: pending.type || '',
+            nextRoundVote: gs.nextRoundVote || null,
             gameMode: gameMode,
             enableAbilities: Boolean(gs.enableAbilities),
             gameRound: gs.gameRound || 1,
@@ -361,6 +391,15 @@
             hasShownGameOverPanel: gameEnded && prevGs ? !!prevGs.hasShownGameOverPanel : false,
             needsHandDealAnimation: isNewRoundOrMatch
         };
+    }
+
+    function syncNextRoundVoteUI(gs) {
+        const button = $('next-step-btn');
+        const vote = gs && gs.nextRoundVote;
+        if (!button || !vote || (gs.pendingAction?.type !== 'NEXT_ROUND')) return;
+        const label = vote.votedByMe ? '撤回推進票' : '投票推進下一回合';
+        button.textContent = `${label}（${vote.votes}/${vote.required}）`;
+        button.title = `在線真人玩家簡單多數決：${vote.votes}/${vote.required} 票`;
     }
 
     function renderOnlineState(gs) {
@@ -685,6 +724,8 @@
             const savedUrl = localStorage.getItem(STORAGE_KEYS.SERVER_URL);
             const savedName = localStorage.getItem(STORAGE_KEYS.PLAYER_NAME);
             const savedRoom = localStorage.getItem(STORAGE_KEYS.ROOM_ID);
+            const savedResumeToken = localStorage.getItem(STORAGE_KEYS.RESUME_TOKEN);
+            if (savedResumeToken) state.resumeToken = savedResumeToken;
             if (urlInput && savedUrl && savedUrl !== 'ws://127.0.0.1:8080') {
                 urlInput.value = normalizeWsUrl(savedUrl);
             }
