@@ -255,11 +255,16 @@
 							</div>
 						</div>
 
-						<!-- 1. 遊戲日誌（獨立大視窗按鈕） -->
+						<!-- 1. 重要資訊訊息顯示欄（取代原遊戲日誌按鈕，點擊可開啟完整遊戲日誌大視窗） -->
 						<div id="log-panel-details" class="log-panel-trigger-wrap">
-							<button type="button" id="btn-open-log-modal" class="side-panel-summary game-log-open-btn" title="打開遊戲日誌大視窗" aria-label="打開遊戲日誌大視窗">
-								<span class="summary-label"><span class="material-symbols-outlined icon-inline">history_edu</span><span data-i18n="ui.drawers.log">遊戲日誌</span></span>
-								<span class="material-symbols-outlined icon-inline" style="font-size:0.95rem; margin-left:4px; opacity:0.85;">open_in_new</span>
+							<button type="button" id="major-event-bar" class="major-event-bar game-log-open-btn icon-btn" data-level="idle" role="status" aria-live="polite" title="點擊開啟詳細遊戲日誌" aria-label="重要戰報訊息欄，點擊開啟詳細遊戲日誌">
+								<span class="major-event-header">
+									<span id="major-event-icon" class="major-event-icon material-symbols-outlined" aria-hidden="true">campaign</span>
+									<span id="major-event-tag" class="major-event-tag">重要戰報</span>
+									<span id="major-event-round" class="major-event-round"></span>
+									<span class="major-event-open-icon material-symbols-outlined" aria-hidden="true">open_in_new</span>
+								</span>
+								<span id="major-event-text" class="major-event-text">尚未發生重大戰局變化（點擊查看詳細日誌）</span>
 							</button>
 						</div>
 
@@ -394,13 +399,6 @@
 
 				<!-- 底部無框懸浮手牌塢 -->
 				<div id="human-player-area" class="human-area">
-					<!-- 重要資訊訊息顯示欄（僅顯示最新 1 條重大戰局變化，視窗空間不足時自動隱藏） -->
-					<button id="major-event-bar" class="major-event-bar icon-btn" type="button" data-level="idle" role="status" aria-live="polite" title="點擊開啟完整遊戲日誌" aria-label="重要戰報訊息欄，點擊開啟遊戲日誌">
-						<span id="major-event-icon" class="major-event-icon material-symbols-outlined" aria-hidden="true">campaign</span>
-						<span id="major-event-tag" class="major-event-tag">重要戰報</span>
-						<span id="major-event-text" class="major-event-text">尚未發生重大戰局變化</span>
-						<span id="major-event-round" class="major-event-round"></span>
-					</button>
 					<div class="human-top-bar">
 						<div class="human-stats-row">
 							<h4 id="human-role-display">您是：--</h4>

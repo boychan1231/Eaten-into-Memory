@@ -39,7 +39,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-04
-- **`feat(ui)`: 新增底部狀態列上方常駐「重要資訊訊息顯示欄」（`#major-event-bar`）**
+- **`refactor(ui)`: 將重要資訊訊息顯示欄（`#major-event-bar`）移至左上流程欄下方並取代原「遊戲日誌」按鈕**
+  - **問題原因**：底部手牌區上方仍多佔一條高度，且左上已有獨立「遊戲日誌」按鈕，兩者入口功能重疊。
+  - **修改目標**：將 `#major-event-bar` 移入 `.hud-drawer-left` 內流程進度條（`#round-phase-tracker`）正下方的 `#log-panel-details`，直接取代原 `#btn-open-log-modal` 按鈕（保留 `.game-log-open-btn` 委派一鍵開啟詳細日誌大視窗）；改為雙列緊湊暗金戰報卡，桌機空間不足時自動收合內文保留單列入口，行動端空間不足時自動隱藏（由底部捷徑列開啟日誌）。
+  - **改動檔案**：`index.html`, `js/ui/ui_hud_fx.js`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。
+- **[`fac34da`](https://github.com/boychan1231/Eaten-into-Memory/commit/fac34da) `feat(ui)`: 新增底部狀態列上方常駐「重要資訊訊息顯示欄」（`#major-event-bar`）**
   - **問題原因**：完整「遊戲日誌」記錄每一筆細節操作且收合於彈窗內，玩家在對局中不易一眼掌握剛剛發生的重大戰局轉折（如角色扣除 GP、被吞噬、時之惡改寫受罰規則或封印、幼體進化、受詛者守護等）。
   - **修改目標**：於底部狀態列（`.human-top-bar`）正上方新增常駐單行戰報條，僅顯示最新 1 條白名單高影響事件（4 色等級高光＋更新脈衝＋局／回合角標，點擊即可開啟完整遊戲日誌），並以 CSS 斷點與 JS 動態偵測在視窗空間不足時自動隱藏，開新局時自動重置回待機態。
   - **改動檔案**：`index.html`, `js/ui/ui_hud_fx.js`, `js/ui/ui_components.js`, `js/ui/ui_panels.js`, `js/ui/ui_animations.js`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。

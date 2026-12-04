@@ -342,7 +342,7 @@ const MajorEventBanner = (() => {
         level: 'idle',
         icon: 'campaign',
         tag: '重要戰報',
-        text: '尚未發生重大戰局變化',
+        text: '尚未發生重大戰局變化（點擊查看詳細日誌）',
         roundLabel: ''
     };
 
@@ -478,16 +478,7 @@ const MajorEventBanner = (() => {
         if (!bar) return;
         bound = true;
 
-        bar.addEventListener('click', () => {
-            if (typeof window !== 'undefined' && window.gameAudio && typeof window.gameAudio.playClick === 'function') {
-                window.gameAudio.playClick();
-            }
-            const logBtn = document.getElementById('btn-open-log-modal');
-            if (logBtn && typeof logBtn.click === 'function') {
-                logBtn.click();
-            }
-        });
-
+        // 點擊事件由 ui.js 的 .game-log-open-btn 事件委派統一開啟 #game-log-modal-overlay，避免重複觸發
         if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
             window.addEventListener('resize', updateSpaceVisibility);
         }
