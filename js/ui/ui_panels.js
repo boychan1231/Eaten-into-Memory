@@ -148,6 +148,9 @@ function resetRightPanels(gameState) {
     } else if (typeof lastPlayerStats !== 'undefined') {
         lastPlayerStats = {};
     }
+    if (typeof window !== 'undefined' && window.MajorEventBanner && typeof window.MajorEventBanner.reset === 'function') {
+        window.MajorEventBanner.reset();
+    }
     for (const k of Object.keys(uiMinuteHistory)) delete uiMinuteHistory[k];
     minuteHistoryRenderCache.order = [];
     minuteHistoryRenderCache.rows.clear();

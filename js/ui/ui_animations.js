@@ -506,7 +506,7 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
         if (finished) return;
         if (clashTl && clashTl.isPausedByUser) return;
         if (e && e.target && typeof e.target.closest === 'function') {
-            if (e.target.closest('.modal-overlay, #discard-pile-zone, #btn-open-log-modal, #btn-view-collection, #btn-quick-cheat-sheet, #btn-replay-tutorial, .tab-btn, #settings-modal, #rules-modal, #top-settings-btn')) return;
+            if (e.target.closest('.modal-overlay, #discard-pile-zone, #btn-open-log-modal, #major-event-bar, #btn-view-collection, #btn-quick-cheat-sheet, #btn-replay-tutorial, .tab-btn, #settings-modal, #rules-modal, #top-settings-btn')) return;
         }
         if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
         finishNow();

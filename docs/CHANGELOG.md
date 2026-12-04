@@ -38,8 +38,14 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-04
+- **`feat(ui)`: 新增底部狀態列上方常駐「重要資訊訊息顯示欄」（`#major-event-bar`）**
+  - **問題原因**：完整「遊戲日誌」記錄每一筆細節操作且收合於彈窗內，玩家在對局中不易一眼掌握剛剛發生的重大戰局轉折（如角色扣除 GP、被吞噬、時之惡改寫受罰規則或封印、幼體進化、受詛者守護等）。
+  - **修改目標**：於底部狀態列（`.human-top-bar`）正上方新增常駐單行戰報條，僅顯示最新 1 條白名單高影響事件（4 色等級高光＋更新脈衝＋局／回合角標，點擊即可開啟完整遊戲日誌），並以 CSS 斷點與 JS 動態偵測在視窗空間不足時自動隱藏，開新局時自動重置回待機態。
+  - **改動檔案**：`index.html`, `js/ui/ui_hud_fx.js`, `js/ui/ui_components.js`, `js/ui/ui_panels.js`, `js/ui/ui_animations.js`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。
+
 ### 2026-12-03
-- **`refactor(ui)`: 精簡遊戲主頁重複與非必要元素（頂欄版本切換移入設定頁、收斂 `#action-hint`、抽屜 `↺` 條件顯示、「收集 N」整顆可點）**
+- **[`85692c6`](https://github.com/boychan1231/Eaten-into-Memory/commit/85692c6) `refactor(ui)`: 精簡遊戲主頁重複與非必要元素（頂欄版本切換移入設定頁、收斂 `#action-hint`、抽屜 `↺` 條件顯示、「收集 N」整顆可點）**
   - **問題原因**：主頁頂欄常駐低頻「版本切換」下拉選單壓縮窄螢幕空間；右下 `#action-hint` 常規階段與左上 `#phase-status-text` 提示高度重複；4 個側邊抽屜未拉動尺寸時仍常駐 `↺` 按鈕；底部「收集 N」膠囊內又多套一顆獨立放大鏡按鈕。
   - **修改目標**：將「版本切換」移至設定分頁；`#action-hint` 僅於秒針二選一等特殊多步操作時顯示；抽屜 `↺` 改為具 `.has-custom-size` 時才於桌機顯示；將「收集 N」整顆膠囊改為直接可點按鈕（保留 `#btn-view-collection` 與 `#h-hour` ID）。（「本回合出牌」抽屜依需求暫緩調整。）
   - **改動檔案**：`index.html`, `js/ui/ui_hand_drag.js`, `js/modern/modern_board.js`, `styles/modern.css`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。

@@ -333,12 +333,250 @@ function drawSinTargetLines(gameState) {
     });
 }
 
+// =========================================================
+// 重要資訊訊息顯示欄 (MajorEventBanner)
+// 僅顯示最新 1 條高影響戰局變化（排除一般流水帳），視窗空間不足時自動隱藏
+// =========================================================
+const MajorEventBanner = (() => {
+    const IDLE_STATE = {
+        level: 'idle',
+        icon: 'campaign',
+        tag: '重要戰報',
+        text: '尚未發生重大戰局變化',
+        roundLabel: ''
+    };
+
+    let bound = false;
+    let lastEvent = { ...IDLE_STATE };
+
+    function cleanDisplayText(raw) {
+        return String(raw || '')
+            .replace(/^[☠◆※⛨✦◈▲⏱️\s]+/u, '')
+            .replace(/齒局/g, 'GP')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function getCurrentRoundLabel() {
+        const gs = (typeof window !== 'undefined') ? window.globalGameState : null;
+        if (!gs || typeof gs.gameRound !== 'number') return '';
+        const r = Math.min(12, Math.max(1, Number(gs.roundMarker) || 1));
+        return `第${gs.gameRound}局·R${r}`;
+    }
+
+    // 嚴格白名單分類：僅高影響戰局變化回傳事件物件，一般操作日誌回傳 null
+    function classifyLogMessage(rawMsg) {
+        if (typeof rawMsg !== 'string') return null;
+        const msg = rawMsg.trim();
+        if (!msg) return null;
+
+        // 排除系統雜訊、失敗提示與一般流水帳
+        if (
+            msg.startsWith('---') ||
+            msg.startsWith('===') ||
+            msg.includes('[計時器]') ||
+            msg.includes('【自動流程】') ||
+            msg.includes('無法發動') ||
+            msg.includes('MP 不足') ||
+            msg.includes('選擇不消耗護盾') ||
+            msg.includes('已使用過')
+        ) {
+            return null;
+        }
+
+        // 1. 危急紅 (danger)：吞噬、勝負揭曉、飢餓懲罰、扣除 GP
+        if (msg.includes('【吞噬】') || msg.includes('被吞噬出局')) {
+            return { level: 'danger', icon: 'skull', tag: '吞噬', text: cleanDisplayText(msg) };
+        }
+        if (msg.includes('遊戲結束：')) {
+            return { level: 'danger', icon: 'emoji_events', tag: '戰局終結', text: cleanDisplayText(msg) };
+        }
+        if (msg.includes('【時之惡懲罰】')) {
+            return { level: 'danger', icon: 'warning', tag: '飢餓懲罰', text: cleanDisplayText(msg) };
+        }
+        if (
+            msg.includes('扣除 1 齒局') ||
+            msg.includes('扣除 1 GP') ||
+            msg.includes('扣除 2 GP') ||
+            msg.includes('護盾耗盡，扣除') ||
+            msg.includes('無可用護盾，扣除')
+        ) {
+            return { level: 'danger', icon: 'bolt', tag: '扣除 GP', text: cleanDisplayText(msg) };
+        }
+
+        // 2. 規則紫 (rule)：時之惡改變受罰規則、能力封鎖、12 死亡時刻
+        if (msg.includes('懲罰規則變更為')) {
+            return { level: 'rule', icon: 'gavel', tag: '規則異變', text: cleanDisplayText(msg) };
+        }
+        if (msg.includes('發動「封鎖」')) {
+            return { level: 'rule', icon: 'lock', tag: '能力封鎖', text: cleanDisplayText(msg) };
+        }
+        if (msg.includes('【死亡時刻】')) {
+            return { level: 'rule', icon: 'hourglass_disabled', tag: '死亡時刻', text: cleanDisplayText(msg) };
+        }
+
+        // 3. 覺醒金 (gold)：進化成功、完全狩獵、受詛者任務達成、落後追趕
+        if (msg.includes('【進化成功】')) {
+            return { level: 'gold', icon: 'auto_awesome', tag: '進化覺醒', text: cleanDisplayText(msg) };
+        }
+        if (msg.includes('完全狩獵')) {
+            return { level: 'gold', icon: 'military_tech', tag: '完全狩獵', text: cleanDisplayText(msg) };
+        }
+        if (msg.includes('【受詛者】') && msg.includes('任務達成')) {
+            return { level: 'gold', icon: 'stars', tag: '任務達成', text: cleanDisplayText(msg) };
+        }
+        if (msg.includes('【落後追趕】')) {
+            return { level: 'gold', icon: 'trending_up', tag: '落後追趕', text: cleanDisplayText(msg) };
+        }
+
+        // 4. 守護青 (shield)：受詛者保護、幼體 MP 抵擋、護盾抵消懲罰、受詛者補盾
+        if (msg.includes('【受詛者保護】')) {
+            return { level: 'shield', icon: 'shield', tag: '護盾守護', text: cleanDisplayText(msg) };
+        }
+        if (msg.includes('【幼體防禦】')) {
+            return { level: 'shield', icon: 'security', tag: 'MP 抵擋', text: cleanDisplayText(msg) };
+        }
+        if (msg.includes('護盾抵消懲罰')) {
+            return { level: 'shield', icon: 'verified_user', tag: '護盾抵消', text: cleanDisplayText(msg) };
+        }
+        if (msg.includes('【受詛者補盾】')) {
+            return { level: 'shield', icon: 'add_moderator', tag: '護盾回復', text: cleanDisplayText(msg) };
+        }
+
+        return null;
+    }
+
+    function updateSpaceVisibility() {
+        if (typeof document === 'undefined' || typeof window === 'undefined') return;
+        const bar = document.getElementById('major-event-bar');
+        if (!bar) return;
+
+        const w = window.innerWidth || 0;
+        const h = window.innerHeight || 0;
+        let insufficient = (h > 0 && h <= 600) || (w > 0 && w < 360) || (w > 0 && w <= 480 && h > 0 && h <= 700);
+
+        if (!insufficient) {
+            const gameContent = document.getElementById('game-content');
+            const isGameVisible = !gameContent || gameContent.classList.contains('active-tab') || gameContent.classList.contains('active');
+            if (isGameVisible) {
+                const mainArea = document.querySelector('#game-content .main-area');
+                if (mainArea && typeof mainArea.getBoundingClientRect === 'function') {
+                    const rect = mainArea.getBoundingClientRect();
+                    if (rect.height > 0 && rect.height < 320) {
+                        insufficient = true;
+                    }
+                }
+            }
+        }
+
+        bar.classList.toggle('is-space-hidden', insufficient);
+    }
+
+    function ensureBound() {
+        if (bound || typeof document === 'undefined') return;
+        const bar = document.getElementById('major-event-bar');
+        if (!bar) return;
+        bound = true;
+
+        bar.addEventListener('click', () => {
+            if (typeof window !== 'undefined' && window.gameAudio && typeof window.gameAudio.playClick === 'function') {
+                window.gameAudio.playClick();
+            }
+            const logBtn = document.getElementById('btn-open-log-modal');
+            if (logBtn && typeof logBtn.click === 'function') {
+                logBtn.click();
+            }
+        });
+
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+            window.addEventListener('resize', updateSpaceVisibility);
+        }
+        updateSpaceVisibility();
+    }
+
+    function render(evt, shouldFlash) {
+        lastEvent = { ...evt };
+        if (typeof document === 'undefined') return;
+        ensureBound();
+
+        const bar = document.getElementById('major-event-bar');
+        if (!bar) return;
+
+        const iconEl = document.getElementById('major-event-icon');
+        const tagEl = document.getElementById('major-event-tag');
+        const textEl = document.getElementById('major-event-text');
+        const roundEl = document.getElementById('major-event-round');
+
+        bar.setAttribute('data-level', evt.level || 'idle');
+        if (iconEl) iconEl.textContent = evt.icon || 'campaign';
+        if (tagEl) tagEl.textContent = evt.tag || '重要戰報';
+        if (textEl) textEl.textContent = evt.text || '';
+        if (roundEl) roundEl.textContent = evt.roundLabel || '';
+
+        const fullTip = evt.level === 'idle'
+            ? '點擊開啟完整遊戲日誌'
+            : `[${evt.tag}] ${evt.text}${evt.roundLabel ? ` (${evt.roundLabel})` : ''}｜點擊開啟完整遊戲日誌`;
+        bar.setAttribute('title', fullTip);
+
+        if (shouldFlash && bar.classList) {
+            bar.classList.remove('is-flash');
+            void bar.offsetWidth;
+            bar.classList.add('is-flash');
+        }
+        updateSpaceVisibility();
+    }
+
+    function push(evt) {
+        if (!evt || !evt.text) return;
+        render({
+            level: evt.level || 'gold',
+            icon: evt.icon || 'campaign',
+            tag: evt.tag || '重要戰報',
+            text: cleanDisplayText(evt.text),
+            roundLabel: evt.roundLabel !== undefined ? evt.roundLabel : getCurrentRoundLabel()
+        }, true);
+    }
+
+    function parseAndPushFromLog(rawMsg) {
+        const classified = classifyLogMessage(rawMsg);
+        if (!classified) return false;
+        push(classified);
+        return true;
+    }
+
+    function reset() {
+        render(IDLE_STATE, false);
+    }
+
+    function getLastEvent() {
+        return { ...lastEvent };
+    }
+
+    if (typeof document !== 'undefined') {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', ensureBound);
+        } else {
+            ensureBound();
+        }
+    }
+
+    return {
+        push,
+        parseAndPushFromLog,
+        classifyLogMessage,
+        reset,
+        updateSpaceVisibility,
+        getLastEvent
+    };
+})();
+
 if (typeof window !== 'undefined') {
     window.processFloatingText = processFloatingText;
     window.resetPlayerStatsTracking = resetPlayerStatsTracking;
     window.triggerFloat = triggerFloat;
     window.spawnFloatingText = spawnFloatingText;
     window.drawSinTargetLines = drawSinTargetLines;
+    window.MajorEventBanner = MajorEventBanner;
 }
 
 function getUIDistance(pos1, pos2) {

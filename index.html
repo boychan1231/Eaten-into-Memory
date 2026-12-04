@@ -394,6 +394,13 @@
 
 				<!-- 底部無框懸浮手牌塢 -->
 				<div id="human-player-area" class="human-area">
+					<!-- 重要資訊訊息顯示欄（僅顯示最新 1 條重大戰局變化，視窗空間不足時自動隱藏） -->
+					<button id="major-event-bar" class="major-event-bar icon-btn" type="button" data-level="idle" role="status" aria-live="polite" title="點擊開啟完整遊戲日誌" aria-label="重要戰報訊息欄，點擊開啟遊戲日誌">
+						<span id="major-event-icon" class="major-event-icon material-symbols-outlined" aria-hidden="true">campaign</span>
+						<span id="major-event-tag" class="major-event-tag">重要戰報</span>
+						<span id="major-event-text" class="major-event-text">尚未發生重大戰局變化</span>
+						<span id="major-event-round" class="major-event-round"></span>
+					</button>
 					<div class="human-top-bar">
 						<div class="human-stats-row">
 							<h4 id="human-role-display">您是：--</h4>

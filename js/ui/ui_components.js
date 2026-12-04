@@ -29,6 +29,9 @@ if (typeof appLogger !== 'undefined' && typeof appLogger.setUiSink === 'function
         } else if (typeof window !== 'undefined' && typeof window.logToUI === 'function') {
             window.logToUI(message);
         }
+        if (typeof window !== 'undefined' && window.MajorEventBanner && typeof window.MajorEventBanner.parseAndPushFromLog === 'function') {
+            window.MajorEventBanner.parseAndPushFromLog(message);
+        }
     });
 }
 

@@ -2693,6 +2693,173 @@
     background: rgba(124, 140, 255, 0.16);
 }
 
+/* =========================================================
+   重要資訊訊息顯示欄 (#major-event-bar) — 底部狀態列正上方常駐單行戰報
+   ========================================================= */
+#major-event-bar.major-event-bar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: min(680px, 94vw);
+    width: auto;
+    min-height: 30px;
+    padding: 4px 13px;
+    margin: 0 auto;
+    border-radius: 999px;
+    background: rgba(10, 13, 24, 0.82);
+    border: 1px solid rgba(255, 210, 127, 0.24);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    color: #dce2f4;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    pointer-events: auto;
+    overflow: hidden;
+    transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease, transform 0.16s ease;
+}
+#major-event-bar.major-event-bar:hover {
+    background: rgba(16, 21, 38, 0.92);
+    border-color: rgba(255, 210, 127, 0.55);
+    transform: translateY(-1px);
+}
+#major-event-bar.major-event-bar .major-event-icon {
+    font-size: 1rem;
+    flex-shrink: 0;
+    color: #ffd27f;
+}
+#major-event-bar.major-event-bar .major-event-tag {
+    flex-shrink: 0;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: #ffd27f;
+    background: rgba(255, 210, 127, 0.14);
+    border: 1px solid rgba(255, 210, 127, 0.34);
+}
+#major-event-bar.major-event-bar .major-event-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #eef2ff;
+}
+#major-event-bar.major-event-bar .major-event-round {
+    flex-shrink: 0;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: rgba(203, 213, 240, 0.72);
+    padding-left: 4px;
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+#major-event-bar.major-event-bar .major-event-round:empty {
+    display: none;
+}
+
+/* 待機態 */
+#major-event-bar.major-event-bar[data-level="idle"] {
+    background: rgba(8, 10, 18, 0.58);
+    border-color: rgba(255, 210, 127, 0.16);
+    color: rgba(203, 213, 240, 0.75);
+}
+#major-event-bar.major-event-bar[data-level="idle"] .major-event-text {
+    color: rgba(203, 213, 240, 0.72);
+    font-weight: 500;
+}
+
+/* 危急紅：吞噬、扣除 GP、飢餓懲罰、勝負揭曉 */
+#major-event-bar.major-event-bar[data-level="danger"] {
+    background: linear-gradient(90deg, rgba(64, 12, 24, 0.88), rgba(20, 12, 24, 0.88));
+    border-color: rgba(255, 71, 87, 0.62);
+    box-shadow: 0 4px 18px rgba(255, 71, 87, 0.22);
+}
+#major-event-bar.major-event-bar[data-level="danger"] .major-event-icon { color: #ff6b81; }
+#major-event-bar.major-event-bar[data-level="danger"] .major-event-tag {
+    color: #ffd5dc;
+    background: rgba(255, 71, 87, 0.24);
+    border-color: rgba(255, 107, 129, 0.55);
+}
+
+/* 規則紫：惡之牽引改變規則、能力封鎖、死亡時刻 */
+#major-event-bar.major-event-bar[data-level="rule"] {
+    background: linear-gradient(90deg, rgba(44, 18, 72, 0.9), rgba(16, 13, 30, 0.88));
+    border-color: rgba(167, 139, 250, 0.65);
+    box-shadow: 0 4px 18px rgba(167, 139, 250, 0.22);
+}
+#major-event-bar.major-event-bar[data-level="rule"] .major-event-icon { color: #c4b5fd; }
+#major-event-bar.major-event-bar[data-level="rule"] .major-event-tag {
+    color: #ede9fe;
+    background: rgba(167, 139, 250, 0.24);
+    border-color: rgba(196, 181, 253, 0.55);
+}
+
+/* 覺醒金：進化成功、完全狩獵、受詛者任務達成、落後追趕 */
+#major-event-bar.major-event-bar[data-level="gold"] {
+    background: linear-gradient(90deg, rgba(58, 42, 12, 0.9), rgba(16, 16, 26, 0.88));
+    border-color: rgba(255, 210, 127, 0.72);
+    box-shadow: 0 4px 18px rgba(255, 210, 127, 0.24);
+}
+#major-event-bar.major-event-bar[data-level="gold"] .major-event-icon { color: #ffe08a; }
+#major-event-bar.major-event-bar[data-level="gold"] .major-event-tag {
+    color: #fff3c4;
+    background: rgba(255, 210, 127, 0.24);
+    border-color: rgba(255, 224, 138, 0.6);
+}
+
+/* 守護青：受詛者保護、護盾抵消、幼體 MP 抵擋、補盾 */
+#major-event-bar.major-event-bar[data-level="shield"] {
+    background: linear-gradient(90deg, rgba(10, 48, 58, 0.9), rgba(12, 18, 28, 0.88));
+    border-color: rgba(34, 211, 238, 0.62);
+    box-shadow: 0 4px 18px rgba(34, 211, 238, 0.2);
+}
+#major-event-bar.major-event-bar[data-level="shield"] .major-event-icon { color: #67e8f9; }
+#major-event-bar.major-event-bar[data-level="shield"] .major-event-tag {
+    color: #cffafe;
+    background: rgba(34, 211, 238, 0.22);
+    border-color: rgba(103, 232, 249, 0.52);
+}
+
+/* 新事件寫入脈衝動畫 */
+#major-event-bar.major-event-bar.is-flash {
+    animation: majorEventFlash 0.55s ease-out;
+}
+@keyframes majorEventFlash {
+    0% { transform: scale(0.97); filter: brightness(1.45); }
+    45% { transform: scale(1.015); filter: brightness(1.18); }
+    100% { transform: scale(1); filter: brightness(1); }
+}
+
+/* 行動端直屏精簡尺寸 */
+@media (max-width: 768px) {
+    #major-event-bar.major-event-bar {
+        max-width: calc(100% - 8px);
+        min-height: 24px;
+        padding: 2px 9px;
+        gap: 5px;
+        font-size: 0.72rem;
+    }
+    #major-event-bar.major-event-bar .major-event-tag {
+        font-size: 0.66rem;
+        padding: 0 6px;
+    }
+    #major-event-bar.major-event-bar .major-event-round {
+        display: none;
+    }
+}
+
+/* 視窗空間不足自動隱藏（含手機橫屏、矮視窗、小直屏與 JS 動態偵測） */
+#major-event-bar.major-event-bar.is-space-hidden {
+    display: none !important;
+}
+@media (max-height: 600px), (max-width: 480px) and (max-height: 700px) {
+    #major-event-bar.major-event-bar {
+        display: none !important;
+    }
+}
+
 
 
 
