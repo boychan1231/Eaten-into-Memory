@@ -229,20 +229,12 @@ const AnimationController = {
         });
     },
 
-    // 恢復並重新開始倒數（玩家返回遊戲頁面時）
+    // 恢復並從暫停當下進度繼續倒數（玩家返回遊戲頁面時）
     resumeAll() {
         const list = Array.from(this.activeTimelines);
         list.forEach(tl => {
             if (tl) {
                 tl.isPausedByUser = false;
-                // 若進度已進入比牌 5 秒倒數區間 (>= 4.25s)，倒帶至 4.25s 重新開始 5 秒倒數
-                if (typeof tl.time === 'function' && typeof tl.seek === 'function') {
-                    try {
-                        if (tl.time() >= 4.25) {
-                            tl.seek(4.25);
-                        }
-                    } catch (_) {}
-                }
                 if (typeof tl.resume === 'function') {
                     tl.resume();
                 } else if (typeof tl.play === 'function') {
@@ -512,8 +504,9 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
     // 玩家點擊畫面任意處才退場（延遲 180ms 綁定，避免剛放開出牌滑鼠時立即誤觸關閉）
     const onGlobalPointerDown = (e) => {
         if (finished) return;
+        if (clashTl && clashTl.isPausedByUser) return;
         if (e && e.target && typeof e.target.closest === 'function') {
-            if (e.target.closest('#settings-modal, #rules-modal, #top-settings-btn')) return;
+            if (e.target.closest('.modal-overlay, #discard-pile-zone, #btn-open-log-modal, #btn-view-collection, #btn-quick-cheat-sheet, .tab-btn, #settings-modal, #rules-modal, #top-settings-btn')) return;
         }
         if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
         finishNow();
@@ -521,6 +514,8 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
 
     const onGlobalKeyDown = (e) => {
         if (finished) return;
+        if (clashTl && clashTl.isPausedByUser) return;
+        if (typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame()) return;
         if (e.key === ' ' || e.key === 'Enter') {
             e.preventDefault();
             finishNow();
@@ -616,7 +611,10 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
         if (finished) return;
         window.addEventListener('pointerdown', onGlobalPointerDown, true);
         window.addEventListener('keydown', onGlobalKeyDown, true);
-        overlay.onclick = () => finishNow();
+        overlay.onclick = () => {
+            if (clashTl && clashTl.isPausedByUser) return;
+            finishNow();
+        };
     }, null, 0.18);
 
     // 階段 2 (0.75s ~ 2.25s)：全體卡牌一同 3D 翻牌揭曉數值與齒輪數（停留 1.5 秒看清點數）
@@ -707,6 +705,11 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
     clashTl.call(() => {
         finishNow();
     }, null, 9.25);
+
+    // 單人模式若比牌啟動時玩家已開啟彈出式視窗（如出牌記錄），立即暫停等待返回
+    if (!(gameState && gameState.isOnlineMatch) && typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame()) {
+        AnimationController.pauseAll();
+    }
 };
 
 // --- 分鐘手牌初次配置「發牌進入手牌區」動態觸發函式 ---

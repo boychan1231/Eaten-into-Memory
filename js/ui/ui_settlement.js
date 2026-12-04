@@ -455,7 +455,7 @@ window.AutoNextRoundTimer = {
     isPaused: false,
     pausedGameState: null,
 
-    start(gameState) {
+    start(gameState, initialSeconds) {
         this.stop();
 
         if (!gameState || gameState.gameEnded || gameState.phase !== 'idle') return;
@@ -463,13 +463,17 @@ window.AutoNextRoundTimer = {
         if (gameState.waitingHourChoice || gameState.isPlayingMinuteClash) return;
         if (gameState.roundMarker > 12) return; // 局結束進入結算，不自動推進
 
+        const startSeconds = (typeof initialSeconds === 'number' && Number.isFinite(initialSeconds) && initialSeconds > 0)
+            ? Math.min(7, Math.ceil(initialSeconds))
+            : 7;
+
         this.targetRoundMarker = gameState.roundMarker;
         this.targetGameRound = gameState.gameRound;
-        this.remainingSeconds = 7;
+        this.remainingSeconds = startSeconds;
         this.pausedGameState = gameState;
 
-        // 若玩家當前處於收集視窗、設定頁、規則頁，或教學視窗正在等待點擊確認，先標記暫停掛起，待玩家返回/確認後重新開始
-        const isAwayFromGame = typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame();
+        // 僅單人模式：若玩家當前打開彈出式視窗、處於設定/規則頁，或教學視窗正在等待點擊確認，先標記暫停掛起，待返回/確認後恢復
+        const isAwayFromGame = !gameState.isOnlineMatch && typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame();
         const isTutorialWaitingClick = Boolean(
             window.TutorialModeManager &&
             typeof window.TutorialModeManager.isAwaitingClickAck === 'function' &&
@@ -482,7 +486,7 @@ window.AutoNextRoundTimer = {
                     window.checkGameCountdownState();
                 }
                 if (typeof appLogger !== 'undefined') {
-                    appLogger.log("⏱️【自動流程】玩家目前處於收集/設定/規則頁，下一回合自動倒數已暫停，等待返回後重新開始。");
+                    appLogger.log("◈【自動流程】玩家目前處於彈出式視窗或設定/規則頁，下一回合自動倒數已暫停，等待返回後恢復。");
                 }
             }
             return;
@@ -510,7 +514,7 @@ window.AutoNextRoundTimer = {
             } else {
                 this.stop();
                 if (typeof appLogger !== 'undefined') {
-                    appLogger.log("⏱️【自動流程】小時卡選擇流程結束後 7 秒已到，自動進入下一回合。");
+                    appLogger.log("◈【自動流程】小時卡選擇流程結束後倒數已到，自動進入下一回合。");
                 }
                 const nextStepBtn = document.getElementById('next-step-btn');
                 if (nextStepBtn && !nextStepBtn.disabled) {
@@ -543,6 +547,9 @@ window.AutoNextRoundTimer = {
             window.TutorialModeManager.isAwaitingClickAck()
         );
         if (isTutorialWaitingClick) return;
+        const resumeSeconds = (typeof this.remainingSeconds === 'number' && Number.isFinite(this.remainingSeconds) && this.remainingSeconds > 0)
+            ? Math.min(7, Math.ceil(this.remainingSeconds))
+            : 7;
         this.isPaused = false;
 
         const currentGs = window.globalGameState || this.pausedGameState;
@@ -551,9 +558,9 @@ window.AutoNextRoundTimer = {
         if (currentGs.waitingMinuteHandChoice || currentGs.waitingHourChoice || currentGs.isPlayingMinuteClash || currentGs.roundMarker > 12) return;
 
         if (typeof appLogger !== 'undefined') {
-            appLogger.log("⏱️【自動流程】玩家返回遊戲畫面，重新開始下一回合自動倒數 (7s)。");
+            appLogger.log(`◈【自動流程】玩家返回遊戲畫面，恢復下一回合自動倒數 (${resumeSeconds}s)。`);
         }
-        this.start(currentGs);
+        this.start(currentGs, resumeSeconds);
     },
 
     stop() {
@@ -730,7 +737,7 @@ const HumanTurnTimeoutGuard = (() => {
     function computePendingKey(gs) {
         if (!gs || gs.gameEnded) return null;
         if (window.GAME_CONFIG?.tutorialMode) return null;
-        if (typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame()) return null;
+        if (!gs.isOnlineMatch && typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame()) return null;
         if (gs.waitingSecondHandFinalChoice) return `secFinal:${gs.gameRound}:${gs.roundMarker}`;
         if (gs.currentRoundAIChoices !== null) return `minute:${gs.gameRound}:${gs.roundMarker}`;
         if (gs.waitingHourChoice) return `hour:${gs.gameRound}:${gs.roundMarker}:${gs.nextHourPickerIndex}`;
@@ -743,7 +750,7 @@ const HumanTurnTimeoutGuard = (() => {
         clear();
         if (!gs || gs.gameEnded) return;
         if (!window.UI_CONFIG?.AUTO_PLAY_TIMEOUT) return;
-        if (typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame()) return;
+        if (!gs.isOnlineMatch && typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame()) return;
 
         const humanId = (typeof window.getEffectiveHumanPlayerId === 'function') ? window.getEffectiveHumanPlayerId() : 'SM_1';
         const human = (gs.players || []).find(p => p.id === humanId);

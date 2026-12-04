@@ -3,17 +3,43 @@ const modalOpenOrder = [];
 
 let _wasPlayerAway = false;
 
-// 判斷玩家當前是否處於「查看非遊戲內容」狀態（如打開收集視窗、切換至設定頁或規則頁）
+// 判斷目前是否為單人遊戲（連線對戰不可因本地開啟彈窗而暫停倒數）
+function isSinglePlayerMode() {
+    const gs = typeof window !== 'undefined' ? window.globalGameState : null;
+    return !(gs && gs.isOnlineMatch);
+}
+
+// 判斷目前是否有任一彈出式視窗（如出牌記錄、日誌、收集、劇情、速查卡等）處於開啟狀態
+function hasOpenPopupModal() {
+    const isVisibleModal = (el) => Boolean(
+        el &&
+        (!el.classList || !el.classList.contains('hidden')) &&
+        (!el.style || el.style.display !== 'none') &&
+        (typeof el.getAttribute !== 'function' || el.getAttribute('aria-hidden') !== 'true')
+    );
+
+    if (modalOpenOrder.some(isVisibleModal)) {
+        return true;
+    }
+
+    if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
+        const overlays = document.querySelectorAll('.modal-overlay');
+        for (const el of overlays) {
+            if (isVisibleModal(el)) return true;
+        }
+    }
+
+    return false;
+}
+
+// 判斷玩家當前是否處於「查看彈出式視窗或非遊戲分頁」狀態（如出牌記錄、日誌、收集、速查卡、設定頁或規則頁）
 function isPlayerAwayFromGame() {
     if (typeof document === 'undefined') return false;
 
-    // 1. 檢查是否打開了「收集」視窗
-    const colOverlay = document.getElementById('collection-overlay');
-    const isColOpen = Boolean(
-        colOverlay &&
-        !colOverlay.classList.contains('hidden') &&
-        colOverlay.style.display !== 'none'
-    );
+    // 1. 檢查是否打開了任一彈出式視窗（涵蓋出牌記錄、日誌、收集、劇情、速查卡、選單等）
+    if (hasOpenPopupModal()) {
+        return true;
+    }
 
     // 2. 檢查當前標籤頁是否為「遊戲」頁（若不是遊戲頁，即代表切換至設定頁或規則頁）
     const gameTabBtn = document.querySelector('.tab-btn[data-target="game-content"]');
@@ -27,17 +53,17 @@ function isPlayerAwayFromGame() {
         (rulesEl && (rulesEl.classList.contains('active-tab') || rulesEl.classList.contains('active')))
     );
 
-    return isColOpen || !isGameTabActive || isSettingsOrRulesActive;
+    return !isGameTabActive || isSettingsOrRulesActive;
 }
 
-// 根據玩家當前所在畫面，動態暫停或重新開始所有自動倒數
+// 根據玩家當前所在畫面，動態暫停或恢復單人遊戲中的所有自動倒數
 function checkGameCountdownState() {
-    const isAway = isPlayerAwayFromGame();
+    const shouldPause = isSinglePlayerMode() && isPlayerAwayFromGame();
 
-    if (isAway && !_wasPlayerAway) {
+    if (shouldPause && !_wasPlayerAway) {
         _wasPlayerAway = true;
         if (typeof appLogger !== 'undefined') {
-            appLogger.log('⏱️ [計時器] 玩家進入收集/設定/規則頁，暫停所有自動倒數。');
+            appLogger.log('◈ [計時器] 單人模式開啟彈出式視窗或切換分頁，暫停自動倒數。');
         }
         if (typeof window !== 'undefined' && window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.pause === 'function') {
             window.AutoNextRoundTimer.pause();
@@ -45,16 +71,22 @@ function checkGameCountdownState() {
         if (typeof window !== 'undefined' && window.AnimationController && typeof window.AnimationController.pauseAll === 'function') {
             window.AnimationController.pauseAll();
         }
-    } else if (!isAway && _wasPlayerAway) {
+        if (typeof window !== 'undefined' && window.HumanTurnTimeoutGuard && typeof window.HumanTurnTimeoutGuard.clear === 'function') {
+            window.HumanTurnTimeoutGuard.clear();
+        }
+    } else if (!shouldPause && _wasPlayerAway) {
         _wasPlayerAway = false;
         if (typeof appLogger !== 'undefined') {
-            appLogger.log('⏱️ [計時器] 玩家返回遊戲畫面，重新開始自動倒數。');
+            appLogger.log('◈ [計時器] 玩家返回遊戲畫面，恢復自動倒數。');
         }
         if (typeof window !== 'undefined' && window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.resume === 'function') {
             window.AutoNextRoundTimer.resume();
         }
         if (typeof window !== 'undefined' && window.AnimationController && typeof window.AnimationController.resumeAll === 'function') {
             window.AnimationController.resumeAll();
+        }
+        if (typeof window !== 'undefined' && window.HumanTurnTimeoutGuard && typeof window.HumanTurnTimeoutGuard.sync === 'function' && window.globalGameState) {
+            window.HumanTurnTimeoutGuard.sync(window.globalGameState);
         }
     }
 }
