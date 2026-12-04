@@ -1050,11 +1050,11 @@ function renderAIPlayers(gameState, humanId) {
                 ${diceChip}
                 <div class="stat-pill stat-pill--hours" title="已收集的小時卡張數">
                     <span class="stat-icon material-symbols-outlined">hourglass_bottom</span>
-                    小時卡: <strong>${player.hourCards.length}</strong>
+                    <span class="stat-text-label">小時卡: </span><strong>${player.hourCards.length}</strong>
                 </div>
                 <div class="stat-pill stat-pill--score" title="當前總得分">
                     <span class="stat-icon material-symbols-outlined">trophy</span>
-                    分數: <strong>${player.score}</strong>
+                    <span class="stat-text-label">分數: </span><strong>${player.score}</strong>
                 </div>
             </div>
         `;

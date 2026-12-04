@@ -611,6 +611,74 @@
     border-color: rgba(255, 255, 255, 0.28);
 }
 
+/* --- 主畫面精簡文字介面（圖示與數值優先） --- */
+/* 1. 頂部狀態列：隱藏 局次、回合、牌庫、聲音開/關、教學提示 文字，僅保留圖示 + 數字 */
+#deck-info .hud-label-text,
+#header-mute-btn .audio-state,
+#btn-replay-tutorial .replay-text {
+    display: none !important;
+}
+
+#header-mute-btn,
+#btn-replay-tutorial {
+    padding-left: 8px;
+    padding-right: 8px;
+    gap: 0;
+}
+
+/* 2. 左側行動流程條：精簡為純圖示步驟燈號 */
+#round-phase-tracker {
+    padding: 6px 8px !important;
+}
+
+#round-phase-tracker .phase-tracker-toggle-btn,
+#round-phase-tracker .step-title,
+#round-phase-tracker .step-sub,
+#round-phase-tracker .phase-status-badge {
+    display: none !important;
+}
+
+#round-phase-tracker .phase-track-steps {
+    gap: 4px;
+    justify-content: space-between;
+}
+
+#round-phase-tracker .phase-step {
+    padding: 4px 6px;
+    min-width: 0;
+}
+
+/* 3. 玩家資訊卡：隱藏 位置、小時卡:、分數: 文字前綴，卡片更緊湊 */
+.player-card-pos .pos-label,
+.player-stats-grid .stat-text-label {
+    display: none !important;
+}
+
+.player-card-inner {
+    gap: 6px !important;
+}
+
+.player-stats-grid .stat-pill {
+    gap: 4px;
+    padding: 3px 8px;
+}
+
+/* 4. 底部手牌區提示句與鐘面置中文字隱藏（保留圖示與特殊操作按鈕） */
+#action-hint,
+#clock-recenter-btn .recenter-text {
+    display: none !important;
+}
+
+#clock-recenter-btn {
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+/* 5. 右側異能面板：隱藏長段輔助說明，保留按鈕 MP 與動作名 */
+#evolution-progress-area .evo-desc {
+    display: none !important;
+}
+
 .fx-showcase-info h5 {
     margin: 0 0 6px;
     font-size: 1rem;

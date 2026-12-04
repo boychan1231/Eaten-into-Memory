@@ -174,18 +174,18 @@
 					<span class="hud-mode-badge" id="hud-mode-badge">5P</span>
 				</div>
 				<span class="hud-stat-sep">｜</span>
-				<div class="hud-stat-item">
-					<span class="hud-stat-label"><span class="material-symbols-outlined icon-inline">hourglass_empty</span> 局次</span>
+				<div class="hud-stat-item" title="局次">
+					<span class="hud-stat-label"><span class="material-symbols-outlined icon-inline">hourglass_empty</span><span class="hud-label-text"> 局次</span></span>
 					<span class="deck-count" id="game-round-num">--</span>
 				</div>
 				<span class="hud-stat-sep">｜</span>
-				<div class="hud-stat-item">
-					<span class="hud-stat-label"><span class="material-symbols-outlined icon-inline">notifications</span> 回合</span>
+				<div class="hud-stat-item" title="回合">
+					<span class="hud-stat-label"><span class="material-symbols-outlined icon-inline">notifications</span><span class="hud-label-text"> 回合</span></span>
 					<span class="deck-count" id="round-count-num">--</span>
 				</div>
 				<span class="hud-stat-sep">｜</span>
-				<div class="hud-stat-item">
-					<span class="hud-stat-label"><span class="material-symbols-outlined icon-inline">style</span> 牌庫</span>
+				<div class="hud-stat-item" title="牌庫剩餘">
+					<span class="hud-stat-label"><span class="material-symbols-outlined icon-inline">style</span><span class="hud-label-text"> 牌庫</span></span>
 					<span class="deck-count" id="deck-count-num">--</span>
 				</div>
 				<span class="hud-stat-sep">｜</span>
@@ -224,26 +224,26 @@
 								<span class="toggle-icon">▴</span>
 							</button>
 							<div class="phase-track-steps">
-								<div class="phase-step active" data-phase="bid">
+								<div class="phase-step active" data-phase="bid" title="1. 出牌競標">
 									<span class="step-num">1</span>
 									<span class="step-icon material-symbols-outlined">style</span>
 									<span class="step-title" data-i18n="ui.phase_tracker.bid">出牌競標</span>
 								</div>
 								<div class="phase-track-arrow">➔</div>
-								<div class="phase-step" data-phase="reveal">
+								<div class="phase-step" data-phase="reveal" title="2. 比牌揭曉">
 									<span class="step-num">2</span>
 									<span class="step-icon material-symbols-outlined">swords</span>
 									<span class="step-title" data-i18n="ui.phase_tracker.reveal">比牌揭曉</span>
 								</div>
 								<div class="phase-track-arrow">➔</div>
-								<div class="phase-step" data-phase="pick">
+								<div class="phase-step" data-phase="pick" title="3. 挑選小時卡">
 									<span class="step-num">3</span>
 									<span class="step-icon material-symbols-outlined">hourglass_bottom</span>
 									<span class="step-title" data-i18n="ui.phase_tracker.pick">挑選小時卡</span>
 									<span class="step-sub" id="phase-step-pick-sub"></span>
 								</div>
 								<div class="phase-track-arrow">➔</div>
-								<div class="phase-step" data-phase="resolve">
+								<div class="phase-step" data-phase="resolve" title="4. 處決結算">
 									<span class="step-num">4</span>
 									<span class="step-icon material-symbols-outlined">balance</span>
 									<span class="step-title" data-i18n="ui.phase_tracker.resolve">處決結算</span>
