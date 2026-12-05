@@ -48,7 +48,7 @@ export function stage10AiDecisionQualityTest() {
     ctx.GAME_CONFIG.testMode = false;
     ctx.GAME_CONFIG.tutorialMode = false;
     // 固定選取每組策略的第一個候選順位，讓情境結果可重現。
-    ctx.checkChance = () => false;
+    ctx.checkChance = () => true;
 
     const hand = () => [10, 20, 30, 40, 50, 60].map(value => ({ value, gear: 0 }));
     const demon = (id, position, roleCard = '時針') => ({
