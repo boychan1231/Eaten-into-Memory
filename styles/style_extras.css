@@ -3721,3 +3721,35 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
     max-height: 280px;
     overflow-y: auto;
 }
+
+.online-public-rooms-box {
+    margin-top: 4px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(10, 15, 30, 0.72);
+    border: 1px solid rgba(157, 180, 232, 0.24);
+}
+
+.online-public-rooms {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.84rem;
+    color: #b7c4e0;
+}
+
+.online-public-room-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: rgba(24, 34, 62, 0.85);
+    border: 1px solid rgba(200, 168, 90, 0.3);
+}
+
+.online-public-empty {
+    color: #96a5c7;
+    font-size: 0.82rem;
+}

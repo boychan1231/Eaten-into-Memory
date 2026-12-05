@@ -1232,10 +1232,16 @@
 										</label>
 									</div>
 									<div class="online-btn-row">
-										<button id="online-connect-btn" class="primary setup-primary-btn" type="button">建立 / 加入房間</button>
+										<button id="online-quick-match-btn" class="primary setup-primary-btn" type="button">一鍵快速配對</button>
+										<button id="online-connect-btn" class="selection-btn" type="button">建立 / 加入指定房</button>
+										<button id="online-refresh-rooms-btn" class="selection-btn" type="button">整理公開房</button>
 										<button id="online-disconnect-btn" class="selection-btn is-hidden" type="button">中斷連線</button>
 									</div>
-									<p id="online-lobby-status" class="online-lobby-status">可與網頁版或 Android 手機版跨平台輸入相同房號開房（缺人自動補 AI）。</p>
+									<p id="online-lobby-status" class="online-lobby-status">開啟此頁時會自動喚醒雲端伺服器，可直接一鍵快速配對或加入下方公開房間。</p>
+									<div id="online-public-rooms-box" class="online-public-rooms-box">
+										<div class="online-sub-label">目前公開等待中的房間：</div>
+										<div id="online-public-rooms" class="online-public-rooms">正在自動喚醒伺服器並查詢公開房間...</div>
+									</div>
 								</div>
 								<div id="online-room-panel" class="online-room-panel is-hidden">
 									<h4 id="online-room-title">房間大廳</h4>

@@ -42,6 +42,15 @@
 * `roomId`：房號字串（大寫英數，若房間不存在則自動建立並設為房主）。
 * `name`：顯示名稱（最多 20 字元）。
 
+### 2.2.1 一鍵快速配對 `QUICK_MATCH` 與公開房查詢 `LIST_ROOMS` / `GET /rooms`
+```json
+{ "type": "QUICK_MATCH", "name": "玩家A" }
+{ "type": "LIST_ROOMS" }
+```
+* `QUICK_MATCH`：伺服器自動將玩家配對至目前大廳等待中且未滿員的公開房；若無空房則自動產生 4 碼新房號開房。
+* `LIST_ROOMS`：回傳 `{ "type": "ROOM_LIST", "rooms": [{ "roomId", "hostName", "playerCount", "maxPlayers" }] }`。
+* HTTP `GET /rooms`（含 CORS）：供客戶端一打開大廳時背景喚醒休眠中的 Cloud Run 並預先讀取公開房間清單。
+
 ### 2.3 恢復原房間席位 `RESUME_ROOM`
 
 斷線後 60 秒內，客戶端可使用伺服器簽發的 Resume Token 恢復原席位：

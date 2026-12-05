@@ -266,6 +266,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (noteCallout) noteCallout.style.display = isOnlineSel ? 'none' : '';
         if (pureCountSection) pureCountSection.classList.toggle('is-hidden', !isPureSel);
         if (onlineLobbySection) onlineLobbySection.classList.toggle('is-hidden', !isOnlineSel);
+        if (isOnlineSel && window.OnlineLobbyClient && typeof window.OnlineLobbyClient.wakeUpAndRefreshRooms === 'function') {
+            window.OnlineLobbyClient.wakeUpAndRefreshRooms();
+        }
         if (modeFooter) modeFooter.style.display = isOnlineSel ? 'none' : '';
         if (confirmBtn) {
             confirmBtn.style.display = isOnlineSel ? 'none' : '';

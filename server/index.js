@@ -114,19 +114,72 @@ function tryAdvanceVote(room) {
   return true;
 }
 
-// HTTP 伺服器（提供 Google Cloud Run 健康檢查端點）
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (let attempt = 0; attempt < 20; attempt++) {
+    let code = '';
+    for (let i = 0; i < 4; i++) {
+      code += chars[Math.floor(Math.random() * chars.length)];
+    }
+    if (!rooms.has(code)) return code;
+  }
+  return `R${Date.now().toString(36).slice(-3).toUpperCase()}`;
+}
+
+function getOpenLobbyRooms() {
+  const list = [];
+  for (const room of rooms.values()) {
+    const isPlaying = Boolean(room.engine && !room.engine.gs.gameEnded);
+    const totalOccupied = room.members.size + room.disconnected.size;
+    if (isPlaying || room.members.size === 0 || totalOccupied >= MAX_PLAYERS_PER_ROOM) continue;
+    const host = room.members.get(room.hostId);
+    list.push({
+      roomId: room.id,
+      hostName: host ? host.name : '房主',
+      playerCount: room.members.size,
+      maxPlayers: MAX_PLAYERS_PER_ROOM,
+    });
+  }
+  return list;
+}
+
+// HTTP 伺服器（提供 Google Cloud Run 健康檢查、自動預熱與公開房間查詢）
 const server = http.createServer((req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
   if (req.url === '/' || req.url === '/health') {
+    const openRooms = getOpenLobbyRooms();
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(
       JSON.stringify({
         status: 'ok',
         service: 'eaten-into-memory-server',
         activeRooms: rooms.size,
+        openRooms: openRooms.length,
       })
     );
     return;
   }
+
+  if (req.url === '/rooms') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(
+      JSON.stringify({
+        status: 'ok',
+        rooms: getOpenLobbyRooms(),
+      })
+    );
+    return;
+  }
+
   res.writeHead(404);
   res.end('Not Found');
 });
@@ -191,6 +244,17 @@ wss.on('connection', (ws) => {
       case 'PING': {
         sendJson(ws, { type: 'PONG', serverTime: Date.now() });
         break;
+      }
+
+      case 'LIST_ROOMS': {
+        sendJson(ws, { type: 'ROOM_LIST', rooms: getOpenLobbyRooms() });
+        break;
+      }
+
+      case 'QUICK_MATCH': {
+        const openRooms = getOpenLobbyRooms().filter((r) => !currentRoom || r.roomId !== currentRoom.id);
+        msg.roomId = openRooms.length > 0 ? openRooms[0].roomId : generateRoomCode();
+        // fallthrough to JOIN_ROOM
       }
 
       case 'JOIN_ROOM': {

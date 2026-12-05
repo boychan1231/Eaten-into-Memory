@@ -18,6 +18,7 @@
         recentLogs: [],
         lastEmoteSentAt: 0,
         resumeToken: '',
+        retryTimer: null,
     };
 
     const EMOTE_COOLDOWN_MS = 1200;
@@ -51,6 +52,19 @@
         return trimmed;
     }
 
+    function wsToHttpBase(wsUrl) {
+        return normalizeWsUrl(wsUrl)
+            .replace(/^wss:\/\//i, 'https://')
+            .replace(/^ws:\/\//i, 'http://');
+    }
+
+    function clearRetryTimer() {
+        if (state.retryTimer) {
+            clearTimeout(state.retryTimer);
+            state.retryTimer = null;
+        }
+    }
+
     function randomRoomCode() {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         let code = '';
@@ -80,7 +94,7 @@
             state.ws.send(JSON.stringify(outgoing));
             return true;
         }
-        setStatus('尚未連線至伺服器，請先建立或加入房間。', true);
+        setStatus('尚未連線至伺服器，請先快速配對或加入房間。', true);
         return false;
     }
 
@@ -88,14 +102,75 @@
         const connectBtn = $('online-connect-btn');
         const disconnectBtn = $('online-disconnect-btn');
         if (connectBtn) {
-            connectBtn.textContent = state.isConnected ? '切換 / 重新加入' : '建立 / 加入房間';
+            connectBtn.textContent = state.isConnected ? '切換指定房' : '建立 / 加入指定房';
         }
         if (disconnectBtn) {
             disconnectBtn.classList.toggle('is-hidden', !state.isConnected);
         }
     }
 
+    function renderPublicRooms(rooms) {
+        const container = $('online-public-rooms');
+        if (!container) return;
+        container.innerHTML = '';
+
+        if (!Array.isArray(rooms) || rooms.length === 0) {
+            const empty = document.createElement('span');
+            empty.className = 'online-public-empty';
+            empty.textContent = '目前尚無等待中的公開房，可直接按「一鍵快速配對」自動開房。';
+            container.appendChild(empty);
+            return;
+        }
+
+        rooms.forEach((r) => {
+            const item = document.createElement('div');
+            item.className = 'online-public-room-item';
+
+            const info = document.createElement('span');
+            info.textContent = `房號 ${r.roomId} · 房主 ${r.hostName} (${r.playerCount}/${r.maxPlayers} 人)`;
+            item.appendChild(info);
+
+            const joinBtn = document.createElement('button');
+            joinBtn.type = 'button';
+            joinBtn.className = 'selection-btn';
+            joinBtn.textContent = '直接加入';
+            joinBtn.addEventListener('click', () => {
+                const roomInput = $('online-room-id');
+                if (roomInput) roomInput.value = r.roomId;
+                connectAndJoin();
+            });
+            item.appendChild(joinBtn);
+            container.appendChild(item);
+        });
+    }
+
+    async function wakeUpAndRefreshRooms() {
+        const urlInput = $('online-server-url');
+        const wsUrl = normalizeWsUrl(urlInput ? urlInput.value : DEFAULT_SERVER_URL);
+        const httpBase = wsToHttpBase(wsUrl);
+        const container = $('online-public-rooms');
+
+        if (container) {
+            container.textContent = '正在自動喚醒雲端伺服器並查詢公開房間...';
+        }
+
+        try {
+            const resp = await fetch(`${httpBase}/rooms`, { method: 'GET' });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const data = await resp.json();
+            renderPublicRooms(data.rooms || []);
+            if (!state.isConnected) {
+                setStatus('雲端伺服器已就緒！可直接按「一鍵快速配對」或加入公開房。');
+            }
+        } catch {
+            if (container) {
+                container.textContent = '尚無法取得公開房列表（若伺服器剛休眠，按「一鍵快速配對」會自動喚醒並重試）。';
+            }
+        }
+    }
+
     function disconnect() {
+        clearRetryTimer();
         if (state.ws) {
             try { state.ws.close(); } catch (_) {}
             state.ws = null;
@@ -109,10 +184,12 @@
         const matchPanel = $('online-match-panel');
         if (roomPanel) roomPanel.classList.add('is-hidden');
         if (matchPanel) matchPanel.classList.add('is-hidden');
-        setStatus('已中斷連線。輸入房號後可再次加入。');
+        setStatus('已中斷連線。');
+        wakeUpAndRefreshRooms();
     }
 
-    function connectAndJoin() {
+    function connectWithCommand(modeType, retryCount = 0) {
+        clearRetryTimer();
         const urlInput = $('online-server-url');
         const nameInput = $('online-player-name');
         const roomInput = $('online-room-id');
@@ -131,9 +208,21 @@
             localStorage.setItem(STORAGE_KEYS.ROOM_ID, roomId);
         } catch (_) {}
 
+        const sendInitialCommand = () => {
+            if (modeType === 'QUICK_MATCH') {
+                setStatus('連線成功，正在自動快速配對房間...');
+                sendJson({ type: 'QUICK_MATCH', name: playerName });
+            } else if (state.resumeToken && state.roomId === roomId) {
+                setStatus(`連線成功，正在恢復房間 ${roomId} ...`);
+                sendJson({ type: 'RESUME_ROOM', roomId, token: state.resumeToken });
+            } else {
+                setStatus(`連線成功，正在加入房間 ${roomId} ...`);
+                sendJson({ type: 'JOIN_ROOM', roomId, name: playerName });
+            }
+        };
+
         if (state.ws && state.ws.readyState === WebSocket.OPEN && state.ws.url === wsUrl) {
-            setStatus(`正在加入房間 ${roomId} ...`);
-            sendJson({ type: 'JOIN_ROOM', roomId, name: playerName });
+            sendInitialCommand();
             return;
         }
 
@@ -142,8 +231,10 @@
             state.ws = null;
         }
 
-        state.roomId = roomId;
-        setStatus(`正在連線至 ${wsUrl} ...`);
+        if (modeType !== 'QUICK_MATCH') state.roomId = roomId;
+        const retryNote = retryCount > 0 ? `（自動重連 ${retryCount}/2）` : '';
+        setStatus(`正在連線並喚醒伺服器 ${wsUrl} ...${retryNote}`);
+
         let ws;
         try {
             ws = new WebSocket(wsUrl);
@@ -152,17 +243,14 @@
             return;
         }
 
+        let opened = false;
         state.ws = ws;
         ws.addEventListener('open', () => {
             if (state.ws !== ws) return;
+            opened = true;
             state.isConnected = true;
             updateConnectionButtons();
-            setStatus(`連線成功，正在恢復房間 ${roomId} ...`);
-            if (state.resumeToken && state.roomId === roomId) {
-                sendJson({ type: 'RESUME_ROOM', roomId, token: state.resumeToken });
-            } else {
-                sendJson({ type: 'JOIN_ROOM', roomId, name: playerName });
-            }
+            sendInitialCommand();
         });
 
         ws.addEventListener('message', (ev) => {
@@ -178,7 +266,11 @@
 
         ws.addEventListener('error', () => {
             if (state.ws !== ws) return;
-            setStatus('連線發生錯誤，請確認伺服器已啟動且網址為 ws:// 或 wss://。', true);
+            if (!opened && retryCount < 2) {
+                setStatus(`雲端伺服器冷啟動喚醒中，1.5 秒後自動重試 (${retryCount + 1}/2)...`);
+            } else {
+                setStatus('連線發生錯誤，請確認伺服器網址為 ws:// 或 wss://。', true);
+            }
         });
 
         ws.addEventListener('close', () => {
@@ -186,8 +278,24 @@
             state.isConnected = false;
             state.ws = null;
             updateConnectionButtons();
-            setStatus('與伺服器連線已關閉。', false);
+            if (!opened && retryCount < 2) {
+                state.retryTimer = setTimeout(() => {
+                    connectWithCommand(modeType, retryCount + 1);
+                }, 1500);
+                return;
+            }
+            if (opened) {
+                setStatus('與伺服器連線已關閉。', false);
+            }
         });
+    }
+
+    function connectAndJoin() {
+        connectWithCommand('JOIN_ROOM', 0);
+    }
+
+    function quickMatch() {
+        connectWithCommand('QUICK_MATCH', 0);
     }
 
     function handleServerMessage(msg) {
@@ -196,11 +304,20 @@
             case 'WELCOME':
                 state.playerId = String(msg.playerId || '');
                 break;
-            case 'JOINED':
+            case 'JOINED': {
                 state.roomId = String(msg.roomId || '');
                 state.resumeToken = String(msg.resumeToken || '');
-                try { localStorage.setItem(STORAGE_KEYS.RESUME_TOKEN, state.resumeToken); } catch (_) {}
+                const roomInput = $('online-room-id');
+                if (roomInput && state.roomId) roomInput.value = state.roomId;
+                try {
+                    localStorage.setItem(STORAGE_KEYS.ROOM_ID, state.roomId);
+                    localStorage.setItem(STORAGE_KEYS.RESUME_TOKEN, state.resumeToken);
+                } catch (_) {}
                 setStatus(`已加入房間 ${state.roomId}（身分：${msg.name || ''}）`);
+                break;
+            }
+            case 'ROOM_LIST':
+                renderPublicRooms(msg.rooms || []);
                 break;
             case 'RESUMED':
                 state.roomId = String(msg.roomId || '');
@@ -743,6 +860,11 @@
             });
         }
 
+        const quickBtn = $('online-quick-match-btn');
+        const refreshBtn = $('online-refresh-rooms-btn');
+        if (quickBtn) quickBtn.addEventListener('click', quickMatch);
+        if (refreshBtn) refreshBtn.addEventListener('click', wakeUpAndRefreshRooms);
+
         connectBtn.addEventListener('click', connectAndJoin);
         if (disconnectBtn) {
             disconnectBtn.addEventListener('click', disconnect);
@@ -780,6 +902,8 @@
 
     window.OnlineLobbyClient = {
         connectAndJoin,
+        quickMatch,
+        wakeUpAndRefreshRooms,
         disconnect,
         sendAction: sendJson,
         sendEmote: sendOnlineEmote,

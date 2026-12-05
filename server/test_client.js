@@ -165,12 +165,13 @@ async function runResumeTest() {
   await waitFor(() => p1.latestState?.players?.length === 1);
   send(p2, { type: 'JOIN_ROOM', roomId, name: '恢復測試B' });
   await waitFor(() => p2.latestState?.players?.length === 2);
-  const originalSeatId = p2.latestState.players.find((p) => p.controllerId === p2.playerId)?.seatId;
   const oldToken = p2.resumeToken;
-  assert(originalSeatId && oldToken, '加入房間後必須取得真人席位與 Resume Token');
+  assert(oldToken, '加入房間後必須取得 Resume Token');
 
   send(p1, { type: 'START_GAME', mode: '5P', seed: 20261204 });
-  await waitFor(() => p1.latestState?.status === 'playing');
+  await waitFor(() => p1.latestState?.status === 'playing' && p2.latestState?.status === 'playing');
+  const originalSeatId = p2.latestState.players.find((p) => p.controllerId === p2.playerId)?.seatId;
+  assert(originalSeatId, '開局後必須取得真人席位');
   p2.ws.close();
   await waitFor(() => p1.latestState?.players?.some((p) => p.seatId === originalSeatId && p.isAI));
 
@@ -187,7 +188,33 @@ async function runResumeTest() {
   console.log('✅ [RESUME] 斷線 AI 接管、原席位恢復與 Token 輪替驗證通過');
 }
 
+async function runQuickMatchAndRoomsTest() {
+  const httpBase = SERVER_URL.replace(/^wss:\/\//i, 'https://').replace(/^ws:\/\//i, 'http://');
+  const p1 = await connectPlayer('快配A');
+  const p2 = await connectPlayer('快配B');
+
+  send(p1, { type: 'QUICK_MATCH', name: '快配A' });
+  await waitFor(() => p1.latestState?.status === 'lobby' && p1.latestState.players.length === 1);
+  const autoRoomId = p1.latestState.roomId;
+
+  const resp = await fetch(`${httpBase}/rooms`);
+  assert.equal(resp.status, 200, 'GET /rooms 應回傳 HTTP 200');
+  const roomsPayload = await resp.json();
+  assert(
+    Array.isArray(roomsPayload.rooms) && roomsPayload.rooms.some((r) => r.roomId === autoRoomId),
+    `GET /rooms 應包含自動建立的房間 ${autoRoomId}`
+  );
+
+  send(p2, { type: 'QUICK_MATCH', name: '快配B' });
+  await waitFor(() => p2.latestState?.roomId === autoRoomId && p2.latestState.players.length === 2);
+
+  console.log(`✅ [QUICK_MATCH + /rooms] 自動開房、公開房查詢與跨玩家自動配對驗證通過！（房號 ${autoRoomId}）`);
+  p1.ws.close();
+  p2.ws.close();
+}
+
 async function run() {
+  await runQuickMatchAndRoomsTest();
   await runResumeTest();
   await runFullGameTest('5P', 'FULL5P', 20261127);
   await runFullGameTest('4P', 'FULL4P', 20261128);
