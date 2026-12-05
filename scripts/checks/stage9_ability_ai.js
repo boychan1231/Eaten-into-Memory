@@ -141,6 +141,48 @@ export function stage9AbilityAiTest() {
         assert.equal(ai.specialAbilityUsed, true);
     }
 
+    // 1/60 互換的歷史紀錄以「局」為單位，並以卡牌原始數值判斷。
+    {
+        const gs = {
+            gameRound: 3,
+            roundMarker: 9,
+            minuteDiscard: [
+                { value: 60, originalValue: 1, gameRound: 3, roundMarker: 2 },
+                { value: 60, originalValue: 60, gameRound: 2, roundMarker: 12 }
+            ]
+        };
+        assert.equal(ctx.isMinuteCardPlayedInGame(gs, 1), true);
+        assert.equal(ctx.isMinuteCardPlayedInGame(gs, 60), false);
+        assert.equal(ctx.isMinuteCardPlayedInGame({ ...gs, gameRound: 2 }, 60), true);
+    }
+
+    // 秒針本局較早回合已有人打出 60，AI 互換後必定直接打出該牌，不再發動二選一。
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const ai = {
+            id: 'SECSWAPPRIORITY', name: 'AI 秒針互換優先', type: '時魔', roleCard: '秒針',
+            currentClockPosition: 10, mana: 4, specialAbilityUsed: false,
+            hand: [{ value: 1 }, { value: 60 }], hourCards: []
+        };
+        const gs = {
+            gameMode: '5P', gameRound: 4, roundMarker: 8, abilityMarker: false,
+            currentDrawnHourCards: [{ number: 2 }, { number: 3 }],
+            minuteDiscard: [{ value: 60, originalValue: 60, gameRound: 4, roundMarker: 2 }],
+            players: [ai, { id: 'OPP', type: '時魔', currentClockPosition: 8, isEjected: false }]
+        };
+        const originalCheckChance = ctx.checkChance;
+        let calls = 0;
+        ctx.checkChance = () => (++calls === 1 ? false : true);
+        const result = ctx.makeAIChoice(ai, gs);
+        ctx.checkChance = originalCheckChance;
+        assert.equal(result.value, 60);
+        assert.equal(result.originalValue, 1);
+        assert.equal(result.isSecondHandSwapped, true);
+        assert.notEqual(result.type, 'seconds_pending');
+        assert.equal(ai.usedSecondHandDoubleThisTurn, undefined);
+        assert.equal(ai.specialAbilityUsed, true);
+    }
+
     // Seconds AI swaps 60 -> 1 when safe but no low-value escape card is available.
     {
         ctx.GAME_CONFIG.gameMode = '5P';
