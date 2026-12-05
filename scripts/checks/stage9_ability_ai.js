@@ -131,7 +131,8 @@ export function stage9AbilityAiTest() {
             hand: [{ value: 4 }, { value: 60 }]
         };
         const gs = {
-            gameMode: '3P', abilityMarker: false, minuteDiscard: [{ value: 60 }],
+            gameMode: '3P', gameRound: 1, roundMarker: 6, abilityMarker: false,
+            minuteDiscard: [{ value: 60, originalValue: 60, gameRound: 1, roundMarker: 2 }],
             players: [ai, { id: 'OPP', type: '時魔', currentClockPosition: 8, isEjected: false }]
         };
         const swapped = ctx.tryApplySecondHandSwapAI(ai, gs, { value: 1 });
@@ -192,7 +193,8 @@ export function stage9AbilityAiTest() {
             hand: [{ value: 22 }, { value: 44 }]
         };
         const gs = {
-            gameMode: '5P', abilityMarker: false, minuteDiscard: [{ value: 1 }],
+            gameMode: '5P', gameRound: 2, roundMarker: 7, abilityMarker: false,
+            minuteDiscard: [{ value: 1, originalValue: 1, gameRound: 2, roundMarker: 1 }],
             players: [ai, { id: 'OPP', type: '時魔', currentClockPosition: 8, isEjected: false }]
         };
         const swapped = ctx.tryApplySecondHandSwapAI(ai, gs, { value: 60 });
@@ -211,7 +213,8 @@ export function stage9AbilityAiTest() {
             hand: [{ value: 8 }, { value: 44 }]
         };
         const gs = {
-            gameMode: '5P', abilityMarker: false, minuteDiscard: [{ value: 1 }],
+            gameMode: '5P', gameRound: 2, roundMarker: 7, abilityMarker: false,
+            minuteDiscard: [{ value: 1, originalValue: 1, gameRound: 2, roundMarker: 1 }],
             players: [ai, { id: 'OPP', type: '時魔', currentClockPosition: 8, isEjected: false }]
         };
         const chosen = { value: 60 };
