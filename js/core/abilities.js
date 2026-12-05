@@ -422,9 +422,13 @@ function activateSinSealAbility(gameState, playerId) {
 // ============================================================================
 // 5. 秒針能力：1 / 60 互換打出判斷
 // ============================================================================
-function isMinuteCardPlayedInRound(gameState, targetValue) {
+function isMinuteCardPlayedInGame(gameState, targetValue) {
     if (!gameState || !Array.isArray(gameState.minuteDiscard)) return false;
-    return gameState.minuteDiscard.some(d => d && ((d.originalValue ?? d.value) === targetValue));
+    return gameState.minuteDiscard.some(d =>
+        d &&
+        (typeof d.gameRound !== 'number' || d.gameRound === gameState.gameRound) &&
+        ((d.originalValue ?? d.value) === targetValue)
+    );
 }
 
 function canUseSecondHandSwap(gameState, player, fromValue, toValue) {
@@ -438,7 +442,7 @@ function canUseSecondHandSwap(gameState, player, fromValue, toValue) {
     const cost = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SWAP) || 1;
     if ((player.mana || 0) < cost) return false;
     if (!Array.isArray(player.hand) || !player.hand.some(c => c && c.value === fromValue)) return false;
-    return isMinuteCardPlayedInRound(gameState, toValue);
+    return isMinuteCardPlayedInGame(gameState, toValue);
 }
 
 // ============================================================================
@@ -479,7 +483,7 @@ function activateCursedShieldAbility(gameState, playerId) {
 // 掛載到 window
 if (typeof window !== 'undefined') {
     window.activateSinSealAbility = activateSinSealAbility;
-    window.isMinuteCardPlayedInRound = isMinuteCardPlayedInRound;
+    window.isMinuteCardPlayedInGame = isMinuteCardPlayedInGame;
     window.canUseSecondHandSwap = canUseSecondHandSwap;
     window.activateCursedShieldAbility = activateCursedShieldAbility;
 }
