@@ -39,12 +39,12 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-05
-- **\`test(ai)\`: 新增第十一關 AI 多種子行為分析**
+- **`test(ai)`: 新增第十一關 AI 多種子行為分析**
   - **問題原因**：Stage 7、9、10 已驗證開局不變量、特殊能力限制及固定局面決策，但既有多場模擬只統計勝率、分數、被吞噬次數與勝利類型，無法觀察不同隨機種子下 AI 實際出牌、挑牌、能力發動及 MP 消耗的行為分佈；單看勝率不足以判定策略是否出錯。
   - **修改目標**：擴充平衡報告，逐場記錄 3P／4P／5P 的分鐘卡決策、小時卡挑選、危險逃生／毒牌／安全守勢等情境標籤，以及時針、分針、秒針、時之惡、受詛者能力使用次數與 MP 消耗；新增統計合併與輸出完整性測試。
-  - **改動檔案**：\`scripts/balance_report.js\`, \`scripts/checks/stage11_ai_behavior_analysis.js\`（新增）, \`scripts/verify.js\`, \`docs/CHANGELOG.md\`。
+  - **改動檔案**：`scripts/balance_report.js`, `scripts/checks/stage11_ai_behavior_analysis.js`（新增）, `scripts/verify.js`, `docs/CHANGELOG.md`。
   - **防踩雷決策**：
-    1. 只在模擬工具中包裝 AI 決策函式並讀取前後狀態，不修改 \`js/core/ai_engine.js\`、\`js/core/abilities.js\`、遊戲規則、角色能力或 MP 成本。
+    1. 只在模擬工具中包裝 AI 決策函式並讀取前後狀態，不修改 `js/core/ai_engine.js`、`js/core/abilities.js`、遊戲規則、角色能力或 MP 成本。
     2. 將分鐘決策、小時挑牌與能力發動分開統計；秒針雙選／換牌獨立標記，避免把候選牌誤當最後實際打出的牌。
     3. 危險逃生、毒牌陷阱、安全守勢等標籤只表示符合該情境的觀察樣本，不直接判定 AI 正確或錯誤；仍須依既定策略及局面證據解讀。
     4. 純競標模式不納入 Stage11 行為分析，既有純競標回歸驗證維持不變。
