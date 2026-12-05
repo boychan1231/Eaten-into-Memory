@@ -217,7 +217,7 @@ function getHourContextTags(player, gameState, candidates) {
     return tags;
 }
 
-function installBehaviorInstrumentation(ctx, metrics) {
+export function installBehaviorInstrumentation(ctx, metrics) {
     const wrap = (name, handler) => {
         const original = ctx[name];
         if (typeof original !== 'function') return;
@@ -263,7 +263,11 @@ function installBehaviorInstrumentation(ctx, metrics) {
         const result = original.apply(receiver, args);
         for (const item of before) {
             const used = Math.max(0, (Number(item.player.hourHandMoveCount) || 0) - item.moves);
-            for (let i = 0; i < used; i++) recordBehaviorAbility(metrics, 'hourHandMove', item.player, i === 0 ? Math.max(0, item.mana - (Number(item.player.mana) || 0)) : 0);
+            const totalSpent = Math.max(0, item.mana - (Number(item.player.mana) || 0));
+            for (let i = 0; i < used; i++) {
+                const useCost = used === 1 ? totalSpent : (i === 0 ? Math.min(1, totalSpent) : Math.max(0, totalSpent - 1));
+                recordBehaviorAbility(metrics, 'hourHandMove', item.player, useCost);
+            }
         }
         return result;
     });
