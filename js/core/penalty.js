@@ -334,28 +334,47 @@ function checkEjectionAndWinCondition(gameState) {
         appLogger.log('✦【時之惡】完成「完全狩獵」（所有時魔皆曾被吞噬）！將於本局結算時獲得獎勵分！');
     }
 
-    // 判斷：時之惡陣亡 OR 時魔當下全滅
+    // 判斷陣營終局；先記錄正式勝者，再執行完整的當局結算。
     if (currentMode === '3P') {
         if (aliveTimeDemons.length === 0) {
-            gameState.gameEnded = true;
-            appLogger.log('✦ 遊戲結束：所有時魔皆被吞噬。');
+            appLogger.log('✦ 遊戲結束：所有時魔皆被吞噬，依累積積分判定最終結果。');
+            recordGameVictory(gameState, {
+                type: 'score',
+                reason: 'all_time_demons_ejected'
+            });
         }
     } else if (!sinAlive || aliveTimeDemons.length === 0) {
-        gameState.gameEnded = true;
         if (!sinAlive && aliveTimeDemons.length > 0) {
             appLogger.log('✦ 遊戲結束：時之惡被吞噬，時魔陣營勝利！');
+            recordGameVictory(gameState, {
+                type: 'faction',
+                reason: 'sin_ejected',
+                team: '時魔',
+                winnerIds: gameState.players.filter(p => p.type === '時魔').map(p => p.id)
+            });
         } else if (sinAlive && aliveTimeDemons.length === 0) {
             appLogger.log('✦ 遊戲結束：場上時魔已全數陣亡，時之惡陣營勝利！');
+            recordGameVictory(gameState, {
+                type: 'faction',
+                reason: 'all_time_demons_ejected',
+                team: '時之惡',
+                winnerIds: gameState.players.filter(p => p.type === '時之惡').map(p => p.id)
+            });
         } else {
-            appLogger.log('✦ 遊戲結束。');
+            appLogger.log('✦ 遊戲結束：雙方陣營同時失去存活角色，依累積積分判定最終結果。');
+            recordGameVictory(gameState, {
+                type: 'score',
+                reason: 'simultaneous_elimination'
+            });
         }
     }
 
-    if (!gameState.gameEnded) {
-        inRoundEndActions(gameState);
-    } else {
-        if (typeof updateUI === 'function') updateUI(gameState);
+    if (gameState.gameEnded) {
+        endGameRound(gameState);
+        return;
     }
+
+    inRoundEndActions(gameState);
 }
 
 function inRoundEndActions(gameState) {
