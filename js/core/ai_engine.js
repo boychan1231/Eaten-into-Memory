@@ -207,7 +207,7 @@ function tryApplySecondHandSwapAI(player, gameState, chosenCard) {
 
     const SWAP_COST = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SWAP) || 1;
     if ((player.mana || 0) < SWAP_COST) return chosenCard;
-    if (typeof isMinuteCardPlayedInRound !== 'function') return chosenCard;
+    if (typeof isMinuteCardPlayedInGame !== 'function') return chosenCard;
 
     const hand = Array.isArray(player.hand) ? player.hand : [];
     const drawnHours = Array.isArray(gameState.currentDrawnHourCards) ? gameState.currentDrawnHourCards : [];
@@ -263,8 +263,8 @@ function tryApplySecondHandSwapAI(player, gameState, chosenCard) {
         hand.some(c => c && c.value < 15 && c.value !== 1);
 
     // 情境一：目前位置危急，需要搶到新小時卡避開扣分。
-    // 若本回合已有人打出 60，則把 1 當成 60，爭取較高出牌順位。
-    if (isDangerous && isMinuteCardPlayedInRound(gameState, 60)) {
+    // 若本局較早時已有人打出原始數值為 60 的分鐘卡，則把 1 當成 60，爭取較高出牌順位。
+    if (isDangerous && isMinuteCardPlayedInGame(gameState, 60)) {
         if (chosenCard.value === 1) {
             player.mana -= SWAP_COST;
             player.specialAbilityUsed = true;
@@ -287,8 +287,8 @@ function tryApplySecondHandSwapAI(player, gameState, chosenCard) {
     }
 
     // 情境二：目前位置安全，但手中沒有可置身事外的小點數分鐘牌。
-    // 若本回合已有人打出 1，則把 60 當成 1，降低取得小時卡的順位。
-    if (!isDangerous && !hasSmallEscapeCard && isMinuteCardPlayedInRound(gameState, 1)) {
+    // 若本局較早時已有人打出原始數值為 1 的分鐘卡，則把 60 當成 1，降低取得小時卡的順位。
+    if (!isDangerous && !hasSmallEscapeCard && isMinuteCardPlayedInGame(gameState, 1)) {
         if (chosenCard.value === 60) {
             player.mana -= SWAP_COST;
             player.specialAbilityUsed = true;
@@ -421,6 +421,11 @@ function makeAIChoice3P(player, gameState) {
     const originalIndex = player.hand.findIndex(c => c.value === targetCardValue);
     const chosenCard = player.hand.splice(originalIndex, 1)[0];
 
+    // 先判斷 1/60 互換；若已互換，立即回傳該牌，確保本回合必定打出互換牌，
+    // 並且不再考慮「蓋放兩張、翻牌後二選一」能力。
+    const swappedChoice = tryApplySecondHandSwapAI(player, gameState, chosenCard);
+    if (swappedChoice !== chosenCard) return swappedChoice;
+
     // --- 3P 秒針專屬能力判定 ---
     const SEC_COST = window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SELECT_3P || 2;
     if (
@@ -467,7 +472,7 @@ function makeAIChoice3P(player, gameState) {
         }
     }
 
-    return tryApplySecondHandSwapAI(player, gameState, chosenCard);
+    return chosenCard;
 }
 
 function makeAIChoice(player, gameState) {
@@ -697,6 +702,11 @@ function makeAIChoice(player, gameState) {
     const targetCardValue = sortedHand[selectedIndex].value;
     const originalIndex = player.hand.findIndex(c => c.value === targetCardValue);
     const chosenCard = player.hand.splice(originalIndex, 1)[0];
+
+    // 先判斷 1/60 互換；若已互換，立即回傳該牌，確保本回合必定打出互換牌，
+    // 並且不再考慮「蓋放兩張、翻牌後二選一」能力。
+    const swappedChoice = tryApplySecondHandSwapAI(player, gameState, chosenCard);
+    if (swappedChoice !== chosenCard) return swappedChoice;
     
 	// ✅ 秒針能力：消耗 3 MP 蓋放 2 張，翻牌後二選一（AI 也可用）
 	const COST = window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SELECT || 3;	
@@ -739,7 +749,7 @@ function makeAIChoice(player, gameState) {
 			}
 		}
 	}
-    return tryApplySecondHandSwapAI(player, gameState, chosenCard);
+    return chosenCard;
 }
 
 // =========================================================
