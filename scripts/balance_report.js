@@ -110,7 +110,7 @@ export function recordBehaviorDecision(metrics, kind, player, details = {}) {
     if (!metrics || !['minute', 'hour'].includes(kind) || !player) return;
     const section = metrics[kind];
     const key = behaviorRoleKey(player);
-    if (!section[key]) section[key] = { decisions: 0, valueTotal: 0, valueCount: 0, valueCounts: {}, contextCounts: {}, doubleSelections: 0, swappedSelections: 0 };
+    if (!section[key]) section[key] = { decisions: 0, valueTotal: 0, valueCount: 0, valueCounts: {}, candidateValueTotal: 0, candidateValueCount: 0, candidateValueCounts: {}, contextCounts: {}, doubleSelections: 0, swappedSelections: 0 };
     const rec = section[key];
     rec.decisions++;
     const values = Array.isArray(details.values)
