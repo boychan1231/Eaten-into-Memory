@@ -58,6 +58,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-05
+- **`fix(online)`: 修復線上房間遊玩時分鐘牌比較視窗（`#minute-clash-overlay`）沒有出現的問題**
+  - **問題原因**：線上模式開牌結算於伺服器端（`server/game_engine.js`）執行並透過 `REVEAL_BIDS` 事件廣播，但前端 `js/ui/ui_online_lobby.js` 收到 `REVEAL_BIDS` 時僅寫入日誌、未呼叫 `window.playMinuteClashAnimation()`，且 `adaptServerStateToLocal()` 將 `isPlayingMinuteClash` 固定為 `false`。
+  - **修改目標**：於 `js/ui/ui_online_lobby.js` 在收到 `REVEAL_BIDS` 事件時依座位順與排序後點數組裝 `preSortChoices`／`sortedChoices` 觸發三階段分鐘牌比較動畫，補齊回合去重、同步期間狀態保護、流程欄「2 比牌揭曉」顯示、退場刷新與回大廳／終局／斷線自動清場；並於 `js/ui/ui_animations.js` 放行線上表情按鈕避免誤關視窗。
+  - **改動檔案**：`js/ui/ui_online_lobby.js`, `js/ui/ui_animations.js`, `docs/CHANGELOG.md`。
+
 - **`docs(rules)`: 將 7 條 UI 與響應式開發防錯守則正式寫入 `AGENTS.md` 與 `docs/CHANGELOG.md`**
   - **問題原因**：近期多次 UI 修改陸續暴露高權重 `!important` 誤藏文案、極矮橫屏缺少替代關閉路徑、局部堆疊上下文遮擋浮層、HTML 行內固定尺寸與側欄靜默裁切等回歸問題，需沉澱為強制執行的專案守則。
   - **修改目標**：於 `AGENTS.md` 新增第四章「UI 與響應式開發防錯守則」並同步增補 `docs/CHANGELOG.md` 核心防踩雷清單第 10～16 條，供後續代理與外部 AI 共同遵循。

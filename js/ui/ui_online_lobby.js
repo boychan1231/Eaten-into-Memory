@@ -19,6 +19,10 @@
         lastEmoteSentAt: 0,
         resumeToken: '',
         retryTimer: null,
+        isPlayingMinuteClash: false,
+        lastClashKey: '',
+        lastMinuteChoices: null,
+        lastMinuteChoicesTurnKey: '',
     };
 
     const EMOTE_COOLDOWN_MS = 1200;
@@ -32,6 +36,19 @@
         { id: 'evil', glyph: String.fromCodePoint(0x1F608), zh: '小心喔', en: 'Watch out!' },
         { id: 'hurry', glyph: String.fromCodePoint(0x231B), zh: '快一點', en: 'Hurry!' },
     ];
+
+    function resetOnlineMinuteClash(clearOverlay = true, resetKey = false) {
+        const wasPlaying = Boolean(state.isPlayingMinuteClash);
+        state.isPlayingMinuteClash = false;
+        state.lastMinuteChoices = null;
+        state.lastMinuteChoicesTurnKey = '';
+        if (resetKey) {
+            state.lastClashKey = '';
+        }
+        if (clearOverlay && wasPlaying && window.AnimationController && typeof window.AnimationController.killAll === 'function') {
+            window.AnimationController.killAll();
+        }
+    }
 
     function getEmoteLabel(emote) {
         if (!emote) return '';
@@ -175,6 +192,7 @@
             try { state.ws.close(); } catch (_) {}
             state.ws = null;
         }
+        resetOnlineMinuteClash(true, true);
         state.isConnected = false;
         state.latestState = null;
         state.recentLogs = [];
@@ -336,12 +354,13 @@
                     name: String($('online-player-name')?.value || '玩家').trim()
                 });
                 break;
-            case 'GAME_STATE':
+            case 'GAME_STATE': {
                 state.latestState = msg.state || null;
-                processEvents(msg.events || []);
-                renderOnlineState(state.latestState);
+                const adapted = renderOnlineState(state.latestState);
+                processEvents(msg.events || [], adapted);
                 syncNextRoundVoteUI(state.latestState);
                 break;
+            }
             case 'EMOTE_BROADCAST':
                 showOnlineEmoteBubble(msg);
                 break;
@@ -353,7 +372,90 @@
         }
     }
 
-    function processEvents(events) {
+    function triggerOnlineMinuteClash(ev, adaptedState) {
+        if (!ev || ev.type !== 'REVEAL_BIDS' || !Array.isArray(ev.bids) || ev.bids.length === 0) return;
+        if (!adaptedState || adaptedState.gameEnded) return;
+
+        const players = Array.isArray(adaptedState.players) ? adaptedState.players : [];
+        const sortedChoices = ev.bids
+            .filter((b) => b && typeof b.value === 'number')
+            .map((b) => {
+                const pid = b.seatId || b.playerId;
+                const pObj = players.find((p) => p.id === pid);
+                return {
+                    playerId: pid,
+                    playerName: b.name || (pObj ? pObj.name : pid),
+                    card: {
+                        value: b.value,
+                        gear: typeof b.gear === 'number' ? b.gear : 1,
+                    },
+                    roleType: pObj ? (pObj.roleCard || pObj.type) : '時魔',
+                };
+            })
+            .sort((a, b) => b.card.value - a.card.value);
+
+        if (sortedChoices.length === 0) return;
+
+        const roomKey = adaptedState.onlineRoomId || state.roomId || 'room';
+        const roundNum = ev.gameRound != null ? ev.gameRound : adaptedState.gameRound;
+        const turnNum = ev.roundMarker != null ? ev.roundMarker : adaptedState.roundMarker;
+        const bidSig = sortedChoices.map((c) => `${c.playerId}=${c.card.value}`).join(',');
+        const clashKey = `${roomKey}:${roundNum}:${turnNum}:${bidSig}`;
+        if (state.lastClashKey === clashKey) return;
+
+        const seatOrderMap = new Map(players.map((p, idx) => [p.id, idx]));
+        const preSortChoices = sortedChoices.slice().sort((a, b) => {
+            const ia = seatOrderMap.has(a.playerId) ? seatOrderMap.get(a.playerId) : 999;
+            const ib = seatOrderMap.has(b.playerId) ? seatOrderMap.get(b.playerId) : 999;
+            return ia - ib;
+        });
+
+        const turnKey = `${roundNum}-${turnNum}`;
+        state.lastMinuteChoices = sortedChoices;
+        state.lastMinuteChoicesTurnKey = turnKey;
+        state.lastClashKey = clashKey;
+
+        adaptedState.currentMinuteChoices = sortedChoices;
+        adaptedState.uiMinuteChoicesTurnKey = turnKey;
+
+        const clashEl = (typeof document !== 'undefined' && typeof document.getElementById === 'function')
+            ? document.getElementById('minute-clash-overlay')
+            : null;
+        if (!clashEl || clashEl.nodeType !== 1 || typeof window.playMinuteClashAnimation !== 'function') {
+            return;
+        }
+
+        if (state.isPlayingMinuteClash && window.AnimationController && typeof window.AnimationController.killAll === 'function') {
+            window.AnimationController.killAll();
+        }
+
+        state.isPlayingMinuteClash = true;
+        adaptedState.isPlayingMinuteClash = true;
+        if (typeof window.updateUI === 'function') {
+            window.updateUI(adaptedState);
+        } else if (typeof updateUI === 'function') {
+            updateUI(adaptedState);
+        }
+
+        window.playMinuteClashAnimation(adaptedState, preSortChoices, sortedChoices, () => {
+            if (state.lastClashKey !== clashKey) return;
+            state.isPlayingMinuteClash = false;
+            const currentGs = window.globalGameState;
+            if (currentGs && currentGs.isOnlineMatch) {
+                currentGs.isPlayingMinuteClash = false;
+                if (typeof window.updateUI === 'function') {
+                    window.updateUI(currentGs);
+                } else if (typeof updateUI === 'function') {
+                    updateUI(currentGs);
+                }
+            }
+            if (state.latestState) {
+                syncNextRoundVoteUI(state.latestState);
+            }
+        });
+    }
+
+    function processEvents(events, adaptedState) {
         if (!Array.isArray(events)) return;
         const logToMain = (line) => {
             appendLog(line);
@@ -361,11 +463,13 @@
                 window.appLogger.log(`🌐 ${line}`);
             }
         };
+        let revealEvent = null;
         events.forEach((ev) => {
             if (!ev || !ev.type) return;
             if (ev.type === 'REVEAL_BIDS') {
                 const winner = ev.winner ? `${ev.winner.name} (${ev.winner.value})` : '-';
                 logToMain(`開牌結算：最高點 ${winner}`);
+                revealEvent = ev;
             } else if (ev.type === 'EATEN') {
                 logToMain(`吞噬警報：${ev.name} 已遭到吞噬！`);
             } else if (ev.type === 'ROUND_ENDED') {
@@ -374,6 +478,10 @@
                 logToMain(`對局結束！最終勝者：${(ev.winners || []).join(', ')}`);
             }
         });
+
+        if (revealEvent && adaptedState && !adaptedState.gameEnded) {
+            triggerOnlineMinuteClash(revealEvent, adaptedState);
+        }
     }
 
     function closeMatchModals() {
@@ -456,11 +564,16 @@
             : new Array(Math.max(0, Number(gs.hourDeckCount || 0))).fill({});
 
         const gameEnded = Boolean(gs.gameEnded) || gs.status === 'ended' || gs.status === 'game_over' || pending.type === 'GAME_OVER';
+        if (gameEnded) {
+            resetOnlineMinuteClash(true, false);
+        }
         const me = players.find(p => p.id === mySeatId) || null;
         const isSecondHandFinal = pending.type === 'SECOND_HAND_FINAL' && isMyTurn;
         const minuteDiscard = (Array.isArray(gs.minuteDiscard) ? gs.minuteDiscard : [])
             .map(d => ({ ...d, playerId: d.playerId || d.seatId }));
         const isNewRoundOrMatch = !prevGs || !prevGs.isOnlineMatch || prevGs.onlineRoomId !== gs.roomId || prevGs.gameRound !== gs.gameRound;
+        const currentTurnKey = `${gs.gameRound || 1}-${gs.roundMarker || 1}`;
+        const hasCurrentTurnChoices = Array.isArray(state.lastMinuteChoices) && state.lastMinuteChoicesTurnKey === currentTurnKey;
 
         return {
             isOnlineMatch: true,
@@ -486,6 +599,8 @@
             secondHandPendingCards: me ? me.secondHandPendingCards : [],
             secondHandRevealedChoices: isSecondHandFinal && Array.isArray(gs.secondHandRevealedChoices) ? gs.secondHandRevealedChoices : null,
             currentDrawnHourCards: Array.isArray(gs.currentDrawnHourCards) ? gs.currentDrawnHourCards : [],
+            currentMinuteChoices: hasCurrentTurnChoices ? state.lastMinuteChoices : [],
+            uiMinuteChoicesTurnKey: hasCurrentTurnChoices ? currentTurnKey : '',
             playedMinuteCardsHistory: Array.isArray(gs.playedMinuteCardsHistory) ? gs.playedMinuteCardsHistory : [],
             currentRoundAIChoices: (pending.type === 'PLAY_MINUTE_CARD' && isMyTurn) ? {} : null,
             waitingHourChoice: pending.type === 'PICK_HOUR_CARD',
@@ -502,7 +617,7 @@
             waitingSinPreRoundDiscard: pending.type === 'SIN_PRE_ROUND_DISCARD' && isMyTurn,
             waitingSinPreRoundDiscardPlayerId: (pending.type === 'SIN_PRE_ROUND_DISCARD' && isMyTurn) ? mySeatId : '',
             sinPreRoundDiscardOptions: (pending.type === 'SIN_PRE_ROUND_DISCARD' && isMyTurn) ? (pending.options || null) : null,
-            isPlayingMinuteClash: false,
+            isPlayingMinuteClash: Boolean(state.isPlayingMinuteClash),
             sinTargetingMode: gs.sinTargetingMode || 'default',
             gameEnded,
             hasShownGameOverPanel: gameEnded && prevGs ? !!prevGs.hasShownGameOverPanel : false,
@@ -522,13 +637,14 @@
     function renderOnlineState(gs) {
         const roomPanel = $('online-room-panel');
         const matchPanel = $('online-match-panel');
-        if (!gs) return;
+        if (!gs) return null;
 
         if (gs.status === 'lobby') {
+            resetOnlineMinuteClash(true, true);
             if (roomPanel) roomPanel.classList.remove('is-hidden');
             if (matchPanel) matchPanel.classList.add('is-hidden');
             renderLobbyMembers(gs);
-            return;
+            return null;
         }
 
         // 開局後自動關閉「開始新遊戲」彈窗，並將伺服器狀態同步渲染到主鐘面與主遊戲操作介面
@@ -550,6 +666,7 @@
         } else if (typeof updateUI === 'function') {
             updateUI(adapted);
         }
+        return adapted;
     }
 
     function renderLobbyMembers(gs) {
@@ -910,6 +1027,7 @@
         getEmotes: () => ONLINE_EMOTES.slice(),
         syncEmoteVisibility,
         getState: () => state.latestState,
+        handleServerMessage,
     };
 
     if (document.readyState === 'loading') {
