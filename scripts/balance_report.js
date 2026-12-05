@@ -15,7 +15,7 @@ function parseArgs(argv) {
     const opts = {
         games: 50,
         seed: 20261121,
-        modes: ['5P', '4P', '3P'],
+        modes: ['5P', '4P', '3P', 'PURE_3P', 'PURE_4P', 'PURE_5P'],
         abilities: true,
         difficulty: 'normal'
     };
@@ -214,7 +214,9 @@ function summarizeMode(mode, opts) {
         }
 
         for (const p of gs.players) {
-            const key = (mode === '5P' || mode === '4P') ? `${p.id} (${p.type})` : (p.roleCard || p.id);
+            const key = mode.startsWith('PURE')
+                ? `${p.id} (${p.name})`
+                : ((mode === '5P' || mode === '4P') ? `${p.id} (${p.type})` : (p.roleCard || p.id));
             if (!stats.has(key)) {
                 stats.set(key, { key, games: 0, wins: 0, totalScore: 0, totalEjections: 0 });
             }
