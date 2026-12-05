@@ -1,0 +1,162 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { readProjectFile } from './checks/utils.js';
+import { resolveMatchOutcome } from './balance_report.js';
+import { HeadlessGameEngine } from '../server/game_engine.js';
+
+// =========================================================
+// 關卡 8：勝利條件、終局結算與線上結果一致性測試
+// =========================================================
+export async function stage8VictoryAccountingTest() {
+    let timerId = 0;
+    const timerQueue = [];
+    const windowMock = {
+        appLogger: { log: () => {}, warn: () => {}, error: () => {} },
+        AutoNextRoundTimer: { start: () => {}, stop: () => {}, pause: () => {}, resume: () => {} },
+        updateUI: () => {},
+        renderGameOverPanel: () => {}
+    };
+    windowMock.window = windowMock;
+
+    const documentMock = {
+        getElementById: () => ({ disabled: false, textContent: '', classList: { add: () => {}, remove: () => {} }, style: {} }),
+        querySelector: () => null,
+        querySelectorAll: () => []
+    };
+
+    const ctx = {
+        window: windowMock,
+        document: documentMock,
+        console: { log: () => {}, warn: () => {}, error: console.error },
+        setTimeout: (fn) => { const id = ++timerId; timerQueue.push({ id, fn }); return id; },
+        clearTimeout: (id) => {
+            const index = timerQueue.findIndex(item => item.id === id);
+            if (index >= 0) timerQueue.splice(index, 1);
+        },
+        appLogger: windowMock.appLogger,
+        updateUI: () => {},
+        renderGameOverPanel: () => {}
+    };
+    vm.createContext(ctx);
+    for (const rel of [
+        'js/core/config.js',
+        'js/core/logger.js',
+        'js/core/abilities.js',
+        'js/core/game_setup.js',
+        'js/core/ai_engine.js',
+        'js/core/penalty.js',
+        'js/core/game.js'
+    ]) {
+        vm.runInContext(readProjectFile(rel), ctx);
+    }
+
+    function createGame(mode, seed) {
+        ctx.setRandomSeed(seed);
+        ctx.GAME_CONFIG.gameMode = mode;
+        ctx.GAME_CONFIG.enableAbilities = false;
+        ctx.GAME_CONFIG.aiDifficulty = 'normal';
+        ctx.GAME_CONFIG.testMode = false;
+        ctx.GAME_CONFIG.tutorialMode = false;
+        ctx.GAME_CONFIG.threePStartingRole = '時針';
+        ctx.setHumanPlayerId('SM_1');
+        return ctx.initializeGame(mode);
+    }
+
+    // 1. 純競標最終積分相同時，沿用遊戲既有的吞噬次數及單局最高 GP 平手判定。
+    const pureTie = createGame('PURE_3P', 20261205);
+    pureTie.players.forEach((player, index) => {
+        player.score = index < 2 ? 9 : 3;
+        player.ejectionCount = 0;
+        player.bestRoundGear = 4;
+    });
+    ctx.endGame(pureTie);
+    assert.deepEqual(Array.from(pureTie.winners).sort(), pureTie.players.slice(0, 2).map(player => player.id).sort(), '純競標積分與平手條件應產生一致的勝者名單');
+    assert.equal(pureTie.victoryType, 'score', '純競標終局應標記為積分勝利');
+    assert.equal(pureTie.winReason, 'pure_final_score', '純競標終局應保留專屬勝利原因');
+    assert.equal(pureTie.isScoreTie, true, '純競標同分且平手條件相同時應標記平手');
+    const pureOutcome = resolveMatchOutcome(pureTie);
+    assert.equal(pureOutcome.isTie, true, '平衡報告必須識別純競標積分平手');
+
+    // 2. 時之惡被吞噬時，時魔陣營獲勝，且本局 GP 必須先完成結算。
+    const demonWin = createGame('5P', 20261206);
+    const sin = demonWin.players.find(player => player.type === '時之惡');
+    sin.isEjected = true;
+    sin.gearCards = 0;
+    ctx.checkEjectionAndWinCondition(demonWin);
+    const demonIds = demonWin.players.filter(player => player.type === '時魔').map(player => player.id).sort();
+    assert.equal(demonWin.gameEnded, true, '時之惡被吞噬後必須結束遊戲');
+    assert.equal(demonWin.victoryType, 'faction', '時之惡被吞噬後應記錄陣營勝利');
+    assert.equal(demonWin.victoryTeam, '時魔', '時之惡被吞噬後應由時魔陣營獲勝');
+    assert.deepEqual(Array.from(demonWin.winners).sort(), demonIds, '時魔陣營勝者應包含所有時魔席位');
+    assert.equal(demonWin.scoreHistory.length, 1, '特殊勝利必須先完成當局分數歷程');
+    assert.equal(demonWin.endGameFinalized, true, '特殊勝利完成當局結算後應只終結一次');
+
+    // 3. 時魔全數被吞噬時，時之惡獲勝，且勝者名單不依最高總分重新覆寫。
+    const sinWin = createGame('5P', 20261207);
+    const timeDemons = sinWin.players.filter(player => player.type === '時魔');
+    timeDemons.forEach(player => {
+        player.isEjected = true;
+        player.hasEverBeenEjected = true;
+        player.gearCards = 0;
+    });
+    sinWin.roundHadTimeDemonEjection = true;
+    ctx.checkEjectionAndWinCondition(sinWin);
+    const sinWinnerIds = sinWin.players.filter(player => player.type === '時之惡').map(player => player.id);
+    assert.equal(sinWin.victoryType, 'faction', '時魔全滅後應記錄陣營勝利');
+    assert.equal(sinWin.victoryTeam, '時之惡', '時魔全滅後應由時之惡陣營獲勝');
+    assert.deepEqual(Array.from(sinWin.winners), sinWinnerIds, '時之惡陣營勝者名單必須保留');
+    assert.equal(resolveMatchOutcome(sinWin).winTag, '時之惡陣營勝利', '平衡報告必須正確分類時之惡陣營勝利');
+
+    // 4. 純競標只剩一名存活者屬於「本局提早結束」，不應誤判為整場遊戲結束。
+    const pureRound = createGame('PURE_3P', 20261208);
+    pureRound.players[0].gearCards = 3;
+    pureRound.players[1].isEjected = true;
+    pureRound.players[1].gearCards = 0;
+    pureRound.players[2].isEjected = true;
+    pureRound.players[2].gearCards = 0;
+    ctx.checkEjectionAndWinCondition(pureRound);
+    assert.equal(pureRound.gameEnded, false, '純競標提早結束只應結算當局，不應提前結束整場遊戲');
+    assert.equal(pureRound.gameRound, 2, '純競標提早結算後應推進下一局');
+    assert.equal(pureRound.scoreHistory.length, 1, '純競標提早結束必須寫入當局分數歷程');
+    assert.equal(pureRound.scoreHistory[0].players.find(player => player.id === pureRound.players[0].id).roundScore, 3, '純競標存活者應依當局 GP 得分');
+    assert.deepEqual(Array.from(pureRound.winners), [], '純競標單局生存結果不可提前寫成整場勝者');
+
+    // 5. 3P 全員被吞噬時，仍須結算當局並以累積積分產生最終勝者。
+    const threeP = createGame('3P', 20261209);
+    threeP.players.forEach((player, index) => {
+        player.isEjected = true;
+        player.hasEverBeenEjected = true;
+        player.gearCards = 0;
+        player.score = index === 1 ? 7 : 10;
+    });
+    ctx.checkEjectionAndWinCondition(threeP);
+    assert.equal(threeP.gameEnded, true, '3P 全員被吞噬時必須結束遊戲');
+    assert.equal(threeP.winReason, 'all_time_demons_ejected', '3P 終局原因必須保留全員被吞噬');
+    assert.deepEqual(Array.from(threeP.winners).sort(), [threeP.players[0].id, threeP.players[2].id].sort(), '3P 全員被吞噬後應按累積積分判定勝者');
+    assert.equal(threeP.scoreHistory.length, 1, '3P 特殊終局必須完成當局分數歷程');
+
+    // 6. 線上 GAME_OVER 事件必須沿用核心勝者與勝利類型。
+    const online = new HeadlessGameEngine({ mode: 'PURE_3P', seed: 20261210 });
+    const onlineWinnerId = online.gs.players[0].id;
+    online._runWithDiff(() => {
+        online.ctx.recordGameVictory(online.gs, {
+            type: 'score',
+            reason: 'pure_final_score',
+            winnerIds: [onlineWinnerId]
+        });
+    });
+    const gameOver = online.consumeEvents().find(event => event.type === 'GAME_OVER');
+    assert(gameOver, '線上引擎必須發出 GAME_OVER 事件');
+    assert.deepEqual(gameOver.winners, [onlineWinnerId], '線上 GAME_OVER 勝者必須採用核心勝者名單');
+    assert.equal(gameOver.victoryType, 'score', '線上 GAME_OVER 必須包含勝利類型');
+    assert.equal(gameOver.winReason, 'pure_final_score', '線上 GAME_OVER 必須包含勝利原因');
+
+    // 7. 舊資料沒有勝者欄位時，報告仍可按正式積分規則回退判定。
+    const legacyOutcome = resolveMatchOutcome({
+        gameMode: '5P',
+        players: [{ id: 'A', score: 5 }, { id: 'B', score: 5 }, { id: 'C', score: 1 }]
+    });
+    assert.equal(legacyOutcome.isTie, true, '舊版無勝者欄位的積分平手資料仍須正確識別');
+
+    return '積分平手、兩種陣營勝利、純競標單局提早結算、3P 全員被吞噬、線上 GAME_OVER 及舊資料回退判定通過';
+}
