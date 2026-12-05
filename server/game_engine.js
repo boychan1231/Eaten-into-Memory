@@ -418,10 +418,17 @@ export class HeadlessGameEngine {
 
     if (!beforeGameEnded && this.gs.gameEnded) {
       const maxScore = Math.max(...afterPlayers.map((p) => p.score));
-      const winners = afterPlayers.filter((p) => p.score === maxScore).map((p) => p.id);
+      const fallbackWinners = afterPlayers.filter((p) => p.score === maxScore).map((p) => p.id);
+      const winners = Array.isArray(this.gs.winners) && this.gs.winners.length > 0
+        ? this.gs.winners.slice()
+        : fallbackWinners;
       this.eventBuffer.push({
         type: 'GAME_OVER',
         winners,
+        victoryType: this.gs.victoryType || 'score',
+        winReason: this.gs.winReason || 'final_score',
+        victoryTeam: this.gs.victoryTeam || null,
+        isScoreTie: Boolean(this.gs.isScoreTie),
         scores: afterPlayers.map((p) => ({ seatId: p.id, name: p.name, score: p.score })),
       });
     }
@@ -1131,6 +1138,11 @@ export class HeadlessGameEngine {
       pendingAction,
       players,
       gameEnded: Boolean(this.gs.gameEnded),
+      winners: Array.isArray(this.gs.winners) ? this.gs.winners.slice() : [],
+      victoryType: this.gs.victoryType || null,
+      winReason: this.gs.winReason || null,
+      victoryTeam: this.gs.victoryTeam || null,
+      isScoreTie: Boolean(this.gs.isScoreTie),
     };
   }
 }
