@@ -91,6 +91,230 @@ export function resolveMatchOutcome(gameState) {
     };
 }
 
+
+// =========================================================
+// Stage 11：AI 多種子行為分析與統計
+// =========================================================
+export function createBehaviorMetrics() {
+    return {
+        minute: {}, hour: {}, abilities: {},
+        totals: { minuteDecisions: 0, hourDecisions: 0, abilityUses: 0, abilityMpSpent: 0 }
+    };
+}
+
+function behaviorRoleKey(player) {
+    return player ? String(player.type || 'unknown') + (player.roleCard ? '/' + player.roleCard : '') : 'unknown';
+}
+
+export function recordBehaviorDecision(metrics, kind, player, details = {}) {
+    if (!metrics || !['minute', 'hour'].includes(kind) || !player) return;
+    const section = metrics[kind];
+    const key = behaviorRoleKey(player);
+    if (!section[key]) section[key] = { decisions: 0, valueTotal: 0, valueCount: 0, valueCounts: {}, contextCounts: {}, doubleSelections: 0, swappedSelections: 0 };
+    const rec = section[key];
+    rec.decisions++;
+    const values = Array.isArray(details.values)
+        ? details.values.filter(value => Number.isFinite(value))
+        : (Number.isFinite(details.value) ? [details.value] : []);
+    for (const value of values) {
+        rec.valueTotal += value;
+        rec.valueCount++;
+        rec.valueCounts[value] = (rec.valueCounts[value] || 0) + 1;
+    }
+    for (const tag of (Array.isArray(details.contextTags) ? details.contextTags : [])) {
+        rec.contextCounts[tag] = (rec.contextCounts[tag] || 0) + 1;
+    }
+    if (details.doubleSelection) rec.doubleSelections++;
+    if (details.swappedSelection) rec.swappedSelections++;
+    metrics.totals[kind === 'minute' ? 'minuteDecisions' : 'hourDecisions']++;
+}
+
+export function recordBehaviorAbility(metrics, ability, player, mpSpent = 0) {
+    if (!metrics || !ability || !player) return;
+    const key = String(ability) + ' | ' + behaviorRoleKey(player);
+    if (!metrics.abilities[key]) metrics.abilities[key] = { uses: 0, mpSpent: 0 };
+    metrics.abilities[key].uses++;
+    const spent = Number.isFinite(mpSpent) ? Math.max(0, mpSpent) : 0;
+    metrics.abilities[key].mpSpent += spent;
+    metrics.totals.abilityUses++;
+    metrics.totals.abilityMpSpent += spent;
+}
+
+export function mergeBehaviorMetrics(target, source) {
+    if (!target || !source) return target;
+    for (const sectionName of ['minute', 'hour']) {
+        for (const [key, incoming] of Object.entries(source[sectionName] || {})) {
+            if (!target[sectionName][key]) {
+                target[sectionName][key] = { decisions: 0, valueTotal: 0, valueCount: 0, valueCounts: {}, contextCounts: {}, doubleSelections: 0, swappedSelections: 0 };
+            }
+            const current = target[sectionName][key];
+            for (const field of ['decisions', 'valueTotal', 'valueCount', 'doubleSelections', 'swappedSelections']) {
+                current[field] += Number(incoming[field]) || 0;
+            }
+            for (const field of ['valueCounts', 'contextCounts']) {
+                for (const [name, count] of Object.entries(incoming[field] || {})) {
+                    current[field][name] = (current[field][name] || 0) + count;
+                }
+            }
+        }
+    }
+    for (const [key, incoming] of Object.entries(source.abilities || {})) {
+        if (!target.abilities[key]) target.abilities[key] = { uses: 0, mpSpent: 0 };
+        target.abilities[key].uses += Number(incoming.uses) || 0;
+        target.abilities[key].mpSpent += Number(incoming.mpSpent) || 0;
+    }
+    for (const field of Object.keys(target.totals)) {
+        target.totals[field] += Number(source.totals?.[field]) || 0;
+    }
+    return target;
+}
+
+export function formatBehaviorReport(mode, metrics) {
+    const lines = [
+        'AI 行為統計｜' + mode + '｜分鐘決策 ' + metrics.totals.minuteDecisions + ' 次｜小時挑牌 ' + metrics.totals.hourDecisions + ' 次｜異能發動 ' + metrics.totals.abilityUses + ' 次｜異能消耗 ' + metrics.totals.abilityMpSpent + ' MP'
+    ];
+    for (const [key, rec] of Object.entries(metrics.minute)) {
+        const avg = rec.valueCount ? (rec.valueTotal / rec.valueCount).toFixed(2) : '—';
+        const contexts = Object.entries(rec.contextCounts).map(([tag, count]) => tag + ':' + count).join(', ') || '無標記情境';
+        lines.push('  分鐘｜' + key + '：' + rec.decisions + ' 次，平均選牌 ' + avg + '；情境 ' + contexts + '；秒針雙選 ' + rec.doubleSelections + ' 次；換牌 ' + rec.swappedSelections + ' 次');
+    }
+    for (const [key, rec] of Object.entries(metrics.hour)) {
+        const avg = rec.valueCount ? (rec.valueTotal / rec.valueCount).toFixed(2) : '—';
+        const contexts = Object.entries(rec.contextCounts).map(([tag, count]) => tag + ':' + count).join(', ') || '無標記情境';
+        lines.push('  小時｜' + key + '：' + rec.decisions + ' 次，平均挑牌 ' + avg + '；情境 ' + contexts);
+    }
+    for (const [key, rec] of Object.entries(metrics.abilities)) {
+        lines.push('  異能｜' + key + '：' + rec.uses + ' 次，合計消耗 ' + rec.mpSpent + ' MP');
+    }
+    return lines.join('\n');
+}
+
+function getMinuteContextTags(player, gameState) {
+    const tags = [];
+    const drawn = Array.isArray(gameState?.currentDrawnHourCards) ? gameState.currentDrawnHourCards : [];
+    const nums = drawn.map(card => card?.number).filter(Number.isFinite);
+    const pos = player?.currentClockPosition;
+    const others = (gameState?.players || []).filter(p => p.id !== player.id && !p.isEjected && Number.isFinite(p.currentClockPosition));
+    const maxOther = others.length ? Math.max(...others.map(p => p.currentClockPosition)) : null;
+    const minDrawn = nums.length ? Math.min(...nums) : null;
+    const maxDrawn = nums.length ? Math.max(...nums) : null;
+    if (gameState?.gameMode === '3P' && nums.length && maxOther !== null && nums.every(value => value > maxOther) && (pos === null || pos === undefined || pos < minDrawn)) tags.push('poisonTrap');
+    if (Number.isFinite(pos) && minDrawn !== null && minDrawn < pos && (pos >= 9 || (maxOther !== null && pos >= maxOther))) tags.push('dangerEscapeOpportunity');
+    if (Number.isFinite(pos) && pos <= 4 && maxOther !== null && maxOther > pos && maxDrawn >= 7) tags.push('safeStall');
+    if (minDrawn !== null && minDrawn <= 3) tags.push('lowHourOpportunity');
+    return tags;
+}
+
+function getHourContextTags(player, gameState, candidates) {
+    const tags = [];
+    const pos = player?.currentClockPosition;
+    const alive = (gameState?.players || []).filter(p => !p.isEjected && Number.isFinite(p.currentClockPosition));
+    const maxPos = alive.length ? Math.max(...alive.map(p => p.currentClockPosition)) : null;
+    if (Number.isFinite(pos) && pos === maxPos) tags.push('highestPosition');
+    if (gameState?.sinTargetingMode === 'sin') tags.push('sinTargeting');
+    if (Number.isFinite(pos) && candidates.some(card => Number.isFinite(card?.number) && card.number < pos)) tags.push('lowerEscapeCardAvailable');
+    if (candidates.some(card => card?.isPrecious)) tags.push('preciousAvailable');
+    return tags;
+}
+
+export function installBehaviorInstrumentation(ctx, metrics) {
+    const wrap = (name, handler) => {
+        const original = ctx[name];
+        if (typeof original !== 'function') return;
+        ctx[name] = function (...args) { return handler(original, args, this); };
+    };
+
+    wrap('makeAIChoice', (original, args, receiver) => {
+        const player = args[0], gameState = args[1];
+        const beforeMana = Number(player?.mana) || 0;
+        const result = original.apply(receiver, args);
+        const simulatedHumanId = typeof ctx.getEffectiveHumanPlayerId === 'function' ? ctx.getEffectiveHumanPlayerId() : null;
+        if (player && result && player.id !== simulatedHumanId) {
+            const values = result.type === 'seconds_pending'
+                ? (result.options || []).map(card => card?.value)
+                : [result.value];
+            const afterMana = Number(player.mana) || 0;
+            const doubleSelection = result.type === 'seconds_pending';
+            const swappedSelection = result.isSecondHandSwapped === true;
+            recordBehaviorDecision(metrics, 'minute', player, {
+                values, contextTags: getMinuteContextTags(player, gameState),
+                doubleSelection, swappedSelection
+            });
+            if (doubleSelection) recordBehaviorAbility(metrics, 'secondHandDouble', player, beforeMana - afterMana);
+            if (swappedSelection) recordBehaviorAbility(metrics, 'secondHandSwap', player, beforeMana - afterMana);
+        }
+        return result;
+    });
+
+    wrap('chooseHourCardForAI', (original, args, receiver) => {
+        const gameState = args[0], player = args[1], candidates = args[2] || [];
+        const candidateSnapshot = Array.isArray(candidates) ? candidates.slice() : [];
+        const result = original.apply(receiver, args);
+        const simulatedHumanId = typeof ctx.getEffectiveHumanPlayerId === 'function' ? ctx.getEffectiveHumanPlayerId() : null;
+        if (player && result && player.id !== simulatedHumanId) recordBehaviorDecision(metrics, 'hour', player, {
+            value: result.number, contextTags: getHourContextTags(player, gameState, candidateSnapshot)
+        });
+        return result;
+    });
+
+    wrap('hourHandPreMinuteAI', (original, args, receiver) => {
+        const gameState = args[0];
+        const before = (gameState?.players || []).filter(p => p.roleCard === '時針' && !p.isEjected)
+            .map(p => ({ player: p, moves: Number(p.hourHandMoveCount) || 0, mana: Number(p.mana) || 0 }));
+        const result = original.apply(receiver, args);
+        for (const item of before) {
+            const used = Math.max(0, (Number(item.player.hourHandMoveCount) || 0) - item.moves);
+            const totalSpent = Math.max(0, item.mana - (Number(item.player.mana) || 0));
+            for (let i = 0; i < used; i++) {
+                const useCost = used === 1 ? totalSpent : (i === 0 ? Math.min(1, totalSpent) : Math.max(0, totalSpent - 1));
+                recordBehaviorAbility(metrics, 'hourHandMove', item.player, useCost);
+            }
+        }
+        return result;
+    });
+
+    wrap('cursedPreMinuteAI', (original, args, receiver) => {
+        const gameState = args[0];
+        const before = (gameState?.players || []).filter(p => p.type === '受詛者' && !p.isEjected)
+            .map(p => ({ player: p, shield: Number(p.d6Die) || 0, mana: Number(p.mana) || 0 }));
+        const result = original.apply(receiver, args);
+        for (const item of before) {
+            if ((Number(item.player.d6Die) || 0) > item.shield) recordBehaviorAbility(metrics, 'cursedShield', item.player, item.mana - (Number(item.player.mana) || 0));
+        }
+        return result;
+    });
+
+    wrap('activateSinSealAI', (original, args, receiver) => {
+        const gameState = args[0];
+        const sin = (gameState?.players || []).find(p => p.type === '時之惡' && !p.isEjected);
+        const beforeMana = Number(sin?.mana) || 0;
+        const beforeSeal = Boolean(gameState?.abilityMarker);
+        const result = original.apply(receiver, args);
+        if (sin && !beforeSeal && gameState?.abilityMarker) recordBehaviorAbility(metrics, 'sinSeal', sin, beforeMana - (Number(sin.mana) || 0));
+        return result;
+    });
+
+    wrap('activateSinTargetingAbility', (original, args, receiver) => {
+        const gameState = args[0];
+        const sin = (gameState?.players || []).find(p => p.type === '時之惡' && !p.isEjected);
+        const beforeMana = Number(sin?.mana) || 0;
+        const result = original.apply(receiver, args);
+        if (sin && gameState?.sinTargetingMode === 'sin' && (Number(sin.mana) || 0) < beforeMana) recordBehaviorAbility(metrics, 'sinPull', sin, beforeMana - (Number(sin.mana) || 0));
+        return result;
+    });
+
+    wrap('minuteHandPostHourAI', (original, args, receiver) => {
+        const gameState = args[0];
+        const before = (gameState?.players || []).filter(p => p.roleCard === '分針' && !p.isEjected)
+            .map(p => ({ player: p, pos: p.currentClockPosition, mana: Number(p.mana) || 0 }));
+        const result = original.apply(receiver, args);
+        for (const item of before) {
+            if (item.player.currentClockPosition !== item.pos) recordBehaviorAbility(metrics, 'minuteHandMove', item.player, item.mana - (Number(item.player.mana) || 0));
+        }
+        return result;
+    });
+}
+
 function runSingleMatch({ mode, seed, enableAbilities, aiDifficulty, humanId, threePRole }) {
     const timerQueue = [];
     let nextTimerId = 1;
@@ -153,6 +377,8 @@ function runSingleMatch({ mode, seed, enableAbilities, aiDifficulty, humanId, th
         ctx.setHumanPlayerId(humanId);
     }
 
+    const behaviorMetrics = createBehaviorMetrics();
+    if (!mode.startsWith('PURE')) installBehaviorInstrumentation(ctx, behaviorMetrics);
     const gs = ctx.initializeGame(mode);
     let steps = 0;
     const maxSteps = 450;
@@ -171,7 +397,7 @@ function runSingleMatch({ mode, seed, enableAbilities, aiDifficulty, humanId, th
             ctx.handleHumanSecondHandFinalChoice(gs, gs.secondHandPendingCards[0].value);
         } else if (gs.currentRoundAIChoices !== null) {
             let chosenVal = human.hand[0].value;
-            const aiFn = (mode === '3P') ? ctx.makeAIChoice3P : ctx.makeAIChoice;
+            const aiFn = ctx.makeAIChoice;
             if (typeof aiFn === 'function') {
                 const humanCopy = { ...human, hand: [...human.hand] };
                 const picked = aiFn(humanCopy, gs);
@@ -182,7 +408,7 @@ function runSingleMatch({ mode, seed, enableAbilities, aiDifficulty, humanId, th
             ctx.handleHumanChoice(gs, chosenVal);
         } else if (gs.waitingHourChoice) {
             let pickIdx = 0;
-            const hourAiFn = (mode === '3P') ? ctx.chooseHourCardForAI3P : ctx.chooseHourCardForAI;
+            const hourAiFn = ctx.chooseHourCardForAI;
             if (typeof hourAiFn === 'function' && Array.isArray(gs.currentDrawnHourCards) && gs.currentDrawnHourCards.length > 0) {
                 const copy = [...gs.currentDrawnHourCards];
                 const picked = hourAiFn(gs, human, copy);
@@ -218,14 +444,15 @@ function runSingleMatch({ mode, seed, enableAbilities, aiDifficulty, humanId, th
         throw new Error(`對局未於 ${maxSteps} 步內結束 (mode=${mode}, seed=${seed}, flags=${JSON.stringify(flags)})`);
     }
 
-    return gs;
+    return { gameState: gs, behaviorMetrics };
 }
 
-function summarizeMode(mode, opts) {
+export function summarizeMode(mode, opts) {
     const stats = new Map();
     const victoryCounts = new Map();
     const factionWinCounts = new Map();
     let tieCount = 0;
+    const behaviorTotals = createBehaviorMetrics();
     const rolePool5P = ['SM_1', 'SM_2', 'SM_3', 'sin', 'SCZ'];
     const rolePool4P = ['SM_1', 'SM_2', 'SM_3', 'sin'];
     const threePRoles = ['時針', '分針', '秒針'];
@@ -236,7 +463,7 @@ function summarizeMode(mode, opts) {
             ? rolePool5P[i % rolePool5P.length]
             : (mode === '4P' ? rolePool4P[i % rolePool4P.length] : 'SM_1');
         const threePRole = threePRoles[i % threePRoles.length];
-        const gs = runSingleMatch({
+        const match = runSingleMatch({
             mode,
             seed: matchSeed,
             enableAbilities: opts.abilities,
@@ -244,6 +471,8 @@ function summarizeMode(mode, opts) {
             humanId,
             threePRole
         });
+        const gs = match.gameState;
+        mergeBehaviorMetrics(behaviorTotals, match.behaviorMetrics);
         const outcome = resolveMatchOutcome(gs);
         const winnerIds = new Set(outcome.winnerIds);
         if (outcome.isTie) tieCount++;
@@ -306,6 +535,8 @@ function summarizeMode(mode, opts) {
         console.log(`陣營勝率：${factionSummary}`);
     }
     console.log(`積分平手：${tieCount} 場 (${((tieCount / opts.games) * 100).toFixed(1)}%)`);
+    if (!mode.startsWith('PURE')) console.log(formatBehaviorReport(mode, behaviorTotals));
+    return { mode, games: opts.games, behaviorMetrics: behaviorTotals, roleStats: [...stats.values()] };
 }
 
 const opts = parseArgs(process.argv.slice(2));
