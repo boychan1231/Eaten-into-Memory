@@ -37,6 +37,60 @@ function parseArgs(argv) {
     return opts;
 }
 
+function getScoreWinnerIds(gameState) {
+    if (!gameState || !Array.isArray(gameState.players) || gameState.players.length === 0) return [];
+    const maxScore = Math.max(...gameState.players.map(player => Number(player.score) || 0));
+    let candidates = gameState.players.filter(player => (Number(player.score) || 0) === maxScore);
+    const isPure = typeof gameState.gameMode === 'string' && gameState.gameMode.startsWith('PURE');
+    if (isPure && candidates.length > 1) {
+        const minEjections = Math.min(...candidates.map(player => Number(player.ejectionCount) || 0));
+        candidates = candidates.filter(player => (Number(player.ejectionCount) || 0) === minEjections);
+        const bestRound = Math.max(...candidates.map(player => Number(player.bestRoundGear) || 0));
+        candidates = candidates.filter(player => (Number(player.bestRoundGear) || 0) === bestRound);
+    }
+    return candidates.map(player => player.id);
+}
+
+export function resolveMatchOutcome(gameState) {
+    const players = Array.isArray(gameState?.players) ? gameState.players : [];
+    const validIds = new Set(players.map(player => player.id));
+    const victoryType = gameState?.victoryType || 'score';
+    const winReason = gameState?.winReason || (String(gameState?.gameMode || '').startsWith('PURE') ? 'pure_final_score' : 'final_score');
+    let winnerIds = Array.isArray(gameState?.winners)
+        ? gameState.winners.map(winner => (typeof winner === 'string' ? winner : winner?.id)).filter(id => validIds.has(id))
+        : [];
+
+    if (winnerIds.length === 0 && victoryType === 'faction' && gameState?.victoryTeam) {
+        winnerIds = players.filter(player => player.type === gameState.victoryTeam).map(player => player.id);
+    }
+    if (winnerIds.length === 0) winnerIds = getScoreWinnerIds(gameState);
+
+    const isTie = victoryType === 'score' && winnerIds.length > 1;
+    let winTag = '一般積分勝利';
+    if (winReason === 'sin_ejected' || winReason === 'sin_hunger_ejected') {
+        winTag = '時魔陣營勝利';
+    } else if (winReason === 'all_time_demons_ejected' && gameState?.victoryTeam === '時之惡') {
+        winTag = '時之惡陣營勝利';
+    } else if (winReason === 'all_time_demons_ejected' && gameState?.gameMode === '3P') {
+        winTag = '3P 全員被吞噬後積分判定';
+    } else if (winReason === 'simultaneous_elimination') {
+        winTag = '雙方同時被吞噬後積分判定';
+    } else if (winReason === 'pure_final_score') {
+        winTag = isTie ? '純競標積分平手' : '純競標積分勝利';
+    } else if (isTie) {
+        winTag = '一般積分平手';
+    }
+
+    return {
+        winnerIds,
+        victoryType,
+        winReason,
+        victoryTeam: gameState?.victoryTeam || null,
+        isTie,
+        winTag
+    };
+}
+
 function runSingleMatch({ mode, seed, enableAbilities, aiDifficulty, humanId, threePRole }) {
     const timerQueue = [];
     let nextTimerId = 1;
@@ -116,7 +170,6 @@ function runSingleMatch({ mode, seed, enableAbilities, aiDifficulty, humanId, th
         } else if (gs.waitingSecondHandFinalChoice && Array.isArray(gs.secondHandPendingCards) && gs.secondHandPendingCards.length > 0) {
             ctx.handleHumanSecondHandFinalChoice(gs, gs.secondHandPendingCards[0].value);
         } else if (gs.currentRoundAIChoices !== null) {
-            // 讓代打人類也使用 AI 出牌邏輯（傳入淺拷貝避免 makeAIChoice 直接 splice 原手牌）
             let chosenVal = human.hand[0].value;
             const aiFn = (mode === '3P') ? ctx.makeAIChoice3P : ctx.makeAIChoice;
             if (typeof aiFn === 'function') {
@@ -170,7 +223,9 @@ function runSingleMatch({ mode, seed, enableAbilities, aiDifficulty, humanId, th
 
 function summarizeMode(mode, opts) {
     const stats = new Map();
-    const specialWinCounts = new Map();
+    const victoryCounts = new Map();
+    const factionWinCounts = new Map();
+    let tieCount = 0;
     const rolePool5P = ['SM_1', 'SM_2', 'SM_3', 'sin', 'SCZ'];
     const rolePool4P = ['SM_1', 'SM_2', 'SM_3', 'sin'];
     const threePRoles = ['時針', '分針', '秒針'];
@@ -189,18 +244,14 @@ function summarizeMode(mode, opts) {
             humanId,
             threePRole
         });
+        const outcome = resolveMatchOutcome(gs);
+        const winnerIds = new Set(outcome.winnerIds);
+        if (outcome.isTie) tieCount++;
+        victoryCounts.set(outcome.winTag, (victoryCounts.get(outcome.winTag) || 0) + 1);
+        if (outcome.victoryType === 'faction' && outcome.victoryTeam) {
+            factionWinCounts.set(outcome.victoryTeam, (factionWinCounts.get(outcome.victoryTeam) || 0) + 1);
+        }
 
-        const maxScore = Math.max(...gs.players.map(p => Number(p.score) || 0));
-        const winnerIds = new Set(
-            Array.isArray(gs.winners) && gs.winners.length > 0
-                ? gs.winners.map(w => (typeof w === 'string' ? w : w.id))
-                : gs.players.filter(p => (Number(p.score) || 0) === maxScore).map(p => p.id)
-        );
-
-        const winTag = gs.specialVictoryType || gs.winReason || '一般積分勝利';
-        specialWinCounts.set(winTag, (specialWinCounts.get(winTag) || 0) + 1);
-
-        // 統計每位玩家在 scoreHistory 中被吞噬的總次數
         const ejectCountById = new Map();
         if (Array.isArray(gs.scoreHistory)) {
             for (const roundEntry of gs.scoreHistory) {
@@ -218,34 +269,48 @@ function summarizeMode(mode, opts) {
                 ? `${p.id} (${p.name})`
                 : ((mode === '5P' || mode === '4P') ? `${p.id} (${p.type})` : (p.roleCard || p.id));
             if (!stats.has(key)) {
-                stats.set(key, { key, games: 0, wins: 0, totalScore: 0, totalEjections: 0 });
+                stats.set(key, { key, games: 0, personalWins: 0, factionWins: 0, totalScore: 0, totalEjections: 0 });
             }
             const rec = stats.get(key);
             rec.games++;
-            if (winnerIds.has(p.id)) rec.wins++;
+            if (winnerIds.has(p.id)) {
+                if (outcome.victoryType === 'faction') rec.factionWins++;
+                else rec.personalWins++;
+            }
             rec.totalScore += Number(p.score) || 0;
             rec.totalEjections += ejectCountById.get(p.id) || 0;
         }
     }
 
     console.log(`\n=== 模式：${mode}｜場次：${opts.games}｜異能：${opts.abilities ? '開' : '關'}｜難度：${opts.difficulty}｜種子：${opts.seed} ===`);
-    console.log('角色 / 座位'.padEnd(22) + '勝率'.padStart(10) + '平均總分'.padStart(12) + '場均被吞噬'.padStart(12));
-    console.log('-'.repeat(58));
-    for (const rec of [...stats.values()].sort((a, b) => b.wins - a.wins)) {
-        const winRate = ((rec.wins / rec.games) * 100).toFixed(1) + '%';
+    console.log('角色 / 席位'.padEnd(22) + '個人勝率'.padStart(10) + '陣營勝率'.padStart(10) + '平均總分'.padStart(12) + '場均被吞噬'.padStart(12));
+    console.log('-'.repeat(66));
+    for (const rec of [...stats.values()].sort((a, b) => (b.personalWins + b.factionWins) - (a.personalWins + a.factionWins))) {
+        const personalRate = ((rec.personalWins / rec.games) * 100).toFixed(1) + '%';
+        const factionRate = mode.startsWith('PURE') || mode === '3P'
+            ? '—'
+            : ((rec.factionWins / rec.games) * 100).toFixed(1) + '%';
         const avgScore = (rec.totalScore / rec.games).toFixed(2);
         const avgEject = (rec.totalEjections / rec.games).toFixed(2);
-        console.log(rec.key.padEnd(22) + winRate.padStart(10) + avgScore.padStart(12) + avgEject.padStart(12));
+        console.log(rec.key.padEnd(22) + personalRate.padStart(10) + factionRate.padStart(10) + avgScore.padStart(12) + avgEject.padStart(12));
     }
 
-    const winSummary = [...specialWinCounts.entries()]
-        .map(([k, v]) => `${k}: ${v} 場 (${((v / opts.games) * 100).toFixed(1)}%)`)
+    const winSummary = [...victoryCounts.entries()]
+        .map(([key, value]) => `${key}: ${value} 場 (${((value / opts.games) * 100).toFixed(1)}%)`)
         .join(' | ');
     console.log(`勝利類型分佈：${winSummary}`);
+    if (factionWinCounts.size > 0) {
+        const factionSummary = [...factionWinCounts.entries()]
+            .map(([team, value]) => `${team}：${value} 場 (${((value / opts.games) * 100).toFixed(1)}%)`)
+            .join(' | ');
+        console.log(`陣營勝率：${factionSummary}`);
+    }
+    console.log(`積分平手：${tieCount} 場 (${((tieCount / opts.games) * 100).toFixed(1)}%)`);
 }
 
 const opts = parseArgs(process.argv.slice(2));
-console.log('《蝕入記憶》(Eaten into Memory) 角色勝率與平衡性模擬報告');
-for (const mode of opts.modes) {
-    summarizeMode(mode, opts);
+const isDirectExecution = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === __filename;
+if (isDirectExecution) {
+    console.log('《蝕入記憶》(Eaten into Memory) 角色勝率與平衡性模擬報告');
+    for (const mode of opts.modes) summarizeMode(mode, opts);
 }
