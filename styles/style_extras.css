@@ -3520,8 +3520,12 @@ body.phase-focus-bid #human-hand {
     color: #fff;
 }
 .quick-cheat-modal {
-    max-width: 680px;
-    width: 92%;
+    width: clamp(300px, 90vw, 680px);
+    max-width: var(--modal-avail-w, calc(100vw - 20px));
+    max-height: min(86dvh, var(--modal-avail-h, calc(100dvh - 20px)));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     background: rgba(18, 20, 32, 0.95);
     border: 1.5px solid rgba(0, 210, 211, 0.6);
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 24px rgba(0, 210, 211, 0.25);
@@ -3532,14 +3536,28 @@ body.phase-focus-bid #human-hand {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex: 0 0 auto;
     border-bottom: 1px solid rgba(255, 255, 255, 0.15);
     padding-bottom: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
+}
+.quick-cheat-header .modal-title {
+    margin-bottom: 0;
+}
+.quick-cheat-header .modal-close-btn {
+    position: static;
+    background: transparent;
+    border: none;
+    padding: 0 4px;
 }
 .quick-cheat-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 12px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
 }
 .quick-cheat-card {
     background: rgba(255, 255, 255, 0.04);

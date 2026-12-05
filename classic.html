@@ -826,29 +826,25 @@
 			</div>
 
 			<div id="story-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-hidden="true">
-				<div class="modal" style="width: 90vw; max-width: 700px;">
+				<div class="modal story-modal">
 					<span id="story-close-btn" class="modal-close-btn">&times;</span>
-					<h2 id="story-title" class="modal-title"
-						style="color: #ffd27f; border-bottom: 1px solid #444; padding-bottom: 10px;">卡片故事</h2>
+					<h2 id="story-title" class="modal-title story-modal-header-title">卡片故事</h2>
 
-					<div id="story-content" class="modal-desc"
-						style="line-height: 1.8; max-height: 65vh; overflow-y: auto; text-align: left; padding: 15px; background: rgba(0,0,0,0.3); border-radius: 6px; font-size: 1.1rem;">
+					<div id="story-content" class="modal-desc story-modal-body">
 						故事內容載入中...
 					</div>
 				</div>
 			</div>
 
 			<div id="round-ready-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-hidden="true" data-no-esc="true">
-				<div class="modal round-ready-modal" style="text-align: center; max-width: 580px;">
+				<div class="modal round-ready-modal">
 					<span id="round-ready-close-btn" class="modal-close-btn">&times;</span>
-					<h2 id="round-ready-title" class="modal-title"
-						style="color: #ffd27f; font-size: 2rem; margin-bottom: 8px;">第 X 局結算</h2>
-					<p id="round-ready-content" class="modal-desc" style="font-size: 1.1rem; margin-bottom: 16px; color: #a4b0be;">準備進入第
+					<h2 id="round-ready-title" class="modal-title round-ready-title">第 X 局結算</h2>
+					<p id="round-ready-content" class="modal-desc round-ready-subtitle">準備進入第
 						Y 局</p>
 					<div id="round-ready-score-table" class="round-score-table-container"></div>
-					<div class="modal-actions" style="justify-content: center; margin-top: 20px;">
-						<button id="btn-start-next-round" class="primary" type="button"
-							style="min-width: 180px; font-size: 1.15rem; padding: 10px 24px;">準備完成 ➔</button>
+					<div class="modal-actions round-ready-actions">
+						<button id="btn-start-next-round" class="primary round-ready-confirm-btn" type="button">準備完成 ➔</button>
 					</div>
 				</div>
 			</div>

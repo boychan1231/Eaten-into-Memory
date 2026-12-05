@@ -455,7 +455,7 @@
     }
     details.hud-drawer[open] {
         width: var(--drawer-custom-width, clamp(190px, 24vw, 235px)) !important;
-        max-height: calc(100vh - 220px) !important;
+        max-height: min(var(--drawer-avail-max-h, calc(100dvh - 220px)), calc(100dvh - 140px)) !important;
     }
     .human-play-row {
         column-gap: 10px !important;
@@ -3223,9 +3223,38 @@ body.modal-resizing-active * {
 .modal-overlay[data-modal-density="compact"] .discard-pile-modal,
 .modal-overlay[data-modal-density="compact"] .round-ready-modal,
 .modal-overlay[data-modal-density="compact"] .game-over-modal,
-.modal-overlay[data-modal-density="compact"] .quick-cheat-modal {
+.modal-overlay[data-modal-density="compact"] .quick-cheat-modal,
+.modal-overlay[data-modal-density="compact"] .story-modal {
     padding: 14px 14px !important;
     border-radius: 14px !important;
+}
+.modal-overlay[data-modal-density="compact"] .story-modal-body {
+    padding: 11px 12px;
+    font-size: 0.96rem;
+    line-height: 1.65;
+}
+.modal-overlay[data-modal-density="compact"] .round-score-table th,
+.modal-overlay[data-modal-density="compact"] .round-score-table td {
+    padding: 7px 10px;
+    font-size: 0.84rem;
+}
+.modal-overlay[data-modal-density="compact"] .quick-cheat-header {
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+}
+.modal-overlay[data-modal-density="compact"] .quick-cheat-grid {
+    gap: 8px;
+}
+.modal-overlay[data-modal-density="compact"] .quick-cheat-card {
+    padding: 9px 11px;
+}
+.modal-overlay[data-modal-density="compact"] .quick-cheat-card p {
+    font-size: 0.8rem;
+}
+.modal-overlay[data-modal-density="compact"] .ranking-header,
+.modal-overlay[data-modal-density="compact"] .rank-row {
+    padding: 7px 8px;
+    font-size: 0.86rem;
 }
 
 /* 4. 極緊湊密度 (ultra：高度 <= 460px 手機橫屏／矮窗 或 寬度 <= 380px) */
@@ -3275,9 +3304,87 @@ body.modal-resizing-active * {
 .modal-overlay[data-modal-density="ultra"] .discard-pile-modal,
 .modal-overlay[data-modal-density="ultra"] .round-ready-modal,
 .modal-overlay[data-modal-density="ultra"] .game-over-modal,
-.modal-overlay[data-modal-density="ultra"] .quick-cheat-modal {
+.modal-overlay[data-modal-density="ultra"] .quick-cheat-modal,
+.modal-overlay[data-modal-density="ultra"] .story-modal {
     padding: 10px 12px !important;
     border-radius: 12px !important;
+}
+.modal-overlay[data-modal-density="ultra"] .story-modal-header-title {
+    font-size: 0.96rem;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+}
+.modal-overlay[data-modal-density="ultra"] .story-modal-body {
+    padding: 8px 10px;
+    font-size: 0.88rem;
+    line-height: 1.52;
+}
+.modal-overlay[data-modal-density="ultra"] .round-ready-title {
+    font-size: 1.15rem;
+    margin-bottom: 2px;
+}
+.modal-overlay[data-modal-density="ultra"] .round-ready-subtitle {
+    font-size: 0.82rem;
+    margin-bottom: 6px;
+}
+.modal-overlay[data-modal-density="ultra"] .round-score-table-container {
+    margin: 6px 0 8px 0;
+}
+.modal-overlay[data-modal-density="ultra"] .round-score-table th,
+.modal-overlay[data-modal-density="ultra"] .round-score-table td {
+    padding: 5px 8px;
+    font-size: 0.78rem;
+}
+.modal-overlay[data-modal-density="ultra"] .round-ready-actions {
+    margin-top: 8px;
+}
+.modal-overlay[data-modal-density="ultra"] .round-ready-confirm-btn {
+    padding: 7px 16px !important;
+    font-size: 0.88rem !important;
+}
+.modal-overlay[data-modal-density="ultra"] .quick-cheat-header {
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+}
+.modal-overlay[data-modal-density="ultra"] .quick-cheat-grid {
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 6px;
+}
+.modal-overlay[data-modal-density="ultra"] .quick-cheat-card {
+    padding: 7px 9px;
+}
+.modal-overlay[data-modal-density="ultra"] .quick-cheat-card-title {
+    font-size: 0.84rem;
+    margin-bottom: 3px;
+}
+.modal-overlay[data-modal-density="ultra"] .quick-cheat-card p {
+    font-size: 0.74rem;
+    line-height: 1.38;
+}
+.modal-overlay[data-modal-density="ultra"] .game-over-title {
+    font-size: 1.35rem;
+    margin-bottom: 2px;
+}
+.modal-overlay[data-modal-density="ultra"] .game-over-subtitle {
+    font-size: 0.84rem;
+    margin-bottom: 8px;
+}
+.modal-overlay[data-modal-density="ultra"] .ranking-header,
+.modal-overlay[data-modal-density="ultra"] .rank-row {
+    padding: 5px 6px;
+    font-size: 0.78rem;
+}
+.modal-overlay[data-modal-density="ultra"] .seconds-revealed-others {
+    margin: 6px 0 8px;
+    padding: 7px 9px;
+    font-size: 0.78rem;
+}
+.modal-overlay[data-modal-density="ultra"] .seconds-choice-btn {
+    font-size: 1.05rem;
+}
+.modal-overlay[data-modal-density="ultra"] .modal-actions button {
+    padding: 8px 0;
+    font-size: 0.9rem;
 }
 .modal-overlay[data-modal-density="ultra"] .discard-pile-meta-bar,
 .modal-overlay[data-modal-density="ultra"] .discard-view-tabs {

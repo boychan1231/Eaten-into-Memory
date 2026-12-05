@@ -39,6 +39,13 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-04
+- **`fix(ui)`: 補齊左右資料欄動態可用高度計算與其餘彈窗（故事／換局結算／速查卡／開場選單／終局排名／能力二選一）自適應排版**
+  - **問題原因**：左側資料欄（`#scores-panel-details`、`#players-panel-details`）在 `521px～700px` 高度視窗下未扣除上方流程欄與戰報欄高度，展開時底緣或次一按鈕會被靜默裁切；卡片故事（`#story-overlay`）與換局結算（`#round-ready-overlay`）殘留行內固定尺寸易引發雙重捲軸；規則速查卡未固定標題列；開場選單在矮橫屏展開設定抽屜時篇幅過長；終局排名表欄寬寫死像素且秒針／棄牌彈窗缺少極緊湊縮排。
+  - **修改目標**：
+    1. 於 `js/modern/modern_board.js` 新增 `syncDesktopDrawerMaxHeights()`，即時扣除同側流程欄、戰報欄與其他收合按鈕高度後寫入 `--drawer-avail-max-h`／`--drawer-body-max-h`，並同步連動拖曳限幅與 `resize`／`toggle`／流程欄摺疊事件。
+    2. 移除 `index.html` 與 `classic.html` 中 `#story-overlay` 與 `#round-ready-overlay` 之行內固定樣式，全面改為標題固定、內文／表格單一獨立捲動結構並補齊 `compact`／`ultra` 密度縮放。
+    3. 將 `.quick-cheat-modal` 升級為固定標題＋網格獨立捲動；補齊 `.modern-intro-overlay` 矮橫屏（`max-height: 540px`）緊湊規則、`.ranking-header`/`.rank-row` 彈性欄寬與 `#seconds-choice-overlay`/`#sin-discard-overlay` 極緊湊排版。
+  - **改動檔案**：`js/modern/modern_board.js`, `index.html`, `classic.html`, `styles/modern.css`, `styles/modern_components.css`, `styles/style_modals_fx.css`, `styles/style_extras.css`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。
 - **`feat(ui)`: 實作全站彈窗自動調整大小、教學視窗響應式縮放與桌機日誌／出牌記錄拖拉改大小**
   - **問題原因**：教學指南（`#tutorial-pointer-tooltip`）、詳細日誌（`.game-log-modal`）、模式／角色選擇選單（`.game-setup-modal`）以及出牌記錄、回合就緒、收藏清單與終局結算等彈窗原先多採固定寬高或舊版 `vh` 單位，在筆電中高度、行動端直橫屏與不同視窗縮放比例下容易出現內容壓迫或頂底溢出；同時桌機玩家無法針對詳細日誌與出牌記錄自由拖拉調整檢視尺寸。
   - **修改目標**：

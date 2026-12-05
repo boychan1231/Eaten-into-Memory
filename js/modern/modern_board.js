@@ -1889,8 +1889,104 @@
         });
     }
 
+    // 計算桌機單側抽屜扣除同側其他常駐條柱（流程欄／戰報欄／其他收合鈕）後的實際可用最大高度
+    function getDesktopDrawerAvailHeight(stack, targetDrawer) {
+        const vv = (typeof window !== 'undefined' && window.visualViewport) ? window.visualViewport : null;
+        const vh = (vv && vv.height > 0) ? Math.round(vv.height) : ((typeof window !== 'undefined' && window.innerHeight) || 720);
+        const fallbackH = Math.max(130, vh - 210);
+        if (!stack) return fallbackH;
+
+        const stackRect = typeof stack.getBoundingClientRect === 'function' ? stack.getBoundingClientRect() : null;
+        const stackH = (stackRect && stackRect.height > 0) ? stackRect.height : fallbackH;
+
+        let occupiedH = 0;
+        let visibleCount = 0;
+        const children = stack.children ? Array.from(stack.children) : [];
+        children.forEach(child => {
+            if (!child) return;
+            const style = (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function')
+                ? window.getComputedStyle(child)
+                : null;
+            if (style && style.display === 'none') return;
+            visibleCount++;
+            if (child === targetDrawer) return;
+            if (child.tagName === 'DETAILS' && child.classList && child.classList.contains('hud-drawer')) {
+                // 同側互斥展開，其餘抽屜在目標展開時必為收合態，取 summary 高度或預設 36px
+                const summary = typeof child.querySelector === 'function' ? child.querySelector(':scope > summary, .side-panel-summary') : null;
+                const sRect = summary && typeof summary.getBoundingClientRect === 'function' ? summary.getBoundingClientRect() : null;
+                occupiedH += (sRect && sRect.height > 0) ? sRect.height : 36;
+                return;
+            }
+            const cr = typeof child.getBoundingClientRect === 'function' ? child.getBoundingClientRect() : null;
+            if (cr && cr.height > 0) {
+                occupiedH += cr.height;
+            }
+        });
+
+        const gapTotal = Math.max(0, visibleCount - 1) * 8;
+        return Math.max(130, Math.floor(stackH - occupiedH - gapTotal - 8));
+    }
+
+    function syncDesktopDrawerMaxHeights() {
+        const vv = (typeof window !== 'undefined' && window.visualViewport) ? window.visualViewport : null;
+        const vw = (vv && vv.width > 0) ? Math.round(vv.width) : ((typeof window !== 'undefined' && window.innerWidth) || 1280);
+        const vh = (vv && vv.height > 0) ? Math.round(vv.height) : ((typeof window !== 'undefined' && window.innerHeight) || 720);
+        const isDesktop = vw > 768 && vh > 520;
+
+        ['.hud-drawer-left', '.hud-drawer-right'].forEach(stackSelector => {
+            const stack = document.querySelector(stackSelector);
+            if (!stack) return;
+            const drawers = Array.from(stack.querySelectorAll(':scope > details.hud-drawer'));
+            drawers.forEach(drawer => {
+                if (!isDesktop) {
+                    drawer.style.removeProperty('--drawer-avail-max-h');
+                    drawer.style.removeProperty('--drawer-body-max-h');
+                    return;
+                }
+                const availH = getDesktopDrawerAvailHeight(stack, drawer);
+                const bodyMaxH = Math.max(84, availH - 54);
+                drawer.style.setProperty('--drawer-avail-max-h', `${availH}px`);
+                drawer.style.setProperty('--drawer-body-max-h', `${bodyMaxH}px`);
+            });
+        });
+    }
+
     // 左右兩側懸浮抽屜自訂調整大小 (拖曳拉伸、雙擊重置、快捷尺寸切換、localStorage 記憶)
     function initHudDrawerResize() {
+        syncDesktopDrawerMaxHeights();
+
+        if (!window._hudDrawerHeightSyncBound) {
+            window._hudDrawerHeightSyncBound = true;
+            let heightSyncRaf = null;
+            const scheduleHeightSync = () => {
+                if (heightSyncRaf) return;
+                const run = () => {
+                    heightSyncRaf = null;
+                    syncDesktopDrawerMaxHeights();
+                };
+                if (typeof requestAnimationFrame === 'function') {
+                    heightSyncRaf = requestAnimationFrame(run);
+                } else {
+                    heightSyncRaf = setTimeout(run, 16);
+                }
+            };
+            window.addEventListener('resize', scheduleHeightSync);
+            if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+                window.visualViewport.addEventListener('resize', scheduleHeightSync);
+            }
+            const phaseToggleBtn = document.getElementById('phase-tracker-toggle-btn');
+            if (phaseToggleBtn) {
+                phaseToggleBtn.addEventListener('click', () => setTimeout(scheduleHeightSync, 30));
+            }
+            if (typeof ResizeObserver === 'function') {
+                const ro = new ResizeObserver(scheduleHeightSync);
+                const tracker = document.getElementById('round-phase-tracker');
+                const eventBar = document.getElementById('major-event-bar');
+                if (tracker) ro.observe(tracker);
+                if (eventBar) ro.observe(eventBar);
+            }
+        }
+
         ['.hud-drawer-left', '.hud-drawer-right'].forEach(stackSelector => {
             const isLeft = stackSelector.includes('left');
             const stack = document.querySelector(stackSelector);
@@ -1913,12 +2009,19 @@
                 };
                 const clampHeight = (h) => {
                     if (!h) return null;
-                    const maxAllowedH = Math.max(120, window.innerHeight - 190);
+                    const maxAllowedH = Math.max(120, getDesktopDrawerAvailHeight(stack, drawer));
                     return Math.max(120, Math.min(h, maxAllowedH));
                 };
 
                 const storageKey = `eaten_hud_drawer_size_${drawer.id}`;
                 const applySize = (w, h) => {
+                    const isDesktop = window.innerWidth > 768 && window.innerHeight > 520;
+                    if (!isDesktop) {
+                        drawer.style.removeProperty('--drawer-custom-width');
+                        drawer.style.removeProperty('--drawer-custom-height');
+                        drawer.classList.remove('has-custom-size');
+                        return;
+                    }
                     const cw = clampWidth(w);
                     const ch = clampHeight(h);
                     if (cw) drawer.style.setProperty('--drawer-custom-width', `${Math.round(cw)}px`);
@@ -1936,16 +2039,20 @@
                     }
                 } catch (_) { }
 
-                // 當 PC 視窗大小改變時，動態重新夾限自訂寬高，防止左右側欄或上下重疊
+                // 當 PC 視窗大小改變或展開抽屜時，動態重新夾限自訂寬高，防止左右側欄或上下重疊
                 const handleResize = () => {
+                    syncDesktopDrawerMaxHeights();
                     try {
                         const saved = JSON.parse(localStorage.getItem(storageKey));
                         if (saved && (saved.width || saved.height)) {
                             applySize(saved.width, saved.height);
+                        } else if (!(window.innerWidth > 768 && window.innerHeight > 520)) {
+                            applySize(null, null);
                         }
                     } catch (_) { }
                 };
                 window.addEventListener('resize', handleResize);
+                drawer.addEventListener('toggle', handleResize);
 
                 // 注入角落拉伸把手與邊界把手
                 const corner = document.createElement('div');
@@ -2106,5 +2213,6 @@
     });
 
     window.Board = Board;
+    window.syncDesktopDrawerMaxHeights = syncDesktopDrawerMaxHeights;
     hookUpdateUI();
 })();

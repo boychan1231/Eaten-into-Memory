@@ -487,7 +487,7 @@ details.hud-drawer:not([open]) .drawer-size-btn-group {
         min-width: 190px;
         max-width: min(46vw, 750px);
         min-height: 110px;
-        max-height: calc(100vh - 220px);
+        max-height: min(var(--drawer-avail-max-h, calc(100dvh - 220px)), calc(100dvh - 140px));
         flex: 0 1 auto;
         padding: 7px 8px 14px 8px;
         background: rgba(6, 7, 11, 0.95);
@@ -579,7 +579,7 @@ details.hud-drawer[open] > .hud-drawer-body {
     gap: 8px !important;
     flex: 1 1 auto !important;
     min-height: 0 !important;
-    max-height: calc(100vh - 255px) !important;
+    max-height: var(--drawer-body-max-h, calc(100dvh - 255px)) !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     width: 100% !important;

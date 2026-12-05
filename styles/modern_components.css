@@ -414,28 +414,82 @@
     }
 }
 
+@media (max-height: 540px) {
+    .modern-intro-overlay {
+        justify-content: flex-start;
+        padding: 10px 0 14px 0;
+    }
+    .intro-ui-container {
+        width: min(640px, 94vw);
+        padding: 8px 0;
+        gap: 10px;
+    }
+    .intro-title-sub-en {
+        font-size: 0.64rem;
+        margin-bottom: 2px;
+    }
+    .intro-title-main {
+        font-size: clamp(1.35rem, 3.6vw, 2rem);
+    }
+    .intro-menu-card {
+        padding: 12px 16px;
+        gap: 10px;
+        border-radius: 16px;
+    }
+    .intro-enter-btn,
+    .intro-secondary-btn {
+        padding: 9px 16px !important;
+        font-size: 0.88rem;
+    }
+    .intro-mode-group {
+        gap: 8px;
+    }
+    .intro-mode-btn {
+        padding: 8px 11px !important;
+    }
+    .intro-role-grid {
+        gap: 8px;
+    }
+    .intro-role-card {
+        padding: 8px 8px !important;
+        gap: 4px;
+    }
+    .intro-role-img {
+        width: 34px;
+        height: 34px;
+    }
+    .intro-options-row {
+        gap: 14px;
+        padding: 6px 10px;
+    }
+}
+
 /* =========================================================
    📊 第一局結算分數詳情彈窗樣式
    ========================================================= */
 .round-ready-modal {
-    max-width: 580px !important;
-    width: min(580px, calc(100vw - 20px)) !important;
+    text-align: center !important;
+    max-width: min(580px, var(--modal-avail-w, calc(100vw - 20px))) !important;
+    width: clamp(300px, 90vw, 580px) !important;
     max-height: min(88dvh, var(--modal-avail-h, calc(100dvh - 20px))) !important;
     display: flex !important;
     flex-direction: column !important;
-    overflow-y: auto !important;
+    overflow: hidden !important;
     box-sizing: border-box !important;
     background: rgba(10, 12, 18, 0.96) !important;
     border: 1px solid rgba(255, 210, 127, 0.4) !important;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 30px rgba(255, 210, 127, 0.15) !important;
     backdrop-filter: blur(14px) !important;
-    padding: 24px 22px 20px 22px !important;
+    padding: 20px 20px 18px 20px !important;
     border-radius: 20px !important;
 }
 .round-score-table-container {
-    margin: 16px 0 20px 0;
-    max-height: 290px;
+    margin: 10px 0 12px 0;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: min(320px, 46dvh);
     overflow-y: auto;
+    overflow-x: auto;
     border-radius: 12px;
     background: rgba(4, 5, 10, 0.72);
     border: 1px solid rgba(255, 210, 127, 0.22);
