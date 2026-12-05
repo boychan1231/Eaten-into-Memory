@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readProjectFile } from './utils.js';
-import { resolveMatchOutcome } from './balance_report.js';
+import { resolveMatchOutcome } from '../balance_report.js';
 import { HeadlessGameEngine } from '../../server/game_engine.js';
 
 // =========================================================
