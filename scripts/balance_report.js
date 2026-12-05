@@ -446,7 +446,7 @@ function runSingleMatch({ mode, seed, enableAbilities, aiDifficulty, humanId, th
     return { gameState: gs, behaviorMetrics };
 }
 
-function summarizeMode(mode, opts) {
+export function summarizeMode(mode, opts) {
     const stats = new Map();
     const victoryCounts = new Map();
     const factionWinCounts = new Map();
@@ -535,6 +535,7 @@ function summarizeMode(mode, opts) {
     }
     console.log(`積分平手：${tieCount} 場 (${((tieCount / opts.games) * 100).toFixed(1)}%)`);
     if (!mode.startsWith('PURE')) console.log(formatBehaviorReport(mode, behaviorTotals));
+    return { mode, games: opts.games, behaviorMetrics: behaviorTotals, roleStats: [...stats.values()] };
 }
 
 const opts = parseArgs(process.argv.slice(2));
