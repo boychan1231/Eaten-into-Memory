@@ -4,7 +4,8 @@ import {
     recordBehaviorDecision,
     recordBehaviorAbility,
     mergeBehaviorMetrics,
-    formatBehaviorReport
+    formatBehaviorReport,
+    installBehaviorInstrumentation
 } from '../balance_report.js';
 
 // =========================================================
@@ -65,5 +66,51 @@ export function stage11AiBehaviorAnalysisTest() {
         assert.equal(sample.totals.minuteDecisions, 1, mode + ' 行為資料應可累計');
     }
 
-    return '分鐘／小時決策分類、異能發動與 MP 統計、多場次合併及報告輸出通過';
+
+    // 包裝器整合測試：確認模擬玩家不混入 AI 行為，且各能力使用可被偵測。
+    {
+        const observed = createBehaviorMetrics();
+        const aiHour = { id: 'AI_HOUR', type: '時魔', roleCard: '時針', mana: 4, hourHandMoveCount: 0 };
+        const humanHour = { id: 'HUMAN', type: '時魔', roleCard: '時針', mana: 4, hourHandMoveCount: 0 };
+        const aiMinute = { id: 'AI_MIN', type: '時魔', roleCard: '分針', currentClockPosition: 8, mana: 4 };
+        const aiCursed = { id: 'AI_SCZ', type: '受詛者', mana: 3, d6Die: 1 };
+        const aiSin = { id: 'AI_SIN', type: '時之惡', mana: 5 };
+        const fakeCtx = {
+            getEffectiveHumanPlayerId: () => 'HUMAN',
+            makeAIChoice: player => ({ value: 24 }),
+            chooseHourCardForAI: (state, player, cards) => cards[0],
+            hourHandPreMinuteAI: state => {
+                aiHour.hourHandMoveCount += 2;
+                aiHour.mana -= 3;
+            },
+            cursedPreMinuteAI: () => { aiCursed.d6Die += 2; aiCursed.mana -= 3; },
+            activateSinSealAI: state => { state.abilityMarker = true; aiSin.mana -= 3; },
+            activateSinTargetingAbility: state => { state.sinTargetingMode = 'sin'; aiSin.mana -= 2; },
+            minuteHandPostHourAI: () => { aiMinute.currentClockPosition = 6; aiMinute.mana -= 3; }
+        };
+        installBehaviorInstrumentation(fakeCtx, observed);
+        const state = {
+            gameMode: '5P', abilityMarker: false, sinTargetingMode: 'default',
+            players: [aiHour, humanHour, aiMinute, aiCursed, aiSin]
+        };
+        fakeCtx.makeAIChoice(aiHour, state);
+        fakeCtx.makeAIChoice(humanHour, state);
+        fakeCtx.chooseHourCardForAI(state, aiHour, [{ number: 4 }, { number: 9 }]);
+        fakeCtx.hourHandPreMinuteAI(state);
+        fakeCtx.cursedPreMinuteAI(state);
+        fakeCtx.activateSinSealAI(state);
+        state.abilityMarker = false;
+        fakeCtx.activateSinTargetingAbility(state);
+        fakeCtx.minuteHandPostHourAI(state);
+        assert.equal(observed.totals.minuteDecisions, 1, '模擬人類的出牌不得混入 AI 決策統計');
+        assert.equal(observed.totals.hourDecisions, 1, 'AI 小時卡挑選應記錄一次');
+        assert.equal(observed.abilities['hourHandMove | 時魔/時針'].uses, 2, '時針兩次移牌應分別計數');
+        assert.equal(observed.abilities['hourHandMove | 時魔/時針'].mpSpent, 3, '時針兩次移牌 MP 應正確加總');
+        assert.equal(observed.abilities['cursedShield | 受詛者'].uses, 1);
+        assert.equal(observed.abilities['sinSeal | 時之惡'].uses, 1);
+        assert.equal(observed.abilities['sinPull | 時之惡'].uses, 1);
+        assert.equal(observed.abilities['minuteHandMove | 時魔/分針'].uses, 1);
+    }
+
+    return '分鐘／小時決策分類、異能發動與 MP 統計、多場次合併、包裝器整合及報告輸出通過';
 }
