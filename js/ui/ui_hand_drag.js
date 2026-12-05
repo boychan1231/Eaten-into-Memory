@@ -1413,9 +1413,9 @@ function syncOneSixtyStatusAndSwapBtn(gameState, humanPlayer, flags) {
     if (pillEl) {
         const isPure = typeof gameState?.gameMode === 'string' && gameState.gameMode.startsWith('PURE');
         const abilitiesOn = typeof window !== 'undefined' && window.GAME_CONFIG?.enableAbilities;
-        if (!isPure && abilitiesOn && typeof isMinuteCardPlayedInRound === 'function') {
-            const p1 = isMinuteCardPlayedInRound(gameState, 1);
-            const p60 = isMinuteCardPlayedInRound(gameState, 60);
+        if (!isPure && abilitiesOn && typeof isMinuteCardPlayedInGame === 'function') {
+            const p1 = isMinuteCardPlayedInGame(gameState, 1);
+            const p60 = isMinuteCardPlayedInGame(gameState, 60);
             const tags = [];
             if (p1) tags.push('<span class="one-sixty-tag">1 已出</span>');
             if (p60) tags.push('<span class="one-sixty-tag">60 已出</span>');
