@@ -204,49 +204,111 @@ function tryApplySecondHandSwapAI(player, gameState, chosenCard) {
     if (!chosenCard || typeof chosenCard.value !== 'number') return chosenCard;
     if (!GAME_CONFIG.enableAbilities || !player || player.roleCard !== '秒針') return chosenCard;
     if (!gameState || gameState.abilityMarker || player.specialAbilityUsed) return chosenCard;
+
     const SWAP_COST = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SWAP) || 1;
     if ((player.mana || 0) < SWAP_COST) return chosenCard;
     if (typeof isMinuteCardPlayedInRound !== 'function') return chosenCard;
 
+    const hand = Array.isArray(player.hand) ? player.hand : [];
     const drawnHours = Array.isArray(gameState.currentDrawnHourCards) ? gameState.currentDrawnHourCards : [];
-    const allHighPoison = drawnHours.length > 0 && drawnHours.every(c => c && c.number >= 9);
-    const hasSmallEscapeCard = Array.isArray(player.hand) && player.hand.some(c => c && c.value < 15 && c.value !== 1);
+    const myPos = player.currentClockPosition;
 
-    // 只有在「場上皆為高危毒牌 (>= 9) 且手中沒有 < 15 的小牌」時，才考慮把 60 當 1 打
-    if (chosenCard.value === 60 && isMinuteCardPlayedInRound(gameState, 1)) {
-        if (allHighPoison && !hasSmallEscapeCard && checkChance(0.8)) {
+    // 依照本回合實際受罰規則，判斷目前鐘面位置是否已處於危險位置。
+    const isCurrentlyInPenaltyDanger = () => {
+        if (typeof myPos !== 'number') return false;
+
+        const mode = gameState.gameMode || '';
+        const targetingMode = gameState.sinTargetingMode || 'default';
+
+        if (targetingMode === 'default' || mode === '3P') {
+            const eligible = (gameState.players || []).filter(p => {
+                const allowedType = mode === '3P'
+                    ? p.type === '時魔'
+                    : (p.type === '時魔' || p.type === '受詛者' || p.type === '時之惡');
+                return allowedType && !p.isEjected && typeof p.currentClockPosition === 'number';
+            });
+            const otherMax = Math.max(
+                0,
+                ...eligible.filter(p => p.id !== player.id).map(p => p.currentClockPosition)
+            );
+            return myPos >= otherMax;
+        }
+
+        const sinPlayer = (gameState.players || []).find(p =>
+            p.type === '時之惡' && !p.isEjected
+        );
+        const sinPos = sinPlayer?.currentClockPosition;
+        if (typeof sinPos !== 'number') return false;
+
+        const myDistance = getCircularDistance(myPos, sinPos);
+        const otherTargets = (gameState.players || []).filter(p =>
+            (p.type === '時魔' || p.type === '受詛者') &&
+            !p.isEjected &&
+            p.id !== player.id &&
+            typeof p.currentClockPosition === 'number'
+        );
+        if (otherTargets.length === 0) return true;
+        const nearestOtherDistance = Math.min(
+            ...otherTargets.map(p => getCircularDistance(p.currentClockPosition, sinPos))
+        );
+        return myDistance <= nearestOtherDistance;
+    };
+
+    const isDangerous = isCurrentlyInPenaltyDanger();
+
+    // 低點數沿用現有 AI 的定義：小於 15，且不把 1 當作可直接避險的小牌。
+    // chosenCard 已先從手牌移出，因此必須連同它一起計算。
+    const hasSmallEscapeCard =
+        chosenCard.value < 15 && chosenCard.value !== 1 ||
+        hand.some(c => c && c.value < 15 && c.value !== 1);
+
+    // 情境一：目前位置危急，需要搶到新小時卡避開扣分。
+    // 若本回合已有人打出 60，則把 1 當成 60，爭取較高出牌順位。
+    if (isDangerous && isMinuteCardPlayedInRound(gameState, 60)) {
+        if (chosenCard.value === 1) {
             player.mana -= SWAP_COST;
             player.specialAbilityUsed = true;
             if (window.gameAudio) window.gameAudio.playAbility();
-            appLogger.log(`⧖【秒針】${player.name} (AI) 耗用 ${SWAP_COST} MP，將 [60] 當成 [1] 打出避險！`);
-            return { ...chosenCard, value: 1, originalValue: 60, isSecondHandSwapped: true };
+            appLogger.log(`⧖【秒針】${player.name} (AI) 耗用 ${SWAP_COST} MP，位置危急，將 [1] 當成 [60] 打出以爭取新小時卡！`);
+            return { ...chosenCard, value: 60, originalValue: 1, isSecondHandSwapped: true };
+        }
+
+        const oneIdx = hand.findIndex(c => c && c.value === 1);
+        if (oneIdx !== -1) {
+            const [oneCard] = hand.splice(oneIdx, 1);
+            hand.push(chosenCard);
+            player.mana -= SWAP_COST;
+            player.specialAbilityUsed = true;
+            if (window.gameAudio) window.gameAudio.playAbility();
+            appLogger.log(`⧖【秒針】${player.name} (AI) 耗用 ${SWAP_COST} MP，位置危急，將手中 [1] 當成 [60] 打出以爭取新小時卡！`);
+            return { ...oneCard, value: 60, originalValue: 1, isSecondHandSwapped: true };
         }
         return chosenCard;
     }
 
-    // 平時專注於「當 60 出過後，把 1 當 60 打」的逆轉突襲（場上非全毒牌時發動）
-    if (!allHighPoison && isMinuteCardPlayedInRound(gameState, 60)) {
-        const hasOneInHand = chosenCard.value === 1 || (Array.isArray(player.hand) && player.hand.some(c => c && c.value === 1));
-        if (chosenCard.value === 1 && checkChance(0.85)) {
+    // 情境二：目前位置安全，但手中沒有可置身事外的小點數分鐘牌。
+    // 若本回合已有人打出 1，則把 60 當成 1，降低取得小時卡的順位。
+    if (!isDangerous && !hasSmallEscapeCard && isMinuteCardPlayedInRound(gameState, 1)) {
+        if (chosenCard.value === 60) {
             player.mana -= SWAP_COST;
             player.specialAbilityUsed = true;
             if (window.gameAudio) window.gameAudio.playAbility();
-            appLogger.log(`⧖【秒針】${player.name} (AI) 耗用 ${SWAP_COST} MP，將 [1] 當成 [60] 打出逆轉突襲！`);
-            return { ...chosenCard, value: 60, originalValue: 1, isSecondHandSwapped: true };
+            appLogger.log(`⧖【秒針】${player.name} (AI) 耗用 ${SWAP_COST} MP，位置安全且缺乏小牌，將 [60] 當成 [1] 打出以避免取得危險小時卡！`);
+            return { ...chosenCard, value: 1, originalValue: 60, isSecondHandSwapped: true };
         }
-        if (hasOneInHand && chosenCard.value !== 1 && chosenCard.value >= 35 && checkChance(0.75)) {
-            const oneIdx = player.hand.findIndex(c => c && c.value === 1);
-            if (oneIdx !== -1) {
-                const [oneCard] = player.hand.splice(oneIdx, 1);
-                player.hand.push(chosenCard);
-                player.mana -= SWAP_COST;
-                player.specialAbilityUsed = true;
-                if (window.gameAudio) window.gameAudio.playAbility();
-                appLogger.log(`⧖【秒針】${player.name} (AI) 耗用 ${SWAP_COST} MP，將手中 [1] 當成 [60] 打出逆轉突襲！`);
-                return { ...oneCard, value: 60, originalValue: 1, isSecondHandSwapped: true };
-            }
+
+        const sixtyIdx = hand.findIndex(c => c && c.value === 60);
+        if (sixtyIdx !== -1) {
+            const [sixtyCard] = hand.splice(sixtyIdx, 1);
+            hand.push(chosenCard);
+            player.mana -= SWAP_COST;
+            player.specialAbilityUsed = true;
+            if (window.gameAudio) window.gameAudio.playAbility();
+            appLogger.log(`⧖【秒針】${player.name} (AI) 耗用 ${SWAP_COST} MP，位置安全且缺乏小牌，將手中 [60] 當成 [1] 打出以避免取得危險小時卡！`);
+            return { ...sixtyCard, value: 1, originalValue: 60, isSecondHandSwapped: true };
         }
     }
+
     return chosenCard;
 }
 
