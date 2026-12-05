@@ -121,6 +121,12 @@ export function recordBehaviorDecision(metrics, kind, player, details = {}) {
         rec.valueCount++;
         rec.valueCounts[value] = (rec.valueCounts[value] || 0) + 1;
     }
+    const candidateValues = Array.isArray(details.candidateValues) ? details.candidateValues.filter(value => Number.isFinite(value)) : [];
+    for (const value of candidateValues) {
+        rec.candidateValueTotal += value;
+        rec.candidateValueCount++;
+        rec.candidateValueCounts[value] = (rec.candidateValueCounts[value] || 0) + 1;
+    }
     for (const tag of (Array.isArray(details.contextTags) ? details.contextTags : [])) {
         rec.contextCounts[tag] = (rec.contextCounts[tag] || 0) + 1;
     }
@@ -145,13 +151,13 @@ export function mergeBehaviorMetrics(target, source) {
     for (const sectionName of ['minute', 'hour']) {
         for (const [key, incoming] of Object.entries(source[sectionName] || {})) {
             if (!target[sectionName][key]) {
-                target[sectionName][key] = { decisions: 0, valueTotal: 0, valueCount: 0, valueCounts: {}, contextCounts: {}, doubleSelections: 0, swappedSelections: 0 };
+                target[sectionName][key] = { decisions: 0, valueTotal: 0, valueCount: 0, valueCounts: {}, candidateValueTotal: 0, candidateValueCount: 0, candidateValueCounts: {}, contextCounts: {}, doubleSelections: 0, swappedSelections: 0 };
             }
             const current = target[sectionName][key];
-            for (const field of ['decisions', 'valueTotal', 'valueCount', 'doubleSelections', 'swappedSelections']) {
+            for (const field of ['decisions', 'valueTotal', 'valueCount', 'candidateValueTotal', 'candidateValueCount', 'doubleSelections', 'swappedSelections']) {
                 current[field] += Number(incoming[field]) || 0;
             }
-            for (const field of ['valueCounts', 'contextCounts']) {
+            for (const field of ['valueCounts', 'candidateValueCounts', 'contextCounts']) {
                 for (const [name, count] of Object.entries(incoming[field] || {})) {
                     current[field][name] = (current[field][name] || 0) + count;
                 }
@@ -174,9 +180,10 @@ export function formatBehaviorReport(mode, metrics) {
         'AI 行為統計｜' + mode + '｜分鐘決策 ' + metrics.totals.minuteDecisions + ' 次｜小時挑牌 ' + metrics.totals.hourDecisions + ' 次｜異能發動 ' + metrics.totals.abilityUses + ' 次｜異能消耗 ' + metrics.totals.abilityMpSpent + ' MP'
     ];
     for (const [key, rec] of Object.entries(metrics.minute)) {
-        const avg = rec.valueCount ? (rec.valueTotal / rec.valueCount).toFixed(2) : '—';
+        const avg = rec.valueCount ? (rec.valueTotal / rec.valueCount).toFixed(2) + '（' + rec.valueCount + ' 張已決定出牌）' : '無單張出牌樣本';
+        const candidateAvg = rec.candidateValueCount ? (rec.candidateValueTotal / rec.candidateValueCount).toFixed(2) : '—';
         const contexts = Object.entries(rec.contextCounts).map(([tag, count]) => tag + ':' + count).join(', ') || '無標記情境';
-        lines.push('  分鐘｜' + key + '：' + rec.decisions + ' 次，平均選牌 ' + avg + '；情境 ' + contexts + '；秒針雙選 ' + rec.doubleSelections + ' 次；換牌 ' + rec.swappedSelections + ' 次');
+        lines.push('  分鐘｜' + key + '：' + rec.decisions + ' 次，平均實際出牌值 ' + avg + '；秒針雙選 ' + rec.doubleSelections + ' 次（候選牌平均 ' + candidateAvg + '）；換牌 ' + rec.swappedSelections + ' 次；情境 ' + contexts);
     }
     for (const [key, rec] of Object.entries(metrics.hour)) {
         const avg = rec.valueCount ? (rec.valueTotal / rec.valueCount).toFixed(2) : '—';
@@ -230,14 +237,13 @@ export function installBehaviorInstrumentation(ctx, metrics) {
         const result = original.apply(receiver, args);
         const simulatedHumanId = typeof ctx.getEffectiveHumanPlayerId === 'function' ? ctx.getEffectiveHumanPlayerId() : null;
         if (player && result && player.id !== simulatedHumanId) {
-            const values = result.type === 'seconds_pending'
-                ? (result.options || []).map(card => card?.value)
-                : [result.value];
-            const afterMana = Number(player.mana) || 0;
             const doubleSelection = result.type === 'seconds_pending';
+            const values = doubleSelection ? [] : [result.value];
+            const candidateValues = doubleSelection ? (result.options || []).map(card => card?.value) : [];
+            const afterMana = Number(player.mana) || 0;
             const swappedSelection = result.isSecondHandSwapped === true;
             recordBehaviorDecision(metrics, 'minute', player, {
-                values, contextTags: getMinuteContextTags(player, gameState),
+                values, candidateValues, contextTags: getMinuteContextTags(player, gameState),
                 doubleSelection, swappedSelection
             });
             if (doubleSelection) recordBehaviorAbility(metrics, 'secondHandDouble', player, beforeMana - afterMana);
