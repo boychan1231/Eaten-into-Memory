@@ -626,13 +626,12 @@
     gap: 0;
 }
 
-/* 2. 左側行動流程條：精簡為純圖示步驟燈號 */
+/* 2. 左側行動流程條：保留 1~4 膠囊步驟文字，僅隱藏次要收合鈕與副標狀態列 */
 #round-phase-tracker {
     padding: 6px 8px !important;
 }
 
 #round-phase-tracker .phase-tracker-toggle-btn,
-#round-phase-tracker .step-title,
 #round-phase-tracker .step-sub,
 #round-phase-tracker .phase-status-badge {
     display: none !important;

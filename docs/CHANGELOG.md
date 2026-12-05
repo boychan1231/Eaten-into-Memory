@@ -39,6 +39,10 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-04
+- **`fix(ui)`: 恢復流程欄 1 至 4 號膠囊文字顯示**
+  - **問題原因**：`styles/style_extras.css` 精簡 HUD 規則將 `#round-phase-tracker .step-title` 設為 `display: none !important`，導致 1 至 4 號流程膠囊僅顯示編號與圖示，且連帶覆蓋行動端顯示當前步驟名稱之規則。
+  - **修改目標**：自隱藏清單移除 `#round-phase-tracker .step-title`，恢復 4 格步驟名稱顯示，並微調桌機流程欄寬度與膠囊內距避免 5 字步驟名被裁切。
+  - **改動檔案**：`styles/style_extras.css`, `styles/modern_components.css`, `docs/CHANGELOG.md`。
 - **`fix(ui)`: 補齊左右資料欄動態可用高度計算與其餘彈窗（故事／換局結算／速查卡／開場選單／終局排名／能力二選一）自適應排版**
   - **問題原因**：左側資料欄（`#scores-panel-details`、`#players-panel-details`）在 `521px～700px` 高度視窗下未扣除上方流程欄與戰報欄高度，展開時底緣或次一按鈕會被靜默裁切；卡片故事（`#story-overlay`）與換局結算（`#round-ready-overlay`）殘留行內固定尺寸易引發雙重捲軸；規則速查卡未固定標題列；開場選單在矮橫屏展開設定抽屜時篇幅過長；終局排名表欄寬寫死像素且秒針／棄牌彈窗缺少極緊湊縮排。
   - **修改目標**：
