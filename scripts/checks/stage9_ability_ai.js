@@ -1,0 +1,186 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { readProjectFile } from './utils.js';
+
+export function stage9AbilityAiTest() {
+    const windowMock = {
+        appLogger: { log: () => {}, warn: () => {}, error: () => {} },
+        AutoNextRoundTimer: { start: () => {}, stop: () => {}, pause: () => {}, resume: () => {} },
+        updateUI: () => {},
+        renderGameOverPanel: () => {}
+    };
+    windowMock.window = windowMock;
+    const documentMock = {
+        getElementById: () => ({ disabled: false, textContent: '', classList: { add: () => {}, remove: () => {} }, style: {} }),
+        querySelector: () => null,
+        querySelectorAll: () => []
+    };
+    const ctx = {
+        window: windowMock, document: documentMock,
+        console: { log: () => {}, warn: () => {}, error: console.error },
+        setTimeout: () => 1, clearTimeout: () => {},
+        appLogger: windowMock.appLogger, updateUI: () => {}, renderGameOverPanel: () => {}
+    };
+    vm.createContext(ctx);
+    for (const rel of ['js/core/config.js', 'js/core/logger.js', 'js/core/abilities.js', 'js/core/game_setup.js', 'js/core/ai_engine.js']) {
+        vm.runInContext(readProjectFile(rel), ctx);
+    }
+    ctx.setHumanPlayerId('HUMAN');
+    ctx.checkChance = () => true;
+    ctx.GAME_CONFIG.enableAbilities = true;
+    ctx.GAME_CONFIG.aiDifficulty = 'normal';
+    ctx.GAME_CONFIG.testMode = false;
+    ctx.GAME_CONFIG.tutorialMode = false;
+
+    const clockFace = positions => Array.from({ length: 12 }, (_, i) => ({
+        position: i + 1,
+        cards: positions.includes(i + 1) ? [{ type: 'hour', number: i + 1 }] : []
+    }));
+
+    // 5P minute hand: 2 MP base + 1 MP when the destination is occupied.
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const ai = { id: 'MIN5', type: '時魔', roleCard: '分針', currentClockPosition: 4, mana: 2, isEjected: false };
+        const occupied = { id: 'OCC5', type: '時魔', currentClockPosition: 5, isEjected: false };
+        const gs = { gameMode: '5P', players: [ai, occupied, { id: 'P3' }, { id: 'P4' }, { id: 'P5' }], clockFace: clockFace([5, 6, 7, 8, 9]) };
+        assert.equal(ctx.getMinuteHandJumpCost(gs, ai, 5).totalCost, 3);
+        assert.equal(ctx.activateMinuteHandAbility(gs, ai.id, 'cw'), false);
+        assert.equal(ai.currentClockPosition, 4);
+        ai.mana = 3;
+        assert.equal(ctx.activateMinuteHandAbility(gs, ai.id, 'cw'), true);
+        assert.equal(ai.currentClockPosition, 5);
+        assert.equal(ai.mana, 0);
+    }
+
+    // 3P minute hand: 3 MP base + 1 MP for an occupied destination.
+    {
+        ctx.GAME_CONFIG.gameMode = '3P';
+        const ai = { id: 'MIN3', type: '時魔', roleCard: '分針', currentClockPosition: 4, mana: 3, isEjected: false };
+        const occupied = { id: 'OCC3', type: '時魔', currentClockPosition: 5, isEjected: false };
+        const gs = { gameMode: '3P', players: [ai, occupied, { id: 'P3', type: '時魔', currentClockPosition: 2, isEjected: false }], clockFace: clockFace([5, 6, 7]) };
+        assert.equal(ctx.getMinuteHandJumpCost(gs, ai, 5).totalCost, 4);
+        assert.equal(ctx.activateMinuteHandAbility(gs, ai.id, 'cw'), false);
+        ai.mana = 4;
+        assert.equal(ctx.activateMinuteHandAbility(gs, ai.id, 'cw'), true);
+        assert.equal(ai.currentClockPosition, 5);
+        assert.equal(ai.mana, 0);
+    }
+
+    // 3P hour-hand AI moves two dangerous top cards, paying 1 MP then 2 MP.
+    {
+        ctx.GAME_CONFIG.gameMode = '3P';
+        const ai = { id: 'HOUR3', type: '時魔', roleCard: '時針', isEjected: false, currentClockPosition: null, mana: 3, hourHandMoveCount: 0, specialAbilityUsed: false };
+        const gs = { gameMode: '3P', abilityMarker: false, players: [ai, { id: 'HUMAN', type: '時魔', isEjected: false }], hourDeck: [{ number: 2 }, { number: 4 }, { number: 10 }, { number: 12 }] };
+        ctx.hourHandPreMinuteAI(gs);
+        assert.equal(ai.hourHandMoveCount, 2);
+        assert.equal(ai.mana, 0);
+        assert.equal(ai.specialAbilityUsed, true);
+        assert.equal(gs.hourDeck[0].number, 10);
+    }
+
+    // 5P hour-hand AI preserves a precious top card.
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const ai = { id: 'HOUR5', type: '時魔', roleCard: '時針', isEjected: false, currentClockPosition: 3, mana: 3, hourHandMoveCount: 0, specialAbilityUsed: false };
+        const precious = { number: 7, isPrecious: true };
+        const gs = { gameMode: '5P', abilityMarker: false, players: [ai, { id: 'HUMAN', type: '時魔', isEjected: false }], hourDeck: [{ number: 2 }, precious] };
+        ctx.hourHandPreMinuteAI(gs);
+        assert.equal(ai.hourHandMoveCount, 0);
+        assert.equal(ai.mana, 3);
+        assert.equal(gs.hourDeck.at(-1), precious);
+    }
+
+    // Seconds AI: 3P spends 2 MP; 4P and 5P spend 3 MP.
+    {
+        ctx.GAME_CONFIG.gameMode = '3P';
+        const ai3 = {
+            id: 'SEC3', name: 'AI 秒針 3P', type: '時魔', roleCard: '秒針', isEjected: false,
+            currentClockPosition: 9, mana: 2, specialAbilityUsed: false,
+            hand: [1, 12, 24, 36, 48, 60].map(value => ({ value, gear: 0 })), hourCards: []
+        };
+        const gs3 = { gameMode: '3P', abilityMarker: false, roundMarker: 5, currentDrawnHourCards: [{ number: 2 }, { number: 11 }], players: [ai3, { id: 'HUMAN', type: '時魔', currentClockPosition: 4, isEjected: false }] };
+        const choice3 = ctx.makeAIChoice(ai3, gs3);
+        assert.equal(choice3.type, 'seconds_pending');
+        assert.equal(choice3.options.length, 2);
+        assert.notEqual(choice3.options[0].value, choice3.options[1].value);
+        assert.equal(ai3.mana, 0);
+        assert.equal(ai3.specialAbilityUsed, true);
+
+        for (const mode of ['4P', '5P']) {
+            ctx.GAME_CONFIG.gameMode = mode;
+            const ai = {
+                id: 'SEC' + mode, name: 'AI 秒針 ' + mode, type: '時魔', roleCard: '秒針', isEjected: false,
+                currentClockPosition: null, mana: 3, specialAbilityUsed: false,
+                hand: [2, 8, 16, 24, 32, 40, 48, 56].map(value => ({ value, gear: 0 })), hourCards: []
+            };
+            const gs = { gameMode: mode, abilityMarker: false, roundMarker: 2, currentDrawnHourCards: [{ number: 3 }, { number: 9 }], players: [ai, { id: 'HUMAN', type: '時魔', currentClockPosition: 5, isEjected: false }] };
+            const choice = ctx.makeAIChoice(ai, gs);
+            assert.equal(choice.type, 'seconds_pending', mode + ' seconds AI should use double selection');
+            assert.equal(choice.options.length, 2);
+            assert.equal(ai.mana, 0);
+            assert.equal(ai.specialAbilityUsed, true);
+        }
+    }
+
+    // 3P minute-hand AI escapes from the highest position to a safe lower position.
+    {
+        ctx.GAME_CONFIG.gameMode = '3P';
+        const ai = { id: 'MINAI3', type: '時魔', roleCard: '分針', isEjected: false, currentClockPosition: 10, mana: 3, specialAbilityUsed: false, pickedHourThisTurn: true };
+        const gs = {
+            gameMode: '3P', abilityMarker: false, sinTargetingMode: 'default',
+            players: [ai, { id: 'D2', type: '時魔', currentClockPosition: 9, isEjected: false }, { id: 'HUMAN', type: '時魔', currentClockPosition: 7, isEjected: false }],
+            clockFace: clockFace([2, 4, 8])
+        };
+        ctx.minuteHandPostHourAI(gs);
+        assert.equal(ai.currentClockPosition, 2);
+        assert.equal(ai.mana, 0);
+        assert.equal(ai.specialAbilityUsed, true);
+    }
+
+    // Sin AI: pull when tied at the highest position; seal when two demons have evolved.
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const sin = { id: 'SINAI', type: '時之惡', currentClockPosition: 10, mana: 5, isEjected: false, specialAbilityUsed: false };
+        const gs = { gameMode: '5P', players: [sin, { id: 'D1', type: '時魔', roleCard: '時針', currentClockPosition: 10, isEjected: false }, { id: 'D2', type: '時魔', roleCard: '分針', currentClockPosition: 4, isEjected: false }], abilityMarker: false };
+        ctx.activateSinTargetingAbility(gs);
+        assert.equal(gs.sinTargetingMode, 'sin');
+        assert.equal(sin.mana, 3);
+
+        const sealSin = { id: 'SINSEAL', type: '時之惡', currentClockPosition: 6, mana: 3, isEjected: false, specialAbilityUsed: false };
+        const sealState = { gameMode: '5P', players: [sealSin, { id: 'E1', type: '時魔', roleCard: '時針', isEjected: false }, { id: 'E2', type: '時魔', roleCard: '秒針', isEjected: false }], abilityMarker: false };
+        ctx.activateSinSealAI(sealState);
+        assert.equal(sealState.abilityMarker, true);
+        assert.equal(sealSin.mana, 0);
+        assert.equal(sealSin.specialAbilityUsed, true);
+    }
+
+    // Cursed AI raises its shield by the current rule's +2 and pays 3 MP.
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const cursed = { id: 'SCZAI', type: '受詛者', isHuman: false, isEjected: false, mana: 3, d6Die: 1, specialAbilityUsed: false };
+        const gs = { gameMode: '5P', abilityMarker: false, currentDrawnHourCards: [{ number: 8, isPrecious: true }], players: [cursed, { id: 'HUMAN', type: '時魔', isEjected: false }] };
+        ctx.cursedPreMinuteAI(gs);
+        assert.equal(cursed.d6Die, 3);
+        assert.equal(cursed.mana, 0);
+        assert.equal(cursed.specialAbilityUsed, true);
+    }
+
+    // Ability seal blocks movement; pure bidding mode never invokes hour-hand powers.
+    {
+        ctx.GAME_CONFIG.gameMode = '3P';
+        const ai = { id: 'BLOCKED', type: '時魔', roleCard: '分針', currentClockPosition: 4, mana: 5, isEjected: false };
+        const blocked = { gameMode: '3P', abilityMarker: true, players: [ai, { id: 'P2' }, { id: 'P3' }], clockFace: clockFace([5, 6, 7]) };
+        assert.equal(ctx.activateMinuteHandAbility(blocked, ai.id, 'cw'), false);
+        assert.equal(ai.currentClockPosition, 4);
+        assert.equal(ai.mana, 5);
+
+        ctx.GAME_CONFIG.gameMode = 'PURE_3P';
+        const pureAi = { id: 'PUREAI', type: 'pure', roleCard: '時針', currentClockPosition: null, mana: 0, hourHandMoveCount: 0, isEjected: false };
+        const pureState = { gameMode: 'PURE_3P', abilityMarker: false, players: [pureAi, { id: 'HUMAN', type: 'pure' }], hourDeck: [{ number: 2 }, { number: 12 }] };
+        ctx.hourHandPreMinuteAI(pureState);
+        assert.equal(pureAi.hourHandMoveCount, 0);
+        assert.equal(pureState.hourDeck.at(-1).number, 12);
+    }
+
+    return '5P／4P／3P 特殊能力消耗、封印限制及各角色 AI 情境判斷通過';
+}
