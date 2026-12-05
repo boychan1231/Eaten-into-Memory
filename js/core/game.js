@@ -1158,8 +1158,13 @@ function endGameRound(gameState) {
             sinPlayer.currentClockPosition = null;
             if (typeof sinPlayer.d6Die === 'number') sinPlayer.d6Die = 0;
             appLogger.log(`☠【吞噬】${sinPlayer.name} 因飢餓扣至負數，被吞噬出局！`);
-            appLogger.log('✦ 遊戲結束：時之惡被吞噬，時魔陣營勝利！');
-            gameState.gameEnded = true;
+            appLogger.log('✦ 遊戲結束：時之惡因飢餓被吞噬，時魔陣營勝利！');
+            recordGameVictory(gameState, {
+                type: 'faction',
+                reason: 'sin_hunger_ejected',
+                team: '時魔',
+                winnerIds: gameState.players.filter(p => p.type === '時魔').map(p => p.id)
+            });
         } else {
             if (sinPlayer.mana > sinPlayer.gearCards) sinPlayer.mana = sinPlayer.gearCards;
             if (sinPlayer.mana < 0) sinPlayer.mana = 0;
@@ -1188,13 +1193,7 @@ function endGameRound(gameState) {
     });
     gameState.lastRoundSummary = roundSummary;
 
-    // 若時之惡因飢餓被吞噬導致遊戲結束，立即進入 endGame
-    if (sinPlayer && sinPlayer.isEjected && gameState.gameEnded) {
-        endGame(gameState);
-        return;
-    }
-	
-	// 受詛者任務檢查
+    // 受詛者任務檢查
 	const sczPlayer = !isPure ? gameState.players.find(p => p.type === '受詛者') : null;
     if (sczPlayer && !sczPlayer.isEjected) {
         const lockedCount = getSCZLockedPreciousCount(gameState);
@@ -1259,6 +1258,12 @@ function endGameRound(gameState) {
         gameState.scoreHistory[existingIndex] = historyEntry;
     } else {
         gameState.scoreHistory.push(historyEntry);
+    }
+
+    // 特殊勝利或飢餓懲罰若在局中觸發，仍須完成一次且僅一次的局末分數／任務結算。
+    if (gameState.gameEnded) {
+        endGame(gameState);
+        return;
     }
 
     // ✅ 重點修正 1：在此處檢查是否達到最後一局 (例如第 5 局結束)
@@ -1450,7 +1455,24 @@ function applySinFullHuntBonus(gameState) {
     return bonus;
 }
 
+function getFinalScoreWinnerIds(gameState, isPure) {
+    if (!gameState || !Array.isArray(gameState.players) || gameState.players.length === 0) return [];
+
+    const maxScore = Math.max(...gameState.players.map(player => Number(player.score) || 0));
+    let candidates = gameState.players.filter(player => (Number(player.score) || 0) === maxScore);
+
+    if (isPure && candidates.length > 1) {
+        const minEjections = Math.min(...candidates.map(player => Number(player.ejectionCount) || 0));
+        candidates = candidates.filter(player => (Number(player.ejectionCount) || 0) === minEjections);
+        const bestRound = Math.max(...candidates.map(player => Number(player.bestRoundGear) || 0));
+        candidates = candidates.filter(player => (Number(player.bestRoundGear) || 0) === bestRound);
+    }
+
+    return candidates.map(player => player.id);
+}
+
 function endGame(gameState) {
+    if (!gameState || gameState.endGameFinalized) return;
     appLogger.log("=== 遊戲結束 ===");
     const isPure = typeof gameState?.gameMode === 'string' && gameState.gameMode.startsWith('PURE');
     if (gameState.gameMode !== '3P' && !isPure) {
@@ -1486,16 +1508,22 @@ function endGame(gameState) {
         appLogger.log(`#${index + 1}: ${p.name} (總分: ${p.score})`);
     });
 
+    if (!Array.isArray(gameState.winners) || gameState.winners.length === 0) {
+        gameState.winners = getFinalScoreWinnerIds(gameState, isPure);
+    }
+    if (!gameState.victoryType) gameState.victoryType = 'score';
+    if (!gameState.winReason) gameState.winReason = isPure ? 'pure_final_score' : 'final_score';
+    gameState.isScoreTie = gameState.victoryType === 'score' && gameState.winners.length > 1;
+    gameState.victoryRound = gameState.victoryRound || Number(gameState.gameRound) || null;
     gameState.gameEnded = true;
+    gameState.endGameFinalized = true;
 	
 	if (window.gameAudio) {
         // 判斷人類玩家是否獲勝
         const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : 'SM_1';
         const human = gameState.players.find(p => p.id === humanId);
         
-        const isWin = isPure
-            ? Boolean(human && finalScores[0] && (finalScores[0].id === human.id || finalScores[0].score === human.score))
-            : Boolean(human && !human.isEjected);
+        const isWin = Boolean(human && Array.isArray(gameState.winners) && gameState.winners.includes(human.id));
         
         window.gameAudio.playGameOver(isWin);
     }
