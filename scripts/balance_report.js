@@ -248,10 +248,11 @@ export function installBehaviorInstrumentation(ctx, metrics) {
 
     wrap('chooseHourCardForAI', (original, args, receiver) => {
         const gameState = args[0], player = args[1], candidates = args[2] || [];
+        const candidateSnapshot = Array.isArray(candidates) ? candidates.slice() : [];
         const result = original.apply(receiver, args);
         const simulatedHumanId = typeof ctx.getEffectiveHumanPlayerId === 'function' ? ctx.getEffectiveHumanPlayerId() : null;
         if (player && result && player.id !== simulatedHumanId) recordBehaviorDecision(metrics, 'hour', player, {
-            value: result.number, contextTags: getHourContextTags(player, gameState, candidates)
+            value: result.number, contextTags: getHourContextTags(player, gameState, candidateSnapshot)
         });
         return result;
     });
