@@ -86,7 +86,7 @@ export function stage7GameplayInvariantTest() {
 
         for (const player of gs.players) {
             assert.equal(player.hand.length, cardsPerPlayer, `${mode} 玩家 ${player.id} 起始手牌張數錯誤`);
-            const expectedGear = player.hand.reduce((sum, card) => sum + card.gear, 0);
+            const expectedGear = Math.floor(player.hand.reduce((sum, card) => sum + card.gear, 0));
             assert.equal(player.gearCards, expectedGear, `${mode} 玩家 ${player.id} 起始 GP 與手牌齒輪總值不一致`);
             assert(Number.isFinite(player.mana) && player.mana >= 0, `${mode} 玩家 ${player.id} 初始 MP 無效`);
             if (mode.startsWith('PURE')) {
