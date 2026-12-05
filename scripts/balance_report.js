@@ -373,7 +373,7 @@ function runSingleMatch({ mode, seed, enableAbilities, aiDifficulty, humanId, th
     }
 
     const behaviorMetrics = createBehaviorMetrics();
-    installBehaviorInstrumentation(ctx, behaviorMetrics);
+    if (!mode.startsWith('PURE')) installBehaviorInstrumentation(ctx, behaviorMetrics);
     const gs = ctx.initializeGame(mode);
     let steps = 0;
     const maxSteps = 450;
@@ -530,7 +530,7 @@ function summarizeMode(mode, opts) {
         console.log(`陣營勝率：${factionSummary}`);
     }
     console.log(`積分平手：${tieCount} 場 (${((tieCount / opts.games) * 100).toFixed(1)}%)`);
-    console.log(formatBehaviorReport(mode, behaviorTotals));
+    if (!mode.startsWith('PURE')) console.log(formatBehaviorReport(mode, behaviorTotals));
 }
 
 const opts = parseArgs(process.argv.slice(2));
