@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { readProjectFile } from './utils.js';
+
+// =========================================================
+// 關卡 10：AI 戰術決策品質測試（固定局面、固定隨機分支）
+// =========================================================
+export function stage10AiDecisionQualityTest() {
+    const windowMock = {
+        appLogger: { log: () => {}, warn: () => {}, error: () => {} },
+        AutoNextRoundTimer: { start: () => {}, stop: () => {}, pause: () => {}, resume: () => {} },
+        updateUI: () => {},
+        renderGameOverPanel: () => {}
+    };
+    windowMock.window = windowMock;
+
+    const documentMock = {
+        getElementById: () => ({ disabled: false, textContent: '', classList: { add: () => {}, remove: () => {} }, style: {} }),
+        querySelector: () => null,
+        querySelectorAll: () => []
+    };
+
+    const ctx = {
+        window: windowMock,
+        document: documentMock,
+        console: { log: () => {}, warn: () => {}, error: console.error },
+        setTimeout: () => 1,
+        clearTimeout: () => {},
+        appLogger: windowMock.appLogger,
+        updateUI: () => {},
+        renderGameOverPanel: () => {}
+    };
+    vm.createContext(ctx);
+
+    for (const rel of [
+        'js/core/config.js',
+        'js/core/logger.js',
+        'js/core/abilities.js',
+        'js/core/game_setup.js',
+        'js/core/ai_engine.js'
+    ]) {
+        vm.runInContext(readProjectFile(rel), ctx);
+    }
+
+    ctx.setHumanPlayerId('HUMAN');
+    ctx.GAME_CONFIG.enableAbilities = false;
+    ctx.GAME_CONFIG.aiDifficulty = 'normal';
+    ctx.GAME_CONFIG.testMode = false;
+    ctx.GAME_CONFIG.tutorialMode = false;
+    // 固定選取每組策略的第一個候選順位，讓情境結果可重現。
+    ctx.checkChance = () => false;
+
+    const hand = () => [10, 20, 30, 40, 50, 60].map(value => ({ value, gear: 0 }));
+    const demon = (id, position, roleCard = '時針') => ({
+        id, name: id, type: '時魔', roleCard, currentClockPosition: position,
+        isEjected: false, mana: 0, specialAbilityUsed: false,
+        hand: hand(), hourCards: []
+    });
+
+    let scenarios = 0;
+
+    // 3P：兩張翻牌均高於其他對手，AI 應爭取第三順位避開毒牌。
+    {
+        ctx.GAME_CONFIG.gameMode = '3P';
+        const ai = demon('AI_POISON', null);
+        const gs = {
+            gameMode: '3P',
+            roundMarker: 5,
+            currentDrawnHourCards: [{ number: 10 }, { number: 11 }],
+            players: [ai, demon('P2', 4), demon('P3', 6)]
+        };
+        const chosen = ctx.makeAIChoice3P(ai, gs);
+        assert.equal(chosen.value, 10, '3P 毒牌陷阱應選最小分鐘卡，爭取最後順位');
+        assert.equal(ai.hand.length, 5, 'AI 出牌後只應移除一張分鐘卡');
+        scenarios++;
+    }
+
+    // 3P：自身位於最高危險刻度，場上有更低小時卡時應優先搶牌逃生。
+    {
+        ctx.GAME_CONFIG.gameMode = '3P';
+        const ai = demon('AI_ESCAPE', 10);
+        const gs = {
+            gameMode: '3P',
+            roundMarker: 5,
+            currentDrawnHourCards: [{ number: 3 }, { number: 8 }],
+            players: [ai, demon('P2', 9), demon('P3', 5)]
+        };
+        const chosen = ctx.makeAIChoice3P(ai, gs);
+        assert.equal(chosen.value, 60, '3P 緊急逃生應使用最高順位分鐘卡爭取優先挑牌');
+        scenarios++;
+    }
+
+    // 3P：已在安全低位且對手位置更高，應以較小分鐘卡維持資源。
+    {
+        ctx.GAME_CONFIG.gameMode = '3P';
+        const ai = demon('AI_SAFE', 3);
+        const gs = {
+            gameMode: '3P',
+            roundMarker: 5,
+            currentDrawnHourCards: [{ number: 7 }, { number: 9 }],
+            players: [ai, demon('P2', 8), demon('P3', 6)]
+        };
+        const chosen = ctx.makeAIChoice3P(ai, gs);
+        assert.equal(chosen.value, 20, '3P 安全巡航應選第二小分鐘卡，保留較大牌');
+        scenarios++;
+    }
+
+    // 4P／5P：自身為最高位置且有更低小時卡時，應優先爭取逃生。
+    for (const mode of ['4P', '5P']) {
+        ctx.GAME_CONFIG.gameMode = mode;
+        const ai = demon('AI_ESCAPE_' + mode, 10);
+        const gs = {
+            gameMode: mode,
+            roundMarker: 5,
+            currentDrawnHourCards: [{ number: 3 }, { number: 8 }],
+            players: [ai, demon('P2_' + mode, 9), demon('P3_' + mode, 5)]
+        };
+        const chosen = ctx.makeAIChoice(ai, gs);
+        assert.equal(chosen.value, 60, mode + ' 最高位置逃生應優先使用高順位分鐘卡');
+        scenarios++;
+    }
+
+    // 4P／5P：自身處於安全低位、場上翻出高牌時，應保留大牌。
+    for (const mode of ['4P', '5P']) {
+        ctx.GAME_CONFIG.gameMode = mode;
+        const ai = demon('AI_STALL_' + mode, 3);
+        const gs = {
+            gameMode: mode,
+            roundMarker: 5,
+            currentDrawnHourCards: [{ number: 8 }, { number: 11 }],
+            players: [ai, demon('P2_' + mode, 9), demon('P3_' + mode, 6)]
+        };
+        const chosen = ctx.makeAIChoice(ai, gs);
+        assert.equal(chosen.value, 20, mode + ' 安全守勢應使用低分鐘卡並保留高牌');
+        scenarios++;
+    }
+
+    // 3P：候選小時卡中，低於其他對手最高位置者應優先，避免成為最高值。
+    {
+        ctx.GAME_CONFIG.gameMode = '3P';
+        const ai = demon('AI_HOUR_3P', 4);
+        const gs = {
+            gameMode: '3P',
+            players: [ai, demon('P2_HOUR_3P', 5), demon('P3_HOUR_3P', 8)]
+        };
+        const drawn = [{ number: 10 }, { number: 7 }];
+        const chosen = ctx.chooseHourCardForAI(gs, ai, drawn);
+        assert.equal(chosen.number, 7, '3P 挑牌應優先選擇低於對手最高位置的安全牌');
+        assert.equal(drawn.length, 1, '挑牌後候選清單應只移除被選中的一張');
+        scenarios++;
+    }
+
+    // 4P／5P：自身處於最高位置時，應挑選數值最低的小時卡避險。
+    for (const mode of ['4P', '5P']) {
+        ctx.GAME_CONFIG.gameMode = mode;
+        const ai = demon('AI_HOUR_' + mode, 10);
+        const gs = {
+            gameMode: mode,
+            players: [ai, demon('P2_HOUR_' + mode, 8), demon('P3_HOUR_' + mode, 6)]
+        };
+        const drawn = [{ number: 9 }, { number: 3 }];
+        const chosen = ctx.chooseHourCardForAI(gs, ai, drawn);
+        assert.equal(chosen.number, 3, mode + ' 最高位置挑牌應選數值最低的小時卡');
+        scenarios++;
+    }
+
+    return `${scenarios} 個固定情境通過：3P 毒牌避讓／逃生／安全巡航、4P／5P 逃生與資源保留，以及三種模式的小時卡風險選擇`;
+}
