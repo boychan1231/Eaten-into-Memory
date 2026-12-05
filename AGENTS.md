@@ -59,3 +59,30 @@
    - 執行 `git commit` 時必須附上**多行結構化 Commit 內文**（含「問題原因」、「修改目標」、「改動摘要」與「驗證結果」），確保在 GitHub 與 GitHub Desktop 皆能完整查閱前因後果。
 6. **自動提交與推送鐵則 (Auto Commit & Push)**：
    - 經使用者確認並完成修改、驗證無誤後，代理**必須主動執行 `git commit` 與 `git push origin main`**，並在回覆中附上最新 Commit 雜湊值，確保工作進度與 GitHub 遠端儲存庫保持即時同步。
+
+---
+
+## 四、UI 與響應式開發防錯守則 (UI Regression Guardrails)
+
+為避免因局部精簡、斷點調整或新增元件而引發回歸問題，凡涉及 HTML／CSS／UI 互動修改皆必須遵守以下 7 條守則：
+
+1. **禁止使用「高權重 ID ＋ `!important`」全域隱藏元件**：
+   - 任何精簡或隱藏規則必須限定於明確狀態 class 或特定斷點，**嚴禁以 `#id .child { display: none !important; }` 粗暴覆蓋**，避免誤殺剛強化的文案或壓死行動端響應式顯示規則。
+   - 修改前須先搜尋該選擇器在全部樣式表（`styles/*.css`）中的既有互動與斷點行為。
+2. **隱藏操作入口時，必須「成對補齊」替代關閉路徑與斷點重置**：
+   - 凡於任一斷點隱藏既有開關／`<summary>`，必須在同一斷點與 `resize` 邏輯中同時確認 4 項閉環：(1) 替代關閉鈕常駐可見（`position: sticky`）、(2) 點擊空白遮罩關閉、(3) `Esc`／手勢關閉、(4) 跨斷點縮放時自動重置展開狀態。
+3. **全畫面覆蓋層必須置於頂層容器，不得嵌於局部堆疊上下文**：
+   - 彈窗、比牌舞台、教學引導與遮罩一律掛載於頂層節點（`#game-content` 或 `<body>` 直接子層）並採 `position: fixed`；定位須動態量測頂欄與底部手牌區實測邊界，**嚴禁硬編碼單一固定偏移量**。
+4. **禁止在 HTML 寫死尺寸／字級行內樣式，彈窗統一採「頭尾固定、中段單一捲動」**：
+   - 嚴禁於 HTML 標籤寫死 `max-height`、`width`、`font-size`、`min-width` 等行內 `style="..."`，一律收歸 CSS class 並使用 `dvh`、`clamp()` 與 `--modal-avail-w`／`--modal-avail-h`。
+   - 內容可能超出視口的彈窗統一採 `display: flex; flex-direction: column; overflow: hidden`（頭尾 `flex: 0 0 auto`、僅中段主體 `flex: 1 1 auto; min-height: 0; overflow-y: auto`），杜絕雙重捲軸與標題／按鈕滾出畫面。
+5. **同側堆疊資料欄高度上限必須動態扣減同側元件，拖曳記憶須隨視口自限**：
+   - 凡於 `.hud-drawer-left`／`.hud-drawer-right` 新增、搬移或調整常駐元件，必須由實測扣減計算可用最大高度（[`syncDesktopDrawerMaxHeights`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/modern/modern_board.js)），不可寫死 `calc(100vh - 固定值)`。
+   - 凡寫入 `localStorage` 的手動拖曳尺寸，於 `resize` 必須即時重夾限，縮入行動端／極矮模式必須自動清除自訂尺寸。
+6. **修改任何 UI 前，必須先核對近期變更紀錄與雙入口一致性**：
+   - 動工前必讀 [`docs/CHANGELOG.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/CHANGELOG.md) 防踩雷清單與近期紀錄，確認新改動不與先前需求互相抵銷。
+   - 凡調整共用彈窗或控制項結構，必須同步核對 [`index.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/index.html) 與 [`classic.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/classic.html)。
+7. **每次 UI 改動必須通過「5 組視口矩陣」與「3 類邊界」檢核**：
+   - **5 組必檢視口**：寬桌機（`1920×1080`）、矮筆電（`1280×600`）、中寬視窗（`1024×680`）、手機直屏（`375×667`）、手機／極矮橫屏（`844×390`、`900×480`）。
+   - **3 類必檢邊界**：(1) 標題、關閉鈕與主操作鈕全程可見可點不被遮擋；(2) `resize`／旋轉螢幕後展開中的抽屜、彈窗與拖曳尺寸皆自動收斂不卡死；(3) WebGL 畫布上方元素嚴守合成規範（如 `#tutorial-pointer-tooltip` 絕不加半透明、`backdrop-filter` 或 `transform` 動畫）。
+
