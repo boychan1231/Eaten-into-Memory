@@ -5,7 +5,8 @@ import {
     recordBehaviorAbility,
     mergeBehaviorMetrics,
     formatBehaviorReport,
-    installBehaviorInstrumentation
+    installBehaviorInstrumentation,
+    summarizeMode
 } from '../balance_report.js';
 
 // =========================================================
@@ -112,5 +113,20 @@ export function stage11AiBehaviorAnalysisTest() {
         assert.equal(observed.abilities['minuteHandMove | 時魔/分針'].uses, 1);
     }
 
-    return '分鐘／小時決策分類、異能發動與 MP 統計、多場次合併、包裝器整合及報告輸出通過';
+
+    // 固定 200 場 × 3 種一般模式，直接驗證實際對局可產生可觀察的 AI 行為資料。
+    for (const mode of ['3P', '4P', '5P']) {
+        const result = summarizeMode(mode, {
+            games: 200,
+            seed: 20261205,
+            abilities: true,
+            difficulty: 'normal'
+        });
+        assert.equal(result.games, 200, mode + ' 應完成 200 場');
+        assert(result.behaviorMetrics.totals.minuteDecisions > 0, mode + ' 應記錄 AI 分鐘卡決策');
+        assert(result.behaviorMetrics.totals.hourDecisions > 0, mode + ' 應記錄 AI 小時卡挑牌');
+        assert(result.roleStats.length > 0, mode + ' 應有角色結果統計');
+    }
+
+    return '統計單元測試、包裝器整合測試及 3P／4P／5P 各 200 場多種子對局分析通過';
 }
