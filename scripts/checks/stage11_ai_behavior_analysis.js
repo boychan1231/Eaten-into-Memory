@@ -22,12 +22,14 @@ export function stage11AiBehaviorAnalysisTest() {
 
     recordBehaviorDecision(metrics, 'minute', hourHand, { value: 42, contextTags: ['dangerEscapeOpportunity'] });
     recordBehaviorDecision(metrics, 'minute', minuteHand, { value: 18, contextTags: ['safeStall', 'lowHourOpportunity'] });
-    recordBehaviorDecision(metrics, 'minute', secondHand, { values: [12, 58], doubleSelection: true, contextTags: ['poisonTrap'] });
+    recordBehaviorDecision(metrics, 'minute', secondHand, { candidateValues: [12, 58], doubleSelection: true, contextTags: ['poisonTrap'] });
     recordBehaviorDecision(metrics, 'minute', secondHand, { value: 60, swappedSelection: true });
     assert.equal(metrics.totals.minuteDecisions, 4);
     assert.equal(metrics.minute['時魔/秒針'].doubleSelections, 1);
     assert.equal(metrics.minute['時魔/秒針'].swappedSelections, 1);
-    assert.equal(metrics.minute['時魔/秒針'].valueCounts[58], 1);
+    assert.equal(metrics.minute['時魔/秒針'].candidateValueCounts[58], 1);
+    assert.equal(metrics.minute['時魔/秒針'].valueCount, 1, '秒針雙選候選牌不得計入已決定出牌平均值');
+    assert.equal(metrics.minute['時魔/秒針'].candidateValueCount, 2);
 
     recordBehaviorDecision(metrics, 'hour', hourHand, { value: 3, contextTags: ['highestPosition', 'lowerEscapeCardAvailable'] });
     recordBehaviorDecision(metrics, 'hour', cursed, { value: 9, contextTags: ['preciousAvailable'] });
@@ -60,6 +62,7 @@ export function stage11AiBehaviorAnalysisTest() {
     assert(report.includes('異能發動 7 次'));
     assert(report.includes('dangerEscapeOpportunity'));
     assert(report.includes('hourHandMove | 時魔/時針'));
+    assert(report.includes('候選牌平均'));
 
     for (const mode of ['3P', '4P', '5P']) {
         const sample = createBehaviorMetrics();
