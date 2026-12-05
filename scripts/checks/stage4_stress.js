@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { ROOT_DIR, readProjectFile, fileExists, collectLocaleKeys } from './utils.js';
 
 // =========================================================
-// 關卡 4：無頭對戰壓力測試 (5P × 20 場 + 3P × 20 場 = 40 場)
+// 關卡 4：無頭對戰壓力測試 (5P × 20 + 3P × 20 + 4P × 6 + 純競標 6 = 52 場)
 // =========================================================
 export function stage4HeadlessStressTest() {
     const rawSeed = process.env.VERIFY_SEED;
@@ -37,6 +37,8 @@ export function stage4HeadlessStressTest() {
         scenarios.push({ mode: pureMode, enableAbilities: false, aiDifficulty: 'normal', humanId: 'SM_1', threePRole: '時針' });
         scenarios.push({ mode: pureMode, enableAbilities: false, aiDifficulty: 'easy', humanId: 'SM_1', threePRole: '時針' });
     }
+
+    assert.equal(scenarios.length, 52, '壓力測試情境總數應為 52 場，新增情境時須同步更新此斷言');
 
     let totalTurnsSimulated = 0;
 
