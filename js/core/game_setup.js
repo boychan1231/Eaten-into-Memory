@@ -333,6 +333,13 @@ class GameState {
         this.activePlayerIndex = 0;
         this.abilityMarker = false;
         this.gameEnded = false;
+        this.winners = [];
+        this.victoryType = null;
+        this.winReason = null;
+        this.victoryTeam = null;
+        this.victoryRound = null;
+        this.isScoreTie = false;
+        this.endGameFinalized = false;
 		
 		// 防止結算面板重複彈出
         this.hasShownGameOverPanel = false; 
@@ -357,6 +364,26 @@ class GameState {
 		// 記錄本局是否有「時魔被吞噬」事件（用於飢餓懲罰判定）
         this.roundHadTimeDemonEjection = false;
     }
+}
+
+// 統一記錄正式終局結果；winnerIds 可留空，讓 endGame() 依最終積分補齊。
+// type: score（個人積分）／faction（陣營勝利）
+function recordGameVictory(gameState, { type = 'score', reason = 'final_score', team = null, winnerIds = [] } = {}) {
+    if (!gameState || !Array.isArray(gameState.players)) return [];
+
+    const validPlayerIds = new Set(gameState.players.map(player => player.id));
+    const normalizedIds = Array.isArray(winnerIds)
+        ? winnerIds.map(winner => (typeof winner === 'string' ? winner : winner?.id)).filter(id => validPlayerIds.has(id))
+        : [];
+
+    gameState.winners = [...new Set(normalizedIds)];
+    gameState.victoryType = type;
+    gameState.winReason = reason;
+    gameState.victoryTeam = team;
+    gameState.victoryRound = Number(gameState.gameRound) || null;
+    gameState.isScoreTie = false;
+    gameState.gameEnded = true;
+    return gameState.winners;
 }
 
 
