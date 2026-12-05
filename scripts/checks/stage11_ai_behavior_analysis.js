@@ -71,7 +71,7 @@ export function stage11AiBehaviorAnalysisTest() {
     // 包裝器整合測試：確認模擬玩家不混入 AI 行為，且各能力使用可被偵測。
     {
         const observed = createBehaviorMetrics();
-        const aiHour = { id: 'AI_HOUR', type: '時魔', roleCard: '時針', mana: 4, hourHandMoveCount: 0 };
+        const aiHour = { id: 'AI_HOUR', type: '時魔', roleCard: '時針', currentClockPosition: 8, mana: 4, hourHandMoveCount: 0 };
         const humanHour = { id: 'HUMAN', type: '時魔', roleCard: '時針', mana: 4, hourHandMoveCount: 0 };
         const aiMinute = { id: 'AI_MIN', type: '時魔', roleCard: '分針', currentClockPosition: 8, mana: 4 };
         const aiCursed = { id: 'AI_SCZ', type: '受詛者', mana: 3, d6Die: 1 };
@@ -79,7 +79,7 @@ export function stage11AiBehaviorAnalysisTest() {
         const fakeCtx = {
             getEffectiveHumanPlayerId: () => 'HUMAN',
             makeAIChoice: player => ({ value: 24 }),
-            chooseHourCardForAI: (state, player, cards) => cards[0],
+            chooseHourCardForAI: (state, player, cards) => cards.shift(),
             hourHandPreMinuteAI: state => {
                 aiHour.hourHandMoveCount += 2;
                 aiHour.mana -= 3;
@@ -96,7 +96,7 @@ export function stage11AiBehaviorAnalysisTest() {
         };
         fakeCtx.makeAIChoice(aiHour, state);
         fakeCtx.makeAIChoice(humanHour, state);
-        fakeCtx.chooseHourCardForAI(state, aiHour, [{ number: 4 }, { number: 9 }]);
+        fakeCtx.chooseHourCardForAI(state, aiHour, [{ number: 4, isPrecious: true }, { number: 9 }]);
         fakeCtx.hourHandPreMinuteAI(state);
         fakeCtx.cursedPreMinuteAI(state);
         fakeCtx.activateSinSealAI(state);
@@ -105,6 +105,8 @@ export function stage11AiBehaviorAnalysisTest() {
         fakeCtx.minuteHandPostHourAI(state);
         assert.equal(observed.totals.minuteDecisions, 1, '模擬人類的出牌不得混入 AI 決策統計');
         assert.equal(observed.totals.hourDecisions, 1, 'AI 小時卡挑選應記錄一次');
+        assert.equal(observed.hour['時魔/時針'].contextCounts.lowerEscapeCardAvailable, 1, '挑牌情境須以移除前候選卡判斷');
+        assert.equal(observed.hour['時魔/時針'].contextCounts.preciousAvailable, 1, '珍貴卡可選情境須以移除前候選卡判斷');
         assert.equal(observed.abilities['hourHandMove | 時魔/時針'].uses, 2, '時針兩次移牌應分別計數');
         assert.equal(observed.abilities['hourHandMove | 時魔/時針'].mpSpent, 3, '時針兩次移牌 MP 應正確加總');
         assert.equal(observed.abilities['cursedShield | 受詛者'].uses, 1);
