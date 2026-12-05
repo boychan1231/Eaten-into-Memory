@@ -288,7 +288,7 @@ function deductGearCards(gameState) {
 
 // --- 檢查吞噬與勝利條件 (確認版) ---
 function checkEjectionAndWinCondition(gameState) {
-    if (!gameState || !gameState.players) return;
+    if (!gameState || !gameState.players || gameState.gameEnded || gameState.endGameFinalized) return;
 
     // 1. 檢查齒輪 < 0（即 -1）才被吞噬。 0 是安全的。
     gameState.players.forEach(player => {
