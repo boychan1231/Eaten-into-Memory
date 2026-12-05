@@ -228,7 +228,8 @@ function installBehaviorInstrumentation(ctx, metrics) {
         const player = args[0], gameState = args[1];
         const beforeMana = Number(player?.mana) || 0;
         const result = original.apply(receiver, args);
-        if (player && result) {
+        const simulatedHumanId = typeof ctx.getEffectiveHumanPlayerId === 'function' ? ctx.getEffectiveHumanPlayerId() : null;
+        if (player && result && player.id !== simulatedHumanId) {
             const values = result.type === 'seconds_pending'
                 ? (result.options || []).map(card => card?.value)
                 : [result.value];
@@ -248,7 +249,8 @@ function installBehaviorInstrumentation(ctx, metrics) {
     wrap('chooseHourCardForAI', (original, args, receiver) => {
         const gameState = args[0], player = args[1], candidates = args[2] || [];
         const result = original.apply(receiver, args);
-        if (player && result) recordBehaviorDecision(metrics, 'hour', player, {
+        const simulatedHumanId = typeof ctx.getEffectiveHumanPlayerId === 'function' ? ctx.getEffectiveHumanPlayerId() : null;
+        if (player && result && player.id !== simulatedHumanId) recordBehaviorDecision(metrics, 'hour', player, {
             value: result.number, contextTags: getHourContextTags(player, gameState, candidates)
         });
         return result;
