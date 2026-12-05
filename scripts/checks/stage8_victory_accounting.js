@@ -8,6 +8,15 @@ import { HeadlessGameEngine } from '../../server/game_engine.js';
 // 關卡 8：勝利條件、終局結算與線上結果一致性測試
 // =========================================================
 export async function stage8VictoryAccountingTest() {
+    function assertSameIds(actual, expected, message) {
+        const actualIds = Array.from(actual);
+        const expectedIds = Array.from(expected);
+        assert.equal(actualIds.length, expectedIds.length, message);
+        for (const id of expectedIds) {
+            assert(actualIds.includes(id), message);
+        }
+    }
+
     let timerId = 0;
     const timerQueue = [];
     const windowMock = {
@@ -70,7 +79,7 @@ export async function stage8VictoryAccountingTest() {
         player.bestRoundGear = 4;
     });
     ctx.endGame(pureTie);
-    assert.deepEqual(Array.from(pureTie.winners).sort(), pureTie.players.slice(0, 2).map(player => player.id).sort(), '純競標積分與平手條件應產生一致的勝者名單');
+    assertSameIds(pureTie.winners, pureTie.players.slice(0, 2).map(player => player.id), '純競標積分與平手條件應產生一致的勝者名單');
     assert.equal(pureTie.victoryType, 'score', '純競標終局應標記為積分勝利');
     assert.equal(pureTie.winReason, 'pure_final_score', '純競標終局應保留專屬勝利原因');
     assert.equal(pureTie.isScoreTie, true, '純競標同分且平手條件相同時應標記平手');
@@ -87,7 +96,7 @@ export async function stage8VictoryAccountingTest() {
     assert.equal(demonWin.gameEnded, true, '時之惡被吞噬後必須結束遊戲');
     assert.equal(demonWin.victoryType, 'faction', '時之惡被吞噬後應記錄陣營勝利');
     assert.equal(demonWin.victoryTeam, '時魔', '時之惡被吞噬後應由時魔陣營獲勝');
-    assert.deepEqual(Array.from(demonWin.winners).sort(), demonIds, '時魔陣營勝者應包含所有時魔席位');
+    assertSameIds(demonWin.winners, demonIds, '時魔陣營勝者應包含所有時魔席位');
     assert.equal(demonWin.scoreHistory.length, 1, '特殊勝利必須先完成當局分數歷程');
     assert.equal(demonWin.endGameFinalized, true, '特殊勝利完成當局結算後應只終結一次');
 
@@ -104,7 +113,7 @@ export async function stage8VictoryAccountingTest() {
     const sinWinnerIds = sinWin.players.filter(player => player.type === '時之惡').map(player => player.id);
     assert.equal(sinWin.victoryType, 'faction', '時魔全滅後應記錄陣營勝利');
     assert.equal(sinWin.victoryTeam, '時之惡', '時魔全滅後應由時之惡陣營獲勝');
-    assert.deepEqual(Array.from(sinWin.winners), sinWinnerIds, '時之惡陣營勝者名單必須保留');
+    assertSameIds(sinWin.winners, sinWinnerIds, '時之惡陣營勝者名單必須保留');
     assert.equal(resolveMatchOutcome(sinWin).winTag, '時之惡陣營勝利', '平衡報告必須正確分類時之惡陣營勝利');
 
     // 4. 純競標只剩一名存活者屬於「本局提早結束」，不應誤判為整場遊戲結束。
@@ -132,7 +141,7 @@ export async function stage8VictoryAccountingTest() {
     ctx.checkEjectionAndWinCondition(threeP);
     assert.equal(threeP.gameEnded, true, '3P 全員被吞噬時必須結束遊戲');
     assert.equal(threeP.winReason, 'all_time_demons_ejected', '3P 終局原因必須保留全員被吞噬');
-    assert.deepEqual(Array.from(threeP.winners).sort(), [threeP.players[0].id, threeP.players[2].id].sort(), '3P 全員被吞噬後應按累積積分判定勝者');
+    assertSameIds(threeP.winners, [threeP.players[0].id, threeP.players[2].id], '3P 全員被吞噬後應按累積積分判定勝者');
     assert.equal(threeP.scoreHistory.length, 1, '3P 特殊終局必須完成當局分數歷程');
 
     // 6. 線上 GAME_OVER 事件必須沿用核心勝者與勝利類型。
