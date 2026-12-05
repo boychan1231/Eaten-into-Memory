@@ -44,7 +44,7 @@
   - **修改目標**：分開累計單張已決定出牌值與秒針雙選候選牌值；報告分別顯示實際出牌平均與候選牌平均。
   - **改動檔案**：`scripts/balance_report.js`, `scripts/checks/stage11_ai_behavior_analysis.js`, `docs/CHANGELOG.md`。
   - **防踩雷決策**：秒針雙選只記錄候選值及雙選次數，不把尚未完成最終選擇的候選牌視為已打出的牌；以固定統計測試鎖定此差異。
-  - **驗證狀態**：待後續 GitHub Actions 完整驗證。
+  - **驗證狀態**：GitHub Actions run [#147](https://github.com/boychan1231/Eaten-into-Memory/actions/runs/47474310174) 完整 11 關通過，Stage 11 再次完成 3P／4P／5P 各 200 場（600 場）模擬；新增斷言確認秒針雙選候選牌只計入候選牌統計，不混入已決定出牌平均值。首次執行發現候選值計數器初始欄位遺漏，已補齊並於本次通過。
 
 ### 2026-12-05
 - **`test(ai)`: 新增第十一關 AI 多種子行為分析**
