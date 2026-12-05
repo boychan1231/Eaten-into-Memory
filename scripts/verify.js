@@ -14,14 +14,14 @@ import { stage10AiDecisionQualityTest } from './checks/stage10_ai_decision_quali
 // =========================================================
 async function main() {
     const stages = [
-        [1, '關卡 1/9｜核心 JS 語法檢查', stage1SyntaxCheck],
-        [2, '關卡 2/9｜雙語字典、標籤、Emoji 與規範檢查', stage2LocaleAndFormatCheck],
-        [3, '關卡 3/9｜新手教學系統行為測試', stage3TutorialBehaviorTest],
-        [4, '關卡 4/9｜多模式無頭對戰壓力測試 (52 場)', stage4HeadlessStressTest],
-        [5, '關卡 5/9｜雙入口 HTML Script 載入順序檢查', stage5HtmlLoadOrderCheck],
-        [6, '關卡 6/9｜UI 拆分模組載入與符號完整性測試', stage6UiModulesSmokeTest],
-        [7, '關卡 7/9｜多模式開局、卡牌與 AI 決策不變量測試', stage7GameplayInvariantTest],
-        [8, '關卡 8/9｜勝利條件、終局結算與線上結果一致性測試', stage8VictoryAccountingTest],
+        [1, '關卡 1/10｜核心 JS 語法檢查', stage1SyntaxCheck],
+        [2, '關卡 2/10｜雙語字典、標籤、Emoji 與規範檢查', stage2LocaleAndFormatCheck],
+        [3, '關卡 3/10｜新手教學系統行為測試', stage3TutorialBehaviorTest],
+        [4, '關卡 4/10｜多模式無頭對戰壓力測試 (52 場)', stage4HeadlessStressTest],
+        [5, '關卡 5/10｜雙入口 HTML Script 載入順序檢查', stage5HtmlLoadOrderCheck],
+        [6, '關卡 6/10｜UI 拆分模組載入與符號完整性測試', stage6UiModulesSmokeTest],
+        [7, '關卡 7/10｜多模式開局、卡牌與 AI 決策不變量測試', stage7GameplayInvariantTest],
+        [8, '關卡 8/10｜勝利條件、終局結算與線上結果一致性測試', stage8VictoryAccountingTest],
         [9, '關卡 9/10｜特殊能力限制、MP 消耗與 AI 情境決策測試', stage9AbilityAiTest],
         [10, '關卡 10/10｜AI 戰術決策品質測試', stage10AiDecisionQualityTest]
     ];
