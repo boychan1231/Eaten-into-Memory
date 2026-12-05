@@ -8,9 +8,10 @@ import { stage7GameplayInvariantTest } from './checks/stage7_gameplay_invariants
 import { stage8VictoryAccountingTest } from './checks/stage8_victory_accounting.js';
 import { stage9AbilityAiTest } from './checks/stage9_ability_ai.js';
 import { stage10AiDecisionQualityTest } from './checks/stage10_ai_decision_quality.js';
+import { stage11AiBehaviorAnalysisTest } from './checks/stage11_ai_behavior_analysis.js';
 
 // =========================================================
-// 主執行流程（支援 --stage=1..10 單獨執行指定關卡）
+// 主執行流程（支援 --stage=1..11 單獨執行指定關卡）
 // =========================================================
 async function main() {
     const stages = [
@@ -23,7 +24,8 @@ async function main() {
         [7, '關卡 7/10｜多模式開局、卡牌與 AI 決策不變量測試', stage7GameplayInvariantTest],
         [8, '關卡 8/10｜勝利條件、終局結算與線上結果一致性測試', stage8VictoryAccountingTest],
         [9, '關卡 9/10｜特殊能力限制、MP 消耗與 AI 情境決策測試', stage9AbilityAiTest],
-        [10, '關卡 10/10｜AI 戰術決策品質測試', stage10AiDecisionQualityTest]
+        [10, '關卡 10/11｜AI 戰術決策品質測試', stage10AiDecisionQualityTest],
+        [11, '關卡 11/11｜AI 多種子行為分析統計完整性', stage11AiBehaviorAnalysisTest]
     ];
 
     const stageArg = process.argv.slice(2).find(a => a.startsWith('--stage='));
@@ -31,7 +33,7 @@ async function main() {
     const selected = Number.isInteger(filterNum) ? stages.filter(([number]) => number === filterNum) : stages;
 
     if (selected.length === 0) {
-        throw new Error(`找不到指定關卡: ${stageArg} (可用值: 1~10)`);
+        throw new Error(`找不到指定關卡: ${stageArg} (可用值: 1~11)`);
     }
 
     console.log('=== 《蝕入記憶》(Eaten into Memory) 自動化驗證開始 ===');
@@ -41,7 +43,7 @@ async function main() {
     }
     console.log(filterNum
         ? `=== 指定驗證關卡 ${filterNum}/10 通過 ===`
-        : '=== 全部 10 道自動化驗證關卡通過 ===');
+        : '=== 全部 11 道自動化驗證關卡通過 ===');
 }
 
 main().catch((err) => {
