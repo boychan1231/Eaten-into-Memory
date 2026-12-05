@@ -156,7 +156,7 @@ export async function stage8VictoryAccountingTest() {
     });
     const gameOver = online.consumeEvents().find(event => event.type === 'GAME_OVER');
     assert(gameOver, '線上引擎必須發出 GAME_OVER 事件');
-    assert.deepEqual(gameOver.winners, [onlineWinnerId], '線上 GAME_OVER 勝者必須採用核心勝者名單');
+    assertSameIds(gameOver.winners, [onlineWinnerId], '線上 GAME_OVER 勝者必須採用核心勝者名單');
     assert.equal(gameOver.victoryType, 'score', '線上 GAME_OVER 必須包含勝利類型');
     assert.equal(gameOver.winReason, 'pure_final_score', '線上 GAME_OVER 必須包含勝利原因');
 
