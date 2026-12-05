@@ -122,6 +122,63 @@ export function stage9AbilityAiTest() {
         }
     }
 
+    // Seconds AI swaps 1 -> 60 when its current clock position is exposed to the penalty.
+    {
+        ctx.GAME_CONFIG.gameMode = '3P';
+        const ai = {
+            id: 'SECDANGER', name: 'AI 秒針危急', type: '時魔', roleCard: '秒針',
+            currentClockPosition: 10, mana: 1, specialAbilityUsed: false,
+            hand: [{ value: 4 }, { value: 60 }]
+        };
+        const gs = {
+            gameMode: '3P', abilityMarker: false, minuteDiscard: [{ value: 60 }],
+            players: [ai, { id: 'OPP', type: '時魔', currentClockPosition: 8, isEjected: false }]
+        };
+        const swapped = ctx.tryApplySecondHandSwapAI(ai, gs, { value: 1 });
+        assert.equal(swapped.value, 60);
+        assert.equal(swapped.originalValue, 1);
+        assert.equal(ai.mana, 0);
+        assert.equal(ai.specialAbilityUsed, true);
+    }
+
+    // Seconds AI swaps 60 -> 1 when safe but no low-value escape card is available.
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const ai = {
+            id: 'SECSAFE', name: 'AI 秒針安全', type: '時魔', roleCard: '秒針',
+            currentClockPosition: 3, mana: 1, specialAbilityUsed: false,
+            hand: [{ value: 22 }, { value: 44 }]
+        };
+        const gs = {
+            gameMode: '5P', abilityMarker: false, minuteDiscard: [{ value: 1 }],
+            players: [ai, { id: 'OPP', type: '時魔', currentClockPosition: 8, isEjected: false }]
+        };
+        const swapped = ctx.tryApplySecondHandSwapAI(ai, gs, { value: 60 });
+        assert.equal(swapped.value, 1);
+        assert.equal(swapped.originalValue, 60);
+        assert.equal(ai.mana, 0);
+        assert.equal(ai.specialAbilityUsed, true);
+    }
+
+    // A safe seconds AI keeps its 60 when a low-value card is already available.
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const ai = {
+            id: 'SECSAFELOW', name: 'AI 秒針有小牌', type: '時魔', roleCard: '秒針',
+            currentClockPosition: 3, mana: 1, specialAbilityUsed: false,
+            hand: [{ value: 8 }, { value: 44 }]
+        };
+        const gs = {
+            gameMode: '5P', abilityMarker: false, minuteDiscard: [{ value: 1 }],
+            players: [ai, { id: 'OPP', type: '時魔', currentClockPosition: 8, isEjected: false }]
+        };
+        const chosen = { value: 60 };
+        const result = ctx.tryApplySecondHandSwapAI(ai, gs, chosen);
+        assert.equal(result, chosen);
+        assert.equal(ai.mana, 1);
+        assert.equal(ai.specialAbilityUsed, false);
+    }
+
     // 3P minute-hand AI escapes from the highest position to a safe lower position.
     {
         ctx.GAME_CONFIG.gameMode = '3P';
