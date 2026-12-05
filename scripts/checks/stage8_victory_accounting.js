@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { readProjectFile } from './checks/utils.js';
+import { readProjectFile } from './utils.js';
 import { resolveMatchOutcome } from './balance_report.js';
-import { HeadlessGameEngine } from '../server/game_engine.js';
+import { HeadlessGameEngine } from '../../server/game_engine.js';
 
 // =========================================================
 // 關卡 8：勝利條件、終局結算與線上結果一致性測試
