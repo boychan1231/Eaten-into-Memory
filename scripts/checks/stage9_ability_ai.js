@@ -102,6 +102,32 @@ export function stage9AbilityAiTest() {
         assert.equal(sin.mana, 0);
     }
 
+    // 時針手牌分級：四個數值區間分別對應 1–4 級，轉為 0–100 強度分數。
+    {
+        const makePlayer = values => ({ hand: values.map(value => ({ value })) });
+        assert.equal(ctx.getMinuteHandStrengthScore(makePlayer([1, 19])), 25);
+        assert.equal(ctx.getMinuteHandStrengthScore(makePlayer([20, 39])), 50);
+        assert.equal(ctx.getMinuteHandStrengthScore(makePlayer([40, 49])), 75);
+        assert.equal(ctx.getMinuteHandStrengthScore(makePlayer([50, 60])), 100);
+        assert.equal(ctx.getMinuteHandStrengthScore({ hand: [] }), null);
+        scenarios++;
+    }
+
+    // 5P 時針：手牌弱時提高移走 10 號危險牌的機率，手牌強時降低機率。
+    {
+        const chances = [];
+        ctx.checkChance = chance => { chances.push(chance); return false; };
+        const weak = { id: 'HOUR_WEAK', type: '時魔', roleCard: '時針', isEjected: false, currentClockPosition: 3, mana: 1, hourHandMoveCount: 0, hand: [1, 5, 10, 15].map(value => ({ value })) };
+        const strong = { id: 'HOUR_STRONG', type: '時魔', roleCard: '時針', isEjected: false, currentClockPosition: 3, mana: 1, hourHandMoveCount: 0, hand: [50, 52, 56, 60].map(value => ({ value })) };
+        ctx.hourHandPreMinuteAI({ gameMode: '5P', abilityMarker: false, players: [weak], hourDeck: [{ number: 10 }] });
+        ctx.hourHandPreMinuteAI({ gameMode: '5P', abilityMarker: false, players: [strong], hourDeck: [{ number: 10 }] });
+        assert.equal(chances.length, 2);
+        assert.equal(chances[0], 0.725, '弱手牌的移牌機率應由 60% 提高至 72.5%');
+        assert.equal(chances[1], 0.35, '強手牌的移牌機率應由 60% 降低至 35%');
+        scenarios++;
+        ctx.checkChance = () => true;
+    }
+
     // 5P hour-hand AI preserves a precious top card.
     {
         ctx.GAME_CONFIG.gameMode = '5P';
