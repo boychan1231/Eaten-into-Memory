@@ -184,5 +184,50 @@ export function stage10AiDecisionQualityTest() {
         scenarios++;
     }
 
+
+    // 4P／5P：時魔若只有危險進化牌與安全非進化牌，應先避免本回合受罰。
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const ai = demon('AI_SAFE_EVOLUTION', 10);
+        ai.roleCard = '幼體';
+        ai.hourCards = [
+            { number: 1, ageGroup: '少年', isPrecious: true },
+            { number: 2, ageGroup: '青年', isPrecious: false }
+        ];
+        const gs = {
+            gameMode: '5P', sinTargetingMode: 'default',
+            players: [ai, demon('EVO_P2', 8), demon('EVO_P3', 7), { id: 'EVO_SIN', type: '時之惡', currentClockPosition: 5, isEjected: false }]
+        };
+        const drawn = [
+            { number: 11, ageGroup: '中年', isPrecious: false },
+            { number: 3, ageGroup: '少年', isPrecious: false }
+        ];
+        const chosen = ctx.chooseHourCardForAI(gs, ai, drawn);
+        assert.equal(chosen.number, 3, '危急時應選擇不會成為受罰對象的安全牌，而非不安全的進化牌');
+        scenarios++;
+    }
+
+    // 4P／5P：若進化牌本身安全，仍應保留進化優先級。
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const ai = demon('AI_SAFE_EVOLUTION_OK', 10);
+        ai.roleCard = '幼體';
+        ai.hourCards = [
+            { number: 1, ageGroup: '少年', isPrecious: true },
+            { number: 2, ageGroup: '青年', isPrecious: false }
+        ];
+        const gs = {
+            gameMode: '5P', sinTargetingMode: 'default',
+            players: [ai, demon('EVO_OK_P2', 8), demon('EVO_OK_P3', 6), { id: 'EVO_OK_SIN', type: '時之惡', currentClockPosition: 5, isEjected: false }]
+        };
+        const drawn = [
+            { number: 7, ageGroup: '中年', isPrecious: false },
+            { number: 11, ageGroup: '中年', isPrecious: false }
+        ];
+        const chosen = ctx.chooseHourCardForAI(gs, ai, drawn);
+        assert.equal(chosen.number, 7, '安全進化牌應優先於會導致受罰的進化牌');
+        scenarios++;
+    }
+
     return `${scenarios} 個固定情境通過：3P 毒牌避讓／逃生／安全巡航、4P／5P 逃生與資源保留，以及三種模式的小時卡風險選擇`;
 }
