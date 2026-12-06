@@ -601,25 +601,42 @@ function makeAIChoice(player, gameState) {
             const heldPrecious = heldCards.filter(c => c.isPrecious).length;
             const hasPreciousOnBoard = drawnHours.some(c => c.isPrecious);
 
-            // 1. 進化目標渴求判定：翻出的小時卡是否能讓幼體時魔立即達成進化條件？
+            // 1. 評估進化候選，以及取得該牌後能否避開本回合實際受罰。
             let canEvolveNow = false;
+            let canEvolveSafely = false;
+            const canYoungDemonBlockPenalty =
+                !gameState.abilityMarker &&
+                typeof player.roleCard === 'string' && player.roleCard.includes('幼') &&
+                !player.shieldUsed && (player.mana || 0) >= 3;
             if (typeof checkEvolutionCondition === 'function') {
-                canEvolveNow = drawnHours.some(card => {
-                    return checkEvolutionCondition({ hourCards: [...heldCards, card] })?.met;
-                });
+                const evolutionCards = drawnHours.filter(card =>
+                    checkEvolutionCondition({ hourCards: [...heldCards, card] })?.met
+                );
+                canEvolveNow = evolutionCards.length > 0;
+                canEvolveSafely = evolutionCards.some(card =>
+                    canYoungDemonBlockPenalty ||
+                    !getAIPenaltyTargets(gameState, { [player.id]: card.number }).some(p => p.id === player.id)
+                );
             }
 
-            // 2. 鐘面危害判定：依實際懲罰候選角色與並列規則判斷。
+            // 2. 評估取得任何一張候選小時卡後，能否避開實際懲罰。
             const isDemonAtMax = getAIPenaltyTargets(gameState).some(p => p.id === player.id);
-            const minDrawnHour = drawnHours.length > 0 ? Math.min(...drawnHours.map(c => c.number)) : 6;
+            const hasSafeHourCard = drawnHours.some(card =>
+                canYoungDemonBlockPenalty ||
+                !getAIPenaltyTargets(gameState, { [player.id]: card.number }).some(p => p.id === player.id)
+            );
             const maxDrawnHour = drawnHours.length > 0 ? Math.max(...drawnHours.map(c => c.number)) : 6;
 
-            if (canEvolveNow) {
-                // [頂級優先]：可立即進化！全力爭奪優先挑牌權
+            if (canEvolveSafely) {
+                // [安全進化]：有能完成進化且不會承受本回合懲罰的候選牌，優先爭取。
                 selectedIndex = pickHighPaced(1, 2, true);
             }
-            else if (isDemonAtMax && minDrawnHour < myPos) {
-                // [救命判定]：當前處於全場最危險鐘面位置，場上有安全小數值牌可轉移
+            else if (isDemonAtMax && hasSafeHourCard) {
+                // [生存優先]：目前是實際受罰對象，且至少有一張取得後安全的牌，先確保逃生。
+                selectedIndex = pickHighPaced(1, 2, true);
+            }
+            else if (canEvolveNow) {
+                // [進化優先]：沒有可用的安全逃生牌時，仍保留原有進化目標優先級。
                 selectedIndex = pickHighPaced(1, 2, true);
             }
             else if (hasPreciousOnBoard && heldPrecious < 2) {
@@ -870,12 +887,24 @@ function chooseHourCardForAI(gameState, player, drawnCards) {
 
     // === 新改良演算法 (一般) ===
     const heldCards = (player && Array.isArray(player.hourCards)) ? player.hourCards : [];
+    const canYoungDemonBlockPenalty =
+        player?.type === '時魔' && !gameState.abilityMarker &&
+        typeof player.roleCard === 'string' && player.roleCard.includes('幼') &&
+        !player.shieldUsed && (player.mana || 0) >= 3;
+    const safeDrawnCards = player?.type === '時魔'
+        ? drawnCards.filter(card =>
+            canYoungDemonBlockPenalty ||
+            !getAIPenaltyTargets(gameState, { [player.id]: card.number }).some(p => p.id === player.id)
+        )
+        : drawnCards;
+    // 有安全選項時先排除會令自己成為受罰對象的牌；只有全部選項都危險時才回到完整候選集。
+    const strategicDrawnCards = safeDrawnCards.length > 0 ? safeDrawnCards : drawnCards;
     const heldNumbers = new Set(heldCards.map(c => c.number));
     const heldPreciousCount = heldCards.filter(c => c.isPrecious).length;
 
     // 1. 進化條件立即達成檢查：若有某張卡能立即讓幼體時魔達成進化，最高優先挑選！
     if (typeof checkEvolutionCondition === 'function') {
-        const evoCandidate = drawnCards.find(card => {
+        const evoCandidate = strategicDrawnCards.find(card => {
             return checkEvolutionCondition({ hourCards: [...heldCards, card] })?.met;
         });
         if (evoCandidate) {
@@ -899,7 +928,7 @@ function chooseHourCardForAI(gameState, player, drawnCards) {
 
     if (targetingMode === 'sin' && sinPos !== null) {
         // 惡之牽引模式：避開離時之惡最近的位置，挑選離時之惡最遠的卡牌
-        const sorted = drawnCards.slice().sort((a, b) => {
+        const sorted = strategicDrawnCards.slice().sort((a, b) => {
             const distA = clockDist(a.number, sinPos);
             const distB = clockDist(b.number, sinPos);
             if (distA !== distB) return distB - distA; // 距離遠者優先
@@ -911,7 +940,7 @@ function chooseHourCardForAI(gameState, player, drawnCards) {
         if (idx !== -1) return drawnCards.splice(idx, 1)[0];
     } else if (isAtMaxHourValue) {
         // 預設模式且自身在最高位：優先挑選數值最小的卡牌避險
-        const sorted = drawnCards.slice().sort((a, b) => {
+        const sorted = strategicDrawnCards.slice().sort((a, b) => {
             if (a.number !== b.number) return a.number - b.number;
             if (heldPreciousCount < 2) return (b.isPrecious === true) - (a.isPrecious === true);
             return 0;
@@ -922,7 +951,7 @@ function chooseHourCardForAI(gameState, player, drawnCards) {
     }
 
     // 3. 常規挑選：珍貴卡優先 (未滿 2 張時)，並儘量挑選不重複數字與補齊時代
-    let candidate = drawnCards.slice();
+    let candidate = strategicDrawnCards.slice();
     const nonDuplicate = candidate.filter(c => !heldNumbers.has(c.number));
     if (nonDuplicate.length > 0) {
         candidate = nonDuplicate;
