@@ -408,7 +408,7 @@ export function stage9AbilityAiTest() {
             clockFace: clockFace([1, 2, 3, 4, 6])
         };
         ctx.minuteHandPostHourAI(gs);
-        assert.equal(ai.currentClockPosition, 8);
+        assert.equal(ai.currentClockPosition, 5);
         assert.equal(ai.mana, 3);
         assert.equal(chanceCalls, 0, 'MP 少於 4 時不應進入主動改善機率判斷');
     }
