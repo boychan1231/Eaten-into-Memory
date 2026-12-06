@@ -57,6 +57,22 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-06
+- **`fix(server)`: HTTP 路由改以 URL pathname 判斷**
+  - **問題原因**：`server/index.js` 原以完整 `req.url` 比對 `/`、`/health` 與 `/rooms`；請求附帶查詢參數時（例如 `/rooms?t=...`）會錯誤回傳 404。
+  - **修改目標**：先以 WHATWG `URL` 解析請求路徑，再以 `pathname` 判斷路由；保留原有回應內容與路由行為，允許查詢參數。
+  - **改動檔案**：`server/index.js`。
+- **`refactor(ai)`: 移除秒針 AI 未使用的 `drawnHours` 區域變數**
+  - **問題原因**：`tryApplySecondHandSwapAI()` 重構後不再讀取 `gameState.currentDrawnHourCards`，仍保留原變數宣告。
+  - **修改目標**：移除無效讀取，不改變秒針互換判斷、能力消耗或出牌結果。
+  - **改動檔案**：`js/core/ai_engine.js`。
+- **`style(online)`: 限制公開房間清單高度並啟用內部捲動**
+  - **問題原因**：公開等待房間數量增加時，清單會持續向下延伸，擠壓連線大廳其他內容。
+  - **修改目標**：為 `.online-public-rooms` 設定 `240px` 最大高度、垂直捲動及 `overscroll-behavior: contain`，讓房間清單自行捲動而不連帶捲動外層。
+  - **改動檔案**：`styles/style_extras.css`（共用樣式，現代版與經典版同步套用）。
+- **驗證狀態**：程式碼修改已提交；GitHub Actions 驗證結果待本次提交觸發後確認。WebSocket 端對端測試尚未執行；`server/package.json` 已宣告 `ws` 依賴及 `test:ws` 指令，但目前可用環境未具備已安裝的 `server/node_modules/ws`，因此不得視為測試通過。
+
+
 ### 2026-12-05
 - **`fix(online)`: 修復線上房間遊玩時分鐘牌比較視窗（`#minute-clash-overlay`）沒有出現的問題**
   - **問題原因**：線上模式開牌結算於伺服器端（`server/game_engine.js`）執行並透過 `REVEAL_BIDS` 事件廣播，但前端 `js/ui/ui_online_lobby.js` 收到 `REVEAL_BIDS` 時僅寫入日誌、未呼叫 `window.playMinuteClashAnimation()`，且 `adaptServerStateToLocal()` 將 `isPlayingMinuteClash` 固定為 `false`。
