@@ -253,6 +253,54 @@ export function stage10AiDecisionQualityTest() {
         scenarios++;
     }
 
+    // 第三階段：4P／5P 小時卡挑選以行動強度調節非硬性目標的投入程度。
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const ai = demon('AI_HOUR_COMMITMENT_LOW', 3, '時針');
+        ai.initialHandCount = 20;
+        ai.hand = Array.from({ length: 6 }, () => ({ value: 50 }));
+        ai.hourCards = [{ number: 1, ageGroup: '少年', isPrecious: false }];
+        const gs = {
+            gameMode: '5P', sinTargetingMode: 'default',
+            players: [ai, demon('AI_HOUR_COMMITMENT_P2', 9), demon('AI_HOUR_COMMITMENT_P3', 7),
+                { id: 'AI_HOUR_COMMITMENT_SIN', type: '時之惡', currentClockPosition: 3, isEjected: false }]
+        };
+        const drawn = [
+            { number: 4, ageGroup: '青年', isPrecious: false },
+            { number: 5, ageGroup: '少年', isPrecious: false }
+        ];
+        const profile = ctx.getAIActionStrength(ai, { ...gs, currentDrawnHourCards: drawn });
+        assert.equal(profile.situation.level, 'safe');
+        assert.equal(profile.actionStrength, 1,
+            '資源不足的進化後時魔在安全處境應採極度保守強度');
+        ctx.checkChance = () => false;
+        const chosen = ctx.chooseHourCardForAI(gs, ai, drawn);
+        ctx.checkChance = () => true;
+        assert.equal(chosen.number, 5,
+            '低強度時可放棄非硬性時代補齊首選，降低對次要目標的投入');
+        scenarios++;
+    }
+
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const ai = demon('AI_HOUR_COMMITMENT_NORMAL', 3, '時針');
+        ai.hourCards = [{ number: 1, ageGroup: '少年', isPrecious: false }];
+        const gs = {
+            gameMode: '5P', sinTargetingMode: 'default',
+            players: [ai, demon('AI_HOUR_COMMITMENT_NORMAL_P2', 9), demon('AI_HOUR_COMMITMENT_NORMAL_P3', 7),
+                { id: 'AI_HOUR_COMMITMENT_NORMAL_SIN', type: '時之惡', currentClockPosition: 3, isEjected: false }]
+        };
+        const drawn = [
+            { number: 4, ageGroup: '青年', isPrecious: false },
+            { number: 5, ageGroup: '少年', isPrecious: false }
+        ];
+        assert.equal(ctx.getAIActionStrength(ai, { ...gs, currentDrawnHourCards: drawn }).actionStrength, 3);
+        const chosen = ctx.chooseHourCardForAI(gs, ai, drawn);
+        assert.equal(chosen.number, 4,
+            '均衡強度應維持原本優先補齊不同時代的選牌結果');
+        scenarios++;
+    }
+
     // 3P：候選小時卡中，低於其他對手最高位置者應優先，避免成為最高值。
     {
         ctx.GAME_CONFIG.gameMode = '3P';
