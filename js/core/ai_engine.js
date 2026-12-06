@@ -256,11 +256,11 @@ function tryApplySecondHandSwapAI(player, gameState, chosenCard) {
 
     const isDangerous = isCurrentlyInPenaltyDanger();
 
-    // 低點數沿用現有 AI 的定義：小於 15，且不把 1 當作可直接避險的小牌。
+    // 細點數分鐘卡定義為 1–15（包含 1 與 15）。
     // chosenCard 已先從手牌移出，因此必須連同它一起計算。
     const hasSmallEscapeCard =
-        chosenCard.value < 15 && chosenCard.value !== 1 ||
-        hand.some(c => c && c.value < 15 && c.value !== 1);
+        (chosenCard.value >= 1 && chosenCard.value <= 15) ||
+        hand.some(c => c && c.value >= 1 && c.value <= 15);
 
     // 情境一：目前位置危急，需要搶到新小時卡避開扣分。
     // 若本局較早時已有人打出原始數值為 60 的分鐘卡，則把 1 當成 60，爭取較高出牌順位。
