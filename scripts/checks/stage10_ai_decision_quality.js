@@ -113,7 +113,7 @@ export function stage10AiDecisionQualityTest() {
             gameMode: mode,
             roundMarker: 5,
             currentDrawnHourCards: [{ number: 3 }, { number: 8 }],
-            players: [ai, demon('P2_' + mode, 9), demon('P3_' + mode, 5)]
+            players: [ai, demon('P2_' + mode, 9), demon('P3_' + mode, 5), { id: 'SIN_' + mode, type: '時之惡', currentClockPosition: 3, isEjected: false }]
         };
         const chosen = ctx.makeAIChoice(ai, gs);
         assert.equal(chosen.value, 60, mode + ' 最高位置逃生應優先使用高順位分鐘卡');
@@ -128,7 +128,7 @@ export function stage10AiDecisionQualityTest() {
             gameMode: mode,
             roundMarker: 5,
             currentDrawnHourCards: [{ number: 8 }, { number: 11 }],
-            players: [ai, demon('P2_' + mode, 9), demon('P3_' + mode, 6)]
+            players: [ai, demon('P2_' + mode, 9), demon('P3_' + mode, 6), { id: 'SIN_' + mode, type: '時之惡', currentClockPosition: 3, isEjected: false }]
         };
         const chosen = ctx.makeAIChoice(ai, gs);
         assert.equal(chosen.value, 20, mode + ' 安全守勢應使用低分鐘卡並保留高牌');
@@ -156,7 +156,7 @@ export function stage10AiDecisionQualityTest() {
         const ai = demon('AI_HOUR_' + mode, 10);
         const gs = {
             gameMode: mode,
-            players: [ai, demon('P2_HOUR_' + mode, 8), demon('P3_HOUR_' + mode, 6)]
+            players: [ai, demon('P2_HOUR_' + mode, 8), demon('P3_HOUR_' + mode, 6), { id: 'SIN_HOUR_' + mode, type: '時之惡', currentClockPosition: 5, isEjected: false }]
         };
         const drawn = [{ number: 9 }, { number: 3 }];
         const chosen = ctx.chooseHourCardForAI(gs, ai, drawn);
