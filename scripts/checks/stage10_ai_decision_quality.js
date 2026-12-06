@@ -687,5 +687,74 @@ export function stage10AiDecisionQualityTest() {
         scenarios++;
     }
 
+    // 第三階段：3P／PURE 小時卡挑選的行動強度，只能在最低風險層級內調節投入。
+    {
+        ctx.GAME_CONFIG.gameMode = '3P';
+        ctx.checkChance = () => false;
+        const lowCommitment = {
+            id: 'HOUR3P_LOW_COMMITMENT', type: '時魔', roleCard: '時針',
+            currentClockPosition: 4, isEjected: false, mana: 0,
+            hand: [{ value: 1 }, { value: 5 }], initialHandCount: 12
+        };
+        const lowState = {
+            gameMode: '3P',
+            players: [lowCommitment,
+                { id: 'HOUR3P_LOW_P2', type: '時魔', currentClockPosition: 8, isEjected: false },
+                { id: 'HOUR3P_LOW_P3', type: '時魔', currentClockPosition: 7, isEjected: false }]
+        };
+        const lowProfile = ctx.getAIActionStrength(lowCommitment, lowState, {
+            candidateHourCards: [{ number: 2 }, { number: 3 }, { number: 10 }]
+        });
+        assert.equal(lowProfile.actionStrength, 1);
+        const lowDrawn = [{ number: 2 }, { number: 3 }, { number: 10 }];
+        const lowChosen = ctx.chooseHourCardForAI3P(lowState, lowCommitment, lowDrawn);
+        assert.equal(lowChosen.number, 3,
+            '低強度可在同為最低風險的候選中改選次佳牌，但不可選擇更高風險的 10');
+
+        ctx.GAME_CONFIG.gameMode = 'PURE_3P';
+        const pureLow = {
+            id: 'HOUR_PURE_LOW', type: 'pure',
+            currentClockPosition: 4, isEjected: false, mana: 0,
+            hand: [{ value: 1 }, { value: 5 }], initialHandCount: 12
+        };
+        const pureState = {
+            gameMode: 'PURE_3P',
+            players: [pureLow,
+                { id: 'HOUR_PURE_P2', type: 'pure', currentClockPosition: 8, isEjected: false },
+                { id: 'HOUR_PURE_P3', type: 'pure', currentClockPosition: 7, isEjected: false }]
+        };
+        const pureDrawn = [{ number: 2 }, { number: 3 }, { number: 10 }];
+        const pureChosen = ctx.chooseHourCardForAI3P(pureState, pureLow, pureDrawn);
+        assert.equal(pureChosen.number, 3,
+            'PURE 低強度只能在最低風險候選內降低對首選的投入，不可跨越風險層級');
+
+        // 資源一般時行動強度為 3，必須沿用原本最低風險且數值最小的首選。
+        ctx.GAME_CONFIG.gameMode = '3P';
+        let chanceCalls = 0;
+        ctx.checkChance = () => { chanceCalls++; return false; };
+        const balanced = {
+            id: 'HOUR3P_BALANCED', type: '時魔', roleCard: '幼體',
+            currentClockPosition: 4, isEjected: false, mana: 0,
+            hand: Array.from({ length: 5 }, () => ({ value: 20 })),
+            initialHandCount: 7
+        };
+        const balancedState = {
+            gameMode: '3P',
+            players: [balanced,
+                { id: 'HOUR3P_BAL_P2', type: '時魔', currentClockPosition: 8, isEjected: false },
+                { id: 'HOUR3P_BAL_P3', type: '時魔', currentClockPosition: 7, isEjected: false }]
+        };
+        const balancedProfile = ctx.getAIActionStrength(balanced, balancedState, {
+            candidateHourCards: [{ number: 2 }, { number: 3 }, { number: 10 }]
+        });
+        assert.equal(balancedProfile.actionStrength, 3);
+        const balancedDrawn = [{ number: 2 }, { number: 3 }, { number: 10 }];
+        const balancedChosen = ctx.chooseHourCardForAI3P(balancedState, balanced, balancedDrawn);
+        assert.equal(balancedChosen.number, 2,
+            '行動強度 3 應維持原本最低風險候選中的最小數值首選');
+        assert.equal(chanceCalls, 0, '行動強度 3 不應額外呼叫低投入機率判斷');
+        scenarios++;
+    }
+
     return `${scenarios} 個固定情境通過：3P 毒牌避讓／逃生／安全巡航、4P／5P 逃生與資源保留，以及三種模式的小時卡風險選擇`;
 }
