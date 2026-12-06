@@ -543,9 +543,18 @@ function makeAIChoice3P(player, gameState) {
     const drawnHours = gameState.currentDrawnHourCards || [];
     const myPos = player.currentClockPosition;
     const isEasy = (window.GAME_CONFIG?.aiDifficulty === 'easy');
+    // 簡單難度維持原有選牌；一般難度依處境與資源計算行動強度。
+    const actionStrength = !isEasy && typeof getAIActionStrength === 'function'
+        ? (getAIActionStrength(player, gameState)?.actionStrength ?? 3)
+        : 3;
 
     function pickIndex(rankA, rankB, isFromSmallest) {
-        const chosenRank = checkChance(0.5) ? rankA : rankB;
+        // 強度只調節策略既定方向上的投入程度，不改變「搶前位／避後位」的目標方向。
+        // rank 越接近 1，代表越偏向該方向的極端順位。
+        const rankShift = 3 - actionStrength;
+        const adjustedRankA = Math.max(1, Math.min(handSize, rankA + rankShift));
+        const adjustedRankB = Math.max(1, Math.min(handSize, rankB + rankShift));
+        const chosenRank = checkChance(0.5) ? adjustedRankA : adjustedRankB;
         if (isFromSmallest) {
             return Math.min(chosenRank - 1, handSize - 1);
         } else {
