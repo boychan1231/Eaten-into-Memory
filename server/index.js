@@ -155,7 +155,9 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (req.url === '/' || req.url === '/health') {
+  const pathname = new URL(req.url || '/', 'http://localhost').pathname;
+
+  if (pathname === '/' || pathname === '/health') {
     const openRooms = getOpenLobbyRooms();
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(
@@ -169,7 +171,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (req.url === '/rooms') {
+  if (pathname === '/rooms') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(
       JSON.stringify({
