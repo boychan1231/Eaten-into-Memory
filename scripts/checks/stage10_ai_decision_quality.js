@@ -586,5 +586,106 @@ export function stage10AiDecisionQualityTest() {
         scenarios++;
     }
 
+    // 審查回歸測試：
+    // 1. 已進化時魔與非時魔不可誤觸進化短路；2. 低行動強度小手牌不跨過中位數反轉方向；
+    // 3. critical 處境仍應正確分類候選安全／危險卡；4. 時之惡在惡之牽引回合挑選能命中時魔之小時卡。
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        ctx.checkChance = () => true;
+
+        // 1a. 已進化時魔（時針）持有滿足進化配方之小時卡時，makeAIChoice 不應誤觸 canEvolveSafely 而搶大牌
+        const evolved = demon('REV_EVOLVED_BID', 3, '時針');
+        evolved.hand = [10, 20, 30, 40, 50, 60].map(v => ({ value: v }));
+        evolved.initialHandCount = 6;
+        evolved.hourCards = [
+            { number: 1, ageGroup: '少年', isPrecious: true },
+            { number: 2, ageGroup: '青年', isPrecious: false },
+            { number: 3, ageGroup: '中年', isPrecious: false }
+        ];
+        const evolvedState = {
+            gameMode: '5P', roundMarker: 6, sinTargetingMode: 'default',
+            currentDrawnHourCards: [{ number: 7, isPrecious: false }, { number: 11, isPrecious: false }],
+            players: [evolved, demon('REV_EVOLVED_P2', 9), demon('REV_EVOLVED_P3', 6),
+                { id: 'REV_EVOLVED_SIN', type: '時之惡', currentClockPosition: 2, isEjected: false }]
+        };
+        const evolvedPlayed = ctx.makeAIChoice(evolved, evolvedState);
+        assert.ok(evolvedPlayed.value <= 30,
+            `已進化時魔在安全位面對高數值小時卡應維持守勢出小牌，不得誤觸進化搶大牌，實際出牌=${evolvedPlayed.value}`);
+
+        // 1b. 非時魔（受詛者）即使持有滿足進化配方之小時卡，chooseHourCardForAI 也不得誤觸進化短路而跳過珍貴卡
+        const cursedWithEvoCards = {
+            id: 'REV_CURSED_HOUR', type: '受詛者', roleCard: '受詛者',
+            currentClockPosition: 2, isEjected: false, mana: 3,
+            hand: [{ value: 50 }, { value: 60 }], initialHandCount: 6,
+            hourCards: [
+                { number: 1, ageGroup: '少年', isPrecious: true },
+                { number: 2, ageGroup: '青年', isPrecious: false },
+                { number: 3, ageGroup: '中年', isPrecious: false }
+            ]
+        };
+        const cursedHourState = {
+            gameMode: '5P', sinTargetingMode: 'default',
+            players: [cursedWithEvoCards, demon('REV_CURSED_D', 9),
+                { id: 'REV_CURSED_SIN', type: '時之惡', currentClockPosition: 10, isEjected: false }]
+        };
+        const cursedDrawn = [
+            { number: 8, ageGroup: '少年', isPrecious: false },
+            { number: 4, ageGroup: '青年', isPrecious: true }
+        ];
+        const cursedChosen = ctx.chooseHourCardForAI(cursedHourState, cursedWithEvoCards, cursedDrawn);
+        assert.equal(cursedChosen.number, 4,
+            '受詛者不得因手牌滿足時魔進化配方而短路選走第 1 張非珍貴卡');
+
+        // 2. 低行動強度 (actionStrength=1) 搭配少量手牌 (4張) 時，小牌守勢不得跨過中位數反轉出最大牌
+        const lowSmallHand = demon('REV_MIDPOINT_CAP', 3, '時針');
+        lowSmallHand.hand = [10, 20, 30, 40].map(v => ({ value: v }));
+        lowSmallHand.initialHandCount = 13;
+        const lowSmallState = {
+            gameMode: '3P', roundMarker: 9, sinTargetingMode: 'default',
+            currentDrawnHourCards: [{ number: 5 }, { number: 6 }],
+            players: [lowSmallHand, demon('REV_MIDPOINT_P2', 8), demon('REV_MIDPOINT_P3', 7)]
+        };
+        const lowSmallProfile = ctx.getAIActionStrength(lowSmallHand, lowSmallState);
+        assert.equal(lowSmallProfile.actionStrength, 1);
+        const lowSmallPlayed = ctx.makeAIChoice(lowSmallHand, lowSmallState);
+        assert.ok(lowSmallPlayed.value <= 20,
+            `低強度在 4 張手牌安全巡航時應停在下半區中位數 (<=20)，不得反轉出大牌，實際出牌=${lowSmallPlayed.value}`);
+
+        // 3. critical 處境仍應正確分類安全與危險候選小時卡
+        const critDemon = demon('REV_CRIT_CLASSIFY', 10);
+        const critState = {
+            gameMode: '5P', sinTargetingMode: 'default',
+            currentDrawnHourCards: [{ number: 3 }, { number: 12 }],
+            players: [critDemon, demon('REV_CRIT_P2', 7),
+                { id: 'REV_CRIT_SIN', type: '時之惡', currentClockPosition: 4, isEjected: false }]
+        };
+        const critSit = ctx.getAIPlayerSituation(critDemon, critState);
+        assert.equal(critSit.level, 'critical');
+        assert.deepEqual(Array.from(critSit.safeCandidateCards, c => c.number), [3],
+            'critical 處境仍須正確識別安全候選小時卡');
+        assert.deepEqual(Array.from(critSit.dangerousCandidateCards, c => c.number), [12],
+            'critical 處境仍須正確識別危險候選小時卡');
+
+        // 4. 時之惡於惡之牽引模式挑小時卡，應選擇靠近時魔以命中懲罰的牌，而非遠離自己舊位置
+        const sinHunter = {
+            id: 'REV_SIN_HUNT', type: '時之惡', roleCard: '時之惡',
+            currentClockPosition: 10, isEjected: false, mana: 2,
+            hand: [{ value: 50 }], initialHandCount: 6, hourCards: []
+        };
+        const sinHuntState = {
+            gameMode: '5P', sinTargetingMode: 'sin',
+            players: [sinHunter, demon('REV_SIN_D1', 11),
+                { id: 'REV_SIN_C1', type: '受詛者', currentClockPosition: 4, isEjected: false }]
+        };
+        const sinDrawn = [
+            { number: 4, isPrecious: false }, // 離舊位 10 最遠 (dist 6)，只命中受詛者
+            { number: 11, isPrecious: false } // 就在時魔同格 (dist 0)，精準命中時魔
+        ];
+        const sinChosen = ctx.chooseHourCardForAI(sinHuntState, sinHunter, sinDrawn);
+        assert.equal(sinChosen.number, 11,
+            '時之惡在惡之牽引回合應挑選能命中時魔的小時卡，而非遠離自己舊位置');
+        scenarios++;
+    }
+
     return `${scenarios} 個固定情境通過：3P 毒牌避讓／逃生／安全巡航、4P／5P 逃生與資源保留，以及三種模式的小時卡風險選擇`;
 }

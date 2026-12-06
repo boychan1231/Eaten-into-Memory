@@ -127,6 +127,9 @@
                     hourHandMoveCount: Number(p.hourHandMoveCount || 0),
                     targetRoleName: p.targetRoleName || '時針',
                     currentClockPosition: p.currentClockPosition !== undefined ? p.currentClockPosition : null,
+                    initialHandCount: Number.isFinite(Number(p.initialHandCount)) && Number(p.initialHandCount) > 0
+                        ? Number(p.initialHandCount)
+                        : (Array.isArray(p.hand) ? p.hand.length : 0),
                     hand: clonePlain(p.hand || []),
                     hourCards: clonePlain(p.hourCards || []),
                     giftCards: clonePlain(p.giftCards || [])

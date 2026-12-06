@@ -90,6 +90,15 @@ function isTimeDemonEvolutionTargetCard(player, card) {
     return addsPreciousProgress || addsAgeProgress || addsNumberProgress || addsFiveCardProgress;
 }
 
+function isUnEvolved5PTimeDemon(player, gameState) {
+    return Boolean(
+        player &&
+        player.type === '時魔' &&
+        !['時針', '分針', '秒針'].includes(player.roleCard) &&
+        gameState?.gameMode === '5P'
+    );
+}
+
 // 依角色既定目標產生「優勢」判斷條件；角色目標只用於分類，不直接改變選牌。
 function getAIRoleGoalPredicate(player, gameState) {
     if (!player || !gameState) return null;
@@ -107,8 +116,7 @@ function getAIRoleGoalPredicate(player, gameState) {
         return card => card.isPrecious === true;
     }
 
-    if (player.type === '時魔' && !['時針', '分針', '秒針'].includes(player.roleCard)) {
-        if (gameState.gameMode !== '5P') return null;
+    if (isUnEvolved5PTimeDemon(player, gameState)) {
         return (card, demonPlayer) => isTimeDemonEvolutionTargetCard(demonPlayer, card);
     }
 
@@ -118,7 +126,7 @@ function getAIRoleGoalPredicate(player, gameState) {
 
 // 取得角色在指定處境下的基礎行動強度（1–5）。
 function getAIBaseActionStrength(player, situationLevel) {
-    if (!player || !Object.prototype.hasOwnProperty.call(AI_ACTION_STRENGTH_LABELS, 3)) return null;
+    if (!player) return null;
 
     let roleKey = 'general';
     if (player.type === '時之惡') {
@@ -217,16 +225,6 @@ function getAIPlayerSituation(player, gameState, options = {}) {
         : getAIRoleGoalPredicate(player, gameState);
     const safeRoleGoalCards = [];
 
-    if (isCurrentlyTargeted) {
-        return {
-            level: 'critical',
-            isCurrentlyTargeted: true,
-            safeCandidateCards,
-            dangerousCandidateCards: candidateCards.slice(),
-            roleGoalCards: safeRoleGoalCards
-        };
-    }
-
     for (const card of candidateCards) {
         if (!card || typeof card.number !== 'number' || !Number.isFinite(card.number)) continue;
         const projectedTargets = getAIPenaltyTargets(gameState, { [player.id]: card.number });
@@ -242,12 +240,20 @@ function getAIPlayerSituation(player, gameState, options = {}) {
         }
     }
 
-    let level = dangerousCandidateCards.length > 0 ? 'dangerous' : 'safe';
-    if (level === 'safe' && safeRoleGoalCards.length > 0) level = 'advantage';
+    let level;
+    if (isCurrentlyTargeted) {
+        level = 'critical';
+    } else if (dangerousCandidateCards.length > 0) {
+        level = 'dangerous';
+    } else if (safeRoleGoalCards.length > 0) {
+        level = 'advantage';
+    } else {
+        level = 'safe';
+    }
 
     return {
         level,
-        isCurrentlyTargeted: false,
+        isCurrentlyTargeted,
         safeCandidateCards,
         dangerousCandidateCards,
         roleGoalCards: safeRoleGoalCards
@@ -471,7 +477,6 @@ function tryApplySecondHandSwapAI(player, gameState, chosenCard) {
     if (typeof isMinuteCardPlayedInGame !== 'function') return chosenCard;
 
     const hand = Array.isArray(player.hand) ? player.hand : [];
-    const myPos = player.currentClockPosition;
 
     // 直接使用與 penalty.js 相同的受罰對象集合，避免兩套規則分歧。
     const isDangerous = getAIPenaltyTargets(gameState).some(p => p.id === player.id);
@@ -550,10 +555,17 @@ function makeAIChoice3P(player, gameState) {
 
     function pickIndex(rankA, rankB, isFromSmallest) {
         // 強度只調節策略既定方向上的投入程度，不改變「搶前位／避後位」的目標方向。
-        // rank 越接近 1，代表越偏向該方向的極端順位。
+        // rank 越接近 1，代表越偏向該方向的極端順位；低強度往中位數收斂但不跨入反方向半區。
         const rankShift = 3 - actionStrength;
-        const adjustedRankA = Math.max(1, Math.min(handSize, rankA + rankShift));
-        const adjustedRankB = Math.max(1, Math.min(handSize, rankB + rankShift));
+        const adjustRank = (rank) => {
+            if (rankShift > 0) {
+                const cap = Math.min(handSize, Math.max(rank, Math.ceil(handSize / 2)));
+                return Math.max(1, Math.min(cap, rank + rankShift));
+            }
+            return Math.max(1, Math.min(handSize, rank + rankShift));
+        };
+        const adjustedRankA = adjustRank(rankA);
+        const adjustedRankB = adjustRank(rankB);
         const chosenRank = checkChance(0.5) ? adjustedRankA : adjustedRankB;
         if (isFromSmallest) {
             return Math.min(chosenRank - 1, handSize - 1);
@@ -723,9 +735,17 @@ function makeAIChoice(player, gameState) {
 
     function pickIndex(rankA, rankB, isFromSmallest) {
         // 一般難度以行動強度調節策略指定方向的投入順位；簡單難度維持原有順位。
+        // 低強度往中位數收斂但不跨入反方向半區。
         const rankShift = isEasy ? 0 : 3 - actionStrength;
-        const adjustedRankA = Math.max(1, Math.min(handSize, rankA + rankShift));
-        const adjustedRankB = Math.max(1, Math.min(handSize, rankB + rankShift));
+        const adjustRank = (rank) => {
+            if (rankShift > 0) {
+                const cap = Math.min(handSize, Math.max(rank, Math.ceil(handSize / 2)));
+                return Math.max(1, Math.min(cap, rank + rankShift));
+            }
+            return Math.max(1, Math.min(handSize, rank + rankShift));
+        };
+        const adjustedRankA = adjustRank(rankA);
+        const adjustedRankB = adjustRank(rankB);
         const chosenRank = checkChance(0.5) ? adjustedRankA : adjustedRankB;
         if (isFromSmallest) {
             return Math.min(chosenRank - 1, handSize - 1);
@@ -834,14 +854,18 @@ function makeAIChoice(player, gameState) {
             const heldPrecious = heldCards.filter(c => c.isPrecious).length;
             const hasPreciousOnBoard = drawnHours.some(c => c.isPrecious);
 
-            // 1. 評估進化候選，以及取得該牌後能否避開本回合實際受罰。
+            // 1. 僅針對 5P 尚未進化的幼體時魔評估進化候選，避免已進化時魔誤觸短路。
             let canEvolveNow = false;
             let canEvolveSafely = false;
             const canYoungDemonBlockPenalty =
                 !gameState.abilityMarker &&
                 typeof player.roleCard === 'string' && player.roleCard.includes('幼') &&
                 !player.shieldUsed && (player.mana || 0) >= 3;
-            if (typeof checkEvolutionCondition === 'function') {
+            if (
+                isUnEvolved5PTimeDemon(player, gameState) &&
+                typeof checkEvolutionCondition === 'function' &&
+                !checkEvolutionCondition({ hourCards: heldCards })?.met
+            ) {
                 const evolutionCards = drawnHours.filter(card =>
                     checkEvolutionCondition({ hourCards: [...heldCards, card] })?.met
                 );
@@ -1137,8 +1161,12 @@ function chooseHourCardForAI(gameState, player, drawnCards) {
     const heldNumbers = new Set(heldCards.map(c => c.number));
     const heldPreciousCount = heldCards.filter(c => c.isPrecious).length;
 
-    // 1. 進化條件立即達成檢查：若有某張卡能立即讓幼體時魔達成進化，最高優先挑選！
-    if (typeof checkEvolutionCondition === 'function') {
+    // 1. 進化條件立即達成檢查：僅限 5P 尚未進化的幼體時魔，避免已進化時魔或非時魔誤觸短路。
+    if (
+        isUnEvolved5PTimeDemon(player, gameState) &&
+        typeof checkEvolutionCondition === 'function' &&
+        !checkEvolutionCondition({ hourCards: heldCards })?.met
+    ) {
         const evoCandidate = strategicDrawnCards.find(card => {
             return checkEvolutionCondition({ hourCards: [...heldCards, card] })?.met;
         });
@@ -1162,17 +1190,35 @@ function chooseHourCardForAI(gameState, player, drawnCards) {
     const isAtMaxHourValue = getAIPenaltyTargets(gameState).some(p => p.id === player?.id);
 
     if (targetingMode === 'sin' && sinPos !== null) {
-        // 惡之牽引模式：避開離時之惡最近的位置，挑選離時之惡最遠的卡牌
-        const sorted = strategicDrawnCards.slice().sort((a, b) => {
-            const distA = clockDist(a.number, sinPos);
-            const distB = clockDist(b.number, sinPos);
-            if (distA !== distB) return distB - distA; // 距離遠者優先
-            if (heldPreciousCount < 2) return (b.isPrecious === true) - (a.isPrecious === true);
-            return a.number - b.number;
-        });
-        const target = sorted[0];
-        const idx = drawnCards.findIndex(c => c === target);
-        if (idx !== -1) return drawnCards.splice(idx, 1)[0];
+        if (player?.type === '時之惡') {
+            // 惡之牽引模式下的時之惡：優先挑選落位後能命中時魔（其次受詛者）的獵殺位置
+            const sorted = strategicDrawnCards.slice().sort((a, b) => {
+                const targetsA = getAIPenaltyTargets(gameState, { [player.id]: a.number });
+                const targetsB = getAIPenaltyTargets(gameState, { [player.id]: b.number });
+                const hitsDemonA = targetsA.some(t => t.type === '時魔') ? 1 : 0;
+                const hitsDemonB = targetsB.some(t => t.type === '時魔') ? 1 : 0;
+                if (hitsDemonA !== hitsDemonB) return hitsDemonB - hitsDemonA;
+                const hitsAnyA = targetsA.some(t => t.id !== player.id) ? 1 : 0;
+                const hitsAnyB = targetsB.some(t => t.id !== player.id) ? 1 : 0;
+                if (hitsAnyA !== hitsAnyB) return hitsAnyB - hitsAnyA;
+                return a.number - b.number;
+            });
+            const target = sorted[0];
+            const idx = drawnCards.findIndex(c => c === target);
+            if (idx !== -1) return drawnCards.splice(idx, 1)[0];
+        } else {
+            // 惡之牽引模式下的時魔／受詛者：避開離時之惡最近的位置，挑選離時之惡最遠的卡牌
+            const sorted = strategicDrawnCards.slice().sort((a, b) => {
+                const distA = clockDist(a.number, sinPos);
+                const distB = clockDist(b.number, sinPos);
+                if (distA !== distB) return distB - distA; // 距離遠者優先
+                if (heldPreciousCount < 2) return (b.isPrecious === true) - (a.isPrecious === true);
+                return a.number - b.number;
+            });
+            const target = sorted[0];
+            const idx = drawnCards.findIndex(c => c === target);
+            if (idx !== -1) return drawnCards.splice(idx, 1)[0];
+        }
     } else if (isAtMaxHourValue) {
         // 預設模式且自身在最高位：優先挑選數值最小的卡牌避險
         const sorted = strategicDrawnCards.slice().sort((a, b) => {

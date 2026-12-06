@@ -84,6 +84,23 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-07
+- **`fix(ai)`: 修復進化短路誤觸、低行動強度順位越界、`critical` 候選卡分類、時之惡牽引挑牌方向與存檔 `initialHandCount` 序列化**
+  - **問題原因**：
+    1. `makeAIChoice()` 與 `chooseHourCardForAI()` 呼叫 `checkEvolutionCondition()` 時未排除已進化時魔（`時針／分針／秒針`）與非時魔角色（`時之惡`、`受詛者`），導致中後期持續短路跳過守勢、避罰與行動強度邏輯。
+    2. `makeAIChoice3P()` 與 `makeAIChoice()` 的 `pickIndex()` 在手牌較少且低行動強度時直接夾在 `handSize`，會跨過中位數反轉策略方向。
+    3. `getAIPlayerSituation()` 於 `critical` 狀態提早回傳空 `safeCandidateCards`；`chooseHourCardForAI()` 在 `sinTargetingMode === 'sin'` 時未針對時之惡本人反轉挑牌方向；`save_code.js` 未序列化 `initialHandCount`。
+  - **修改目標**：限定進化判定僅作用於 5P 未進化幼體時魔；低強度順位收斂上限限制於手牌中位數（`Math.ceil(handSize / 2)`）；`getAIPlayerSituation()` 先完成候選卡分類再定級；時之惡於惡之牽引模式改挑最能命中時魔／受詛者之小時卡；補齊 `save_code.js` 欄位、清理冗餘變數並補齊 Stage 10 回歸測試，同時整理 `CHANGELOG.md` 日期順序。
+  - **改動檔案**：`js/core/ai_engine.js`, `js/core/save_code.js`, `scripts/checks/stage10_ai_decision_quality.js`, `docs/CHANGELOG.md`。
+- **[`b165d0a`](https://github.com/boychan1231/Eaten-into-Memory/commit/b165d0a)／[`277435f`](https://github.com/boychan1231/Eaten-into-Memory/commit/277435f) `feat(ai)`: 將行動強度整合至 4P／5P 一般難度小時卡挑選**
+  - **修改目標**：於 `chooseHourCardForAI()` 依行動強度調節非硬性目標（如時代補齊次要排序）的投入程度；均衡或更高沿用原本首選，低強度（1–2）時保留改選次佳候選之彈性，並於 `stage10_ai_decision_quality.js` 補齊測試。
+- **[`7d4f955`](https://github.com/boychan1231/Eaten-into-Memory/commit/7d4f955) `feat(ai)`: 將五級行動強度整合至 4P／5P 一般難度出牌順位**
+  - **修改目標**：行動強度調節 AI 對既定策略方向的分鐘牌順位投入程度；強度越高，越傾向該策略指定方向的順位極端，強度越低則向中間順位移動。
+  - **實作範圍**：`makeAIChoice()` 一般難度的共用 `pickIndex()`；時魔、時之惡、受詛者及其他角色原有策略分支均沿用原本方向與優先順序。
+  - **相容性**：簡單難度維持原有順位；3P／PURE 繼續使用既有專屬策略；進化、危急逃生、珍貴卡目標及早期王牌保留規則不另行改寫。
+  - **測試**：`scripts/checks/stage10_ai_decision_quality.js` 新增 4P／5P 高低資源固定局面，驗證時魔、時之惡與受詛者在不同投入強度下仍沿用各自策略方向；同步更新安全守勢的強度 4 預期。
+  - **驗證狀態**：GitHub Actions Run #198（`9d50ef5`）完整 `npm run verify` 通過。
+
 ### 2026-12-06
 - **`feat(ai)`: 時針能力加入四級分鐘牌手牌強度評分**
   - **問題原因**：時針 AI 原本只依據頂端小時卡數值、珍貴卡及自身鐘面位置決定是否移牌，沒有考慮自己剩餘分鐘牌的競爭力；當手牌中高數值分鐘牌較少時，AI 仍可能保留高風險小時卡，未能反映其較弱的搶牌能力。
@@ -339,11 +356,3 @@
     4. 所有投票資格、門檻與推進結果均由伺服器判定；客戶端僅顯示票數及送出投票／撤回意圖。
     5. 房間切換先驗證目標房間及容量，再離開原房間，避免無效加入造成原房間席位流失。
   - **驗證狀態**：GitHub Actions 的 `npm run verify` 已於本次 Commit 通過；另已擴充 `server/test_client.js`，涵蓋單人票不足、撤回投票、雙人通過、斷線 AI 接管、原席位恢復與 Token 輪替，但此 WebSocket 實戰測試尚未連接伺服器執行。
-
-### 2026-12-07
-- **[`7d4f955`](https://github.com/boychan1231/Eaten-into-Memory/commit/7d4f955) `feat(ai)`: 將五級行動強度整合至 4P／5P 一般難度出牌順位**
-  - **修改目標**：行動強度調節 AI 對既定策略方向的分鐘牌順位投入程度；強度越高，越傾向該策略指定方向的順位極端，強度越低則向中間順位移動。
-  - **實作範圍**：`makeAIChoice()` 一般難度的共用 `pickIndex()`；時魔、時之惡、受詛者及其他角色原有策略分支均沿用原本方向與優先順序。
-  - **相容性**：簡單難度維持原有順位；3P／PURE 繼續使用既有專屬策略；進化、危急逃生、珍貴卡目標及早期王牌保留規則不另行改寫。
-  - **測試**：`scripts/checks/stage10_ai_decision_quality.js` 新增 4P／5P 高低資源固定局面，驗證時魔、時之惡與受詛者在不同投入強度下仍沿用各自策略方向；同步更新安全守勢的強度 4 預期。
-  - **驗證狀態**：GitHub Actions Run #198（`9d50ef5`）完整 `npm run verify` 通過。
