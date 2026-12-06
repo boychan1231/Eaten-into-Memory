@@ -242,6 +242,7 @@ function maybeTriggerSinPreRoundDiscard(gameState) {
         const idx = sinPlayer.hand.findIndex(c => c && c.value === chosen.value);
         if (idx !== -1) {
             sinPlayer.hand.splice(idx, 1);
+            sinPlayer.initialHandCount = sinPlayer.hand.length;
             gameState.sinPreRoundDiscardDoneRound = gameState.gameRound;
             appLogger.log(`◆【時之惡】第 ${gameState.gameRound} 局開局棄牌：${sinPlayer.name} 棄掉 [${chosen.value}]。`);
         }
@@ -276,6 +277,7 @@ function handleHumanSinPreRoundDiscard(gameState, choice) {
     if (idx === -1) return false;
 
     sinPlayer.hand.splice(idx, 1);
+    sinPlayer.initialHandCount = sinPlayer.hand.length;
     gameState.sinPreRoundDiscardDoneRound = gameState.gameRound;
     gameState.waitingSinPreRoundDiscard = false;
     gameState.waitingSinPreRoundDiscardPlayerId = null;
@@ -1343,7 +1345,8 @@ function endGameRound(gameState) {
         player.gearCards = initialGear; 
         player.mana = isPure ? 0 : player.gearCards;
         player.hand = gameState.originalHandSets[handSetIndex].map(c => ({ ...c }));
-        
+        player.initialHandCount = player.hand.length;
+
         player.specialAbilityUsed = false; 
 
         if (player.type !== '時之惡' && player.type !== '受詛者') {
@@ -1414,6 +1417,11 @@ function endGameRound(gameState) {
             }
         }
     }
+
+    // 落後追趕額外分鐘卡亦屬新一局的起始資源，納入初始手牌張數。
+    gameState.players.forEach(player => {
+        player.initialHandCount = Array.isArray(player.hand) ? player.hand.length : 0;
+    });
 
     appLogger.log(`--- 準備開始第 ${gameState.gameRound} 局遊戲 ---`);
 	
