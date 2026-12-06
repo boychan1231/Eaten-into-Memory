@@ -622,7 +622,11 @@ export class HeadlessGameEngine {
         return { ok: false, message: 'MP 不足（需要 1 MP）' };
       }
       const targetPlayed = Array.isArray(this.gs.minuteDiscard)
-        && this.gs.minuteDiscard.some((d) => d && (d.originalValue ?? d.value) === swapTo);
+        && this.gs.minuteDiscard.some((d) =>
+          d
+          && (typeof d.gameRound !== 'number' || d.gameRound === this.gs.gameRound)
+          && (d.originalValue ?? d.value) === swapTo
+        );
       if (!targetPlayed) {
         return { ok: false, message: `本局尚未打出分鐘卡 ${swapTo}，無法互換` };
       }
