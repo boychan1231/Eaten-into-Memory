@@ -1,4 +1,50 @@
 // ai_engine.js - 3P / 5P AI 決策與異能判定引擎
+// 依照 penalty.js 的實際結算規則，統一計算本回合受罰對象。
+// positionOverrides 可用於評估分針移動後的位置，不會修改玩家狀態。
+function getAIPenaltyTargets(gameState, positionOverrides = {}) {
+    if (!gameState || !Array.isArray(gameState.players)) return [];
+
+    const mode = gameState.gameMode || (typeof getGameMode === 'function' ? getGameMode() : '5P');
+    const targetingMode = gameState.sinTargetingMode || 'default';
+    const isPure = typeof mode === 'string' && mode.startsWith('PURE');
+    const getPosition = p => Object.prototype.hasOwnProperty.call(positionOverrides, p.id)
+        ? positionOverrides[p.id]
+        : p.currentClockPosition;
+
+    if (isPure) {
+        const candidates = gameState.players.filter(p => !p.isEjected && typeof getPosition(p) === 'number');
+        if (candidates.length === 0) return [];
+        const maxPos = Math.max(...candidates.map(getPosition));
+        return candidates.filter(p => getPosition(p) === maxPos);
+    }
+
+    const sinPlayer = gameState.players.find(p => p.type === '時之惡' && !p.isEjected);
+    // penalty.js 在非 3P 模式下，若時之惡不在場或尚未落位，整次懲罰結算不指定目標。
+    if (mode !== '3P' && (!sinPlayer || !getPosition(sinPlayer))) return [];
+
+    if (targetingMode === 'default' || mode === '3P') {
+        const candidates = gameState.players.filter(p => {
+            const allowedType = mode === '3P'
+                ? p.type === '時魔'
+                : (p.type === '時魔' || p.type === '受詛者' || p.type === '時之惡');
+            return allowedType && !p.isEjected && Boolean(getPosition(p));
+        });
+        if (candidates.length === 0) return [];
+        const maxPos = Math.max(0, ...candidates.map(getPosition));
+        return candidates.filter(p => getPosition(p) === maxPos);
+    }
+
+    const targets = gameState.players.filter(p =>
+        (p.type === '時魔' || p.type === '受詛者') &&
+        !p.isEjected && Boolean(getPosition(p))
+    );
+    if (targets.length === 0) return [];
+
+    const sinPosition = getPosition(sinPlayer);
+    const closestDistance = Math.min(...targets.map(p => getCircularDistance(getPosition(p), sinPosition)));
+    return targets.filter(p => getCircularDistance(getPosition(p), sinPosition) === closestDistance);
+}
+
 var GAME_CONFIG = (typeof window !== 'undefined' && window.GAME_CONFIG) ? window.GAME_CONFIG : (typeof GAME_CONFIG !== 'undefined' ? GAME_CONFIG : { enableAbilities: false });
 
 function activateSinTargetingAbility(gameState) {
@@ -212,48 +258,8 @@ function tryApplySecondHandSwapAI(player, gameState, chosenCard) {
     const hand = Array.isArray(player.hand) ? player.hand : [];
     const myPos = player.currentClockPosition;
 
-    // 依照本回合實際受罰規則，判斷目前鐘面位置是否已處於危險位置。
-    const isCurrentlyInPenaltyDanger = () => {
-        if (typeof myPos !== 'number') return false;
-
-        const mode = gameState.gameMode || '';
-        const targetingMode = gameState.sinTargetingMode || 'default';
-
-        if (targetingMode === 'default' || mode === '3P') {
-            const eligible = (gameState.players || []).filter(p => {
-                const allowedType = mode === '3P'
-                    ? p.type === '時魔'
-                    : (p.type === '時魔' || p.type === '受詛者' || p.type === '時之惡');
-                return allowedType && !p.isEjected && typeof p.currentClockPosition === 'number';
-            });
-            const otherMax = Math.max(
-                0,
-                ...eligible.filter(p => p.id !== player.id).map(p => p.currentClockPosition)
-            );
-            return myPos >= otherMax;
-        }
-
-        const sinPlayer = (gameState.players || []).find(p =>
-            p.type === '時之惡' && !p.isEjected
-        );
-        const sinPos = sinPlayer?.currentClockPosition;
-        if (typeof sinPos !== 'number') return false;
-
-        const myDistance = getCircularDistance(myPos, sinPos);
-        const otherTargets = (gameState.players || []).filter(p =>
-            (p.type === '時魔' || p.type === '受詛者') &&
-            !p.isEjected &&
-            p.id !== player.id &&
-            typeof p.currentClockPosition === 'number'
-        );
-        if (otherTargets.length === 0) return true;
-        const nearestOtherDistance = Math.min(
-            ...otherTargets.map(p => getCircularDistance(p.currentClockPosition, sinPos))
-        );
-        return myDistance <= nearestOtherDistance;
-    };
-
-    const isDangerous = isCurrentlyInPenaltyDanger();
+    // 直接使用與 penalty.js 相同的受罰對象集合，避免兩套規則分歧。
+    const isDangerous = getAIPenaltyTargets(gameState).some(p => p.id === player.id);
 
     // 細點數分鐘卡定義為 1–15（包含 1 與 15）。
     // chosenCard 已先從手牌移出，因此必須連同它一起計算。
@@ -603,11 +609,8 @@ function makeAIChoice(player, gameState) {
                 });
             }
 
-            // 2. 鐘面危害判定
-            const activeDemons = gameState.players.filter(p => p.type === '時魔' && !p.isEjected);
-            const demonsWithPos = activeDemons.filter(d => typeof d.currentClockPosition === 'number');
-            const maxDemonPos = demonsWithPos.length > 0 ? Math.max(...demonsWithPos.map(d => d.currentClockPosition)) : null;
-            const isDemonAtMax = (maxDemonPos !== null && myPos === maxDemonPos);
+            // 2. 鐘面危害判定：依實際懲罰候選角色與並列規則判斷。
+            const isDemonAtMax = getAIPenaltyTargets(gameState).some(p => p.id === player.id);
             const minDrawnHour = drawnHours.length > 0 ? Math.min(...drawnHours.map(c => c.number)) : 6;
             const maxDrawnHour = drawnHours.length > 0 ? Math.max(...drawnHours.map(c => c.number)) : 6;
 
@@ -825,17 +828,7 @@ function chooseHourCardForAI(gameState, player, drawnCards) {
     const isEasy = (window.GAME_CONFIG?.aiDifficulty === 'easy');
     if (isEasy) {
         // === 原始基礎行為 (簡單) ===
-        const activeTimeDemons = (gameState?.players || [])
-            .filter(p => !p.isEjected && typeof p.currentClockPosition === 'number');
-
-        const maxPos = activeTimeDemons.length
-            ? Math.max(...activeTimeDemons.map(p => p.currentClockPosition))
-            : null;
-
-        const isAtMaxHourValue =
-            (maxPos !== null &&
-             typeof player?.currentClockPosition === 'number' &&
-             player.currentClockPosition === maxPos);
+        const isAtMaxHourValue = getAIPenaltyTargets(gameState).some(p => p.id === player?.id);
 
         const heldCards = (player && Array.isArray(player.hourCards)) ? player.hourCards : [];
         const heldNumbers = new Set(heldCards.map(c => c.number));
@@ -902,10 +895,7 @@ function chooseHourCardForAI(gameState, player, drawnCards) {
         return Math.min(diff, 12 - diff);
     };
 
-    const activeDemons = (gameState?.players || [])
-        .filter(p => !p.isEjected && typeof p.currentClockPosition === 'number');
-    const maxDemonPos = activeDemons.length ? Math.max(...activeDemons.map(p => p.currentClockPosition)) : null;
-    const isAtMaxHourValue = (maxDemonPos !== null && player?.currentClockPosition === maxDemonPos);
+    const isAtMaxHourValue = getAIPenaltyTargets(gameState).some(p => p.id === player?.id);
 
     if (targetingMode === 'sin' && sinPos !== null) {
         // 惡之牽引模式：避開離時之惡最近的位置，挑選離時之惡最遠的卡牌
@@ -1015,37 +1005,10 @@ function minuteHandPostHourAI(gameState) {
 
         if (!canCW && !canCCW) return;
 
-        // 計算受罰風險 (若會被判定為懲罰對象回傳 2，否則回傳 0)
-        const evaluatePenaltyRisk = (testPos) => {
-            const targetingMode = gameState.sinTargetingMode || 'default';
-            const currentMode = gameState.gameMode || (typeof getGameMode === 'function' ? getGameMode() : '5P');
-            const sinPlayer = gameState.players.find(p => p.type === '時之惡' && !p.isEjected);
-            const sinPos = sinPlayer?.currentClockPosition ?? null;
-
-            if (targetingMode === 'default' || currentMode === '3P') {
-                const candidates = gameState.players.filter(p => {
-                    const allowedTypes = (currentMode === '3P') ? (p.type === '時魔') : (p.type === '時魔' || p.type === '受詛者' || p.type === '時之惡');
-                    return allowedTypes && !p.isEjected && typeof p.currentClockPosition === 'number';
-                });
-                const otherMax = candidates.length > 0 ? Math.max(
-                    0,
-                    ...candidates.filter(p => p !== aiPlayer).map(p => p.currentClockPosition)
-                ) : 0;
-                return testPos >= otherMax ? 2 : 0;
-            } else {
-                if (sinPos === null) return 0;
-                const myDist = getCircularDistance(testPos, sinPos);
-                const targets = gameState.players.filter(p =>
-                    (p.type === '時魔' || p.type === '受詛者') &&
-                    !p.isEjected &&
-                    p !== aiPlayer &&
-                    typeof p.currentClockPosition === 'number'
-                );
-                if (targets.length === 0) return 2;
-                const otherMinDist = Math.min(...targets.map(p => getCircularDistance(p.currentClockPosition, sinPos)));
-                return myDist <= otherMinDist ? 2 : 0;
-            }
-        };
+        // 評估移動後是否會成為實際懲罰對象，包含並列受罰情況。
+        const evaluatePenaltyRisk = testPos =>
+            getAIPenaltyTargets(gameState, { [aiPlayer.id]: testPos })
+                .some(p => p.id === aiPlayer.id) ? 2 : 0;
 
         const currentRisk = evaluatePenaltyRisk(oldPos);
         const riskCW = canCW ? evaluatePenaltyRisk(posCW) : 999;
