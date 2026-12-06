@@ -101,7 +101,10 @@ export function stage10AiDecisionQualityTest() {
             players: [ai, demon('P2', 8), demon('P3', 6)]
         };
         const chosen = ctx.makeAIChoice3P(ai, gs);
-        assert.equal(chosen.value, 20, '3P 安全巡航應選第二小分鐘卡，保留較大牌');
+        assert.equal(ctx.getAIActionStrength(ai, gs).actionStrength, 4,
+            '3P 安全巡航測試手牌資源充足，行動強度應提高至積極');
+        assert.equal(chosen.value, 10,
+            '資源充足時應更積極執行安全巡航，使用更低分鐘牌並保留較大牌');
         scenarios++;
     }
 
