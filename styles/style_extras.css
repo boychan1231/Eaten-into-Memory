@@ -3734,6 +3734,9 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
     display: flex;
     flex-direction: column;
     gap: 6px;
+    max-height: 240px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     font-size: 0.84rem;
     color: #b7c4e0;
 }
