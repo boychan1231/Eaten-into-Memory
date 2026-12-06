@@ -179,6 +179,76 @@ export function stage10AiDecisionQualityTest() {
         scenarios++;
     }
 
+    // 第三階段：4P／5P 一般難度以行動強度調節投入順位，不改變角色策略方向。
+    for (const mode of ['4P', '5P']) {
+        ctx.GAME_CONFIG.gameMode = mode;
+
+        const highDemon = demon('AI_4P5P_HIGH_' + mode, 3);
+        highDemon.initialHandCount = 6;
+        const highDemonState = {
+            gameMode: mode, roundMarker: 5, sinTargetingMode: 'default',
+            currentDrawnHourCards: [{ number: 8 }, { number: 11 }],
+            players: [highDemon, demon('AI_4P5P_HIGH_P2_' + mode, 9), demon('AI_4P5P_HIGH_P3_' + mode, 6),
+                { id: 'AI_4P5P_HIGH_SIN_' + mode, type: '時之惡', currentClockPosition: 3, isEjected: false }]
+        };
+        const highDemonProfile = ctx.getAIActionStrength(highDemon, highDemonState);
+        assert.equal(highDemonProfile.situation.level, 'dangerous');
+        assert.equal(highDemonProfile.actionStrength, 4);
+        assert.equal(ctx.makeAIChoice(highDemon, highDemonState).value, 10,
+            mode + ' 時魔高強度應更積極爭取安全守勢所指定的小分鐘牌順位');
+
+        const lowDemon = demon('AI_4P5P_LOW_' + mode, 3);
+        lowDemon.initialHandCount = 20;
+        const lowDemonState = {
+            gameMode: mode, roundMarker: 5, sinTargetingMode: 'default',
+            currentDrawnHourCards: [{ number: 8 }, { number: 11 }],
+            players: [lowDemon, demon('AI_4P5P_LOW_P2_' + mode, 9), demon('AI_4P5P_LOW_P3_' + mode, 6),
+                { id: 'AI_4P5P_LOW_SIN_' + mode, type: '時之惡', currentClockPosition: 3, isEjected: false }]
+        };
+        const lowDemonProfile = ctx.getAIActionStrength(lowDemon, lowDemonState);
+        assert.equal(lowDemonProfile.situation.level, 'dangerous');
+        assert.equal(lowDemonProfile.actionStrength, 2);
+        assert.equal(ctx.makeAIChoice(lowDemon, lowDemonState).value, 30,
+            mode + ' 時魔低強度應降低投入，仍沿用小分鐘牌守勢方向');
+
+        const highSin = { id: 'AI_4P5P_SIN_HIGH_' + mode, type: '時之惡', currentClockPosition: 2,
+            isEjected: false, mana: 0, hand: hand(), initialHandCount: 6 };
+        const highSinState = {
+            gameMode: mode, roundMarker: 5, sinTargetingMode: 'default',
+            currentDrawnHourCards: [{ number: 8 }, { number: 11 }],
+            players: [highSin, demon('AI_4P5P_SIN_D1_' + mode, 8), demon('AI_4P5P_SIN_D2_' + mode, 6),
+                { id: 'AI_4P5P_SIN_C_' + mode, type: '受詛者', currentClockPosition: 4, isEjected: false }]
+        };
+        assert.equal(ctx.getAIActionStrength(highSin, highSinState).actionStrength, 4);
+        assert.equal(ctx.makeAIChoice(highSin, highSinState).value, 10,
+            mode + ' 時之惡高強度應更積極投入攻擊策略指定的順位');
+
+        const lowSin = { ...highSin, id: 'AI_4P5P_SIN_LOW_' + mode, hand: hand(), initialHandCount: 20 };
+        const lowSinState = { ...highSinState, players: [lowSin, ...highSinState.players.slice(1)] };
+        assert.equal(ctx.getAIActionStrength(lowSin, lowSinState).actionStrength, 2);
+        assert.equal(ctx.makeAIChoice(lowSin, lowSinState).value, 30,
+            mode + ' 時之惡低強度應降低投入，但仍維持攻擊策略方向');
+
+        const highCursed = { id: 'AI_4P5P_CURSED_HIGH_' + mode, type: '受詛者', currentClockPosition: 1,
+            isEjected: false, mana: 0, hand: hand(), initialHandCount: 6 };
+        const highCursedState = {
+            gameMode: mode, roundMarker: 5, sinTargetingMode: 'default',
+            currentDrawnHourCards: [{ number: 8 }, { number: 11 }],
+            players: [highCursed, demon('AI_4P5P_CURSED_D1_' + mode, 8), demon('AI_4P5P_CURSED_D2_' + mode, 6),
+                { id: 'AI_4P5P_CURSED_SIN_' + mode, type: '時之惡', currentClockPosition: 12, isEjected: false }]
+        };
+        assert.equal(ctx.getAIActionStrength(highCursed, highCursedState).actionStrength, 5);
+        assert.equal(ctx.makeAIChoice(highCursed, highCursedState).value, 10,
+            mode + ' 受詛者高強度在沒有珍貴卡時應更積極保留資源');
+
+        const lowCursed = { ...highCursed, id: 'AI_4P5P_CURSED_LOW_' + mode, hand: hand(), initialHandCount: 20 };
+        const lowCursedState = { ...highCursedState, players: [lowCursed, ...highCursedState.players.slice(1)] };
+        assert.equal(ctx.getAIActionStrength(lowCursed, lowCursedState).actionStrength, 3);
+        assert.equal(ctx.makeAIChoice(lowCursed, lowCursedState).value, 20,
+            mode + ' 受詛者低強度應降低投入，仍維持資源保留方向');
+        scenarios++;
+    }
+
     // 3P：候選小時卡中，低於其他對手最高位置者應優先，避免成為最高值。
     {
         ctx.GAME_CONFIG.gameMode = '3P';
