@@ -81,51 +81,27 @@ function activateSinTargetingAbility(gameState) {
         return;
     }
 
-    // 新改良演算法（一般）：依環形鐘面幾何距離智能決策
+    // 一般難度：比較兩種模式實際會懲罰哪些角色，避免只看時魔距離而忽略受詛者。
     if (sinPlayer.mana >= COST) {
-        const clockDist = (a, b) => {
-            if (typeof a !== 'number' || typeof b !== 'number') return 999;
-            const diff = Math.abs(a - b);
-            return Math.min(diff, 12 - diff);
-        };
-
-        const sinPos = sinPlayer.currentClockPosition;
-        const demonsWithPos = timeDemons.filter(d => typeof d.currentClockPosition === 'number');
+        const defaultTargets = getAIPenaltyTargets({ ...gameState, sinTargetingMode: 'default' });
+        const sinTargets = getAIPenaltyTargets({ ...gameState, sinTargetingMode: 'sin' });
+        const defaultHitsSin = defaultTargets.some(p => p.id === sinPlayer.id);
+        const defaultHitsDemon = defaultTargets.some(p => p.type === '時魔');
+        const sinHitsDemon = sinTargets.some(p => p.type === '時魔');
 
         let shouldPull = false;
-        if (typeof sinPos === 'number' && demonsWithPos.length > 0) {
-            const minDemonDist = Math.min(...demonsWithPos.map(d => clockDist(d.currentClockPosition, sinPos)));
-            const allPositions = [sinPos, ...demonsWithPos.map(d => d.currentClockPosition)];
-            const maxPos = Math.max(...allPositions);
-
-            // 評估預設模式（最大數值受罰）局面：
-            const demonsAtMax = demonsWithPos.filter(d => d.currentClockPosition === maxPos);
-            const sinTiedAtMax = (sinPos === maxPos && demonsAtMax.length > 0);
-            const sinAloneAtMax = (sinPos === maxPos && demonsAtMax.length === 0);
-
-            // 若有時魔緊貼時之惡（距離 <= 2），牽引能精準懲罰時魔
-            const demonIsClose = (minDemonDist <= 2);
-
-            // 若時魔本身已在 maxPos 且時之惡安全，不需浪費 MP，讓預設機制懲罰時魔
-            const demonAlreadyAtMax = demonsWithPos.some(d => d.currentClockPosition === maxPos && d.currentClockPosition !== sinPos);
-
-            if (sinTiedAtMax) {
-                // 與時魔並列最大值時，時之惡會一同受罰，需牽引避險
-                shouldPull = true;
-            } else if (sinAloneAtMax) {
-                // 時之惡獨自處於最大值：預設模式下免罰並回魔 1 點；僅在有時魔近在身邊時考慮主動牽引處決時魔
-                shouldPull = (demonIsClose && checkChance(0.6));
-            } else if (demonIsClose && (!demonAlreadyAtMax || checkChance(0.5))) {
-                shouldPull = true;
-            }
-        } else {
-            shouldPull = checkChance(0.4);
+        if (defaultHitsSin && sinTargets.length > 0) {
+            // 預設模式會懲罰時之惡本人；只要牽引模式能改由其他合資格角色承受，優先避險。
+            shouldPull = true;
+        } else if (!defaultHitsDemon && sinHitsDemon) {
+            // 預設模式沒有懲罰時魔，而牽引模式能命中時魔，才考慮主動改變目標。
+            shouldPull = checkChance(0.6);
         }
 
         if (shouldPull) {
             sinPlayer.mana -= COST;
             gameState.sinTargetingMode = 'sin';
-            appLogger.log(`◆【時之惡】(AI) 發動惡之牽引！本回合距離「時之惡」最近者受罰。`);
+            appLogger.log(`◆【時之惡】(AI) 發動惡之牽引！本回合依實際距離規則指定受罰對象。`);
             return;
         }
     }
