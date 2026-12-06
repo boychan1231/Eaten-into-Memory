@@ -717,17 +717,22 @@ function makeAIChoice(player, gameState) {
     const myPos = player.currentClockPosition; 
     const hasPosition = myPos !== null;
 
+    const isEasy = (window.GAME_CONFIG?.aiDifficulty === 'easy');
+    let actionStrength = 3;
+    let selectedIndex = 0;
+
     function pickIndex(rankA, rankB, isFromSmallest) {
-        const chosenRank = checkChance(0.5) ? rankA : rankB;
+        // 一般難度以行動強度調節策略指定方向的投入順位；簡單難度維持原有順位。
+        const rankShift = isEasy ? 0 : 3 - actionStrength;
+        const adjustedRankA = Math.max(1, Math.min(handSize, rankA + rankShift));
+        const adjustedRankB = Math.max(1, Math.min(handSize, rankB + rankShift));
+        const chosenRank = checkChance(0.5) ? adjustedRankA : adjustedRankB;
         if (isFromSmallest) {
             return Math.min(chosenRank - 1, handSize - 1);
         } else {
             return Math.max(handSize - chosenRank, 0);
         }
-    }
-
-    const isEasy = (window.GAME_CONFIG?.aiDifficulty === 'easy');
-    let selectedIndex = 0; 
+    } 
 
     if (isEasy) {
         // === 原始基礎行為 (簡單) ===
@@ -806,6 +811,10 @@ function makeAIChoice(player, gameState) {
             selectedIndex = handSize - 1; 
         }
     } else {
+        // 一般難度：以共用處境及資源模型取得投入強度；失效時回退均衡值。
+        const actionProfile = getAIActionStrength(player, gameState);
+        actionStrength = actionProfile?.actionStrength ?? 3;
+
         // === 新改良演算法 (一般) ===
         // 手牌長線節奏控制輔助：前 4 回合若非關鍵救命或立即進化，保留最強殺手牌 (58-60)
         const round = gameState.roundMarker || 1;
