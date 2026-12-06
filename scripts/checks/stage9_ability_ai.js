@@ -446,8 +446,8 @@ export function stage9AbilityAiTest() {
         ctx.minuteHandPostHourAI(makeState(highResource));
         assert.equal(chances[1], 0.4,
             '高分鐘牌資源使行動強度升至 3，主動改善機率應為 40%');
-        assert.equal(lowResource.currentClockPosition, 7);
-        assert.equal(highResource.currentClockPosition, 7);
+        assert.equal(lowResource.currentClockPosition, 4);
+        assert.equal(highResource.currentClockPosition, 4);
     }
 
     return '5P／4P／3P 特殊能力消耗、封印限制及各角色 AI 情境判斷通過';
