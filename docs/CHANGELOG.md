@@ -70,14 +70,28 @@
   - **問題原因**：公開等待房間數量增加時，清單會持續向下延伸，擠壓連線大廳其他內容。
   - **修改目標**：為 `.online-public-rooms` 設定 `240px` 最大高度、垂直捲動及 `overscroll-behavior: contain`，讓房間清單自行捲動而不連帶捲動外層。
   - **改動檔案**：`styles/style_extras.css`（共用樣式，現代版與經典版同步套用）。
-- **驗證狀態**：程式碼修改已提交；GitHub Actions 驗證結果待本次提交觸發後確認。WebSocket 端對端測試尚未執行；`server/package.json` 已宣告 `ws` 依賴及 `test:ws` 指令，但目前可用環境未具備已安裝的 `server/node_modules/ws`，因此不得視為測試通過。
+- **驗證狀態**：程式碼修改已提交；本機 `npm run verify` 全部 11 道關卡通過（`b2348c2`）。WebSocket 端對端測試尚未於本機執行；`server/package.json` 已宣告 `ws` 依賴及 `test:ws` 指令，但目前可用環境未具備已安裝的 `server/node_modules/ws`，因此不得視為測試通過。
+- **`feat(ai)`: 重構秒針 1/60 互換本局範圍判定、位置情境決策與雙選能力互斥優先順序（`df8e068`～`29ed9b4`）**
+  - **問題原因**：原先秒針 1/60 互換僅以 `isMinuteCardPlayedInRound` 命名與判斷，未明確限定為「當前大局（`gameRound`）內」已打出之原始數值；同時秒針 AI 在評估 1/60 互換時未依實際受罰規則判定目前位置危急度、細點數門檻未包含 15，且先評估「蓋放 2 張二選一」再評估 1/60 互換，可能與「1/60 互換優先且同回合與雙選互斥」之策略衝突。
+  - **修改目標**：
+    1. 將 `isMinuteCardPlayedInRound` 統一正名為 `isMinuteCardPlayedInGame` 並限定比對 `gameRound === gameState.gameRound` 之 `originalValue ?? value`，同步對齊核心（`js/core/abilities.js`）、UI 燈號（`js/ui/ui_hand_drag.js`）與線上伺服器驗證（`server/game_engine.js`）。
+    2. 重構 `tryApplySecondHandSwapAI()`：依現行受罰規則（`default`／`3P` 最高刻度或 `sin` 距離時之惡最近）判斷位置危急度；危急且本局已出 60 時將 1 當 60 搶小時卡，安全且缺乏細點數牌（定義為 `1–15` 含邊界，連同已抽出的 `chosenCard` 計算）且本局已出 1 時將 60 當 1 避險。
+    3. 於 `makeAIChoice3P()` 與 `makeAIChoice()` 將 1/60 互換判定提前至「蓋放 2 張二選一」之前，一旦發動互換即立刻回傳，確保兩種秒針能力同回合完全互斥；並於 `scripts/checks/stage9_ability_ai.js` 補齊本局範圍、位置情境、15 點邊界與互斥優先權自動化測試。
+  - **改動檔案**：`js/core/abilities.js`, `js/core/ai_engine.js`, `js/ui/ui_hand_drag.js`, `server/game_engine.js`, `scripts/checks/stage9_ability_ai.js`。
 
 
 ### 2026-12-05
-- **`fix(online)`: 修復線上房間遊玩時分鐘牌比較視窗（`#minute-clash-overlay`）沒有出現的問題**
+- **`fix(online)`: 修復線上房間遊玩時分鐘牌比較視窗（`#minute-clash-overlay`）沒有出現的問題（`b5de65c`）**
   - **問題原因**：線上模式開牌結算於伺服器端（`server/game_engine.js`）執行並透過 `REVEAL_BIDS` 事件廣播，但前端 `js/ui/ui_online_lobby.js` 收到 `REVEAL_BIDS` 時僅寫入日誌、未呼叫 `window.playMinuteClashAnimation()`，且 `adaptServerStateToLocal()` 將 `isPlayingMinuteClash` 固定為 `false`。
   - **修改目標**：於 `js/ui/ui_online_lobby.js` 在收到 `REVEAL_BIDS` 事件時依座位順與排序後點數組裝 `preSortChoices`／`sortedChoices` 觸發三階段分鐘牌比較動畫，補齊回合去重、同步期間狀態保護、流程欄「2 比牌揭曉」顯示、退場刷新與回大廳／終局／斷線自動清場；並於 `js/ui/ui_animations.js` 放行線上表情按鈕避免誤關視窗。
   - **改動檔案**：`js/ui/ui_online_lobby.js`, `js/ui/ui_animations.js`, `docs/CHANGELOG.md`。
+
+- **`feat(multiplayer)`: 新增 Cloud Run 自動喚醒、冷啟動重試、公開房間清單與一鍵快速配對（`ff899fc`）**
+  - **問題原因**：部署於 Google Cloud Run 的連線伺服器閒置休眠後首次連線會因冷啟動逾時失敗，且玩家必須手動交換房號才能組隊，進入門檻較高。
+  - **修改目標**：
+    1. 伺服器端（`server/index.js`）新增 CORS 支援、`GET /rooms` 公開等待房查詢、WebSocket `LIST_ROOMS` 與 `QUICK_MATCH`（自動加入現有公開房或建立新房號）指令，並同步更新 `docs/MULTIPLAYER_PROTOCOL.md` 與 `server/test_client.js`。
+    2. 前端雙入口（`index.html`、`classic.html`）與 `js/ui/ui_online_lobby.js`、`js/ui/ui.js` 新增「一鍵快速配對」「整理公開房」按鈕與公開房間清單，切入連線分頁時自動呼叫 `wakeUpAndRefreshRooms()` 喚醒雲端伺服器，並於冷啟動連線失敗時自動延遲重試最多 2 次。
+  - **改動檔案**：`index.html`, `classic.html`, `js/ui/ui.js`, `js/ui/ui_online_lobby.js`, `styles/style_extras.css`, `server/index.js`, `server/test_client.js`, `docs/MULTIPLAYER_PROTOCOL.md`。
 
 - **`docs(rules)`: 將 7 條 UI 與響應式開發防錯守則正式寫入 `AGENTS.md` 與 `docs/CHANGELOG.md`**
   - **問題原因**：近期多次 UI 修改陸續暴露高權重 `!important` 誤藏文案、極矮橫屏缺少替代關閉路徑、局部堆疊上下文遮擋浮層、HTML 行內固定尺寸與側欄靜默裁切等回歸問題，需沉澱為強制執行的專案守則。
