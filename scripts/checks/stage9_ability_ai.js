@@ -110,7 +110,6 @@ export function stage9AbilityAiTest() {
         assert.equal(ctx.getMinuteHandStrengthScore(makePlayer([40, 49])), 75);
         assert.equal(ctx.getMinuteHandStrengthScore(makePlayer([50, 60])), 100);
         assert.equal(ctx.getMinuteHandStrengthScore({ hand: [] }), null);
-        scenarios++;
     }
 
     // 5P 時針：手牌弱時提高移走 10 號危險牌的機率，手牌強時降低機率。
@@ -124,7 +123,6 @@ export function stage9AbilityAiTest() {
         assert.equal(chances.length, 2);
         assert.equal(chances[0], 0.725, '弱手牌的移牌機率應由 60% 提高至 72.5%');
         assert.equal(chances[1], 0.35, '強手牌的移牌機率應由 60% 降低至 35%');
-        scenarios++;
         ctx.checkChance = () => true;
     }
 
