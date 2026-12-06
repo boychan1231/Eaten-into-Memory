@@ -1083,7 +1083,20 @@ function chooseHourCardForAI3P(gameState, player, drawnCards) {
         return a.number - b.number;
     });
 
-    const chosen = scoredCards[0].card;
+    // 行動強度只調節同一最低風險層級內的軟性選擇，不可跨越風險層級。
+    // 強度 3–5 沿用最小數值首選；強度 1–2 才有機會改選同風險的次佳牌。
+    const actionProfile = getAIActionStrength(player, gameState, { candidateHourCards: drawnCards });
+    const actionStrength = actionProfile?.actionStrength ?? 3;
+    const lowestRisk = scoredCards[0].risk;
+    const safestCandidates = scoredCards.filter(entry => entry.risk === lowestRisk);
+    let chosen = safestCandidates[0].card;
+
+    if (actionStrength < 3 && safestCandidates.length > 1) {
+        const alternative = safestCandidates[1].card;
+        const preferredChance = actionStrength === 1 ? 0.55 : 0.7;
+        if (!checkChance(preferredChance)) chosen = alternative;
+    }
+
     const idx = drawnCards.findIndex(c => c === chosen);
     if (idx !== -1) {
         return drawnCards.splice(idx, 1)[0];
