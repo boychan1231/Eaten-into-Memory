@@ -705,7 +705,8 @@ export function stage10AiDecisionQualityTest() {
         const lowProfile = ctx.getAIActionStrength(lowCommitment, lowState, {
             candidateHourCards: [{ number: 2 }, { number: 3 }, { number: 10 }]
         });
-        assert.equal(lowProfile.actionStrength, 1);
+        assert.equal(lowProfile.actionStrength, 2,
+            '候選包含危險卡時屬危險處境，進化後時魔低資源強度應由 3 調整為 2');
         const lowDrawn = [{ number: 2 }, { number: 3 }, { number: 10 }];
         const lowChosen = ctx.chooseHourCardForAI3P(lowState, lowCommitment, lowDrawn);
         assert.equal(lowChosen.number, 3,
