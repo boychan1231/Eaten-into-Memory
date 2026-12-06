@@ -392,7 +392,7 @@ export function stage9AbilityAiTest() {
         ctx.checkChance = () => { chanceCalls++; return true; };
         const ai = {
             id: 'MIN_NO_RESERVE', type: '時魔', roleCard: '分針',
-            currentClockPosition: 8, mana: 3, isEjected: false,
+            currentClockPosition: 5, mana: 3, isEjected: false,
             specialAbilityUsed: false, pickedHourThisTurn: true,
             hand: [50, 52, 56, 60].map(value => ({ value })), initialHandCount: 4
         };
@@ -400,12 +400,12 @@ export function stage9AbilityAiTest() {
             gameMode: '5P', abilityMarker: false,
             players: [
                 ai,
-                { id: 'MIN_NO_RESERVE_D', type: '時魔', currentClockPosition: 6, isEjected: false },
-                { id: 'MIN_NO_RESERVE_C', type: '受詛者', currentClockPosition: 4, isEjected: false },
+                { id: 'MIN_NO_RESERVE_D', type: '時魔', currentClockPosition: 8, isEjected: false },
+                { id: 'MIN_NO_RESERVE_C', type: '受詛者', currentClockPosition: 3, isEjected: false },
                 { id: 'MIN_NO_RESERVE_S', type: '時之惡', currentClockPosition: 2, isEjected: false },
                 { id: 'HUMAN', type: '時魔', currentClockPosition: 1, isEjected: false }
             ],
-            clockFace: clockFace([1, 3, 5, 7, 9])
+            clockFace: clockFace([1, 2, 3, 4, 6])
         };
         ctx.minuteHandPostHourAI(gs);
         assert.equal(ai.currentClockPosition, 8);
@@ -421,7 +421,7 @@ export function stage9AbilityAiTest() {
 
         const makeSafeMinuteHand = (id, values) => ({
             id, type: '時魔', roleCard: '分針',
-            currentClockPosition: 8, mana: 4, isEjected: false,
+            currentClockPosition: 5, mana: 4, isEjected: false,
             specialAbilityUsed: false, pickedHourThisTurn: true,
             hand: values.map(value => ({ value })), initialHandCount: values.length
         });
@@ -429,12 +429,12 @@ export function stage9AbilityAiTest() {
             gameMode: '5P', abilityMarker: false,
             players: [
                 ai,
-                { id: ai.id + '_D', type: '時魔', currentClockPosition: 6, isEjected: false },
-                { id: ai.id + '_C', type: '受詛者', currentClockPosition: 4, isEjected: false },
+                { id: ai.id + '_D', type: '時魔', currentClockPosition: 8, isEjected: false },
+                { id: ai.id + '_C', type: '受詛者', currentClockPosition: 3, isEjected: false },
                 { id: ai.id + '_S', type: '時之惡', currentClockPosition: 2, isEjected: false },
                 { id: 'HUMAN', type: '時魔', currentClockPosition: 1, isEjected: false }
             ],
-            clockFace: clockFace([1, 3, 5, 7, 9])
+            clockFace: clockFace([1, 2, 3, 4, 6])
         });
 
         const lowResource = makeSafeMinuteHand('MIN_STRENGTH_LOW', [1, 2, 3, 4]);
