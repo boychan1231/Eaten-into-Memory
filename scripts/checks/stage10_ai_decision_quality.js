@@ -229,5 +229,84 @@ export function stage10AiDecisionQualityTest() {
         scenarios++;
     }
 
+
+    // 共用四級處境判斷：3P 只比較時魔，並按候選小時卡推演受罰結果。
+    {
+        ctx.GAME_CONFIG.gameMode = '3P';
+        const ai = demon('SITUATION_3P', 4);
+        const gs = {
+            gameMode: '3P',
+            currentDrawnHourCards: [{ number: 10 }, { number: 3 }],
+            players: [ai, demon('SITUATION_3P_P2', 8), demon('SITUATION_3P_P3', 6)]
+        };
+        assert.equal(ctx.getAIPlayerSituation(ai, gs).level, 'dangerous',
+            '目前安全但存在會令自己成為最高位置的候選牌，應判為危險');
+        const safeOnly = { ...gs, currentDrawnHourCards: [{ number: 2 }, { number: 3 }] };
+        assert.equal(ctx.getAIPlayerSituation(ai, safeOnly).level, 'safe',
+            '目前未受罰且候選牌均安全，應判為安全');
+        assert.equal(ctx.getAIPlayerSituation(ai, safeOnly, {
+            roleGoalPredicate: card => card.number === 3
+        }).level, 'advantage',
+        '安全候選牌能推進角色目標時，應判為優勢');
+        ai.currentClockPosition = 9;
+        assert.equal(ctx.getAIPlayerSituation(ai, gs).level, 'critical',
+            '目前已是實際受罰對象，應判為危急');
+        scenarios++;
+    }
+
+    // 4P 預設模式：候選牌推演必須納入時魔、受詛者與時之惡的實際受罰規則。
+    {
+        ctx.GAME_CONFIG.gameMode = '4P';
+        const ai = demon('SITUATION_4P_D', 6);
+        const cursed = { id: 'SITUATION_4P_C', type: '受詛者', currentClockPosition: 8, isEjected: false };
+        const sin = { id: 'SITUATION_4P_S', type: '時之惡', currentClockPosition: 4, isEjected: false };
+        const gs = {
+            gameMode: '4P', sinTargetingMode: 'default',
+            currentDrawnHourCards: [{ number: 9 }],
+            players: [ai, cursed, sin, demon('SITUATION_4P_OTHER', 3)]
+        };
+        assert.equal(ctx.getAIPlayerSituation(ai, gs).level, 'dangerous',
+            '4P 預設模式應把受詛者納入最高位置比較');
+        ai.currentClockPosition = 8;
+        assert.equal(ctx.getAIPlayerSituation(ai, gs).level, 'critical',
+            '4P 預設模式並列最高亦屬危急');
+        scenarios++;
+    }
+
+    // 惡之牽引：只比較時魔與受詛者，並按距離時之惡的規則推演。
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const ai = demon('SITUATION_PULL_D', 2);
+        const cursed = { id: 'SITUATION_PULL_C', type: '受詛者', currentClockPosition: 7, isEjected: false };
+        const sin = { id: 'SITUATION_PULL_S', type: '時之惡', currentClockPosition: 6, isEjected: false };
+        const gs = {
+            gameMode: '5P', sinTargetingMode: 'sin',
+            currentDrawnHourCards: [{ number: 5 }, { number: 1 }],
+            players: [ai, cursed, sin, demon('SITUATION_PULL_OTHER', 11)]
+        };
+        assert.equal(ctx.getAIPlayerSituation(ai, gs).level, 'dangerous',
+            '牽引模式應按與時之惡的距離判斷候選牌風險');
+        assert.equal(ctx.getAIPlayerSituation(ai, { ...gs, currentDrawnHourCards: [{ number: 1 }] }).level, 'safe',
+            '牽引模式下遠離時之惡的候選位置應視為安全');
+        scenarios++;
+    }
+
+    // PURE：以全體玩家最高位置規則判斷，不套用時魔／受詛者角色篩選。
+    {
+        ctx.GAME_CONFIG.gameMode = 'PURE_3P';
+        const ai = { id: 'SITUATION_PURE', type: 'pure', currentClockPosition: 4, isEjected: false };
+        const gs = {
+            gameMode: 'PURE_3P',
+            currentDrawnHourCards: [{ number: 8 }],
+            players: [ai, { id: 'SITUATION_PURE_P2', type: 'pure', currentClockPosition: 7, isEjected: false }]
+        };
+        assert.equal(ctx.getAIPlayerSituation(ai, gs).level, 'dangerous',
+            'PURE 模式候選牌應按全體最高位置規則推演');
+        ai.currentClockPosition = 8;
+        assert.equal(ctx.getAIPlayerSituation(ai, gs).level, 'critical',
+            'PURE 模式目前最高位置應判為危急');
+        scenarios++;
+    }
+
     return `${scenarios} 個固定情境通過：3P 毒牌避讓／逃生／安全巡航、4P／5P 逃生與資源保留，以及三種模式的小時卡風險選擇`;
 }
