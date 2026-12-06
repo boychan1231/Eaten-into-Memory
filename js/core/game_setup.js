@@ -564,6 +564,7 @@ function initializeGame(roles = null) {
     
     gameState.players.forEach((player, index) => {
         player.hand = gameState.originalHandSets[index].map(card => ({...card}));
+        player.initialHandCount = player.hand.length;
         const initialGear = gameState.originalGearSets[index];
         player.gearCards = initialGear; 
         player.mana = isPure ? 0 : player.gearCards;
