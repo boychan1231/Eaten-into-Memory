@@ -157,6 +157,27 @@ export function stage9AbilityAiTest() {
         assert.equal(ctx.isMinuteCardPlayedInGame({ ...gs, gameRound: 2 }, 60), true);
     }
 
+    // 秒針兩種能力互斥範圍僅限本回合：已使用互換時不可再使用雙牌能力；
+    // 新回合重置 specialAbilityUsed 後，符合條件便可再次使用。
+    {
+        const player = {
+            id: 'SECMUTUAL',
+            roleCard: '秒針',
+            isEjected: false,
+            mana: 3,
+            hand: [{ value: 1 }],
+            specialAbilityUsed: true
+        };
+        const gs = {
+            gameRound: 3,
+            abilityMarker: false,
+            minuteDiscard: [{ value: 60, originalValue: 60, gameRound: 3, roundMarker: 2 }]
+        };
+        assert.equal(ctx.canUseSecondHandSwap(gs, player, 1, 60), false);
+        player.specialAbilityUsed = false;
+        assert.equal(ctx.canUseSecondHandSwap(gs, player, 1, 60), true);
+    }
+
     // 秒針本局較早回合已有人打出 60，AI 互換後必定直接打出該牌，不再發動二選一。
     {
         ctx.GAME_CONFIG.gameMode = '5P';
