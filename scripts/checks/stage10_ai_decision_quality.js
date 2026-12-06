@@ -105,6 +105,47 @@ export function stage10AiDecisionQualityTest() {
         scenarios++;
     }
 
+    // 第三階段：3P 一般難度的行動強度調節投入順位，但不改變原策略方向。
+    {
+        ctx.GAME_CONFIG.gameMode = '3P';
+        const ai = demon('AI_3P_STRENGTH_HIGH', 3);
+        ai.initialHandCount = 6;
+        ai.hand = [40, 50, 50, 50, 60, 60].map(value => ({ value }));
+        const gs = {
+            gameMode: '3P',
+            roundMarker: 5,
+            currentDrawnHourCards: [{ number: 8 }, { number: 11 }],
+            players: [ai, demon('AI_3P_STRENGTH_HIGH_P2', 8), demon('AI_3P_STRENGTH_HIGH_P3', 6)]
+        };
+        const profile = ctx.getAIActionStrength(ai, gs);
+        assert.equal(profile.situation.level, 'dangerous');
+        assert.equal(profile.actionStrength, 4, '資源充足時應提高至積極');
+        const chosen = ctx.makeAIChoice3P(ai, gs);
+        assert.equal(chosen.value, 40,
+            '安全巡航策略方向是保留較高牌；強度提高時應投入更低順位牌（小分鐘牌）');
+        scenarios++;
+    }
+
+    {
+        ctx.GAME_CONFIG.gameMode = '3P';
+        const ai = demon('AI_3P_STRENGTH_LOW', 3);
+        ai.initialHandCount = 20;
+        ai.hand = [1, 2, 3, 4, 5, 6].map(value => ({ value }));
+        const gs = {
+            gameMode: '3P',
+            roundMarker: 5,
+            currentDrawnHourCards: [{ number: 8 }, { number: 11 }],
+            players: [ai, demon('AI_3P_STRENGTH_LOW_P2', 8), demon('AI_3P_STRENGTH_LOW_P3', 6)]
+        };
+        const profile = ctx.getAIActionStrength(ai, gs);
+        assert.equal(profile.situation.level, 'dangerous');
+        assert.equal(profile.actionStrength, 2, '資源不足時應降低至保守');
+        const chosen = ctx.makeAIChoice3P(ai, gs);
+        assert.equal(chosen.value, 3,
+            '資源不足時應降低投入，較安全巡航策略會採用較高順位分鐘牌');
+        scenarios++;
+    }
+
     // 4P／5P：自身為最高位置且有更低小時卡時，應優先爭取逃生。
     for (const mode of ['4P', '5P']) {
         ctx.GAME_CONFIG.gameMode = mode;
