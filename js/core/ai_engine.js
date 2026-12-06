@@ -1119,6 +1119,8 @@ function chooseHourCardForAI(gameState, player, drawnCards) {
     }
 
     // === 新改良演算法 (一般) ===
+    const actionProfile = getAIActionStrength(player, gameState, { candidateHourCards: drawnCards });
+    const actionStrength = actionProfile?.actionStrength ?? 3;
     const heldCards = (player && Array.isArray(player.hourCards)) ? player.hourCards : [];
     const canYoungDemonBlockPenalty =
         player?.type === '時魔' && !gameState.abilityMarker &&
@@ -1207,7 +1209,17 @@ function chooseHourCardForAI(gameState, player, drawnCards) {
     });
 
     const finalTarget = sortedByAgeNeed[0];
-    const finalIdx = drawnCards.findIndex(c => c === finalTarget);
+
+    // 行動強度只調節非硬性目標的投入程度：
+    // 均衡或更高沿用原本首選；低強度時，才有機會改選次佳候選以保留策略彈性。
+    let committedTarget = finalTarget;
+    if (actionStrength < 3 && sortedByAgeNeed.length > 1) {
+        const alternativeTarget = sortedByAgeNeed[1];
+        const preferredChance = actionStrength === 1 ? 0.55 : 0.7;
+        if (!checkChance(preferredChance)) committedTarget = alternativeTarget;
+    }
+
+    const finalIdx = drawnCards.findIndex(c => c === committedTarget);
     if (finalIdx === -1) return null;
     return drawnCards.splice(finalIdx, 1)[0];
 }
