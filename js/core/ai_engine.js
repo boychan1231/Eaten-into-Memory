@@ -210,7 +210,6 @@ function tryApplySecondHandSwapAI(player, gameState, chosenCard) {
     if (typeof isMinuteCardPlayedInGame !== 'function') return chosenCard;
 
     const hand = Array.isArray(player.hand) ? player.hand : [];
-    const drawnHours = Array.isArray(gameState.currentDrawnHourCards) ? gameState.currentDrawnHourCards : [];
     const myPos = player.currentClockPosition;
 
     // 依照本回合實際受罰規則，判斷目前鐘面位置是否已處於危險位置。
