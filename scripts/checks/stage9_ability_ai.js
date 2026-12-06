@@ -190,7 +190,11 @@ export function stage9AbilityAiTest() {
             gameMode: '5P', gameRound: 4, roundMarker: 8, abilityMarker: false,
             currentDrawnHourCards: [{ number: 2 }, { number: 3 }],
             minuteDiscard: [{ value: 60, originalValue: 60, gameRound: 4, roundMarker: 2 }],
-            players: [ai, { id: 'OPP', type: '時魔', currentClockPosition: 8, isEjected: false }]
+            players: [
+                ai,
+                { id: 'OPP', type: '時魔', currentClockPosition: 8, isEjected: false },
+                { id: 'SIN', type: '時之惡', currentClockPosition: 5, isEjected: false }
+            ]
         };
         const originalCheckChance = ctx.checkChance;
         let calls = 0;
