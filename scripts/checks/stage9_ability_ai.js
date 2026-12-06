@@ -357,5 +357,98 @@ export function stage9AbilityAiTest() {
         assert.equal(pureState.hourDeck.at(-1).number, 12);
     }
 
+
+    // 分針 AI：危急時即使只有基本能力成本的 MP，也必須優先逃生。
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const ai = {
+            id: 'MIN_ESCAPE', type: '時魔', roleCard: '分針',
+            currentClockPosition: 10, mana: 2, isEjected: false,
+            specialAbilityUsed: false, pickedHourThisTurn: true,
+            hand: [1, 2, 3, 4].map(value => ({ value })), initialHandCount: 4
+        };
+        const gs = {
+            gameMode: '5P', abilityMarker: false,
+            players: [
+                ai,
+                { id: 'MIN_ESCAPE_D', type: '時魔', currentClockPosition: 8, isEjected: false },
+                { id: 'MIN_ESCAPE_C', type: '受詛者', currentClockPosition: 6, isEjected: false },
+                { id: 'MIN_ESCAPE_S', type: '時之惡', currentClockPosition: 4, isEjected: false },
+                { id: 'HUMAN', type: '時魔', currentClockPosition: 2, isEjected: false }
+            ],
+            clockFace: clockFace([1, 2, 3, 4, 5, 7, 11])
+        };
+        ctx.minuteHandPostHourAI(gs);
+        assert.equal(ai.currentClockPosition, 7,
+            '分針目前是受罰對象時，即使只有 2 MP 也必須使用可支付成本的安全逃生方向');
+        assert.equal(ai.mana, 0);
+        assert.equal(ai.specialAbilityUsed, true);
+    }
+
+    // 分針 AI：安全位置但 MP 少於 4 時，不得主動改善位置。
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        let chanceCalls = 0;
+        ctx.checkChance = () => { chanceCalls++; return true; };
+        const ai = {
+            id: 'MIN_NO_RESERVE', type: '時魔', roleCard: '分針',
+            currentClockPosition: 8, mana: 3, isEjected: false,
+            specialAbilityUsed: false, pickedHourThisTurn: true,
+            hand: [50, 52, 56, 60].map(value => ({ value })), initialHandCount: 4
+        };
+        const gs = {
+            gameMode: '5P', abilityMarker: false,
+            players: [
+                ai,
+                { id: 'MIN_NO_RESERVE_D', type: '時魔', currentClockPosition: 6, isEjected: false },
+                { id: 'MIN_NO_RESERVE_C', type: '受詛者', currentClockPosition: 4, isEjected: false },
+                { id: 'MIN_NO_RESERVE_S', type: '時之惡', currentClockPosition: 2, isEjected: false },
+                { id: 'HUMAN', type: '時魔', currentClockPosition: 1, isEjected: false }
+            ],
+            clockFace: clockFace([1, 3, 5, 7, 9])
+        };
+        ctx.minuteHandPostHourAI(gs);
+        assert.equal(ai.currentClockPosition, 8);
+        assert.equal(ai.mana, 3);
+        assert.equal(chanceCalls, 0, 'MP 少於 4 時不應進入主動改善機率判斷');
+    }
+
+    // 分針 AI：MP 充足時，主動改善機率由五級行動強度調節。
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const chances = [];
+        ctx.checkChance = chance => { chances.push(chance); return true; };
+
+        const makeSafeMinuteHand = (id, values) => ({
+            id, type: '時魔', roleCard: '分針',
+            currentClockPosition: 8, mana: 4, isEjected: false,
+            specialAbilityUsed: false, pickedHourThisTurn: true,
+            hand: values.map(value => ({ value })), initialHandCount: values.length
+        });
+        const makeState = ai => ({
+            gameMode: '5P', abilityMarker: false,
+            players: [
+                ai,
+                { id: ai.id + '_D', type: '時魔', currentClockPosition: 6, isEjected: false },
+                { id: ai.id + '_C', type: '受詛者', currentClockPosition: 4, isEjected: false },
+                { id: ai.id + '_S', type: '時之惡', currentClockPosition: 2, isEjected: false },
+                { id: 'HUMAN', type: '時魔', currentClockPosition: 1, isEjected: false }
+            ],
+            clockFace: clockFace([1, 3, 5, 7, 9])
+        });
+
+        const lowResource = makeSafeMinuteHand('MIN_STRENGTH_LOW', [1, 2, 3, 4]);
+        ctx.minuteHandPostHourAI(makeState(lowResource));
+        assert.equal(chances[0], 0.1,
+            '低分鐘牌資源使行動強度降至 1，主動改善機率應為 10%');
+
+        const highResource = makeSafeMinuteHand('MIN_STRENGTH_HIGH', [50, 52, 56, 60]);
+        ctx.minuteHandPostHourAI(makeState(highResource));
+        assert.equal(chances[1], 0.4,
+            '高分鐘牌資源使行動強度升至 3，主動改善機率應為 40%');
+        assert.equal(lowResource.currentClockPosition, 7);
+        assert.equal(highResource.currentClockPosition, 7);
+    }
+
     return '5P／4P／3P 特殊能力消耗、封印限制及各角色 AI 情境判斷通過';
 }
