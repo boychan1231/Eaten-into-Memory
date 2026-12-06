@@ -45,6 +45,67 @@ function getAIPenaltyTargets(gameState, positionOverrides = {}) {
     return targets.filter(p => getCircularDistance(getPosition(p), sinPosition) === closestDistance);
 }
 
+
+// 評估 AI 玩家目前的四級處境。
+// level: critical（危急）、dangerous（危險）、safe（安全）、advantage（優勢）。
+// candidateHourCards 可覆寫目前翻開的小時卡；roleGoalPredicate 用來識別符合角色目標的候選卡。
+// 優勢必須同時滿足：候選卡符合角色目標，而且取得後不會令自己成為受罰對象。
+function getAIPlayerSituation(player, gameState, options = {}) {
+    if (!player || !gameState || !Array.isArray(gameState.players)) return null;
+
+    const currentTargets = getAIPenaltyTargets(gameState);
+    const isCurrentlyTargeted = currentTargets.some(target => target.id === player.id);
+    const candidateCards = Array.isArray(options.candidateHourCards)
+        ? options.candidateHourCards
+        : (Array.isArray(gameState.currentDrawnHourCards) ? gameState.currentDrawnHourCards : []);
+    const safeCandidateCards = [];
+    const dangerousCandidateCards = [];
+    const roleGoalPredicate = typeof options.roleGoalPredicate === 'function'
+        ? options.roleGoalPredicate
+        : null;
+    const safeRoleGoalCards = [];
+
+    if (isCurrentlyTargeted) {
+        return {
+            level: 'critical',
+            isCurrentlyTargeted: true,
+            safeCandidateCards,
+            dangerousCandidateCards: candidateCards.slice(),
+            roleGoalCards: safeRoleGoalCards
+        };
+    }
+
+    for (const card of candidateCards) {
+        if (!card || typeof card.number !== 'number' || !Number.isFinite(card.number)) continue;
+        const projectedTargets = getAIPenaltyTargets(gameState, { [player.id]: card.number });
+        const becomesTargeted = projectedTargets.some(target => target.id === player.id);
+
+        if (becomesTargeted) {
+            dangerousCandidateCards.push(card);
+        } else {
+            safeCandidateCards.push(card);
+            if (roleGoalPredicate && roleGoalPredicate(card, player, gameState)) {
+                safeRoleGoalCards.push(card);
+            }
+        }
+    }
+
+    let level = dangerousCandidateCards.length > 0 ? 'dangerous' : 'safe';
+    if (level === 'safe' && safeRoleGoalCards.length > 0) level = 'advantage';
+
+    return {
+        level,
+        isCurrentlyTargeted: false,
+        safeCandidateCards,
+        dangerousCandidateCards,
+        roleGoalCards: safeRoleGoalCards
+    };
+}
+
+if (typeof window !== 'undefined') {
+    window.getAIPlayerSituation = getAIPlayerSituation;
+}
+
 var GAME_CONFIG = (typeof window !== 'undefined' && window.GAME_CONFIG) ? window.GAME_CONFIG : (typeof GAME_CONFIG !== 'undefined' ? GAME_CONFIG : { enableAbilities: false });
 
 function activateSinTargetingAbility(gameState) {
