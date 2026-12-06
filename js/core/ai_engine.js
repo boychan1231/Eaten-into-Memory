@@ -144,6 +144,32 @@ function activateSinSealAI(gameState) {
     }
 }
 
+// 將時針 AI 的分鐘牌手牌換算為 0–100 的平均強度分數。
+// 四個區間依牌值高低給予 1–4 級分：1–19=1、20–39=2、40–49=3、50–60=4。
+function getMinuteHandStrengthScore(player) {
+    const hand = Array.isArray(player?.hand) ? player.hand : [];
+    if (hand.length === 0) return null;
+
+    const scoreByBand = value => {
+        if (typeof value !== 'number' || value < 1 || value > 60) return 0;
+        if (value >= 50) return 4;
+        if (value >= 40) return 3;
+        if (value >= 20) return 2;
+        return 1;
+    };
+
+    const totalScore = hand.reduce((sum, card) => sum + scoreByBand(card?.value), 0);
+    return (totalScore / (hand.length * 4)) * 100;
+}
+
+// 手牌越弱（高數值分鐘牌密度越低），越傾向移走高風險小時卡。
+// 以 50 分作基準，每相差 10 分調整 5 個百分點；限制於 0.1–0.95。
+function getHourHandMoveChance(baseChance, handStrengthScore) {
+    if (typeof handStrengthScore !== 'number') return baseChance;
+    const adjustedChance = baseChance + (50 - handStrengthScore) / 200;
+    return Math.max(0.1, Math.min(0.95, adjustedChance));
+}
+
 // ✅ AI 時針預知與移牌決策函式
 function hourHandPreMinuteAI(gameState) {
     if (typeof gameState?.gameMode === 'string' && gameState.gameMode.startsWith('PURE')) return;
@@ -182,9 +208,9 @@ function hourHandPreMinuteAI(gameState) {
                 // 12 與 11 是致命大牌，強烈建議移到底部避險
                 if (topCard.number >= 11) {
                     shouldMove = true;
-                } else if (topCard.number >= 9 && checkChance(0.7)) {
+                } else if (topCard.number >= 9 && checkChance(getHourHandMoveChance(0.7, getMinuteHandStrengthScore(aiPlayer)))) {
                     shouldMove = true;
-                } else if (aiPlayer.currentClockPosition !== null && topCard.number >= aiPlayer.currentClockPosition && topCard.number >= 8 && checkChance(0.6)) {
+                } else if (aiPlayer.currentClockPosition !== null && topCard.number >= aiPlayer.currentClockPosition && topCard.number >= 8 && checkChance(getHourHandMoveChance(0.6, getMinuteHandStrengthScore(aiPlayer)))) {
                     // 比自己當前位置大且偏高，移開以策安全
                     shouldMove = true;
                 } else {
@@ -199,10 +225,10 @@ function hourHandPreMinuteAI(gameState) {
                 } else if (topCard.number === 12) {
                     // 2. 12 號是最高危險區，極高風險，強烈建議移到底部
                     shouldMove = true;
-                } else if (topCard.number >= 10 && checkChance(0.6)) {
-                    // 3. 高數值卡偏危險，有較大機率移開
+                } else if (topCard.number >= 10 && checkChance(getHourHandMoveChance(0.6, getMinuteHandStrengthScore(aiPlayer)))) {
+                    // 3. 高數值卡偏危險；手牌較弱時提高移牌意願，手牌較強時保留原始牌頂競爭機會
                     shouldMove = true;
-                } else if (aiPlayer.currentClockPosition !== null && topCard.number === aiPlayer.currentClockPosition && checkChance(0.5)) {
+                } else if (aiPlayer.currentClockPosition !== null && topCard.number === aiPlayer.currentClockPosition && checkChance(getHourHandMoveChance(0.5, getMinuteHandStrengthScore(aiPlayer)))) {
                     // 4. 與自身位置相同，若抽出無法推進，考慮移開
                     shouldMove = true;
                 }
