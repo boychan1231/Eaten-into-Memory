@@ -660,12 +660,21 @@ function resolveMinuteCardSelection(gameState, choices, options = {}) {
                     wantsHourCard = true;
                 }
             } else {
-                if (myPos !== null && drawnHours.length > 0 && drawnHours.every(c => c.number < myPos)) {
-                    // 全部小時卡都小於目前位置，拿了無法推進且易受罰，傾向選小牌防守
+                const currentlyTargeted = typeof getAIPenaltyTargets === 'function' &&
+                    getAIPenaltyTargets(gameState).some(p => p.id === player?.id);
+                const safeHourCards = drawnHours.filter(card =>
+                    typeof getAIPenaltyTargets !== 'function' ||
+                    !getAIPenaltyTargets(gameState, { [player.id]: card.number }).some(p => p.id === player.id)
+                );
+
+                if (currentlyTargeted) {
+                    // 目前正是實際受罰對象：只有取得後能脫離受罰名單，才爭取小時卡。
+                    wantsHourCard = safeHourCards.length > 0;
+                } else if (drawnHours.length > 0 && safeHourCards.length === 0) {
+                    // 所有候選牌都會令自己成為受罰對象，避免為了拿牌而主動承擔風險。
                     wantsHourCard = false;
-                }
-                if (drawnHours.some(c => c.isPrecious)) {
-                    // 有珍貴卡，強烈想要搶先選牌
+                } else if (drawnHours.some(c => c.isPrecious && safeHourCards.includes(c))) {
+                    // 珍貴卡只有在取得後不會成為受罰對象時，才提高搶牌意願。
                     wantsHourCard = true;
                 }
             }
