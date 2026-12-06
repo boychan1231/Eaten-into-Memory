@@ -174,8 +174,12 @@ export function stage10AiDecisionQualityTest() {
             currentDrawnHourCards: [{ number: 8 }, { number: 11 }],
             players: [ai, demon('P2_' + mode, 9), demon('P3_' + mode, 6), { id: 'SIN_' + mode, type: '時之惡', currentClockPosition: 3, isEjected: false }]
         };
+        const profile = ctx.getAIActionStrength(ai, gs);
+        assert.equal(profile.actionStrength, 4,
+            mode + ' 安全守勢測試手牌資源充足，行動強度應提高至積極');
         const chosen = ctx.makeAIChoice(ai, gs);
-        assert.equal(chosen.value, 20, mode + ' 安全守勢應使用低分鐘卡並保留高牌');
+        assert.equal(chosen.value, 10,
+            mode + ' 資源充足時應更積極執行安全守勢，仍以小分鐘牌保留高牌');
         scenarios++;
     }
 
