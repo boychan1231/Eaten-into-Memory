@@ -308,5 +308,117 @@ export function stage10AiDecisionQualityTest() {
         scenarios++;
     }
 
+
+    // 第二階段：資源係數 R = Q × S，驗證手牌數量與強度乘算。
+    {
+        const resourcePlayer = {
+            initialHandCount: 8,
+            hand: [50, 40, 20, 1].map(value => ({ value }))
+        };
+        assert.equal(ctx.getMinuteHandStrengthScore(resourcePlayer), 62.5,
+            '手牌平均強度應按四個既定數值區間計算');
+        assert.equal(ctx.getAIResourceCoefficient(resourcePlayer), 0.3125,
+            '資源係數應為 (4/8) × 0.625');
+        resourcePlayer.hand = [50, 50, 50].map(value => ({ value }));
+        resourcePlayer.initialHandCount = 10;
+        assert.equal(ctx.getAIResourceCoefficient(resourcePlayer), 0.3,
+            'R < 0.35 應正確反映資源不足');
+        resourcePlayer.hand = Array.from({ length: 7 }, () => ({ value: 50 }));
+        resourcePlayer.initialHandCount = 20;
+        assert.equal(ctx.getAIResourceCoefficient(resourcePlayer), 0.35,
+            'R = 0.35 屬資源一般，不應判為不足');
+        resourcePlayer.hand = Array.from({ length: 13 }, () => ({ value: 50 }));
+        assert.equal(ctx.getAIResourceCoefficient(resourcePlayer), 0.65,
+            'R = 0.65 屬資源一般，不應判為充足');
+        resourcePlayer.hand = Array.from({ length: 14 }, () => ({ value: 50 }));
+        assert.equal(ctx.getAIResourceCoefficient(resourcePlayer), 0.7,
+            'R > 0.65 應正確反映資源充足');
+        scenarios++;
+    }
+
+    // 第二階段：五類角色在四級處境下的基礎行動強度。
+    {
+        const cases = [
+            [{ type: 'pure' }, [5, 3, 2, 3]],
+            [{ type: '時之惡' }, [5, 3, 3, 5]],
+            [{ type: '受詛者' }, [5, 3, 4, 5]],
+            [{ type: '時魔', roleCard: '幼體' }, [5, 3, 3, 4]],
+            [{ type: '時魔', roleCard: '秒針' }, [5, 3, 2, 2]]
+        ];
+        const levels = ['critical', 'dangerous', 'safe', 'advantage'];
+        for (const [player, expected] of cases) {
+            for (let i = 0; i < levels.length; i++) {
+                assert.equal(ctx.getAIBaseActionStrength(player, levels[i]), expected[i],
+                    player.type + '/' + (player.roleCard || '') + ' 的 ' + levels[i] + ' 基礎強度錯誤');
+            }
+        }
+        scenarios++;
+    }
+
+    // 第二階段：資源調整限制於 1–5，且危急時固定維持 5。
+    {
+        ctx.GAME_CONFIG.gameMode = '3P';
+        const ai = demon('ACTION_RESOURCE_LOW', 4);
+        ai.initialHandCount = 20;
+        ai.hand = Array.from({ length: 3 }, () => ({ value: 50 }));
+        const safeState = {
+            gameMode: '3P',
+            currentDrawnHourCards: [{ number: 2 }],
+            players: [ai, demon('ACTION_RESOURCE_P2', 8), demon('ACTION_RESOURCE_P3', 6)]
+        };
+        const low = ctx.getAIActionStrength(ai, safeState);
+        assert.equal(low.situation.level, 'safe');
+        assert.equal(low.baseStrength, 3);
+        assert.equal(low.resourceAdjustment, -1);
+        assert.equal(low.actionStrength, 2);
+
+        ai.currentClockPosition = 9;
+        const critical = ctx.getAIActionStrength(ai, safeState);
+        assert.equal(critical.situation.level, 'critical');
+        assert.equal(critical.resourceAdjustment, 0);
+        assert.equal(critical.actionStrength, 5,
+            '危急時即使資源係數不足，行動強度仍必須維持 5');
+        assert.equal(critical.actionLabel, '極度積極');
+        scenarios++;
+    }
+
+    // 第二階段：角色目標只用於判斷「優勢」，不改變候選卡或遊戲狀態。
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const cursed = {
+            id: 'GOAL_CURSED', type: '受詛者', currentClockPosition: 1,
+            isEjected: false, hand: [], hourCards: []
+        };
+        const demonPlayer = demon('GOAL_CURSED_D', 8);
+        const sin = { id: 'GOAL_CURSED_SIN', type: '時之惡', currentClockPosition: 12, isEjected: false };
+        const preciousState = {
+            gameMode: '5P', sinTargetingMode: 'default',
+            currentDrawnHourCards: [{ number: 2, isPrecious: true }],
+            players: [cursed, demonPlayer, sin]
+        };
+        assert.equal(ctx.getAIPlayerSituation(cursed, preciousState).level, 'advantage',
+            '受詛者取得安全珍貴卡應分類為優勢');
+
+        const young = demon('GOAL_YOUNG', 3, '幼體');
+        young.hourCards = [{ number: 1, ageGroup: '少年', isPrecious: false }];
+        const evolutionState = {
+            gameMode: '5P', sinTargetingMode: 'default',
+            currentDrawnHourCards: [{ number: 2, ageGroup: '青年', isPrecious: false }],
+            players: [young, demon('GOAL_YOUNG_P2', 8), sin]
+        };
+        assert.equal(ctx.getAIPlayerSituation(young, evolutionState).level, 'advantage',
+            '幼體時魔取得能推進進化條件的安全小時卡應分類為優勢');
+
+        const sinPlayer = { id: 'GOAL_SIN', type: '時之惡', currentClockPosition: 2, isEjected: false };
+        const sinTargetState = {
+            gameMode: '5P', sinTargetingMode: 'default',
+            currentDrawnHourCards: [{ number: 1, isPrecious: false }],
+            players: [sinPlayer, demon('GOAL_SIN_D', 8), { id: 'GOAL_SIN_C', type: '受詛者', currentClockPosition: 4, isEjected: false }]
+        };
+        assert.equal(ctx.getAIPlayerSituation(sinPlayer, sinTargetState).level, 'advantage',
+            '時之惡取得安全位置並使其他合資格角色承受懲罰時應分類為優勢');
+        scenarios++;
+    }
+
     return `${scenarios} 個固定情境通過：3P 毒牌避讓／逃生／安全巡航、4P／5P 逃生與資源保留，以及三種模式的小時卡風險選擇`;
 }
