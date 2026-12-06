@@ -225,13 +225,13 @@ export function stage9AbilityAiTest() {
         assert.equal(ai.specialAbilityUsed, true);
     }
 
-    // A safe seconds AI keeps its 60 when a low-value card is already available.
+    // A safe seconds AI keeps its 60 when a low-value card (including boundary 15) is available.
     {
         ctx.GAME_CONFIG.gameMode = '5P';
         const ai = {
             id: 'SECSAFELOW', name: 'AI 秒針有小牌', type: '時魔', roleCard: '秒針',
             currentClockPosition: 3, mana: 1, specialAbilityUsed: false,
-            hand: [{ value: 8 }, { value: 44 }]
+            hand: [{ value: 15 }, { value: 44 }]
         };
         const gs = {
             gameMode: '5P', gameRound: 2, roundMarker: 7, abilityMarker: false,
