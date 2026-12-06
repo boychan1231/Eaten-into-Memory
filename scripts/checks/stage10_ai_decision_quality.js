@@ -358,7 +358,7 @@ export function stage10AiDecisionQualityTest() {
     // 第二階段：資源調整限制於 1–5，且危急時固定維持 5。
     {
         ctx.GAME_CONFIG.gameMode = '3P';
-        const ai = demon('ACTION_RESOURCE_LOW', 4);
+        const ai = demon('ACTION_RESOURCE_LOW', 4, '幼體');
         ai.initialHandCount = 20;
         ai.hand = Array.from({ length: 3 }, () => ({ value: 50 }));
         const safeState = {
