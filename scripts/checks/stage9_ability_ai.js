@@ -78,6 +78,30 @@ export function stage9AbilityAiTest() {
         assert.equal(gs.hourDeck[0].number, 10);
     }
 
+    // 時之惡 AI：若預設模式已命中時魔，而牽引模式只會命中受詛者，不應浪費 MP。
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const sin = { id: 'SIN_TARGET_AI', type: '時之惡', isEjected: false, currentClockPosition: 5, mana: 2 };
+        const demon = { id: 'SIN_TARGET_D', type: '時魔', isEjected: false, currentClockPosition: 11 };
+        const cursed = { id: 'SIN_TARGET_C', type: '受詛者', isEjected: false, currentClockPosition: 4 };
+        const gs = { gameMode: '5P', sinTargetingMode: 'default', players: [sin, demon, cursed] };
+        ctx.activateSinTargetingAbility(gs);
+        assert.equal(gs.sinTargetingMode, 'default');
+        assert.equal(sin.mana, 2);
+    }
+
+    // 時之惡 AI：若預設模式會懲罰自己，牽引模式可將懲罰轉移至其他合資格角色，應發動能力。
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const sin = { id: 'SIN_SELF_RISK', type: '時之惡', isEjected: false, currentClockPosition: 12, mana: 2 };
+        const demon = { id: 'SIN_SELF_D', type: '時魔', isEjected: false, currentClockPosition: 10 };
+        const cursed = { id: 'SIN_SELF_C', type: '受詛者', isEjected: false, currentClockPosition: 2 };
+        const gs = { gameMode: '5P', sinTargetingMode: 'default', players: [sin, demon, cursed] };
+        ctx.activateSinTargetingAbility(gs);
+        assert.equal(gs.sinTargetingMode, 'sin');
+        assert.equal(sin.mana, 0);
+    }
+
     // 5P hour-hand AI preserves a precious top card.
     {
         ctx.GAME_CONFIG.gameMode = '5P';
