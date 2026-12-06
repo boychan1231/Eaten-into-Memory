@@ -164,5 +164,25 @@ export function stage10AiDecisionQualityTest() {
         scenarios++;
     }
 
+
+    // 受罰風險判斷必須與 penalty.js 一致：4P／5P 預設模式納入時魔、受詛者、時之惡；牽引模式排除時之惡本人。
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const demon = { id: 'RISK_D', type: '時魔', currentClockPosition: 8, isEjected: false };
+        const cursed = { id: 'RISK_C', type: '受詛者', currentClockPosition: 11, isEjected: false };
+        const sin = { id: 'RISK_S', type: '時之惡', currentClockPosition: 10, isEjected: false };
+        const gs = { gameMode: '5P', sinTargetingMode: 'default', players: [demon, cursed, sin] };
+        assert.deepEqual(Array.from(ctx.getAIPenaltyTargets(gs), p => p.id), ['RISK_C'], '預設模式最高位候選必須包括受詛者');
+        gs.sinTargetingMode = 'sin';
+        sin.currentClockPosition = 12;
+        cursed.currentClockPosition = 11;
+        demon.currentClockPosition = 2;
+        assert.deepEqual(Array.from(ctx.getAIPenaltyTargets(gs), p => p.id), ['RISK_C'], '牽引模式只比較時魔與受詛者');
+        gs.sinTargetingMode = 'default';
+        sin.currentClockPosition = null;
+        assert.equal(ctx.getAIPenaltyTargets(gs).length, 0, '非 3P 模式時之惡未落位，實際結算不指定受罰對象');
+        scenarios++;
+    }
+
     return `${scenarios} 個固定情境通過：3P 毒牌避讓／逃生／安全巡航、4P／5P 逃生與資源保留，以及三種模式的小時卡風險選擇`;
 }
