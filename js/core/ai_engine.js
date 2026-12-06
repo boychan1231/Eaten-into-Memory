@@ -46,6 +46,158 @@ function getAIPenaltyTargets(gameState, positionOverrides = {}) {
 }
 
 
+
+const AI_ACTION_STRENGTH_LABELS = {
+    1: '極度保守',
+    2: '保守',
+    3: '均衡',
+    4: '積極',
+    5: '極度積極'
+};
+
+const AI_ROLE_BASE_ACTION_STRENGTH = {
+    general: { critical: 5, dangerous: 3, safe: 2, advantage: 3 },
+    sin: { critical: 5, dangerous: 3, safe: 3, advantage: 5 },
+    cursed: { critical: 5, dangerous: 3, safe: 4, advantage: 5 },
+    preEvolutionDemon: { critical: 5, dangerous: 3, safe: 3, advantage: 4 },
+    evolvedDemon: { critical: 5, dangerous: 3, safe: 2, advantage: 2 }
+};
+
+// 判斷候選卡是否推進幼體時魔的既定進化條件。
+// 進化條件依 abilities.js：3 個時代＋珍貴、4 個不同數字＋珍貴、
+// 5 張卡＋2 張珍貴，或 3 張珍貴。
+function isTimeDemonEvolutionTargetCard(player, card) {
+    if (!player || !card || player.type !== '時魔') return false;
+    const held = Array.isArray(player.hourCards) ? player.hourCards : [];
+    if (typeof checkEvolutionCondition === 'function' &&
+        checkEvolutionCondition({ hourCards: held }).met) return false;
+
+    const preciousCount = held.filter(c => c && c.isPrecious).length;
+    const ageGroups = new Set(held.map(c => c?.ageGroup).filter(Boolean));
+    const uniqueNumbers = new Set(held.map(c => c?.number).filter(n => typeof n === 'number'));
+
+    const addsPreciousProgress = card.isPrecious === true && preciousCount < 3;
+    const addsAgeProgress =
+        ['少年', '青年', '中年'].includes(card.ageGroup) &&
+        !ageGroups.has(card.ageGroup) &&
+        ageGroups.size < 3;
+    const addsNumberProgress =
+        typeof card.number === 'number' &&
+        !uniqueNumbers.has(card.number) &&
+        uniqueNumbers.size < 4;
+    const addsFiveCardProgress = held.length < 5 && preciousCount >= 2;
+
+    return addsPreciousProgress || addsAgeProgress || addsNumberProgress || addsFiveCardProgress;
+}
+
+// 依角色既定目標產生「優勢」判斷條件；角色目標只用於分類，不直接改變選牌。
+function getAIRoleGoalPredicate(player, gameState) {
+    if (!player || !gameState) return null;
+
+    if (player.type === '時之惡') {
+        return (card, sinPlayer, state) => {
+            const projectedTargets = getAIPenaltyTargets(state, { [sinPlayer.id]: card.number });
+            return projectedTargets.some(target =>
+                target.id !== sinPlayer.id && (target.type === '時魔' || target.type === '受詛者')
+            );
+        };
+    }
+
+    if (player.type === '受詛者') {
+        return card => card.isPrecious === true;
+    }
+
+    if (player.type === '時魔' && !['時針', '分針', '秒針'].includes(player.roleCard)) {
+        if (gameState.gameMode !== '5P') return null;
+        return (card, demonPlayer) => isTimeDemonEvolutionTargetCard(demonPlayer, card);
+    }
+
+    // 進化後時魔以保護現有齒輪分數為主，不額外追求加分目標。
+    return null;
+}
+
+// 取得角色在指定處境下的基礎行動強度（1–5）。
+function getAIBaseActionStrength(player, situationLevel) {
+    if (!player || !Object.prototype.hasOwnProperty.call(AI_ACTION_STRENGTH_LABELS, 3)) return null;
+
+    let roleKey = 'general';
+    if (player.type === '時之惡') {
+        roleKey = 'sin';
+    } else if (player.type === '受詛者') {
+        roleKey = 'cursed';
+    } else if (player.type === '時魔') {
+        roleKey = ['時針', '分針', '秒針'].includes(player.roleCard)
+            ? 'evolvedDemon'
+            : 'preEvolutionDemon';
+    }
+
+    const roleTable = AI_ROLE_BASE_ACTION_STRENGTH[roleKey];
+    return Object.prototype.hasOwnProperty.call(roleTable, situationLevel)
+        ? roleTable[situationLevel]
+        : null;
+}
+
+// 綜合手牌數量與平均強度，計算 0–1 資源係數 R = Q × S。
+function getAIResourceCoefficient(player) {
+    if (!player) return null;
+    const hand = Array.isArray(player.hand) ? player.hand : [];
+    const currentCount = hand.length;
+
+    // 舊存檔或測試資料若沒有初始張數，沿用目前張數作基準，避免錯誤地判定資源不足。
+    const storedInitialCount = Number(player.initialHandCount);
+    const initialCount = Number.isFinite(storedInitialCount) && storedInitialCount > 0
+        ? storedInitialCount
+        : currentCount;
+
+    if (initialCount <= 0) return 0;
+
+    const quantityRatio = Math.max(0, Math.min(1, currentCount / initialCount));
+    const handStrengthScore = getMinuteHandStrengthScore(player);
+    const normalizedStrength = typeof handStrengthScore === 'number'
+        ? Math.max(0, Math.min(1, handStrengthScore / 100))
+        : 0;
+
+    return quantityRatio * normalizedStrength;
+}
+
+// 依處境基礎強度及資源係數調整行動強度；危急固定為 5，不受資源不足影響。
+function getAIActionStrength(player, gameState, options = {}) {
+    const situation = getAIPlayerSituation(player, gameState, options);
+    if (!situation) return null;
+
+    const baseStrength = getAIBaseActionStrength(player, situation.level);
+    if (typeof baseStrength !== 'number') return null;
+
+    const resourceCoefficient = getAIResourceCoefficient(player);
+    let resourceAdjustment = 0;
+    let finalStrength = baseStrength;
+
+    if (situation.level === 'critical') {
+        finalStrength = 5;
+    } else {
+        if (typeof resourceCoefficient === 'number') {
+            if (resourceCoefficient < 0.35) resourceAdjustment = -1;
+            else if (resourceCoefficient > 0.65) resourceAdjustment = 1;
+        }
+        finalStrength = Math.max(1, Math.min(5, baseStrength + resourceAdjustment));
+    }
+
+    return {
+        situation,
+        baseStrength,
+        resourceCoefficient,
+        resourceAdjustment,
+        actionStrength: finalStrength,
+        actionLabel: AI_ACTION_STRENGTH_LABELS[finalStrength]
+    };
+}
+
+if (typeof window !== 'undefined') {
+    window.getAIActionStrength = getAIActionStrength;
+    window.getAIResourceCoefficient = getAIResourceCoefficient;
+    window.getAIBaseActionStrength = getAIBaseActionStrength;
+}
+
 // 評估 AI 玩家目前的四級處境。
 // level: critical（危急）、dangerous（危險）、safe（安全）、advantage（優勢）。
 // candidateHourCards 可覆寫目前翻開的小時卡；roleGoalPredicate 用來識別符合角色目標的候選卡。
@@ -62,7 +214,7 @@ function getAIPlayerSituation(player, gameState, options = {}) {
     const dangerousCandidateCards = [];
     const roleGoalPredicate = typeof options.roleGoalPredicate === 'function'
         ? options.roleGoalPredicate
-        : null;
+        : getAIRoleGoalPredicate(player, gameState);
     const safeRoleGoalCards = [];
 
     if (isCurrentlyTargeted) {
