@@ -1350,9 +1350,9 @@ function minuteHandPostHourAI(gameState) {
         let bestChoice = null;
 
         if (currentRisk > 0) {
-            // 目前面臨受罰風險，優先尋找可脫離受罰的方向
+            // 緊急逃生：不要求保留 4 MP，也不受行動強度或機率限制；只需支付實際移動成本。
             if (riskCCW === 0 && riskCW === 0) {
-                // 兩邊都安全：優先選不用額外付 1 MP 的方向，其次選數字較小者（更靠近 1 遠離 12）
+                // 兩邊都安全：優先選不用額外付 1 MP 的方向，其次選數字較小者。
                 if (costCCW !== costCW) {
                     bestChoice = (costCCW < costCW) ? 'ccw' : 'cw';
                 } else {
@@ -1363,10 +1363,38 @@ function minuteHandPostHourAI(gameState) {
             } else if (riskCW < currentRisk) {
                 bestChoice = 'cw';
             }
-        } else {
-            // 目前安全：當 MP 充足 (>= 4) 且無須額外消耗 1 MP 時，若逆時針能移到更小數值且安全的位置，有一定機率主動移以保持優勢
-            if (aiPlayer.mana >= 4 && canCCW && costCCW === COST && posCCW < oldPos && riskCCW === 0 && checkChance(0.4)) {
-                bestChoice = 'ccw';
+        } else if (aiPlayer.mana >= 4) {
+            // 安全位置：至少持有 4 MP 才考慮主動改善，且不支付額外的擁擠成本。
+            const safeImprovementOptions = [];
+            if (canCW && costCW === COST && posCW < oldPos && riskCW === 0) {
+                safeImprovementOptions.push({ direction: 'cw', position: posCW });
+            }
+            if (canCCW && costCCW === COST && posCCW < oldPos && riskCCW === 0) {
+                safeImprovementOptions.push({ direction: 'ccw', position: posCCW });
+            }
+
+            if (safeImprovementOptions.length > 0) {
+                // 行動強度只調節主動改善意願，不改變安全條件或移動方向的合法性。
+                const actionProfile = typeof getAIActionStrength === 'function'
+                    ? getAIActionStrength(aiPlayer, gameState)
+                    : null;
+                const actionStrength = Number.isInteger(actionProfile?.actionStrength)
+                    ? Math.max(1, Math.min(5, actionProfile.actionStrength))
+                    : 3;
+                const improvementChanceByStrength = {
+                    1: 0.1,
+                    2: 0.25,
+                    3: 0.4,
+                    4: 0.6,
+                    5: 0.8
+                };
+                const improvementChance = improvementChanceByStrength[actionStrength];
+
+                // 若兩個方向都能安全改善，選擇數值較小的位置；強度只決定是否投入能力。
+                safeImprovementOptions.sort((a, b) => a.position - b.position);
+                if (checkChance(improvementChance)) {
+                    bestChoice = safeImprovementOptions[0].direction;
+                }
             }
         }
 
