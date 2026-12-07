@@ -1137,7 +1137,7 @@
                 const deductionDiffNote = (gameState.gameMode !== '3P')
                     ? (window.i18n
                         ? window.i18n.t('tutorial.step4_deduction_diff_note')
-                        : '<br><span style="color:#ffd27f; font-size:0.88em;">※ <strong>扣分機制提醒：</strong>時魔受罰會直接扣除 GP（幼體僅 MP ≥ 3 可消耗全部 MP 抵免 1 次）；而<strong>時之惡</strong>（護盾上限 5）與<strong>受詛者</strong>（護盾無上限，等於當前 GP）皆會<strong>先扣 2 點護盾抵消</strong>，護盾歸零才會扣除 GP 並重新補充護盾。</span>')
+                        : '<br><span style="color:#ffd27f; font-size:0.88em;">※ <strong>扣分機制提醒：</strong>時魔受罰會直接扣除 GP（幼體僅 MP ≥ 3 可消耗全部 MP 抵免 1 次）；而<strong>時之惡</strong>（護盾上限 6）與<strong>受詛者</strong>（護盾無上限，等於當前 GP）皆會<strong>先扣 2 點護盾抵消</strong>，護盾歸零才會扣除 GP 並重新補充護盾。</span>')
                     : '';
                 showTutorialPointer('#next-step-btn', turnPrefix + roundDoneMsg + deductionDiffNote + roleProgressHint, 'left');
                 setActiveTutorialContext('step4_next_round', 'resolve', gameState);
