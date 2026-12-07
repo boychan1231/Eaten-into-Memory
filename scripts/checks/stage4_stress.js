@@ -280,7 +280,7 @@ export function stage4HeadlessStressTest() {
         assert.equal(sinActor.gearCards, 4, '護盾未歸零時不扣 GP');
         assert.equal(sinActor.mana, 2, '時之惡單獨受罰結算後應恢復 1 MP (1 -> 2)');
 
-        // 剩 1 點護盾時單獨受罰：先扣盾歸零 -> 扣 1 GP 並重置護盾為 min(GP+1, 6) -> 再回 1 MP (上限為新 GP)
+        // 剩 1 點護盾時單獨受罰：先扣盾歸零 -> 扣 1 GP 並重置護盾為 clamp(GP, 1, 6) -> 再回 1 MP (上限為新 GP)
         sinActor.d6Die = 1;
         sinActor.mana = 1;
         guardCtx.deductGearCards(sinAloneGs);
@@ -288,11 +288,19 @@ export function stage4HeadlessStressTest() {
         assert.equal(sinActor.d6Die, 4, '時之惡護盾應重置為 min(3+1, 5) = 4');
         assert.equal(sinActor.mana, 2, '時之惡扣 GP 並重置後仍應恢復 1 MP (1 -> 2)');
 
-        // 時之惡 GP 降至 1 時，破盾補充依 GP+1 計算
+        // 時之惡 GP 降至 1 時，破盾補充依 clamp(GP, 1, 6) 計算
+        const exactBreakSin = { id: 'sin-exact-break', name: '護盾剛好歸零的時之惡', type: '時之惡', gearCards: 4, mana: 0, d6Die: 2 };
+        assert.equal(guardCtx.handleDiceDeduction(exactBreakSin), false, '時之惡護盾 2 扣 2 後剛好為 0，不應立即扣 GP');
+        assert.equal(exactBreakSin.gearCards, 4, '時之惡護盾剛好歸零時 GP 應保持不變');
+        assert.equal(exactBreakSin.d6Die, 0, '時之惡護盾剛好歸零後應為 0');
+        assert.equal(guardCtx.handleDiceDeduction(exactBreakSin), true, '時之惡在零護盾下再次受罰才扣除 1 GP');
+        assert.equal(exactBreakSin.gearCards, 3, '零護盾再次受罰時 GP 應由 4 降至 3');
+        assert.equal(exactBreakSin.d6Die, 3, '扣 GP 後應按 clamp(3, 1, 6) 補充 3 點護盾');
+
         const lowGpSin = { id: 'sin-low-gp', name: '低 GP 時之惡', type: '時之惡', gearCards: 2, mana: 0, d6Die: 1 };
         assert.equal(guardCtx.handleDiceDeduction(lowGpSin), true, '時之惡剩餘 1 點護盾時應扣除 1 GP');
         assert.equal(lowGpSin.gearCards, 1, '低 GP 時之惡應由 2 GP 降至 1 GP');
-        assert.equal(lowGpSin.d6Die, 2, '時之惡 GP=1 時破盾補充應為 2');
+        assert.equal(lowGpSin.d6Die, 1, '時之惡 GP=1 時破盾補充應為 1');
 
         const zeroGpSin = { id: 'sin-zero-gp', name: '零 GP 時之惡', type: '時之惡', gearCards: 1, mana: 0, d6Die: 1 };
         assert.equal(guardCtx.handleDiceDeduction(zeroGpSin), true, '時之惡 GP=1 且護盾耗盡時應扣除 1 GP');
@@ -302,7 +310,7 @@ export function stage4HeadlessStressTest() {
         const highGpSin = { id: 'sin-high-gp', name: '高 GP 時之惡', type: '時之惡', gearCards: 6, mana: 0, d6Die: 1 };
         assert.equal(guardCtx.handleDiceDeduction(highGpSin), true, '高 GP 時之惡護盾耗盡時應扣除 1 GP');
         assert.equal(highGpSin.gearCards, 5, '高 GP 測試應由 6 GP 降至 5 GP');
-        assert.equal(highGpSin.d6Die, 6, '時之惡破盾補充護盾上限應為 6 點');
+        assert.equal(highGpSin.d6Die, 5, '時之惡 GP=5 時破盾補充應為 5 點');
 
         // 受詛者保護 GP=0 鄰近/同格時魔回歸測試
         const sczProtectGs = {
