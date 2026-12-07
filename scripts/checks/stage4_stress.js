@@ -209,6 +209,13 @@ export function stage4HeadlessStressTest() {
         guardCtx.setHumanPlayerId('SM_1');
 
         const guardGs = guardCtx.initializeGame('5P');
+        const startingSin = guardGs.players.find(p => p.type === '時之惡');
+        assert(startingSin, '開局護盾測試需要時之惡角色');
+        assert.equal(
+            startingSin.d6Die,
+            Math.max(2, Math.min(startingSin.gearCards + 1, 5)),
+            '時之惡開局護盾應為 clamp(GP + 1, 2, 5)'
+        );
         guardCtx.startRound(guardGs);
         const origResolve = guardCtx.resolveMinuteCardSelection;
         let aiChoicesDuringResolve = 'UNSET';
@@ -280,6 +287,12 @@ export function stage4HeadlessStressTest() {
         assert.equal(sinActor.gearCards, 3, '時之惡最後 1 點護盾耗盡應扣 1 GP (4 -> 3)');
         assert.equal(sinActor.d6Die, 4, '時之惡護盾應重置為 min(3+1, 5) = 4');
         assert.equal(sinActor.mana, 2, '時之惡扣 GP 並重置後仍應恢復 1 MP (1 -> 2)');
+
+        // 時之惡 GP 降至 1 時，破盾補充仍須保留最低 2 點護盾
+        const lowGpSin = { id: 'sin-low-gp', name: '低 GP 時之惡', type: '時之惡', gearCards: 2, mana: 0, d6Die: 1 };
+        assert.equal(guardCtx.handleDiceDeduction(lowGpSin), true, '時之惡剩餘 1 點護盾時應扣除 1 GP');
+        assert.equal(lowGpSin.gearCards, 1, '低 GP 時之惡應由 2 GP 降至 1 GP');
+        assert.equal(lowGpSin.d6Die, 2, '時之惡 GP=1 時破盾補充護盾仍不得低於 2');
 
         // 受詛者保護 GP=0 鄰近/同格時魔回歸測試
         const sczProtectGs = {
