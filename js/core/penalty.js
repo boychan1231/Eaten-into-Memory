@@ -9,7 +9,8 @@ function handleDiceDeduction(player) {
         player.d6Die -= 2;
         player.triggerShieldAnim = true;
 
-        if (player.d6Die < 1) {
+        const shieldBroken = player.type === '時之惡' ? player.d6Die < 0 : player.d6Die < 1;
+        if (shieldBroken) {
             player.gearCards--;
             player.lastShieldOutcome = 'broken';
 
@@ -22,7 +23,7 @@ function handleDiceDeduction(player) {
             if (player.gearCards < 0) {
                 player.d6Die = 0;
             } else if (player.type === '時之惡') {
-                player.d6Die = Math.max(1, Math.min(player.gearCards + 1, 6));
+                player.d6Die = Math.max(1, Math.min(player.gearCards, 6));
             } else if (player.type === '受詛者') {
                 player.d6Die = Math.max(1, player.gearCards);
             } else {
