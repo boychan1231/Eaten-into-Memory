@@ -1361,7 +1361,7 @@ function endGameRound(gameState) {
     // 5. 重置護盾
     gameState.players.forEach(player => {
         if (player.type === '時之惡') {
-            player.d6Die = Math.max(1, Math.min(player.gearCards + 1, 5)); 
+            player.d6Die = Math.max(2, Math.min(player.gearCards, 6)); 
         } else if (player.type === '受詛者') {
             player.d6Die = Math.max(1, player.gearCards); 
         }

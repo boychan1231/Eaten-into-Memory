@@ -429,11 +429,13 @@
 
         const currentPos = currentHistoryIndex + 1;
         const isLatest = (currentHistoryIndex === total - 1);
+        const currentEntry = tutorialHistory[currentHistoryIndex];
+        const isSeriesItem = Boolean(currentEntry && currentEntry.options && currentEntry.options.isSeriesPart);
 
         prevBtn.disabled = (currentHistoryIndex <= 0);
         nextBtn.disabled = isLatest;
 
-        if (isLatest) {
+        if (isLatest || isSeriesItem) {
             statusEl.textContent = `${currentPos} / ${total}`;
             statusEl.classList.remove('is-historical');
         } else {
@@ -454,8 +456,9 @@
         if (!entry) return;
 
         const isLatest = (currentHistoryIndex === tutorialHistory.length - 1);
+        const isSeriesItem = Boolean(entry.options && entry.options.isSeriesPart);
         let displayMsg = entry.messageText;
-        if (!isLatest) {
+        if (!isLatest && !isSeriesItem) {
             displayMsg = `<div style="font-size:0.78rem; color:#ff9ff3; margin-bottom:4px; font-weight:bold;">◈【歷史教學回顧】</div>` + displayMsg;
         }
 
@@ -482,6 +485,10 @@
         const tooltip = document.getElementById('tutorial-pointer-tooltip');
         const textEl = document.getElementById('tutorial-tooltip-text');
         if (!tooltip || !textEl) return;
+
+        if (options && options.openEvoDrawer && typeof window !== 'undefined' && window.innerWidth > 768 && window.innerHeight > 520) {
+            openEvoDrawerIfCollapsed();
+        }
 
         let targetEl = null;
         if (typeof targetSelector === 'string') {
@@ -581,6 +588,43 @@
         updateTutorialNav();
     }
 
+    // 連續排入多篇關聯教學指南並停留在首篇，讓玩家以「下一條 ▶」依序切換對應高亮框
+    function showTutorialGuideSequence(entries) {
+        if (window.GAME_CONFIG && window.GAME_CONFIG.tutorialMode === false) {
+            clearTutorialPointers();
+            return;
+        }
+        if (!Array.isArray(entries) || entries.length === 0) return;
+
+        let firstIdx = -1;
+        entries.forEach((item, idx) => {
+            const opts = { ...(item.options || {}), isSeriesPart: true };
+            const existingIdx = tutorialHistory.findIndex(e => e.messageText === item.messageText);
+            if (existingIdx !== -1 && idx === 0 && existingIdx === tutorialHistory.length - entries.length) {
+                firstIdx = existingIdx;
+                return;
+            }
+            const lastEntry = tutorialHistory[tutorialHistory.length - 1];
+            if (!lastEntry || lastEntry.messageText !== item.messageText) {
+                tutorialHistory.push({
+                    targetSelector: item.targetSelector,
+                    messageText: item.messageText,
+                    preferredPlacement: item.preferredPlacement || 'auto',
+                    options: opts
+                });
+            }
+            if (firstIdx === -1) {
+                firstIdx = tutorialHistory.length - 1;
+            }
+        });
+
+        if (firstIdx < 0) firstIdx = 0;
+        currentHistoryIndex = firstIdx;
+        const firstEntry = tutorialHistory[currentHistoryIndex];
+        renderTutorialMessage(firstEntry.targetSelector, firstEntry.messageText, firstEntry.preferredPlacement, firstEntry.options);
+        updateTutorialNav();
+    }
+
     // 追蹤已顯示過的教學步驟，避免同步驟於同一局對局中重複彈出干擾玩家
     const shownSteps = new Set();
 
@@ -626,8 +670,45 @@
                 return `<strong>【◈ 秒針時魔 · 得分與勝負指南】</strong><br>• <strong>GP 即積分：</strong>局末存活保留的 GP 轉換為最高總分！<br>• <strong>◈ 後手雙牌伏擊：</strong>關鍵回合消耗 ${secCost} MP 暗蓋 2 張分鐘卡，看清全場牌後再二選一打出（若未進入鐘面避險返還 1 MP）！亦可在「1」或「60」已打出時消耗 1 MP 互換打出！`;
             case 'young':
             default:
-                return '<strong>【◈ 時魔幼體 · 得分與勝負指南】</strong><br>• <strong>基礎得分：</strong>每局結束時存活保留的 GP 將 1:1 轉換為總分！<br>• <strong>★ 成長目標：</strong>爭奪小時卡湊齊 4 大配方進化為時、分、秒針！第 5 局結束時，已進化的時魔享有 <strong>+3 分</strong> 陣營加成！<br>• <strong>✦ 吞噬大勝：</strong>若合力將「時之惡」GP 扣盡吞噬，時魔全體直接獲勝！<br>• <strong>⛨ 保命防禦：</strong>MP ≥ 3 且即將受罰時，可消耗全部 MP 抵免傷害一次。';
+                return '<strong>【◈ 時魔幼體 · 得分與勝負指南 (1/2)】</strong><br>• <strong>基礎得分：</strong>每局結束時存活保留的 GP 將 1:1 轉換為總分！<br>• <strong>✦ 吞噬大勝：</strong>若合力將「時之惡」GP 扣盡吞噬，時魔全體直接獲勝！';
         }
+    }
+
+    function getDefaultYoungDemonPart2Text() {
+        return '<strong>【◈ 時魔幼體 · 進化與防禦指南 (2/2)】</strong><br>• <strong>★ 成長目標：</strong>爭奪小時卡湊齊 4 大配方進化為時、分、秒針！第 5 局結束時，已進化的時魔享有 <strong>+3 分</strong> 陣營加成！<br>• <strong>⛨ 保命防禦：</strong>MP ≥ 3 且即將受罰時，可消耗全部 MP 抵免傷害一次。';
+    }
+
+    // 時魔幼體得分與勝負指南分成 2 篇，並分別高亮對應的 GP 齒輪與進化進度區塊
+    function showYoungDemonScoringGuides(prefixHtml, showBounceArrowOnFirst, fallbackTarget) {
+        const part1Body = window.i18n
+            ? window.i18n.t('tutorial.role_scoring_young')
+            : getDefaultRoleScoringText('young');
+        const part2Body = window.i18n
+            ? window.i18n.t('tutorial.role_scoring_young_2')
+            : getDefaultYoungDemonPart2Text();
+
+        const gearTarget = document.querySelector('#human-player-area .resource-chip--gear');
+        const firstTarget = (gearTarget && isElementVisible(gearTarget))
+            ? gearTarget
+            : (fallbackTarget || '#next-step-btn');
+        const evoArea = document.getElementById('evolution-progress-area');
+        const evoDetails = document.getElementById('evo-panel-details');
+        const secondTarget = evoArea || evoDetails || '#human-role-display';
+
+        showTutorialGuideSequence([
+            {
+                targetSelector: firstTarget,
+                messageText: prefixHtml ? `${prefixHtml}<br><br>${part1Body}` : part1Body,
+                preferredPlacement: 'top',
+                options: { showBounceArrow: Boolean(showBounceArrowOnFirst) }
+            },
+            {
+                targetSelector: secondTarget,
+                messageText: part2Body,
+                preferredPlacement: 'left',
+                options: { openEvoDrawer: true }
+            }
+        ]);
     }
 
     // 根據當前遊戲階段 (GameState & Flags) 自動評判教學引導 (支援 force 重播模式)
@@ -719,10 +800,14 @@
                     const welcomeMsg = window.i18n
                         ? window.i18n.t('tutorial.step0_welcome')
                         : '<strong>歡迎來到《Eaten into Memory》</strong><br>請點擊「<strong>下一回合</strong>」翻開鐘面上的小時卡，展開第一回合競標。';
-                    const roleScoringMsg = window.i18n
-                        ? window.i18n.t(`tutorial.role_scoring_${roleKey}`)
-                        : getDefaultRoleScoringText(roleKey);
-                    showTutorialPointer(nextBtn, `${welcomeMsg}<br><br>${roleScoringMsg}`, 'center-right', { showBounceArrow: true });
+                    if (roleKey === 'young') {
+                        showYoungDemonScoringGuides(welcomeMsg, true, nextBtn);
+                    } else {
+                        const roleScoringMsg = window.i18n
+                            ? window.i18n.t(`tutorial.role_scoring_${roleKey}`)
+                            : getDefaultRoleScoringText(roleKey);
+                        showTutorialPointer(nextBtn, `${welcomeMsg}<br><br>${roleScoringMsg}`, 'center-right', { showBounceArrow: true });
+                    }
                     setActiveTutorialContext('step0_welcome', 'opening', gameState);
                     return;
                 }
@@ -730,10 +815,14 @@
                     const startActionMsg = window.i18n
                         ? window.i18n.t('tutorial.step0_start_action')
                         : '請點擊「<strong>下一回合</strong>」翻開鐘面上的小時卡，展開第一回合競標。';
-                    const roleScoringMsg = window.i18n
-                        ? window.i18n.t(`tutorial.role_scoring_${roleKey}`)
-                        : getDefaultRoleScoringText(roleKey);
-                    showTutorialPointer(nextBtn, `${startActionMsg}<br><br>${roleScoringMsg}`, 'center-right', { showBounceArrow: true });
+                    if (roleKey === 'young') {
+                        showYoungDemonScoringGuides(startActionMsg, true, nextBtn);
+                    } else {
+                        const roleScoringMsg = window.i18n
+                            ? window.i18n.t(`tutorial.role_scoring_${roleKey}`)
+                            : getDefaultRoleScoringText(roleKey);
+                        showTutorialPointer(nextBtn, `${startActionMsg}<br><br>${roleScoringMsg}`, 'center-right', { showBounceArrow: true });
+                    }
                     setActiveTutorialContext('step0_start_action', 'opening', gameState);
                     return;
                 }
@@ -1462,6 +1551,10 @@
                 if (!window.globalGameState) return;
                 const humanPlayer = getHumanPlayer(window.globalGameState);
                 const currentRoleKey = getHumanRoleKey(humanPlayer);
+                if (currentRoleKey === 'young') {
+                    showYoungDemonScoringGuides('', false, roleDisplayEl);
+                    return;
+                }
                 const roleScoringMsg = window.i18n
                     ? window.i18n.t(`tutorial.role_scoring_${currentRoleKey}`)
                     : getDefaultRoleScoringText(currentRoleKey);

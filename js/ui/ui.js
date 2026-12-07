@@ -192,8 +192,10 @@ function initLogAutoScrollOnOpen() {
 document.addEventListener('DOMContentLoaded', () => {
     // 詳細規則切換提早綁定，避免後續 UI 初始化中斷時按鈕未取得 click handler。
     document.addEventListener('click', (event) => {
-        const openButton = event.target.closest('#open-detailed-rules-btn');
-        const backButton = event.target.closest('#back-basic-rules-btn');
+        const target = event && event.target;
+        if (!target || typeof target.closest !== 'function') return;
+        const openButton = target.closest('#open-detailed-rules-btn');
+        const backButton = target.closest('#back-basic-rules-btn');
         if (!openButton && !backButton) return;
 
         const basicView = document.getElementById('rules-basic-view');
@@ -297,7 +299,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const getFivePRoleMechanicsHtml = (roleValue) => {
         if (roleValue === 'sin') {
-            return '<b>【時之惡 · GP 與護盾機制】</b>起始與護盾歸零重置為 <code>clamp(GP + 1, 1, 5)</code>（上限 5 點）。受罰先扣 2 點護盾抵消，護盾歸零才扣 1 GP 並重新補充；若全場僅自己受罰，5P 模式結算扣盾／GP 後回復 1 MP（4P 不回復），局末若無時魔被吞噬則扣 2 GP。';
+            return '<b>【時之惡 · GP 與護盾機制】</b>開局護盾為 <code>clamp(GP, 2, 6)</code>，破盾後補充為 <code>clamp(GP, 1, 6)</code>。受罰先扣 2 點護盾；扣減後低於 0 才扣 1 GP 並補盾（剛好為 0 則下次受罰才扣 GP）。若全場僅自己受罰，5P 模式結算扣盾／GP 後回復 1 MP（4P 不回復），局末若無時魔被吞噬則扣 2 GP。';
         }
         if (roleValue === 'SCZ') {
             return '<b>【受詛者 · GP 與護盾機制】</b>起始與護盾歸零重置為 <code>max(GP, 1)</code>（無上限）。受罰先扣 2 點護盾抵消，護盾歸零才扣 1 GP 並依新 GP 重新補充護盾；需踏中 12 張 ★ 珍貴卡並守住 GP（扣至負數才被吞噬）。';

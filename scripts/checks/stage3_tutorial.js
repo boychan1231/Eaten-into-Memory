@@ -70,7 +70,8 @@ export async function stage3TutorialBehaviorTest() {
         'evolution-progress-area': makeEl('evolution-progress-area'),
         'tutorial-bounce-arrow': makeEl('tutorial-bounce-arrow'),
         'modern-intro-overlay': makeEl('modern-intro-overlay'),
-        'evo-btn': makeEl('evo-btn')
+        'evo-btn': makeEl('evo-btn'),
+        'human-gear-chip': makeEl('human-gear-chip')
     };
     els['tutorial-pointer-tooltip'].classList.add('hidden');
     els['tutorial-bounce-arrow'].classList.add('hidden');
@@ -84,6 +85,7 @@ export async function stage3TutorialBehaviorTest() {
         getElementById: (id) => els[id] || null,
         querySelector: (sel) => {
             if (sel === '#evolution-progress-area .evo-btn') return els['evo-btn'];
+            if (sel === '#human-player-area .resource-chip--gear') return els['human-gear-chip'];
             if (sel.startsWith('#')) return els[sel.slice(1)] || null;
             return null;
         },
@@ -173,8 +175,23 @@ export async function stage3TutorialBehaviorTest() {
     TM.updateTutorialPointers(gs1);
     assert.equal(tooltipEl.classList.contains('hidden'), false, '動畫完成後歡迎詞應顯示');
     assert(textEl.innerHTML.includes('歡迎來到《Eaten into Memory》'), '應包含歡迎詞');
+    assert(textEl.innerHTML.includes('得分與勝負指南 (1/2)'), '時魔幼體首篇應顯示 (1/2) 得分與勝負指南');
+    assert.equal(els['human-gear-chip'].classList.contains('tutorial-spotlight'), true, '時魔幼體首篇應高亮 GP 齒輪區塊');
+    assert.equal(els['tutorial-next-btn'].disabled, false, '時魔幼體首篇應可點擊「下一條」切換至 (2/2)');
     assert.equal(bounceArrowEl.classList.contains('hidden'), false, '唯一跳動箭頭應顯示');
     assert.equal(nextStepBtn.classList.contains('tutorial-welcome-arrow'), false, '不應套用重複的 tutorial-welcome-arrow');
+
+    // 點擊「下一條」切換至 (2/2) 進化與防禦指南，並高亮進化進度區
+    els['tutorial-next-btn'].dispatchEvent({ type: 'click', stopPropagation: () => {} });
+    assert(textEl.innerHTML.includes('進化與防禦指南 (2/2)'), '點擊下一條應顯示 (2/2) 進化與防禦指南');
+    assert.equal(els['human-gear-chip'].classList.contains('tutorial-spotlight'), false, '切換至 (2/2) 後應移除 GP 齒輪高亮');
+    assert.equal(els['evolution-progress-area'].classList.contains('tutorial-spotlight'), true, '(2/2) 應高亮進化進度區塊');
+    assert.equal(els['evo-panel-details'].open, true, '桌機版 (2/2) 應自動展開進化進度抽屜');
+
+    // 點擊「上一條」切回 (1/2)，恢復 GP 齒輪高亮與歡迎詞
+    els['tutorial-prev-btn'].dispatchEvent({ type: 'click', stopPropagation: () => {} });
+    assert(textEl.innerHTML.includes('歡迎來到《Eaten into Memory》'), '切回 (1/2) 應恢復歡迎詞');
+    assert.equal(els['human-gear-chip'].classList.contains('tutorial-spotlight'), true, '切回 (1/2) 應恢復 GP 齒輪高亮');
 
     TM.updateTutorialPointers(gs1);
     assert.equal(tooltipEl.classList.contains('hidden'), false, '連續第二次呼叫後歡迎詞必須繼續保留');

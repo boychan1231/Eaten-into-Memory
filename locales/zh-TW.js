@@ -78,7 +78,7 @@
             phase_tracker: {
                 bid: '出牌競標',
                 reveal: '比牌揭曉',
-                pick: '挑選小時卡',
+                pick: '挑選小時',
                 resolve: '懲罰結算',
                 status_bid: '請打出分鐘卡',
                 status_reveal: '揭開分鐘卡·比較大小排序',
@@ -353,7 +353,8 @@
             step4_round_done: '<strong>回合結算完畢，</strong>點擊「下一回合」展開新回合競標。',
             step4_deduction_diff_note: '<br><span style="color:#ffd27f; font-size:0.88em;">※ <strong>扣分機制提醒：</strong>時魔受罰會直接扣除 GP（幼體僅 MP ≥ 3 可消耗全部 MP 抵免 1 次）；而<strong>時之惡</strong>（護盾上限 6）與<strong>受詛者</strong>（護盾無上限，等於當前 GP）皆會<strong>先扣 2 點護盾抵消</strong>，時之惡護盾扣減後低於 0 才會扣除 GP；若剛好為 0，下一次受罰才扣 GP。</span>',
             step_next_round: '<strong>點擊「下一回合」</strong><br>結算當前移動並進入下一回合',
-            role_scoring_young: '<strong>【時魔幼體 · 得分與勝負指南】</strong><br>• <strong>基礎得分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>成長目標：</strong>爭奪小時卡湊齊 4 大配方進化為時、分、秒針第 5 局結束時，已進化的時魔享有 <strong>+3 分</strong> 陣營加成<br>• <strong>吞噬勝利：</strong>若合力將「時之惡」齒輪扣盡吞噬，時魔全體直接獲勝<br>• <strong>保命防禦：</strong>MP ≥ 3 且即將受罰時，可消耗全部 MP 抵免傷害一次。',
+            role_scoring_young: '<strong>【時魔幼體 · 得分與勝負指南 (1/2)】</strong><br>• <strong>基礎得分：</strong>每局結束時，下方存活保留的 GP（齒輪）會 1:1 轉換為總分。<br>• <strong>吞噬勝利：</strong>若合力將「時之惡」GP 扣盡吞噬，時魔全體直接獲勝！',
+            role_scoring_young_2: '<strong>【時魔幼體 · 進化與防禦指南 (2/2)】</strong><br>• <strong>成長目標：</strong>爭奪小時卡湊齊右側 4 大進化配方即可變身為時、分、秒針；第 5 局結束時，已進化時魔享有 <strong>+3 分</strong> 陣營加成。<br>• <strong>保命防禦：</strong>MP ≥ 3 且即將受罰時，會自動消耗全部 MP 抵免傷害一次（每局限 1 次）。',
             role_scoring_hour: '<strong>【時針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>預知未來：</strong>每回合自動預覽小時牌庫頂牌數值。<br>• <strong>移底操弄：</strong>主動消耗 MP 將 11、12 點高危毒牌移至底部，確保翻出的都是安全的小數字小時卡，保全自身齒輪',
             role_scoring_minute: '<strong>【分針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>躍遷避險：</strong>取得小時卡落子後，若鐘面上小時卡張數已達玩家人數，可消耗 MP 順時針或逆時針跳躍至下一個有牌的刻度（若該格已有其他角色需多支付 1 MP），甩開 12 點懲罰厄運',
             role_scoring_second: '<strong>【秒針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>後手雙牌伏擊：</strong>關鍵回合消耗 3 MP 暗蓋 2 張分鐘卡，看清全場牌後再二選一打出精準搶下低刻度安全格或故意落入第 3 名避險',

@@ -4,21 +4,6 @@
 
 ---
 
-## 近期修改
-
-- **Cloud Build 自動部署多人伺服器至 Cloud Run**：
-  - **問題原因**：原有 `server/cloudbuild.yaml` 只建置映像，未執行 Cloud Run 部署；先前觸發器使用根目錄 Dockerfile 模式，因專案實際 Dockerfile 位於 `server/Dockerfile` 而找不到檔案。
-  - **修改目標**：沿用現有 `gcr.io/$PROJECT_ID/eaten-into-memory-server:latest` 映像命名及專案根目錄建置上下文，讓 Cloud Build 依序建置、明確推送映像，再部署至 Cloud Run 服務 `eaten-into-memory-server`，區域 `asia-east1`。
-  - **改動檔案**：`server/cloudbuild.yaml`、`docs/CHANGELOG.md`。
-  - **防踩雷決策**：
-    1. Docker 建置仍使用 `-f server/Dockerfile`，建置上下文維持 `.`，確保 Dockerfile 的 `COPY server/...` 與 `COPY js/core` 路徑正確。
-    2. 在部署前明確執行 `docker push`，不依賴 Cloud Build 的 `images` 欄位於所有步驟完成後才進行的自動推送。
-    3. 保留現有 `gcr.io` 映像路徑，不在本次變更中遷移映像儲存位置。
-    4. Cloud Build Trigger 必須改用 `server/cloudbuild.yaml`；Cloud Build 執行服務帳戶須具備映像推送、Cloud Run 部署及部署身分模擬所需權限。
-  - **驗證狀態**：GitHub 檔案更新完成；仍須由 Cloud Build Trigger 實際執行，確認映像推送、Cloud Run 修訂版本部署及服務健康檢查。
-
-- **時之惡護盾最低值提高至 2**：開局與護盾破裂後扣除 GP 的重新補充，統一使用 `clamp(GP + 1, 2, 5)`；護盾上限維持 5，受罰時先扣 2 點護盾的規則不變。Stage 4 回歸測試涵蓋開局計算及 GP 降至 1 時仍補充 2 點護盾。
-
 ## 一、核心設計決策與防踩雷清單（AI 必讀）
 
 > [!IMPORTANT]
@@ -73,6 +58,28 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-07
+- **`fix(game,ui,tutorial)`: 補齊時之惡換局護盾重置、統一進度欄 4 字縮寬，並將時魔幼體指南拆分為雙篇對應高亮**
+  - **問題原因**：
+    1. 前次時之惡護盾改版（`ebaf13c`）將開局護盾改為 `clamp(GP, 2, 6)`、破盾補充改為 `clamp(GP, 1, 6)` 且護盾 `< 0` 才破盾，但 `js/core/game.js` 的 `endGameRound()`（第 2–5 局開局重置）仍遺留舊公式 `clamp(GP + 1, 1, 5)`；`js/ui/ui.js` 的角色說明與 `locales/en-US.js` 多處文案亦未同步更新，且 `ui.js` 規則分頁點擊委派缺少 `event.target.closest` 安全防護。
+    2. 進度欄 4 階段文字原為「出牌競標 / 比牌揭曉 / 挑選小時卡 / 懲罰結算」，第 3 項為 5 字導致進度欄無法進一步縮窄。
+    3. 教學指南【時魔幼體 · 得分與勝負指南】單篇承載得分、吞噬、進化與保命防禦 4 項重點，篇幅偏長且高亮框無法分別對應 GP 齒輪與進化進度區塊。
+  - **修改目標**：
+    1. 統一 `endGameRound()` 時之惡護盾重置為 `clamp(GP, 2, 6)`，同步更新 `ui.js` 與 `locales/en-US.js` 文案，補上 `event.target.closest` 保護及 Stage 4 回歸斷言。
+    2. 將進度欄第 3 階段改為「挑選小時」（英文 `Pick Hour`），4 項統一為 4 字並收窄桌機 `.hud-drawer-left > .round-phase-tracker` 寬度與內距。
+    3. 將【時魔幼體 · 得分與勝負指南】拆分為 `(1/2)`（基礎得分＋吞噬大勝，高亮 `#human-player-area .resource-chip--gear`）與 `(2/2)`（進化目標＋MP 保命防禦，自動展開並高亮 `#evolution-progress-area`），讓玩家透過「下一條 ▶ / ◀ 上一條」切換對應高亮框，並補齊 Stage 3 測試。
+  - **改動檔案**：`js/core/game.js`、`js/ui/ui.js`、`js/ui/tutorial_mode.js`、`index.html`、`classic.html`、`styles/modern_components.css`、`locales/zh-TW.js`、`locales/en-US.js`、`scripts/checks/stage3_tutorial.js`、`scripts/checks/stage4_stress.js`、`docs/CHANGELOG.md`。
+- **`feat(game,ui)`: 時之惡護盾調整與規則彈窗分頁改版（`8aa01aa`～`ebaf13c`）**
+  - **時之惡護盾規則**：每局開局護盾改為 `clamp(GP, 2, 6)`；受罰先扣 2 點護盾，**護盾扣至負數（`< 0`）** 才破裂並扣 1 GP（歸零時暫不扣 GP），破盾後重新補充為 `clamp(GP, 1, 6)`。
+  - **規則與選單改版**：詳細規則彈窗新增「流程／角色／異能／階段／數值」五分頁切換，並同步更新雙語文案與 Stage 4 護盾回歸測試。
+- **`ci(deploy)`: Cloud Build 自動部署多人伺服器至 Cloud Run（`3490e91`）**
+  - **問題原因**：原有 `server/cloudbuild.yaml` 只建置映像，未執行 Cloud Run 部署；先前觸發器使用根目錄 Dockerfile 模式，因專案實際 Dockerfile 位於 `server/Dockerfile` 而找不到檔案。
+  - **修改目標**：沿用現有 `gcr.io/$PROJECT_ID/eaten-into-memory-server:latest` 映像命名及專案根目錄建置上下文，讓 Cloud Build 依序建置、明確推送映像，再部署至 Cloud Run 服務 `eaten-into-memory-server`，區域 `asia-east1`。
+  - **改動檔案**：`server/cloudbuild.yaml`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. Docker 建置仍使用 `-f server/Dockerfile`，建置上下文維持 `.`，確保 Dockerfile 的 `COPY server/...` 與 `COPY js/core` 路徑正確。
+    2. 在部署前明確執行 `docker push`，不依賴 Cloud Build 的 `images` 欄位於所有步驟完成後才進行的自動推送。
+    3. 保留現有 `gcr.io` 映像路徑，不在本次變更中遷移映像儲存位置。
+    4. Cloud Build Trigger 必須改用 `server/cloudbuild.yaml`；Cloud Build 執行服務帳戶須具備映像推送、Cloud Run 部署及部署身分模擬所需權限。
 - **`feat(ai)`: 分針 AI 區分緊急逃生與主動改善位置（`0296ed5`～`bf6399d`）**
   - **設計規則**：目前位置成為實際受罰對象時，優先選擇可解除受罰風險的合法移動，不要求保留 4 MP，也不受五級行動強度降低影響；目前安全時，只有持有至少 4 MP 才考慮主動改善位置。
   - **行動強度整合**：主動改善只在通過 MP 門檻、移動成本及安全性檢查後，按五級行動強度調節意願（1–5 級對應 10%、25%、40%、60%、80%）；不改變逃生優先級或能力硬性限制。

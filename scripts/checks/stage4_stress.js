@@ -312,6 +312,18 @@ export function stage4HeadlessStressTest() {
         assert.equal(highGpSin.gearCards, 5, '高 GP 測試應由 6 GP 降至 5 GP');
         assert.equal(highGpSin.d6Die, 5, '時之惡 GP=5 時破盾補充應為 5 點');
 
+        // 換局重置（第 2～5 局）時之惡護盾亦應統一為 clamp(GP, 2, 6)
+        const roundResetGs = guardCtx.initializeGame('5P');
+        roundResetGs.roundMarker = 12;
+        guardCtx.endGameRound(roundResetGs);
+        const nextRoundSin = roundResetGs.players.find(p => p.type === '時之惡');
+        assert(nextRoundSin, '換局護盾測試需要時之惡角色');
+        assert.equal(
+            nextRoundSin.d6Die,
+            Math.max(2, Math.min(nextRoundSin.gearCards, 6)),
+            '第 2 局起時之惡開局護盾亦應為 clamp(GP, 2, 6)'
+        );
+
         // 受詛者保護 GP=0 鄰近/同格時魔回歸測試
         const sczProtectGs = {
             gameMode: '5P',
