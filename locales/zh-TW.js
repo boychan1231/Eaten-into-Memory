@@ -569,7 +569,7 @@
                         <h3 style="color:#feca57;">時之惡（5P / 4P）</h3>
                         <p><strong>惡之牽引（2 MP）：</strong>本回合改為處決距離時之惡最近的鐘面角色。</p>
                         <p><strong>封鎖（3 MP）：</strong>封印本回合所有時魔特殊能力。</p>
-                        <p><strong>護盾與飢餓：</strong>開局護盾為 <code>clamp(GP, 2, 6)</code>；破盾後補充為 <code>clamp(GP + 1, 1, 6)</code>；5P 模式若全場僅自己受罰可回復 1 MP（4P 模式不回復）；局末若無時魔被吞噬扣 2 GP。5P 於第 2/3/4 局結束前將所有時魔各吞噬一次額外獲 <strong>+6/+4/+2</strong> 分；4P 每局開局須棄最低或最高分鐘卡 1 張。</p>
+                        <p><strong>護盾與飢餓：</strong>開局護盾為 <code>clamp(GP, 2, 6)</code>；破盾後補充為 <code>clamp(GP, 1, 6)</code>；5P 模式若全場僅自己受罰可回復 1 MP（4P 模式不回復）；局末若無時魔被吞噬扣 2 GP。5P 於第 2/3/4 局結束前將所有時魔各吞噬一次額外獲 <strong>+6/+4/+2</strong> 分；4P 每局開局須棄最低或最高分鐘卡 1 張。</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #7bed9f;">
                         <h3 style="color:#7bed9f;">受詛者（僅 5P）</h3>
