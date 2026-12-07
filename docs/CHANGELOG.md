@@ -6,6 +6,17 @@
 
 ## 近期修改
 
+- **Cloud Build 自動部署多人伺服器至 Cloud Run**：
+  - **問題原因**：原有 `server/cloudbuild.yaml` 只建置映像，未執行 Cloud Run 部署；先前觸發器使用根目錄 Dockerfile 模式，因專案實際 Dockerfile 位於 `server/Dockerfile` 而找不到檔案。
+  - **修改目標**：沿用現有 `gcr.io/$PROJECT_ID/eaten-into-memory-server:latest` 映像命名及專案根目錄建置上下文，讓 Cloud Build 依序建置、明確推送映像，再部署至 Cloud Run 服務 `eaten-into-memory-server`，區域 `asia-east1`。
+  - **改動檔案**：`server/cloudbuild.yaml`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. Docker 建置仍使用 `-f server/Dockerfile`，建置上下文維持 `.`，確保 Dockerfile 的 `COPY server/...` 與 `COPY js/core` 路徑正確。
+    2. 在部署前明確執行 `docker push`，不依賴 Cloud Build 的 `images` 欄位於所有步驟完成後才進行的自動推送。
+    3. 保留現有 `gcr.io` 映像路徑，不在本次變更中遷移映像儲存位置。
+    4. Cloud Build Trigger 必須改用 `server/cloudbuild.yaml`；Cloud Build 執行服務帳戶須具備映像推送、Cloud Run 部署及部署身分模擬所需權限。
+  - **驗證狀態**：GitHub 檔案更新完成；仍須由 Cloud Build Trigger 實際執行，確認映像推送、Cloud Run 修訂版本部署及服務健康檢查。
+
 - **時之惡護盾最低值提高至 2**：開局與護盾破裂後扣除 GP 的重新補充，統一使用 `clamp(GP + 1, 2, 5)`；護盾上限維持 5，受罰時先扣 2 點護盾的規則不變。Stage 4 回歸測試涵蓋開局計算及 GP 降至 1 時仍補充 2 點護盾。
 
 ## 一、核心設計決策與防踩雷清單（AI 必讀）
