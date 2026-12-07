@@ -58,6 +58,10 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-07
+- **`docs(rules)`: 同步遊戲玩法手冊與遊戲內詳細規則（時之惡護盾破盾、秒針 1/60、五分頁規則、4 字進度欄與雙篇教學指南）**
+  - **問題原因**：`docs/GAMEPLAY.md`、遊戲內詳細規則（`locales/zh-TW.js`／`locales/en-US.js`）及 `index.html` 仍殘留舊版護盾與角色文案（受詛者上限 3、時之惡與受詛者未區分 `< 0` 與 `≤ 0` 破盾、缺少秒針 `1 / 60` 互換與最新 UI／教學改動）。
+  - **修改目標**：完整同步最新規則與介面說明至手冊與中英文遊戲內規則分頁，確保文件與實作 100% 一致。
+  - **改動檔案**：`docs/GAMEPLAY.md`、`locales/zh-TW.js`、`locales/en-US.js`、`index.html`、`docs/CHANGELOG.md`。
 - **`fix(game,ui,tutorial)`: 補齊時之惡換局護盾重置、統一進度欄 4 字縮寬，並將時魔幼體指南拆分為雙篇對應高亮**
   - **問題原因**：
     1. 前次時之惡護盾改版（`ebaf13c`）將開局護盾改為 `clamp(GP, 2, 6)`、破盾補充改為 `clamp(GP, 1, 6)` 且護盾 `< 0` 才破盾，但 `js/core/game.js` 的 `endGameRound()`（第 2–5 局開局重置）仍遺留舊公式 `clamp(GP + 1, 1, 5)`；`js/ui/ui.js` 的角色說明與 `locales/en-US.js` 多處文案亦未同步更新，且 `ui.js` 規則分頁點擊委派缺少 `event.target.closest` 安全防護。

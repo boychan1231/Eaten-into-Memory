@@ -571,7 +571,7 @@
                     <ul>
                         <li><strong>Default Target:</strong> The player on the highest-numbered clock position takes the penalty (all tied players suffer together).</li>
                         <li><strong>Sin Pull Target:</strong> The player at the shortest circular distance from Time Sin takes the penalty.</li>
-                        <li><strong>Shields:</strong> Time Sin and Cursed One deduct 2 Shield points per penalty; when Shield drops below 1, it deducts 1 GP and refills Shields based on the new GP.</li>
+                        <li><strong>Shields:</strong> Time Sin and Cursed One deduct 2 Shield points per penalty. Time Sin starts each game with <code>clamp(GP, 2, 6)</code> Shield and breaks only when Shield drops below 0 (<code>&lt; 0</code>; hitting 0 does not deduct GP yet, and the next unshielded hit deducts 1 GP), refilling to <code>clamp(GP, 1, 6)</code>. Cursed One uses <code>max(GP, 1)</code> (uncapped) and breaks at <code>&le; 0</code>, deducting 1 GP and refilling immediately.</li>
                     </ul>
                 </div>
                 <div class="rules-detail-card">
