@@ -190,6 +190,26 @@ function initLogAutoScrollOnOpen() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    // 詳細規則切換提早綁定，避免後續 UI 初始化中斷時按鈕未取得 click handler。
+    document.addEventListener('click', (event) => {
+        const openButton = event.target.closest('#open-detailed-rules-btn');
+        const backButton = event.target.closest('#back-basic-rules-btn');
+        if (!openButton && !backButton) return;
+
+        const basicView = document.getElementById('rules-basic-view');
+        const detailedView = document.getElementById('rules-detailed-view');
+        const rulesContent = document.getElementById('rules-content');
+        if (!basicView || !detailedView) return;
+
+        if (openButton) {
+            basicView.classList.add('is-hidden');
+            detailedView.classList.remove('is-hidden');
+        } else {
+            detailedView.classList.add('is-hidden');
+            basicView.classList.remove('is-hidden');
+        }
+        if (rulesContent) rulesContent.scrollTop = 0;
+    });
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') return;
         if (modalOpenOrder.length > 0) {
@@ -1208,20 +1228,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const rulesTabBtns = document.querySelectorAll('[data-rules-tab]');
         const rulesContentEl = document.getElementById('rules-content');
 
-        if (openDetailedRulesBtn && rulesBasicView && rulesDetailedView) {
-            openDetailedRulesBtn.addEventListener('click', () => {
-                rulesBasicView.classList.add('is-hidden');
-                rulesDetailedView.classList.remove('is-hidden');
-                if (rulesContentEl) rulesContentEl.scrollTop = 0;
-            });
-        }
-        if (backBasicRulesBtn && rulesBasicView && rulesDetailedView) {
-            backBasicRulesBtn.addEventListener('click', () => {
-                rulesDetailedView.classList.add('is-hidden');
-                rulesBasicView.classList.remove('is-hidden');
-                if (rulesContentEl) rulesContentEl.scrollTop = 0;
-            });
-        }
         if (rulesTabBtns.length > 0) {
             rulesTabBtns.forEach(btn => {
                 btn.addEventListener('click', () => {
