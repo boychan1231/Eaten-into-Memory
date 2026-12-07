@@ -213,8 +213,8 @@ export function stage4HeadlessStressTest() {
         assert(startingSin, '開局護盾測試需要時之惡角色');
         assert.equal(
             startingSin.d6Die,
-            Math.max(2, Math.min(startingSin.gearCards + 1, 5)),
-            '時之惡開局護盾應為 clamp(GP + 1, 2, 5)'
+            Math.max(2, Math.min(startingSin.gearCards, 6)),
+            '時之惡開局護盾應為 clamp(GP, 2, 6)'
         );
         guardCtx.startRound(guardGs);
         const origResolve = guardCtx.resolveMinuteCardSelection;
@@ -280,7 +280,7 @@ export function stage4HeadlessStressTest() {
         assert.equal(sinActor.gearCards, 4, '護盾未歸零時不扣 GP');
         assert.equal(sinActor.mana, 2, '時之惡單獨受罰結算後應恢復 1 MP (1 -> 2)');
 
-        // 剩 1 點護盾時單獨受罰：先扣盾歸零 -> 扣 1 GP 並重置護盾為 min(GP+1, 5) -> 再回 1 MP (上限為新 GP)
+        // 剩 1 點護盾時單獨受罰：先扣盾歸零 -> 扣 1 GP 並重置護盾為 min(GP+1, 6) -> 再回 1 MP (上限為新 GP)
         sinActor.d6Die = 1;
         sinActor.mana = 1;
         guardCtx.deductGearCards(sinAloneGs);
@@ -288,11 +288,21 @@ export function stage4HeadlessStressTest() {
         assert.equal(sinActor.d6Die, 4, '時之惡護盾應重置為 min(3+1, 5) = 4');
         assert.equal(sinActor.mana, 2, '時之惡扣 GP 並重置後仍應恢復 1 MP (1 -> 2)');
 
-        // 時之惡 GP 降至 1 時，破盾補充仍須保留最低 2 點護盾
+        // 時之惡 GP 降至 1 時，破盾補充依 GP+1 計算
         const lowGpSin = { id: 'sin-low-gp', name: '低 GP 時之惡', type: '時之惡', gearCards: 2, mana: 0, d6Die: 1 };
         assert.equal(guardCtx.handleDiceDeduction(lowGpSin), true, '時之惡剩餘 1 點護盾時應扣除 1 GP');
         assert.equal(lowGpSin.gearCards, 1, '低 GP 時之惡應由 2 GP 降至 1 GP');
-        assert.equal(lowGpSin.d6Die, 2, '時之惡 GP=1 時破盾補充護盾仍不得低於 2');
+        assert.equal(lowGpSin.d6Die, 2, '時之惡 GP=1 時破盾補充應為 2');
+
+        const zeroGpSin = { id: 'sin-zero-gp', name: '零 GP 時之惡', type: '時之惡', gearCards: 1, mana: 0, d6Die: 1 };
+        assert.equal(guardCtx.handleDiceDeduction(zeroGpSin), true, '時之惡 GP=1 且護盾耗盡時應扣除 1 GP');
+        assert.equal(zeroGpSin.gearCards, 0, '零 GP 測試應由 1 GP 降至 0 GP');
+        assert.equal(zeroGpSin.d6Die, 1, '時之惡 GP=0 時破盾補充應為最低 1 點');
+
+        const highGpSin = { id: 'sin-high-gp', name: '高 GP 時之惡', type: '時之惡', gearCards: 6, mana: 0, d6Die: 1 };
+        assert.equal(guardCtx.handleDiceDeduction(highGpSin), true, '高 GP 時之惡護盾耗盡時應扣除 1 GP');
+        assert.equal(highGpSin.gearCards, 5, '高 GP 測試應由 6 GP 降至 5 GP');
+        assert.equal(highGpSin.d6Die, 6, '時之惡破盾補充護盾上限應為 6 點');
 
         // 受詛者保護 GP=0 鄰近/同格時魔回歸測試
         const sczProtectGs = {
