@@ -285,7 +285,7 @@ export function stage4HeadlessStressTest() {
         sinActor.mana = 1;
         guardCtx.deductGearCards(sinAloneGs);
         assert.equal(sinActor.gearCards, 3, '時之惡最後 1 點護盾耗盡應扣 1 GP (4 -> 3)');
-        assert.equal(sinActor.d6Die, 4, '時之惡護盾應重置為 min(3+1, 5) = 4');
+        assert.equal(sinActor.d6Die, 3, '時之惡護盾應重置為 clamp(3, 1, 6) = 3');
         assert.equal(sinActor.mana, 2, '時之惡扣 GP 並重置後仍應恢復 1 MP (1 -> 2)');
 
         // 時之惡 GP 降至 1 時，破盾補充依 clamp(GP, 1, 6) 計算
