@@ -570,7 +570,7 @@ function initializeGame(roles = null) {
         player.mana = isPure ? 0 : player.gearCards;
         
         if (player.type === '時之惡') {
-            player.d6Die = Math.max(1, Math.min(player.gearCards + 1, 5)); 
+            player.d6Die = Math.max(2, Math.min(player.gearCards + 1, 5)); 
         } else if (player.type === '受詛者') {
             player.d6Die = Math.max(1, player.gearCards); 
         }
