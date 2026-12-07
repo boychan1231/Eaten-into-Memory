@@ -41,6 +41,11 @@ function handleDiceDeduction(player) {
         }
         gearCardDeducted = true;
         appLogger.log(`【${player.type}】無可用護盾，扣除 1 齒局。`);
+        if (player.type === '時之惡') {
+            player.d6Die = player.gearCards < 0
+                ? 0
+                : Math.max(1, Math.min(player.gearCards, 6));
+        }
     }
     return gearCardDeducted;
 }
