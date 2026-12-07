@@ -280,7 +280,7 @@ export function stage4HeadlessStressTest() {
         assert.equal(sinActor.gearCards, 4, '護盾未歸零時不扣 GP');
         assert.equal(sinActor.mana, 2, '時之惡單獨受罰結算後應恢復 1 MP (1 -> 2)');
 
-        // 剩 1 點護盾時單獨受罰：先扣盾歸零 -> 扣 1 GP 並重置護盾為 clamp(GP, 1, 6) -> 再回 1 MP (上限為新 GP)
+        // 剩 1 點護盾時單獨受罰：扣減後低於 0 -> 扣 1 GP 並重置護盾為 clamp(GP, 1, 6) -> 再回 1 MP (上限為新 GP)
         sinActor.d6Die = 1;
         sinActor.mana = 1;
         guardCtx.deductGearCards(sinAloneGs);
