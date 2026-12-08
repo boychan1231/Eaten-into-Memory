@@ -52,12 +52,19 @@
     - **現行規格**：動工前必讀本文件防踩雷清單與近期紀錄防改動互打；凡改動共用彈窗 DOM／CSS，須同步核對 `index.html` 與 `classic.html`。
 16. **UI 改動必檢「5 組視口矩陣」與「3 類邊界」**：
     - **現行規格**：每次 UI 修改須核對寬桌機（`1920×1080`）、矮筆電（`1280×600`）、中寬視窗（`1024×680`）、手機直屏（`375×667`）、手機／極矮橫屏（`844×390`、`900×480`），並驗證頭尾與主按鈕可見、`resize`／旋轉不卡死及 WebGL 合成安全。
+17. **禁用詞增量位置檢查守則**：
+    - **原因**：過去 [`stage2LocaleAndFormatCheck()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage2_locales.js) 對固定 20 支檔案執行全文掃描，即便本次未修改該行段也會重掃全檔。
+    - **現行規格**：禁用詞檢查**僅在有新增或修改文字時，才針對該新增／修改的位置檢查**（含本機工作區 `git diff`＋未追蹤新文字檔、以及 CI 的 PR／提交 diff），純刪除或未異動文字不掃描也不改寫，無新增／修改文字時自動略過；[`.github/workflows/verify.yml`](file:///home/antigravity/boychan1231/Eaten-into-Memory/.github/workflows/verify.yml) 須維持 `fetch-depth: 0`。
 
 ---
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-08
+- **`chore(rules,ci,verify)`: 增訂禁用詞「增量位置檢查守則」並改版 Stage 2 檢查邏輯**
+  - **問題原因**：[`AGENTS.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/AGENTS.md) 尚未明確規定禁用詞僅查「新增／修改位置」，且 [`scripts/checks/stage2_locales.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage2_locales.js) 以固定 20 檔名單執行全域掃描；同時 CI 預設 `fetch-depth: 1` 無法取用完整 diff。
+  - **修改目標**：確立「只在有新增或修改文字時才檢查該位置」規範，改寫 Stage 2 為只掃描 `git diff` 新增／變更行與新建文字檔（排除隔離目錄與二進位檔，無異動則略過），並補齊單元測試與 CI `fetch-depth: 0`。
+  - **改動檔案**：`AGENTS.md`、`scripts/checks/stage2_locales.js`、`.github/workflows/verify.yml`、`docs/CHANGELOG.md`。
 - **`feat(abilities,mode,ui,server,tests)`: 統一分針全模式 2 MP 相鄰換格，並於 5P 模式新增 `[1 時之惡, 1 受詛者, 2 時魔, 1 天使]` 陣容選項**
   - **問題原因**：
     1. 原分針異能在 3P 模式消耗 `3 MP`、目標格已有其他角色站立時額外 `+1 MP`，且可跨越空白格跳躍至遠處下一張有牌的刻度，規則複雜且跨區跳格強度過高。
