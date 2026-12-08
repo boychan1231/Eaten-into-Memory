@@ -493,7 +493,7 @@
                         <tbody>
                             <tr>
                                 <td><strong>Roster &amp; Games</strong></td>
-                                <td>3 Time Demons, 1 Time Sin, 1 Cursed One | 5 Games</td>
+                                <td>Standard: 3 Time Demons, 1 Time Sin, 1 Cursed One; Angel: 2 Time Demons, 1 Time Sin, 1 Cursed One, 1 Angel | 5 Games</td>
                                 <td>3 Time Demons, 1 Time Sin | 4 Games</td>
                                 <td>Hour, Minute, Second Hand | 3 Games</td>
                                 <td>No Roles/Abilities | 3 / 4 / 5 Games</td>
@@ -526,43 +526,64 @@
             detailed_roles: `
                 <div class="rules-detail-grid">
                     <div class="rules-detail-card" style="border-left:4px solid #54a0ff;">
-                        <h3 style="color:#54a0ff;">Young Time Demon (5P / 4P)</h3>
-                        <p><strong>Passive Shield:</strong> Once per match, if MP &ge; 3 when penalized, automatically spend all MP to negate the damage.</p>
-                        <p><strong>4 Evolution Recipes:</strong></p>
+                        <h3 style="color:#54a0ff;">Young Time Demon (4P / Standard 5P / 5P Angel)</h3>
+                        <p><strong>Role:</strong> Collect Hour Cards to meet an evolution recipe and become the Hour, Minute, or Second Hand.</p>
+                        <p><strong>Passive — Last-Resort Defense:</strong> Once per match. When about to be penalized, if MP is at least 3, automatically spend all MP to negate that penalty. This cannot trigger while abilities are sealed.</p>
+                        <p><strong>Evolution Recipes:</strong></p>
                         <ul>
-                            <li>Long Life: 3 different ages (at least 1 Precious in 5P).</li>
-                            <li>Fate Excerpt: 4 distinct numbers (1 Precious in 5P).</li>
-                            <li>Grand Career: 5 cards (2 Precious in 5P).</li>
-                            <li>Cherished Memory: 3 Precious cards (5P only).</li>
+                            <li>Long Life: 3 different ages; requires at least 1 Precious Card in 5P, but not in 4P.</li>
+                            <li>Fate Excerpt: 4 different numbers; requires at least 1 Precious Card in 5P, but not in 4P.</li>
+                            <li>Grand Career: 5 Hour Cards; requires at least 2 Precious Cards in 5P, but not in 4P.</li>
+                            <li>Cherished Memory: 3 Precious Cards (5P only).</li>
                         </ul>
-                        <p>Evolved Time Demons earn <strong>+3 bonus</strong> at match end.</p>
+                        <p><strong>Faction Victory:</strong> The Time Demon faction wins when Time Sin's GP drops below zero and Time Sin is devoured.</p>
+                        <p><strong>Bonus:</strong> Each evolved Time Demon earns +3 points at the end of Game 5.</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #ff9ff3;">
                         <h3 style="color:#ff9ff3;">Time Hand</h3>
-                        <p><strong>Passive:</strong> Automatically peeks the top Hour Card of the deck each turn.</p>
-                        <p><strong>Active (1 MP):</strong> Move the top Hour Card to the bottom before bidding (may repeat once for 2 MP).</p>
+                        <p><strong>Role:</strong> Inspect the next Hour Card and change the order in which cards are drawn.</p>
+                        <p><strong>Passive — Deck Preview:</strong> Each turn, automatically reveals the number, age, and Precious (★) status of the top Hour Card. Costs no MP. The preview is unavailable while abilities are sealed.</p>
+                        <p><strong>Active — Move Top Card to Bottom:</strong> Before bidding, move the top Hour Card to the bottom of the deck. Up to twice per turn: 1 MP for the first use and 2 MP for the second (3 MP total).</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #f368e0;">
                         <h3 style="color:#f368e0;">Minute Hand</h3>
-                        <p><strong>Active (2 MP):</strong> After drafting an Hour Card, move clockwise or counter-clockwise to an immediately adjacent (connected) space that has an Hour Card (e.g. 9 to 8, or 12 to 1; cannot skip empty spaces).</p>
+                        <p><strong>Role:</strong> Change to an adjacent clock position after claiming an Hour Card.</p>
+                        <p><strong>Active — Adjacent Move (2 MP):</strong> After claiming and placing an Hour Card, move clockwise or counter-clockwise to an immediately adjacent space containing an Hour Card.</p>
+                        <p><strong>Restrictions:</strong> Costs a fixed 2 MP in all modes. The clock face must contain at least as many Hour Cards as there are players. Empty spaces cannot be skipped; 12 and 1 are adjacent. An occupied destination does not add an MP cost.</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #00d2d3;">
                         <h3 style="color:#00d2d3;">Second Hand</h3>
-                        <p><strong>Double Bid (3 MP | 2 MP in 3P):</strong> Commit 2 Minute Cards face-down and choose 1 after others reveal (the other returns to hand; refunds 1 MP if you stay off the clock face).</p>
-                        <p><strong>1 / 60 Swap (1 MP):</strong> If 1 was already played this game, play 60 as 1 for 1 MP; if 60 was played, play 1 as 60 for 1 MP.</p>
+                        <p><strong>Role:</strong> Delay the choice of the Minute Card to play, or swap the played value between 1 and 60 when eligible.</p>
+                        <p><strong>Active — Double-Card Ambush:</strong> Commit 2 Minute Cards face-down, then choose one after other players reveal; the unselected card returns to hand. Costs 3 MP in 5P/4P and 2 MP in 3P. If the Second Hand does not enter the clock face, 1 MP is refunded.</p>
+                        <p><strong>Active — 1 / 60 Swap (1 MP):</strong> If 1 has already been played this game, play a held 60 as 1; if 60 has already been played, play a held 1 as 60.</p>
+                        <p><strong>Restrictions:</strong> The swap requires the corresponding card in hand, at least 1 MP, and no other special ability used during the current turn.</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #feca57;">
-                        <h3 style="color:#feca57;">Time Sin (5P / 4P)</h3>
-                        <p><strong>Sin Pull (2 MP):</strong> Change penalty target to the player nearest to Time Sin.</p>
-                        <p><strong>Seal (3 MP):</strong> Lock all Time Demon abilities this turn.</p>
-                        <p><strong>Shield &amp; Hunger:</strong> Opening Shield is <code>clamp(GP, 2, 6)</code> and refills to <code>clamp(GP, 1, 6)</code> after breaking (deducts 1 GP only when Shield drops below 0); recovers 1 MP if penalized alone in 5P (no MP recovery in 4P); loses 2 GP at game end if no Demon was devoured. 5P Total Hunt grants <strong>+6/+4/+2</strong> by Game 2/3/4; 4P discards 1 lowest/highest card before each game.</p>
+                        <h3 style="color:#feca57;">Time Sin (4P / Standard 5P / 5P Angel)</h3>
+                        <p><strong>Role:</strong> Change the penalty target or seal other roles' special abilities.</p>
+                        <p><strong>Shield:</strong> Starts each game at <code>clamp(GP, 2, 6)</code>. A penalty removes 2 Shield; 1 GP is lost only if Shield drops below 0. Reaching exactly 0 does not remove GP. After breaking, Shield refills to <code>clamp(GP, 1, 6)</code>.</p>
+                        <p><strong>Active — Sin Pull (2 MP):</strong> Before bidding, change this turn's penalty target to the clock-face player at the shortest circular distance from Time Sin.</p>
+                        <p><strong>Active — Seal (3 MP):</strong> Before bidding, seal other roles' special abilities for this turn. Sin Pull and Seal share a once-per-turn ability limit.</p>
+                        <p><strong>Passive — Evil Recharge (5P only):</strong> If Time Sin is the only player penalized this turn, resolve Shield/GP loss and Shield reset normally; if Time Sin survives, recover 1 MP, up to current GP. Not available in 4P.</p>
+                        <p><strong>Passive — Starvation:</strong> If no Time Demon is devoured during a game, lose 2 GP at game end. If this drops GP below 0, Time Sin is devoured and the Time Demon faction wins.</p>
+                        <p><strong>Personal Mission — Total Hunt (5P):</strong> By the end of Game 2/3/4, have every Time Demon in the lineup devoured at least once for +6/+4/+2 points. This means 3 Time Demons in Standard 5P and 2 in 5P Angel.</p>
+                        <p><strong>4P Rule:</strong> At the start of each game, discard either the lowest- or highest-value Minute Card from Time Sin's hand.</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #7bed9f;">
-                        <h3 style="color:#7bed9f;">The Cursed One (5P Only)</h3>
-                        <p><strong>Contact Lock:</strong> Stepping on Precious Cards permanently locks them. Shield resets to <code>max(GP, 1)</code> (uncapped).</p>
-                        <p><strong>⛨ Shield Up (3 MP):</strong> Before bidding, spend 3 MP to gain +2 Shield (once per round).</p>
-                        <p><strong>⛨ Protect Demon &amp; Reward:</strong> If a 0-GP Time Demon on the same or adjacent space is about to be penalized, you may spend Shield to protect it from execution and earn <strong>+1 score</strong>.</p>
-                        <p><strong>Mission:</strong> Lock 12 Precious Cards by Game 2/3/4 for <strong>+6/+4/+2</strong> bonus; failing by Game 5 incurs <strong>-2 pts per missing card</strong>.</p>
+                        <h3 style="color:#7bed9f;">The Cursed One (5P)</h3>
+                        <p><strong>Role:</strong> Lock Precious Hour Cards for a personal mission and use Shield to protect eligible Time Demons.</p>
+                        <p><strong>Shield:</strong> Starts and refills to <code>max(GP, 1)</code> with no upper limit. Penalties and protection each remove 2 Shield; when Shield reaches 0 or below, lose 1 GP and refill based on the new GP.</p>
+                        <p><strong>Active — Shield Up (3 MP):</strong> Before bidding, gain +2 Shield. Once per turn.</p>
+                        <p><strong>Active — Protect Time Demon:</strong> Before penalty resolution, if a Time Demon with 0 GP is about to be penalized on the same or an adjacent space and has no available Young Demon defense, the Cursed One may spend 2 Shield to take that penalty instead. Each successful protection grants +1 point.</p>
+                        <p><strong>Passive — Precious Card Lock:</strong> When the Cursed One moves to a space containing a Precious Hour Card (★), that card is permanently locked and is not removed during turn cleanup.</p>
+                        <p><strong>Personal Mission — Memory Lock:</strong> Lock 12 Precious Cards by the end of Game 2/3/4 for +6/+4/+2 points. If fewer than 12 are locked by the end of Game 5, lose 2 points for each missing card.</p>
+                    </div>
+                    <div class="rules-detail-card" style="border-left:4px solid #d6f5ff;">
+                        <h3 style="color:#d6f5ff;">Angel (5P Angel lineup only)</h3>
+                        <p><strong>Role:</strong> A basic implementation of the Angel role in the 5P Angel lineup.</p>
+                        <p><strong>Abilities:</strong> Currently has no dedicated active ability and no permanent Shield.</p>
+                        <p><strong>Scoring:</strong> If still alive at game end, remaining GP converts to game score at a 1:1 ratio.</p>
+                        <p><strong>Victory and Personal Mission:</strong> Currently has no separate faction victory condition or dedicated personal mission; the normal final-score result applies.</p>
                     </div>
                 </div>
             `,
