@@ -487,8 +487,8 @@
                     <h3>單回合 4 步驟詳細流程（每局共 12 回合）</h3>
                     <ol>
                         <li><strong>開局與翻牌：</strong>每回合從小時牌庫翻出 2 張小時卡。若為 <strong>4P 模式第 1 回合</strong>，時之惡必須先從手牌棄掉 1 張數值最低或最高的分鐘卡。</li>
-                        <li><strong>暗拍出牌：</strong>所有存活玩家從手牌蓋放 1 張分鐘卡。出牌前，時針可發動「頂牌移底」、時之惡可發動「封鎖」或「惡之牽引」；出牌時，秒針可消耗 MP 發動「蓋 2 選 1」或「1 / 60 互換打出」。</li>
-                        <li><strong>翻牌移動與挑卡：</strong>公開所有分鐘卡，由 <strong>數值最大者</strong> 先挑 1 張小時卡並移至對應刻度，<strong>次大者</strong> 取餘下 1 張並移動；第 3 名及以後不進鐘面且絕對免傷。分針挑卡後可消耗 MP 跳格。</li>
+                        <li><strong>暗拍出牌：</strong>所有存活玩家從手牌蓋放 1 張分鐘卡。出牌前，時針可查看牌庫頂牌資訊並發動「頂牌移底」、受詛者可補盾、時之惡可發動「封鎖」或「惡之牽引」；出牌時，秒針可消耗 MP 發動「雙牌伏擊」或「1 / 60 互換打出」。</li>
+                        <li><strong>翻牌移動與挑卡：</strong>公開所有分鐘卡，由 <strong>數值最大者</strong> 先挑 1 張小時卡並移至對應刻度，<strong>次大者</strong> 取餘下 1 張並移動；第 3 名及以後不進鐘面且絕對免傷。分針取得小時卡後可消耗固定 2 MP 移動至緊鄰且已有小時卡的刻度；不因目標格有人而增加消耗。</li>
                         <li><strong>處決與局末結算：</strong>依本回合處決規則判定受罰者並扣減護盾／GP；第 12 回合結束（或場上僅剩 1 名以下純競標玩家／牌庫耗盡）時進入局末結算，剩餘 GP 1:1 轉為積分並輪替下一位玩家的手牌。</li>
                     </ol>
                 </div>
@@ -509,7 +509,7 @@
                         <tbody>
                             <tr>
                                 <td><strong>陣容與局數</strong></td>
-                                <td>時魔 ×3、時之惡 ×1、受詛者 ×1｜5 局</td>
+                                <td>標準：時魔 ×3、時之惡 ×1、受詛者 ×1；天使陣容：時魔 ×2、時之惡 ×1、受詛者 ×1、天使 ×1｜5 局</td>
                                 <td>時魔 ×3、時之惡 ×1｜4 局</td>
                                 <td>時針、分針、秒針各 1｜3 局</td>
                                 <td>全體無身份純競標｜3 / 4 / 5 局</td>
@@ -542,43 +542,64 @@
             detailed_roles: `
                 <div class="rules-detail-grid">
                     <div class="rules-detail-card" style="border-left:4px solid #54a0ff;">
-                        <h3 style="color:#54a0ff;">幼體時魔（5P / 4P）</h3>
-                        <p><strong>被動防禦：</strong>整場遊戲一次，若 MP ≥ 3 且即將受罰，自動消耗全部 MP 抵免該次傷害。</p>
-                        <p><strong>4 大進化配方（收集小時卡達成）：</strong></p>
+                        <h3 style="color:#54a0ff;">時魔幼體（4P／標準 5P／5P 天使陣容）</h3>
+                        <p><strong>角色定位：</strong>收集小時卡達成條件後，進化為時針、分針或秒針。</p>
+                        <p><strong>被動能力－絕境防禦：</strong>整場對局限用一次。即將受罰且 MP ≥ 3 時，自動消耗全部 MP 抵免該次傷害；能力遭封鎖時不能觸發。</p>
+                        <p><strong>進化配方：</strong></p>
                         <ul>
-                            <li>久遠一生：3 張不同時代（至少 1 張珍貴／或 4P 任意 3 不同時代）。</li>
-                            <li>命途節錄：4 張不同數字（5P 需至少 1 張珍貴）。</li>
-                            <li>漫長生涯：5 張任意卡（5P 需至少 2 張珍貴）。</li>
+                            <li>久遠一生：3 張不同時代；5P 需至少 1 張珍貴卡，4P 不需珍貴卡。</li>
+                            <li>命途節錄：4 張不同數字；5P 需至少 1 張珍貴卡，4P 不需珍貴卡。</li>
+                            <li>漫長生涯：5 張小時卡；5P 需至少 2 張珍貴卡，4P 不需珍貴卡。</li>
                             <li>銘記珍重：3 張珍貴卡（僅 5P）。</li>
                         </ul>
-                        <p>已進化時魔在終局結束時額外獲得 <strong>+3 分</strong> 陣營加成。</p>
+                        <p><strong>陣營勝利：</strong>時魔陣營使時之惡 GP 降至負數並將其吞噬。</p>
+                        <p><strong>加分：</strong>第 5 局結束時，已進化時魔各獲得 +3 分。</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #ff9ff3;">
                         <h3 style="color:#ff9ff3;">時針（Time Hand）</h3>
-                        <p><strong>被動：</strong>每回合自動預知小時牌庫頂牌數值。</p>
-                        <p><strong>主動（1 MP）：</strong>出牌前將小時牌庫頂牌移至牌庫底，同回合可再消耗 2 MP 執行第 2 次。</p>
+                        <p><strong>角色定位：</strong>查看小時卡牌庫頂端資訊，並調整牌庫卡牌順序。</p>
+                        <p><strong>被動－預知牌庫：</strong>每回合自動查看牌庫頂端下一張小時卡的數字、所屬時代及是否為珍貴卡（★）；不消耗 MP。能力遭封鎖時，預知資訊失效。</p>
+                        <p><strong>主動－頂牌移底：</strong>出牌前將牌庫頂端一張卡移至底部。每回合最多兩次：第一次 1 MP，第二次 2 MP，合計最多 3 MP。</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #f368e0;">
                         <h3 style="color:#f368e0;">分針（Minute Hand）</h3>
-                        <p><strong>主動（2 MP）：</strong>取得小時卡後，可選擇順時針或逆時針移動至緊鄰相連且已有小時卡的刻度（如 9→8 或 12→1，不可跨空格）。</p>
+                        <p><strong>角色定位：</strong>取得小時卡後調整自己在鐘面上的相鄰位置。</p>
+                        <p><strong>主動－相鄰移動（2 MP）：</strong>取得小時卡並落子後，移動至順時針或逆時針方向緊鄰且已有小時卡的刻度。</p>
+                        <p><strong>使用限制：</strong>全模式固定消耗 2 MP；鐘面小時卡總數須至少等於玩家人數；不可跨越空格，12 與 1 相鄰。目標格有人不增加 MP 消耗。</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #00d2d3;">
                         <h3 style="color:#00d2d3;">秒針（Second Hand）</h3>
-                        <p><strong>雙牌伏擊（3 MP｜3P 為 2 MP）：</strong>出牌時改蓋 2 張分鐘卡，待其他玩家翻牌後再二選一打出（未選卡退回手牌；若最終未進入鐘面安全避險，返還 1 MP）。</p>
-                        <p><strong>1 / 60 互換打出（1 MP）：</strong>若本局「1」已打出，可消耗 1 MP 將手中「60」當成「1」打出；若「60」已打出，可將手中「1」當成「60」打出。</p>
+                        <p><strong>角色定位：</strong>延後決定實際打出的分鐘卡，或在符合條件時互換 1 與 60 的出牌數值。</p>
+                        <p><strong>主動－雙牌伏擊：</strong>暗蓋 2 張分鐘卡，待其他玩家翻牌後再選擇其中 1 張打出，另一張退回手牌。5P／4P 消耗 3 MP，3P 消耗 2 MP；若最終未進入鐘面，返還 1 MP。</p>
+                        <p><strong>主動－1／60 互換打出（1 MP）：</strong>本局已打出 1，可將手牌中的 60 當作 1 打出；本局已打出 60，則可將手牌中的 1 當作 60 打出。</p>
+                        <p><strong>使用限制：</strong>互換能力須持有對應手牌、MP 至少為 1，且本回合尚未使用其他特殊能力。</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #feca57;">
-                        <h3 style="color:#feca57;">時之惡（5P / 4P）</h3>
-                        <p><strong>惡之牽引（2 MP）：</strong>本回合改為處決距離時之惡最近的鐘面角色。</p>
-                        <p><strong>封鎖（3 MP）：</strong>封印本回合所有時魔特殊能力。</p>
-                        <p><strong>護盾與飢餓：</strong>開局護盾為 <code>clamp(GP, 2, 6)</code>；受罰先扣 2 點護盾，扣至負數（<code>&lt; 0</code>）才破盾扣 1 GP（歸零暫不扣 GP），破盾後補充為 <code>clamp(GP, 1, 6)</code>；5P 模式若全場僅自己受罰可回復 1 MP（4P 模式不回復）；局末若無時魔被吞噬扣 2 GP。5P 於第 2/3/4 局結束前將所有時魔各吞噬一次額外獲 <strong>+6/+4/+2</strong> 分；4P 每局開局須棄最低或最高分鐘卡 1 張。</p>
+                        <h3 style="color:#feca57;">時之惡（4P／標準 5P／5P 天使陣容）</h3>
+                        <p><strong>角色定位：</strong>改變本回合處決目標或封鎖其他角色能力。</p>
+                        <p><strong>護盾：</strong>每局開始時為 <code>clamp(GP, 2, 6)</code>。受罰先扣 2 點；扣減後低於 0 才扣 1 GP，剛好為 0 時不扣 GP。破盾後補充為 <code>clamp(GP, 1, 6)</code>。</p>
+                        <p><strong>主動－惡之牽引（2 MP）：</strong>出牌前發動，改為處罰鐘面上與時之惡圓周距離最近的角色。</p>
+                        <p><strong>主動－封鎖（3 MP）：</strong>出牌前發動，封鎖本回合其他角色的特殊能力。兩項主動能力共用每回合一次的使用限制。</p>
+                        <p><strong>被動－惡念充能（僅 5P）：</strong>若本回合只有時之惡自身受罰，正常結算護盾／GP 後仍存活，恢復 1 MP（上限為當前 GP）；4P 不適用。</p>
+                        <p><strong>被動－飢餓懲罰：</strong>若該局沒有時魔被吞噬，局末扣除 2 GP；若因此 GP 低於 0，時之惡被吞噬，時魔陣營獲勝。</p>
+                        <p><strong>個人任務－完全狩獵（5P）：</strong>第 2／3／4 局結束前，讓該陣容所有時魔各被吞噬至少一次，依序獲得 +6／+4／+2 分。標準陣容須完成 3 名；天使陣容須完成 2 名。</p>
+                        <p><strong>4P 專屬：</strong>每局開始時棄掉手牌中數值最低或最高的 1 張分鐘卡。</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #7bed9f;">
-                        <h3 style="color:#7bed9f;">受詛者（僅 5P）</h3>
-                        <p><strong>接觸鎖定：</strong>踏上含珍貴卡的刻度時將其永久鎖定。護盾為 <code>max(GP, 1)</code>（無上限）。</p>
-                        <p><strong>⛨ 補盾（3 MP）：</strong>出牌前可消耗 3 MP 讓自身護盾 +2（每回合限一次）。</p>
-                        <p><strong>⛨ 守護時魔與回饋：</strong>當 0 GP 的時魔位於同格或相鄰格且即將受罰時，可選擇消耗護盾代為抵禦，保護該時魔免於本次處決，並額外獲得 <strong>+1 積分</strong>。</p>
-                        <p><strong>任務與懲罰：</strong>第 2/3/4 局鎖滿 12 張珍貴卡額外獲 <strong>+6/+4/+2</strong> 分；第 5 局結束若仍未滿 12 張，每缺少 1 張扣除 <strong>2 分</strong>。</p>
+                        <h3 style="color:#7bed9f;">受詛者（5P）</h3>
+                        <p><strong>角色定位：</strong>鎖定珍貴小時卡完成個人任務，並以護盾守護符合條件的時魔。</p>
+                        <p><strong>護盾：</strong>起始及破盾後補充為 <code>max(GP, 1)</code>，無上限。受罰或守護時扣 2 點；護盾降至 0 或以下時扣 1 GP 並依新 GP 補盾。</p>
+                        <p><strong>主動－補盾（3 MP）：</strong>出牌前使自身護盾 +2，每回合限一次。</p>
+                        <p><strong>主動－守護時魔：</strong>處決結算前，若同格或相鄰格有 GP = 0、即將受罰且沒有可觸發幼體防禦的時魔，可選擇消耗 2 點自身護盾代受本次處決；每次成功守護獲得 +1 分。</p>
+                        <p><strong>被動－珍貴卡鎖定：</strong>移動至帶有珍貴小時卡（★）的刻度時，永久鎖定該卡，不會在回合清理時移除。</p>
+                        <p><strong>個人任務－記憶之鎖：</strong>第 2／3／4 局結束前鎖定 12 張珍貴卡，依序獲得 +6／+4／+2 分；第 5 局結束時未滿 12 張，每缺少 1 張扣 2 分。</p>
+                    </div>
+                    <div class="rules-detail-card" style="border-left:4px solid #d6f5ff;">
+                        <h3 style="color:#d6f5ff;">天使（僅 5P 天使陣容）</h3>
+                        <p><strong>角色定位：</strong>目前已加入天使陣容的基礎角色版本。</p>
+                        <p><strong>特殊能力：</strong>目前沒有專屬主動能力，也沒有常駐護盾。</p>
+                        <p><strong>得分：</strong>每局結束時仍存活，剩餘 GP 以 1:1 轉換為該局分數。</p>
+                        <p><strong>勝利條件與個人任務：</strong>目前沒有獨立的陣營勝利條件或專屬個人任務，依一般終局總分判定。</p>
                     </div>
                 </div>
             `,
