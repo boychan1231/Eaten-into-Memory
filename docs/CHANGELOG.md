@@ -60,6 +60,20 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-09
+- **`docs(rules)`: 以規則導向文字更新角色圖鑑與遊戲內詳細說明**
+  - **問題原因**：角色說明含有小說化定位描述及未同步的能力細節；時針預知能力未完整列出資訊範圍；分針舊文案仍可能使玩家誤以為目標格有人時需要額外 MP；5P 天使陣容尚未完整呈現在角色說明中。
+  - **修改目標**：統一以客觀、規則導向格式介紹角色定位、能力效果、發動時機、MP 消耗、使用限制、陣營勝利、個人任務及加分條件。
+  - **改動檔案**：`docs/GAME_MANUAL.md`、`locales/zh-TW.js`、`locales/en-US.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 角色介紹不使用小說化稱號或宣傳式形容；角色定位只描述其實際遊戲功能。
+    2. 時針被動預知與主動移牌分開說明；預知資訊包含數字、時代及珍貴卡狀態。
+    3. 分針全模式固定消耗 2 MP，只能移動至緊鄰且已有小時卡的刻度；12 與 1 相鄰，目標格有人不增加 MP。
+    4. 5P 標準陣容與天使陣容分開列示；完全狩獵任務依陣容分別計算 3 名或 2 名時魔。
+    5. 天使只記載目前已實裝的基礎規則，不推測尚未加入的技能或任務。
+    6. 純競標模式仍不使用角色能力；本次只更新說明文件，不變更遊戲程式與實際規則。
+  - **驗證狀態**：已逐項對照 `js/core/abilities.js`、`js/core/penalty.js`、`js/core/game.js`、`js/core/config.js` 及目前模式設定；尚未執行完整自動化驗證。
+
 ### 2026-12-08
 - **`chore(rules,ci,verify)`: 增訂禁用詞「增量位置檢查守則」並改版 Stage 2 檢查邏輯**
   - **問題原因**：[`AGENTS.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/AGENTS.md) 尚未明確規定禁用詞僅查「新增／修改位置」，且 [`scripts/checks/stage2_locales.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage2_locales.js) 以固定 20 檔名單執行全域掃描；同時 CI 預設 `fetch-depth: 1` 無法取用完整 diff。
