@@ -118,8 +118,12 @@ function createHourCard(number, ageGroup, isPrecious = false) {
     return { type: 'hour', number, ageGroup, isPrecious };
 }
 
+function isFivePModeLocal(mode) {
+    return mode === '5P' || mode === '5P_ANGEL';
+}
+
 function getClockSpotEraDotsState(gameState, position) {
-    if (!gameState || gameState.gameMode !== '5P') return [];
+    if (!gameState || !isFivePModeLocal(gameState.gameMode)) return [];
     const eras = HOUR_PER_NUMBER_SLOTS[position];
     if (!Array.isArray(eras)) return [];
 
@@ -229,6 +233,7 @@ function getGameMode() {
     if (mode === 'PURE_3P' || mode === 'PURE_4P' || mode === 'PURE_5P') return mode;
     if (mode === 'PURE') return `PURE_${getPurePlayerCountLocal(mode)}P`;
     if (mode === '4P') return '4P';
+    if (mode === '5P_ANGEL') return '5P_ANGEL';
     return mode === '3P' ? '3P' : '5P';
 }
 
@@ -246,6 +251,9 @@ function getRolesForMode(mode) {
     }
     if (mode === '4P') {
         return PLAYER_ROLES.filter(role => role.type !== '受詛者');
+    }
+    if (mode === '5P_ANGEL') {
+        return PLAYER_ROLES_5P_ANGEL;
     }
     return PLAYER_ROLES;
 }
@@ -290,6 +298,13 @@ const PLAYER_ROLES = window.GAME_DATA?.PLAYER_ROLES || [
     { id: 'SM_1', name: '時魔幼體 1', type: '時魔' },
     { id: 'SM_2', name: '時魔幼體 2', type: '時魔' },
     { id: 'SM_3', name: '時魔幼體 3', type: '時魔' },
+    { id: 'sin', name: '時之惡', type: '時之惡' },
+    { id: 'SCZ', name: '受詛者', type: '受詛者' }
+];
+const PLAYER_ROLES_5P_ANGEL = window.GAME_DATA?.PLAYER_ROLES_5P_ANGEL || [
+    { id: 'SM_1', name: '時魔幼體 1', type: '時魔' },
+    { id: 'SM_2', name: '時魔幼體 2', type: '時魔' },
+    { id: 'ANGEL', name: '天使', type: '天使' },
     { id: 'sin', name: '時之惡', type: '時之惡' },
     { id: 'SCZ', name: '受詛者', type: '受詛者' }
 ];
@@ -464,7 +479,7 @@ function initializeGame(roles = null) {
     if (Array.isArray(roles)) {
         resolvedGameMode = roles.length === 3 ? '3P' : (roles.length === 4 ? '4P' : '5P');
         resolvedRoles = roles;
-    } else if (typeof roles === 'string' && (roles === '3P' || roles === '4P' || roles === '5P' || isPureModeLocal(roles))) {
+    } else if (typeof roles === 'string' && (roles === '3P' || roles === '4P' || roles === '5P' || roles === '5P_ANGEL' || isPureModeLocal(roles))) {
         resolvedGameMode = (roles === 'PURE') ? `PURE_${getPurePlayerCountLocal(roles)}P` : roles;
         resolvedRoles = getRolesForMode(resolvedGameMode);
     } else if (typeof roles === 'boolean') {

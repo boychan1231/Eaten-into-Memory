@@ -300,12 +300,12 @@
             hour_predict_disabled: '✕ 預知能力失效',
             hour_move_btn: '{cost} MP<br><span style="font-size:0.8rem; font-weight:normal;">將頂牌移至底部</span>',
             hour_move_again_btn: '{cost} MP<br><span style="font-size:0.8rem; font-weight:bold;">↻ 再移動一次 (剩1次)</span>',
-            min_desc: '2 MP：移至下一個有小時卡位置',
-            min_prompt: '選擇移動方向 (將跳至下一個有卡片的格子)：',
+            min_desc: '2 MP：移至相鄰有小時卡位置',
+            min_prompt: '選擇移動方向 (僅可移至相鄰且有卡片的格子)：',
             min_btn_ccw: '↺ 逆時針',
             min_btn_cw: '↻ 順時針',
             min_btn_skip: '略過',
-            min_passive_text: '取得小時卡時，可消耗 {cost} MP 跳躍至順/逆時針下一個有卡片的格子（若該格已有其他角色需多支付 1 MP）。',
+            min_passive_text: '取得小時卡時，可消耗 {cost} MP 移動至順/逆時針相鄰且已有小時卡的刻度（兩格必須相連，不可跨空格）。',
             min_passive_disabled: '<span style="color:#888; text-decoration:line-through;">取得小時卡時，可消耗 {cost} MP 移動。</span><br><span style="color:#ff6b6b; font-weight:bold;">(✕ 本回合失效)</span>',
             sec_desc: '3 MP：出牌二選一',
             sec_btn_play: '{cost} MP<br><span style="font-size:0.8rem; font-weight:normal;">蓋 2 張，翻牌後二選一</span>',
@@ -348,7 +348,7 @@
             step_sin_ability: '<strong>時之惡能力（出牌前可用）：</strong>可點擊發動【惡之牽引 (2 MP)】改為懲罰距離自己最近者，或【封鎖時魔 (3 MP)】封印本回合所有時魔能力；亦可直接出分鐘卡略過。',
             step_sec_ability_intro: '<strong>秒針能力（出牌前可用）：</strong>MP 足夠時可點擊按鈕消耗 3 MP 改蓋 2 張分鐘卡，等全場翻牌後再二選一；亦可直接出 1 張分鐘卡。',
             step_young_shield: '<strong>⛨ 幼體自動防禦就緒：</strong>目前 MP ≥ 3，本局若即將受罰會自動消耗全部 MP 抵免一次傷害（每局限觸發 1 次）。',
-            step_minute_ability: '<strong>分針能力：選擇移動方向</strong><br>可消耗 MP 順時針或逆時針跳躍至下一個有小時卡的格子（可略過）。',
+            step_minute_ability: '<strong>分針能力：選擇移動方向</strong><br>可固定消耗 2 MP 順時針或逆時針移動至緊鄰相連且已有小時卡的格子（可略過）。',
             step_second_ability: '<strong>秒針能力：</strong>請選擇最終打出的分鐘卡',
             step4_round_done: '<strong>回合結算完畢，</strong>點擊「下一回合」展開新回合競標。',
             step4_deduction_diff_note: '<br><span style="color:#ffd27f; font-size:0.88em;">※ <strong>扣分機制提醒：</strong>時魔受罰會直接扣除 GP（幼體僅 MP ≥ 3 可消耗全部 MP 抵免 1 次）；而<strong>時之惡</strong>（護盾上限 6）與<strong>受詛者</strong>（護盾無上限，等於當前 GP）皆會<strong>先扣 2 點護盾抵消</strong>，時之惡護盾扣減後低於 0 才會扣除 GP；若剛好為 0，下一次受罰才扣 GP。</span>',
@@ -356,10 +356,11 @@
             role_scoring_young: '<strong>【時魔幼體 · 得分與勝負指南 (1/2)】</strong><br>• <strong>基礎得分：</strong>每局結束時，下方存活保留的 GP（齒輪）會 1:1 轉換為總分。<br>• <strong>吞噬勝利：</strong>若合力將「時之惡」GP 扣盡吞噬，時魔全體直接獲勝！',
             role_scoring_young_2: '<strong>【時魔幼體 · 進化與防禦指南 (2/2)】</strong><br>• <strong>成長目標：</strong>爭奪小時卡湊齊右側 4 大進化配方即可變身為時、分、秒針；第 5 局結束時，已進化時魔享有 <strong>+3 分</strong> 陣營加成。<br>• <strong>保命防禦：</strong>MP ≥ 3 且即將受罰時，會自動消耗全部 MP 抵免傷害一次（每局限 1 次）。',
             role_scoring_hour: '<strong>【時針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>預知未來：</strong>每回合自動預覽小時牌庫頂牌數值。<br>• <strong>移底操弄：</strong>主動消耗 MP 將 11、12 點高危毒牌移至底部，確保翻出的都是安全的小數字小時卡，保全自身齒輪',
-            role_scoring_minute: '<strong>【分針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>躍遷避險：</strong>取得小時卡落子後，若鐘面上小時卡張數已達玩家人數，可消耗 MP 順時針或逆時針跳躍至下一個有牌的刻度（若該格已有其他角色需多支付 1 MP），甩開 12 點懲罰厄運',
+            role_scoring_minute: '<strong>【分針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>相鄰換格避險：</strong>取得小時卡落子後，若鐘面上小時卡張數已達玩家人數，可固定消耗 2 MP 順時針或逆時針移動至緊鄰相連且已有小時卡的刻度（如 9→8 或 12→1，不可跨空格），甩開 12 點懲罰厄運',
             role_scoring_second: '<strong>【秒針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>後手雙牌伏擊：</strong>關鍵回合消耗 3 MP 暗蓋 2 張分鐘卡，看清全場牌後再二選一打出精準搶下低刻度安全格或故意落入第 3 名避險',
             role_scoring_sin: '<strong>【時之惡 · 獵殺與得分指南】</strong><br>• <strong>護盾與 GP 機制：</strong>開局護盾為 <code>clamp(GP, 2, 6)</code>；破盾後補充為 <code>clamp(GP, 1, 6)</code>。受罰先扣 2 點護盾；扣減後低於 0 才扣 1 GP，若剛好為 0，則下次受罰時才扣 GP 並補盾。<br>• <strong>基礎得分：</strong>局末保留的齒輪轉為總分。<br>• <strong>✦ 特殊加分：</strong>在 5 局內將全場 3 位時魔<strong>各吞噬一次</strong>，即可直接奪得特殊加分<br>• <strong>◆ 惡念充能：</strong>若懲罰結算僅適用至時之惡自身（全場無其他角色受罰），時之惡如常先扣盾／GP 並重置，若仍存活再<strong>恢復 1 點 MP</strong>（上限為當前齒輪數；4P 模式不適用）<br>• <strong>※ 飢餓懲罰：</strong>若該局無時魔被吞噬，將因飢餓從該局得分中扣除 2 GP（如扣至負數則達成吞噬時之惡）<br>• <strong>專屬異能：</strong>出牌前可發動【惡之牽引 (2 MP)】改變懲罰規則為「懲罰離自己最近者」；【虛無封鎖 (3 MP)】封印全場技能',
             role_scoring_scz: '<strong>【受詛者 · 鎖定與得分指南】</strong><br>• <strong>護盾與 GP 機制：</strong>起始與護盾歸零重置為當前 GP（最低 1 點，無上限）。受罰先扣 2 點護盾抵消，護盾歸零才扣 1 GP 並依新 GP 重新補充護盾。<br>• <strong>基礎得分：</strong>局末保留的齒輪轉為總分。<br>• <strong>◈ 核心任務：</strong>踩中帶有【★】的珍貴小時卡將其永久鎖定在鐘面<br>• <strong>★超前完成獎勵：</strong>第 2 / 3 / 4 局結束前累積鎖定 12 張，依序額外獲得 <strong>+6 / +4 / +2 獎勵分</strong><br>• <strong>☠ 終局懲罰：</strong>第 5 局結束若<strong>未滿 12 張</strong>，每缺少 1 張扣除 <strong>2 分</strong>務必全力搶奪珍貴卡',
+            role_scoring_angel: '<strong>【天使 · 基礎規則與得分指南】</strong><br>• <strong>基礎得分：</strong>每局結束時存活保留的齒輪（GP）會 1:1 轉換為總分。<br>• <strong>角色定位：</strong>5P 天使陣容（1 時之惡、1 受詛者、2 時魔、1 天使）的新設計角色基礎骨架；目前無常駐護盾且暫無專屬主動異能，專屬技能將於後續版本加入。',
             role_evolved_notice: '<strong>✦【恭喜進化為 {roleName}！】</strong><br>您已成功變身！終局將享有 <strong>+3 分</strong> 陣營額外加分，請善用全新的專屬異能保護齒輪！',
             role_scz_hour_hint: '<br><span style="color:#00d2d3;">※ <strong>受詛者提示：</strong>優先挑選【★ 珍貴卡】，永久鎖定 12 張珍貴小時卡以獲得額外獎勵並避免每缺 1 張扣 2 分懲罰</span>',
             role_sin_hour_hint: '<br><span style="color:#feca57;">※ <strong>時之惡提示：</strong>出牌前可發動【惡之牽引 (2 MP)】攻擊身邊獵物，加速達成「吞噬 3 位時魔各一次」的特殊加分</span>',
@@ -524,7 +525,7 @@
                                 <td><strong>異能 MP 差異</strong></td>
                                 <td>分針 2 MP / 秒針二選一 3 MP</td>
                                 <td>分針 2 MP / 秒針二選一 3 MP</td>
-                                <td>分針 3 MP / 秒針二選一 2 MP</td>
+                                <td>分針 2 MP / 秒針二選一 2 MP</td>
                                 <td>無角色與特殊能力</td>
                             </tr>
                             <tr>
@@ -559,7 +560,7 @@
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #f368e0;">
                         <h3 style="color:#f368e0;">分針（Minute Hand）</h3>
-                        <p><strong>主動（2 MP｜3P 為 3 MP）：</strong>取得小時卡後，可選擇順時針或逆時針跳躍至下一個已有卡片的鐘面刻度（若目標格已有其他角色需多支付 1 MP）。</p>
+                        <p><strong>主動（2 MP）：</strong>取得小時卡後，可選擇順時針或逆時針移動至緊鄰相連且已有小時卡的刻度（如 9→8 或 12→1，不可跨空格）。</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #00d2d3;">
                         <h3 style="color:#00d2d3;">秒針（Second Hand）</h3>

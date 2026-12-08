@@ -62,6 +62,7 @@ const ROLE_COLORS = window.UI_CONFIG?.ROLE_COLORS || {
     '時魔': '#ff6b6b',
     '時之惡': '#feca57',
     '受詛者': '#54a0ff',
+    '天使': '#d6f5ff',
     '時針': '#ff9ff3',
     '分針': '#f368e0',
     '秒針': '#00d2d3'
@@ -100,7 +101,7 @@ function assessHourCardTactics(gameState, card, humanPlayer) {
         // 距離時之惡最近受罰判定
         const getDist = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 12 - d); };
         const myDist = getDist(targetSpot, Number(sinPlayer.currentClockPosition));
-        const otherTargets = (gameState.players || []).filter(p => (p.type === '時魔' || p.type === '受詛者') && p.id !== humanPlayer.id && !p.isEjected && p.currentClockPosition !== null && p.currentClockPosition !== undefined);
+        const otherTargets = (gameState.players || []).filter(p => (p.type === '時魔' || p.type === '受詛者' || p.type === '天使') && p.id !== humanPlayer.id && !p.isEjected && p.currentClockPosition !== null && p.currentClockPosition !== undefined);
         if (otherTargets.length > 0) {
             const otherMinDist = Math.min(...otherTargets.map(p => getDist(Number(p.currentClockPosition), Number(sinPlayer.currentClockPosition))));
             if (myDist <= otherMinDist) {
@@ -186,6 +187,7 @@ function updateUI(gameState) {
         const gm = gameState.gameMode || '5P';
         let modeLabel = gm;
         if (gm === '5P') modeLabel = '5P 完整';
+        else if (gm === '5P_ANGEL') modeLabel = '5P 天使';
         else if (gm === '4P') modeLabel = '4P 狩獵';
         else if (gm === '3P') modeLabel = '3P 競速';
         else if (String(gm).startsWith('PURE_')) modeLabel = `純競標 ${gm.replace('PURE_', '')}`;
@@ -744,6 +746,7 @@ function renderClockFace(gameState, flags) {
                 let roleClass = isHuman ? 'token-player-demon' : 'token-demon'; // 預設：幼體時魔
                 if (player.type === '時之惡') roleClass = isHuman ? 'token-player-sin' : 'token-sin';
                 else if (player.type === '受詛者') roleClass = isHuman ? 'token-player-scz' : 'token-scz';
+                else if (player.type === '天使') roleClass = isHuman ? 'token-player-angel' : 'token-angel';
                 else if (player.roleCard === '時針') roleClass = isHuman ? 'token-player-hour' : 'token-hour';
                 else if (player.roleCard === '分針') roleClass = isHuman ? 'token-player-min' : 'token-min';
                 else if (player.roleCard === '秒針') roleClass = isHuman ? 'token-player-sec' : 'token-sec';
@@ -818,7 +821,7 @@ function renderClockFace(gameState, flags) {
         clockFaceEl.appendChild(spotEl);
     });
 
-    if (gameState.gameMode === '5P') {
+    if (gameState.gameMode === '5P' || gameState.gameMode === '5P_ANGEL') {
         let lockedTotal = 0;
         (gameState.clockFace || []).forEach(s => {
             (s.cards || []).forEach(c => {
@@ -962,7 +965,7 @@ function renderAIPlayers(gameState, humanId) {
     playersContainer.innerHTML = '';
 
     let lockedPreciousCount = 0;
-    if (gameState.gameMode === '5P' && Array.isArray(gameState.clockFace)) {
+    if ((gameState.gameMode === '5P' || gameState.gameMode === '5P_ANGEL') && Array.isArray(gameState.clockFace)) {
         gameState.clockFace.forEach(s => {
             (s.cards || []).forEach(c => {
                 if (c && c.isPrecious && c.isLocked) lockedPreciousCount++;
@@ -1007,7 +1010,7 @@ function renderAIPlayers(gameState, humanId) {
         // 齒輪生命顯示：數字為主，佐以單一齒輪圖示，超過 0 顆不橫向溢出
         const gearCount = Math.max(0, player.gearCards || 0);
         const isCriticalGp = !player.isEjected && gearCount === 0;
-        const sczThreatBadge = (player.type === '受詛者' && gameState.gameMode === '5P')
+        const sczThreatBadge = (player.type === '受詛者' && (gameState.gameMode === '5P' || gameState.gameMode === '5P_ANGEL'))
             ? `<span class="opponent-threat-badge" title="受詛者已鎖定珍貴卡">★ ${lockedPreciousCount}/12</span>`
             : '';
 

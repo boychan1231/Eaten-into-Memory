@@ -205,7 +205,7 @@ stateDiagram-v2
 | 角色 / 身份 | 異能名稱 | 消耗 MP (`ABILITY_COSTS`) | 觸發階段 | 核心函式與效果 |
 | :--- | :--- | :---: | :--- | :--- |
 | **時針 (`hour`)** | 頂牌移底 | `1` (`TIME_HAND_MOVE`) | `preMinute` | 將鐘面某格頂部小時卡移至該格底部，改變公開資訊與可選順序。 |
-| **分針 (`min`)** | 鐘面跳格 | `2` (`MINUTE_HAND_MOVE`，3P 為 `3`，目標格有人額外 `+1`) | `postHour` | [`activateMinuteHandAbility()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/abilities.js#L44-L108)：順時針（`cw`）或逆時針（`ccw`）移動至下一個有小時卡的刻度。 |
+| **分針 (`min`)** | 鐘面換格 | `2` (`MINUTE_HAND_MOVE`，全模式統一 `2 MP`，無佔位加價) | `postHour` | [`activateMinuteHandAbility()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/abilities.js#L44-L108)：順時針（`cw`）或逆時針（`ccw`）移動至相鄰且有小時卡的刻度（`12↔1` 相連，不可跨空格）。 |
 | **秒針 (`sec`)** | 雙牌伏擊 | `3` (`SECOND_HAND_SELECT`，3P 為 `2`) | `minute` | 暗拍時可蓋出 2 張分鐘卡，翻牌後二選一結算（未進鐘面避險返還 `1` MP）。 |
 | **時之惡 (`sin`)** | 牽引移動 | `2` (`SIN_PULL`) | `postHour` | 將鐘面上指定目標棋子牽引移動，操縱處決對象。 |
 | **時之惡 (`sin`)** | 異能封印 | `3` (`SIN_SEAL`) | `preMinute` | `activateSinSealAbility()`：設 `gameState.abilityMarker = true`，封鎖本回合所有非時之惡角色異能（翻出 `12 死亡` 時亦自動觸發）。 |

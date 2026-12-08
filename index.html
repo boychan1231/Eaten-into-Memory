@@ -66,6 +66,16 @@
 									<span class="mode-desc">無能力與角色 · 3P / 4P / 5P 純競標</span>
 								</button>
 							</div>
+							<div id="intro-fivep-variant" class="intro-fivep-variant">
+								<button type="button" class="intro-fivep-variant-btn intro-custom-btn active" data-fivep-variant="5P">
+									<span class="variant-name">標準陣容 (原設定)</span>
+									<span class="variant-desc">1 之惡 · 1 受詛 · 3 時魔</span>
+								</button>
+								<button type="button" class="intro-fivep-variant-btn intro-custom-btn" data-fivep-variant="5P_ANGEL">
+									<span class="variant-name">天使陣容 (新角色骨架)</span>
+									<span class="variant-desc">1 之惡 · 1 受詛 · 2 時魔 · 1 天使</span>
+								</button>
+							</div>
 						</div>
 
 						<div class="intro-section">
@@ -94,6 +104,13 @@
 										<div class="intro-role-tag">護盾依 GP（最低 1、無上限），鎖定 12 張珍貴卡</div>
 									</div>
 								</button>
+								<button type="button" class="intro-role-card intro-custom-btn" data-role="ANGEL" style="display:none;">
+									<span class="intro-role-icon-badge material-symbols-outlined" aria-hidden="true">flare</span>
+									<div class="intro-role-info">
+										<div class="intro-role-name">天使</div>
+										<div class="intro-role-tag">新角色基礎骨架 · 能力籌備中</div>
+									</div>
+								</button>
 							</div>
 							<p id="intro-5p-role-note" class="setting-note" style="margin-top:8px; color:#d8dcee; font-size:0.82rem; line-height:1.5;">5P 模式中時魔玩家將扮演<b>幼體時魔</b>（無常駐護盾；MP ≥ 3 時自動消耗全部 MP 抵免 1 次傷害，每局限 1 次）。</p>
 
@@ -110,7 +127,7 @@
 									<img src="assets/soul_min.png" alt="分針" class="intro-role-img">
 									<div class="intro-role-info">
 										<div class="intro-role-name">分針</div>
-										<div class="intro-role-tag">順逆時針微調，精準閃避或搶奪</div>
+										<div class="intro-role-tag">順逆相鄰移動，2 MP 靈活避險</div>
 									</div>
 								</button>
 								<button type="button" class="intro-role-card intro-custom-btn" data-role="秒針">
@@ -1094,6 +1111,12 @@
 									<span class="role-card-name">受詛者</span>
 									<span class="role-card-meta">鎖定珍貴 · 護盾守護</span>
 								</button>
+								<button class="selection-btn role-card-btn role-card-btn--angel is-hidden" type="button" data-value="ANGEL" role="radio"
+									aria-checked="false" aria-pressed="false">
+									<span class="role-card-avatar role-card-avatar--angel" aria-hidden="true"><span class="material-symbols-outlined">flare</span></span>
+									<span class="role-card-name">天使</span>
+									<span class="role-card-meta">聖佑暫駐 · 初版雛形</span>
+								</button>
 							</div>
 							<div class="setup-info-callout">
 								<span class="setup-info-icon material-symbols-outlined" aria-hidden="true">info</span>
@@ -1117,7 +1140,7 @@
 									aria-checked="false" aria-pressed="false">
 									<span class="role-card-avatar"><img src="assets/soul_min.png" width="48" height="48" alt="分針"></span>
 									<span class="role-card-name">分針</span>
-									<span class="role-card-meta">順逆躍遷 · 靈活避險</span>
+									<span class="role-card-meta">相鄰換格 · 2 MP 避險</span>
 								</button>
 								<button class="selection-btn role-card-btn role-card-btn--second" type="button" data-value="秒針" role="radio"
 									aria-checked="false" aria-pressed="false">
@@ -1162,9 +1185,9 @@
 									aria-checked="true" aria-pressed="true">
 									<span class="mode-card-head">
 										<span class="mode-card-icon material-symbols-outlined" aria-hidden="true">stars</span>
-										<span class="mode-card-title">5P 模式 (原設定)</span>
+										<span class="mode-card-title">5P 模式 (標準 / 天使可選)</span>
 									</span>
-									<span class="mode-card-sub">時魔 ×3 ＋ 時之惡 ×1 ＋ 受詛者 ×1 · 完整進化與珍貴卡</span>
+									<span class="mode-card-sub">可選標準陣容（時魔×3）或天使陣容（時魔×2 ＋ 天使×1）</span>
 								</button>
 								<button class="selection-btn mode-card-btn mode-card-btn--violet" type="button" data-value="4P" role="radio"
 									aria-checked="false" aria-pressed="false">
@@ -1198,6 +1221,18 @@
 									</span>
 									<span class="mode-card-sub">輸入房號跨平台即時對戰</span>
 								</button>
+							</div>
+							<div id="fivep-variant-section" class="modal-section fivep-variant-panel">
+								<div class="settings-button-group fivep-variant-grid" data-selection-group="start-fivep-variant" role="radiogroup" aria-label="5P 陣容選項">
+									<button class="selection-btn fivep-variant-btn is-selected" type="button" data-value="5P" role="radio" aria-checked="true" aria-pressed="true">
+										<span class="fivep-variant-title">標準陣容 (原設定)</span>
+										<span class="fivep-variant-sub">1 時之惡 · 1 受詛者 · 3 時魔</span>
+									</button>
+									<button class="selection-btn fivep-variant-btn fivep-variant-btn--angel" type="button" data-value="5P_ANGEL" role="radio" aria-checked="false" aria-pressed="false">
+										<span class="fivep-variant-title">天使陣容 (新角色雛形)</span>
+										<span class="fivep-variant-sub">1 時之惡 · 1 受詛者 · 2 時魔 · 1 天使</span>
+									</button>
+								</div>
 							</div>
 							<div id="pure-count-section" class="modal-section pure-count-panel is-hidden">
 								<h4 class="setup-sub-label">選擇純競標人數</h4>
@@ -1274,6 +1309,7 @@
 									<p id="start-mode-note-3p" class="setting-note">3P 模式： 3 局 / 13 張手牌，24 張小時卡</p>
 									<p id="start-mode-note-4p" class="setting-note" style="display:none;">4P 模式： 4 局 / 13 張手牌，時魔 ×3 ＋ 時之惡 ×1（無受詛者與珍貴卡）</p>
 									<p id="start-mode-note-5p" class="setting-note">5P 模式： 5 局 / 12 張手牌，24 張小時卡 ＋ 12 張珍貴小時卡</p>
+									<p id="start-mode-note-5p-angel" class="setting-note" style="display:none;">5P 天使陣容：1 時之惡 ＋ 1 受詛者 ＋ 2 時魔 ＋ 1 天使（天使暫無專屬異能，共用 5P 36 張小時卡）</p>
 									<p id="start-mode-note-pure" class="setting-note" style="display:none;">純競標模式：無角色與特殊能力，輪替 N 局累計保留 GP 最高者獲勝</p>
 								</div>
 							</div>

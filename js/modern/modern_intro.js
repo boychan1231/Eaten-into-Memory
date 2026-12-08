@@ -70,6 +70,7 @@
 
         // 選單狀態
         selectedMode: '5P',
+        selectedFivePVariant: '5P',
         selectedRole5P: 'SM_1',
         selectedRole3P: '時針',
 
@@ -485,6 +486,7 @@
 
             // 預先套用預設 5P 模式啟動引擎，待齒輪鐘面組合動畫完成後直接無縫進入牌桌
             this.selectedMode = '5P';
+            this.selectedFivePVariant = '5P';
             this.selectedRole5P = 'SM_1';
             this.applySelectionToEngine();
 
@@ -722,8 +724,11 @@
         updateDrawerSummary() {
             const summaryEl = document.getElementById('intro-drawer-summary');
             const startBtn = document.getElementById('intro-enter-game-btn');
-            const roleMap5P = { 'SM_1': '時魔', 'sin': '時之惡', 'SCZ': '受詛者' };
-            const modeLabel = this.selectedMode === 'PURE' ? '純競標' : this.selectedMode;
+            const roleMap5P = { 'SM_1': '時魔', 'sin': '時之惡', 'SCZ': '受詛者', 'ANGEL': '天使' };
+            const isAngelVariant = (this.selectedMode === '5P' && this.selectedFivePVariant === '5P_ANGEL');
+            const modeLabel = this.selectedMode === 'PURE'
+                ? '純競標'
+                : (isAngelVariant ? '5P 天使' : this.selectedMode);
             const roleLabel = this.selectedMode === 'PURE'
                 ? `${this.selectedPureCount || 4}P`
                 : ((this.selectedMode === '5P' || this.selectedMode === '4P') ? (roleMap5P[this.selectedRole5P] || '時魔') : this.selectedRole3P);
@@ -760,6 +765,9 @@
                 if (modeConfirmBtn) modeConfirmBtn.click();
                 return;
             }
+            if (this.selectedMode === '5P') {
+                pickHiddenOption('start-fivep-variant', this.selectedFivePVariant || '5P');
+            }
             if (this.selectedMode === '5P' || this.selectedMode === '4P') {
                 pickHiddenOption('start-five-player-role', this.selectedRole5P);
             } else {
@@ -777,31 +785,57 @@
                 this.skipBtn.addEventListener('click', () => this.skipToMenu());
             }
 
-            // 模式切換按鈕 (5P / 4P / 3P / PURE)
+            // 模式切換按鈕 (5P / 4P / 3P / PURE) 與 5P 陣容分支切換
             const modeBtns = document.querySelectorAll('.intro-mode-btn');
+            const fivePVariantBox = document.getElementById('intro-fivep-variant');
+            const fivePVariantBtns = document.querySelectorAll('.intro-fivep-variant-btn');
             const roleGroup5P = document.getElementById('intro-roles-5p');
             const roleGroup3P = document.getElementById('intro-roles-3p');
             const roleGroupPure = document.getElementById('intro-roles-pure');
+
+            const syncIntroFactionRoleCards = () => {
+                const mode = this.selectedMode;
+                const isAngelVariant = (mode === '5P' && this.selectedFivePVariant === '5P_ANGEL');
+                if (fivePVariantBox) {
+                    fivePVariantBox.classList.toggle('is-hidden', mode !== '5P');
+                }
+                const showFactionRoles = (mode === '5P' || mode === '4P');
+                if (roleGroup5P) {
+                    roleGroup5P.classList.toggle('is-hidden', !showFactionRoles);
+                    roleGroup5P.classList.toggle('is-four-cols', isAngelVariant);
+                    const sczCard = roleGroup5P.querySelector('[data-role="SCZ"]');
+                    const angelCard = roleGroup5P.querySelector('[data-role="ANGEL"]');
+                    if (sczCard) sczCard.style.display = (mode === '4P') ? 'none' : '';
+                    if (angelCard) angelCard.style.display = isAngelVariant ? '' : 'none';
+                    if ((mode === '4P' && this.selectedRole5P === 'SCZ') || (!isAngelVariant && this.selectedRole5P === 'ANGEL')) {
+                        this.selectedRole5P = 'SM_1';
+                        roleGroup5P.querySelectorAll('.intro-role-card').forEach(c => {
+                            c.classList.toggle('active', c.getAttribute('data-role') === 'SM_1');
+                        });
+                    }
+                }
+            };
 
             modeBtns.forEach(btn => {
                 btn.addEventListener('click', () => {
                     const mode = btn.getAttribute('data-mode') || '5P';
                     this.selectedMode = mode;
                     modeBtns.forEach(b => b.classList.toggle('active', b === btn));
-                    const showFactionRoles = (mode === '5P' || mode === '4P');
-                    if (roleGroup5P) {
-                        roleGroup5P.classList.toggle('is-hidden', !showFactionRoles);
-                        const sczCard = roleGroup5P.querySelector('[data-role="SCZ"]');
-                        if (sczCard) sczCard.style.display = (mode === '4P') ? 'none' : '';
-                        if (mode === '4P' && this.selectedRole5P === 'SCZ') {
-                            this.selectedRole5P = 'SM_1';
-                            roleGroup5P.querySelectorAll('.intro-role-card').forEach(c => {
-                                c.classList.toggle('active', c.getAttribute('data-role') === 'SM_1');
-                            });
-                        }
-                    }
+                    syncIntroFactionRoleCards();
                     if (roleGroup3P) roleGroup3P.classList.toggle('is-hidden', mode !== '3P');
                     if (roleGroupPure) roleGroupPure.classList.toggle('is-hidden', mode !== 'PURE');
+                    this.updateDrawerSummary();
+                    if (window.gameAudio && typeof window.gameAudio.playClick === 'function') {
+                        window.gameAudio.playClick();
+                    }
+                });
+            });
+
+            fivePVariantBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    this.selectedFivePVariant = btn.getAttribute('data-fivep-variant') === '5P_ANGEL' ? '5P_ANGEL' : '5P';
+                    fivePVariantBtns.forEach(b => b.classList.toggle('active', b === btn));
+                    syncIntroFactionRoleCards();
                     this.updateDrawerSummary();
                     if (window.gameAudio && typeof window.gameAudio.playClick === 'function') {
                         window.gameAudio.playClick();
@@ -912,6 +946,9 @@
                 const modeConfirmBtn = document.getElementById('game-mode-confirm');
                 if (modeConfirmBtn) modeConfirmBtn.click();
             } else {
+                if (this.selectedMode === '5P') {
+                    pickHiddenOption('start-fivep-variant', this.selectedFivePVariant || '5P');
+                }
                 if (this.selectedMode === '5P' || this.selectedMode === '4P') {
                     pickHiddenOption('start-five-player-role', this.selectedRole5P);
                 } else {

@@ -32,6 +32,10 @@ function renderEvolutionPanel(gameState, humanPlayer) {
     else if (humanPlayer.type === '受詛者') {
         renderSczMissionPanel(gameState, humanPlayer, progressArea);
     }
+    // 5. 天使：顯示新角色基礎骨架資訊
+    else if (humanPlayer.type === '天使') {
+        progressArea.innerHTML = `<div class="evo-role-title" style="color:#d6f5ff">天使</div><div class="evo-desc" style="font-size:0.85rem; color:#d8e6ff; padding:4px 2px;">5P 天使陣容基礎骨架角色：目前暫無主動異能，保留下來的 GP 將 1:1 轉換為總分（專屬技能籌備中）。</div>`;
+    }
 }
 
 // F-1. 幼體時魔
@@ -284,9 +288,7 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
 
         // --- 分針 (Minute Hand) ---
     } else if (role === '分針') {
-        const COST = (gameState.gameMode === '3P')
-            ? (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE_3P || 3)
-            : (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2);
+        const COST = window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2;
 
         if (gameState.waitingMinuteHandChoice) {
             if (isAbilityLocked) {
@@ -294,7 +296,7 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
             } else {
                 const desc = document.createElement('div');
                 desc.className = 'evo-desc';
-                desc.innerHTML = `<span style="color:#f368e0">${window.i18n ? window.i18n.t('abilities.min_prompt') : '◆ 請選擇移動方向 (將跳至下一個有卡片的格子)：'}`;
+                desc.innerHTML = `<span style="color:#f368e0">${window.i18n ? window.i18n.t('abilities.min_prompt') : '◆ 請選擇移動方向 (僅可移至相鄰且有卡片的格子)：'}`;
                 container.appendChild(desc);
 
                 const btnGroup = document.createElement('div');
@@ -312,13 +314,9 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
                     ? window.findMinuteHandTargetPosition
                     : (typeof findMinuteHandTargetPosition === 'function' ? findMinuteHandTargetPosition : (gs, pos, dir) => {
                         if (!gs || !Array.isArray(gs.clockFace) || typeof pos !== 'number') return null;
-                        let p = pos;
-                        for (let i = 0; i < 11; i++) {
-                            p = (dir === 'ccw') ? (p <= 1 ? 12 : p - 1) : (p >= 12 ? 1 : p + 1);
-                            const s = gs.clockFace.find(x => x.position === p);
-                            if (s && Array.isArray(s.cards) && s.cards.length > 0) return p;
-                        }
-                        return null;
+                        const adj = (dir === 'ccw') ? (pos <= 1 ? 12 : pos - 1) : (pos >= 12 ? 1 : pos + 1);
+                        const s = gs.clockFace.find(x => x.position === adj);
+                        return (s && Array.isArray(s.cards) && s.cards.length > 0) ? adj : null;
                     });
                 const ccwTarget = findTargetFn(gameState, humanPlayer.currentClockPosition, 'ccw');
                 const cwTarget = findTargetFn(gameState, humanPlayer.currentClockPosition, 'cw');
@@ -332,26 +330,22 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
                 const cwBase = window.i18n ? window.i18n.t('abilities.min_btn_cw') : '↻ 順時針';
                 const ccwPosTxt = ccwTarget !== null ? `→ ${ccwTarget} 點` : '--';
                 const cwPosTxt = cwTarget !== null ? `→ ${cwTarget} 點` : '--';
-                const ccwCostTag = ccwCostInfo.isOccupied ? ` (${ccwCostInfo.totalCost} MP · 目標格擁擠 +1)` : '';
-                const cwCostTag = cwCostInfo.isOccupied ? ` (${cwCostInfo.totalCost} MP · 目標格擁擠 +1)` : '';
-                const ccwTxt = `${ccwBase} (${ccwPosTxt})${ccwCostTag}`;
-                const cwTxt = `${cwBase} (${cwPosTxt})${cwCostTag}`;
+                const ccwTxt = `${ccwBase} (${ccwPosTxt})`;
+                const cwTxt = `${cwBase} (${cwPosTxt})`;
                 const skipTxt = window.i18n ? window.i18n.t('abilities.min_btn_skip') : '略過';
 
-                const ccwBtn = makeBtn(ccwTxt, 'ccw', ccwCostInfo.isOccupied ? '#f59e0b' : '#00d2d3');
-                const cwBtn = makeBtn(cwTxt, 'cw', cwCostInfo.isOccupied ? '#f59e0b' : '#ff9ff3');
-                if (ccwCostInfo.isOccupied) { ccwBtn.style.color = '#111'; ccwBtn.style.border = '1.5px solid #fbbf24'; }
-                if (cwCostInfo.isOccupied) { cwBtn.style.color = '#111'; cwBtn.style.border = '1.5px solid #fbbf24'; }
+                const ccwBtn = makeBtn(ccwTxt, 'ccw', '#00d2d3');
+                const cwBtn = makeBtn(cwTxt, 'cw', '#ff9ff3');
                 if (ccwTarget === null || (humanPlayer.mana || 0) < ccwCostInfo.totalCost) {
                     ccwBtn.disabled = true;
                     ccwBtn.style.opacity = '0.5';
-                    const ccwReason = ccwTarget === null ? '無目標' : `MP ${humanPlayer.mana || 0}/${ccwCostInfo.totalCost}`;
+                    const ccwReason = ccwTarget === null ? '無相鄰牌' : `MP ${humanPlayer.mana || 0}/${ccwCostInfo.totalCost}`;
                     ccwBtn.innerHTML = `${ccwTxt}${makeAbilityReasonTag(ccwReason)}`;
                 }
                 if (cwTarget === null || (humanPlayer.mana || 0) < cwCostInfo.totalCost) {
                     cwBtn.disabled = true;
                     cwBtn.style.opacity = '0.5';
-                    const cwReason = cwTarget === null ? '無目標' : `MP ${humanPlayer.mana || 0}/${cwCostInfo.totalCost}`;
+                    const cwReason = cwTarget === null ? '無相鄰牌' : `MP ${humanPlayer.mana || 0}/${cwCostInfo.totalCost}`;
                     cwBtn.innerHTML = `${cwTxt}${makeAbilityReasonTag(cwReason)}`;
                 }
                 btnGroup.appendChild(ccwBtn);
@@ -371,7 +365,7 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
             } else {
                 info.innerHTML = window.i18n
                     ? window.i18n.t('abilities.min_passive_text', { cost: COST })
-                    : `取得小時卡時，可消耗 ${COST} MP 跳躍至順/逆時針下一個有卡片的格子。`;
+                    : `取得小時卡時，可消耗 ${COST} MP 移動至順/逆時針相鄰且已有小時卡的格子。`;
             }
             container.appendChild(info);
         }

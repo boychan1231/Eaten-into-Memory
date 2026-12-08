@@ -149,7 +149,9 @@ function deductGearCards(gameState) {
     // 1. 決定受罰對象
     if (targetingMode === 'default' || currentMode === '3P') {
         const candidates = gameState.players.filter(p => {
-            const allowedTypes = (currentMode === '3P') ? (p.type === '時魔') : (p.type === '時魔' || p.type === '受詛者' || p.type === '時之惡');
+            const allowedTypes = (currentMode === '3P')
+                ? (p.type === '時魔')
+                : (p.type === '時魔' || p.type === '受詛者' || p.type === '時之惡' || p.type === '天使');
             return allowedTypes && !p.isEjected && p.currentClockPosition;
         });
 
@@ -162,7 +164,7 @@ function deductGearCards(gameState) {
         }
     } else {
         const targets = gameState.players.filter(p =>
-            (p.type === '時魔' || p.type === '受詛者') &&
+            (p.type === '時魔' || p.type === '受詛者' || p.type === '天使') &&
             !p.isEjected &&
             p.currentClockPosition
         );
@@ -265,6 +267,10 @@ function deductGearCards(gameState) {
 
         } else if (player.type === '受詛者' || player.type === '時之惡') {
             handleDiceDeduction(player);
+        } else if (player.type === '天使') {
+            player.gearCards--;
+            if (player.mana > player.gearCards) player.mana = Math.max(0, player.gearCards);
+            appLogger.log(`【天使】${player.name} (${modeText}) 扣除 1 齒局 (剩餘: ${player.gearCards})。`);
         }
     });
 

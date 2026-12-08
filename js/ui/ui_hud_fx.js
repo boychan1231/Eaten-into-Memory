@@ -300,7 +300,7 @@ function drawSinTargetLines(gameState) {
     if (mode !== 'sin') return;
 
     const sinPos = sinPlayer.currentClockPosition;
-    const candidates = gameState.players.filter(p => (p.type === '時魔' || p.type === '受詛者') && !p.isEjected && p.currentClockPosition);
+    const candidates = gameState.players.filter(p => (p.type === '時魔' || p.type === '受詛者' || p.type === '天使') && !p.isEjected && p.currentClockPosition);
     if (candidates.length === 0) return;
 
     let minDist = 100;

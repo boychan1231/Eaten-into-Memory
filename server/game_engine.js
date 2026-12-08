@@ -289,13 +289,13 @@ export class HeadlessGameEngine {
         return;
       }
 
-      const minuteCost = engine.mode === '3P' ? 3 : 2;
+      const minuteCost = ctx.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2;
       const hasEnoughClockCards =
         typeof ctx.hasEnoughClockCardsForMinuteHand === 'function'
           ? ctx.hasEnoughClockCardsForMinuteHand(gs)
           : true;
 
-      // 先檢查是否有真實人類分針符合觸發條件（含目標格擁擠 +1 MP 判斷）
+      // 先檢查是否有真實人類分針符合觸發條件（僅可移至相鄰有牌小時格，全模式統一 2 MP）
       const humanMinutePlayer = hasEnoughClockCards
         ? gs.players.find(
             (p) => {

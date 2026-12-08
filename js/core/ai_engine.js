@@ -26,7 +26,7 @@ function getAIPenaltyTargets(gameState, positionOverrides = {}) {
         const candidates = gameState.players.filter(p => {
             const allowedType = mode === '3P'
                 ? p.type === '時魔'
-                : (p.type === '時魔' || p.type === '受詛者' || p.type === '時之惡');
+                : (p.type === '時魔' || p.type === '受詛者' || p.type === '時之惡' || p.type === '天使');
             return allowedType && !p.isEjected && Boolean(getPosition(p));
         });
         if (candidates.length === 0) return [];
@@ -35,7 +35,7 @@ function getAIPenaltyTargets(gameState, positionOverrides = {}) {
     }
 
     const targets = gameState.players.filter(p =>
-        (p.type === '時魔' || p.type === '受詛者') &&
+        (p.type === '時魔' || p.type === '受詛者' || p.type === '天使') &&
         !p.isEjected && Boolean(getPosition(p))
     );
     if (targets.length === 0) return [];
@@ -95,7 +95,7 @@ function isUnEvolved5PTimeDemon(player, gameState) {
         player &&
         player.type === '時魔' &&
         !['時針', '分針', '秒針'].includes(player.roleCard) &&
-        gameState?.gameMode === '5P'
+        (gameState?.gameMode === '5P' || gameState?.gameMode === '5P_ANGEL')
     );
 }
 
@@ -107,7 +107,7 @@ function getAIRoleGoalPredicate(player, gameState) {
         return (card, sinPlayer, state) => {
             const projectedTargets = getAIPenaltyTargets(state, { [sinPlayer.id]: card.number });
             return projectedTargets.some(target =>
-                target.id !== sinPlayer.id && (target.type === '時魔' || target.type === '受詛者')
+                target.id !== sinPlayer.id && (target.type === '時魔' || target.type === '受詛者' || target.type === '天使')
             );
         };
     }
@@ -1062,10 +1062,8 @@ function chooseHourCardForAI3P(gameState, player, drawnCards) {
         else if (c.number === otherMax) risk = 1;
         else risk = 0;
 
-        // 分針專屬加權：若身為分針且 MP 與鐘面小時卡張數達門檻，評估跳躍逃生彈性
-        const minuteCost = (gameState.gameMode === '3P')
-            ? (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE_3P || 3)
-            : (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2);
+        // 分針專屬加權：若身為分針且 MP 與鐘面小時卡張數達門檻，評估相鄰換格逃生彈性
+        const minuteCost = window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2;
         const clockCardsAfterPlace = (typeof countHourCardsOnClockFace === 'function')
             ? countHourCardsOnClockFace(gameState) + 1
             : 0;
@@ -1289,9 +1287,7 @@ function minuteHandPostHourAI(gameState) {
     if (!GAME_CONFIG.enableAbilities || gameState.abilityMarker) return;
     if (typeof hasEnoughClockCardsForMinuteHand === 'function' && !hasEnoughClockCardsForMinuteHand(gameState)) return;
     const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : HUMAN_PLAYER_ID;
-    const COST = (gameState.gameMode === '3P')
-        ? (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE_3P || 3)
-        : (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2);
+    const COST = window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2;
 
     const minuteHandAIs = gameState.players.filter(p =>
         p.id !== humanId &&
@@ -1306,25 +1302,20 @@ function minuteHandPostHourAI(gameState) {
     minuteHandAIs.forEach(aiPlayer => {
         const oldPos = aiPlayer.currentClockPosition;
 
-        // 搜尋指定方向下一個有牌的格子
-        const findNextPos = (dir) => {
-            let pos = oldPos;
-            for (let i = 0; i < 11; i++) {
-                if (dir === 'ccw') {
-                    pos--;
-                    if (pos < 1) pos = 12;
-                } else {
-                    pos++;
-                    if (pos > 12) pos = 1;
-                }
-                const spot = gameState.clockFace.find(s => s.position === pos);
-                if (spot && spot.cards && spot.cards.length > 0) return pos;
+        // 搜尋指定方向緊鄰相連且已有小時卡的格子（不可跨空格）
+        const findAdjacentPos = (dir) => {
+            if (typeof findMinuteHandTargetPosition === 'function') {
+                return findMinuteHandTargetPosition(gameState, oldPos, dir);
             }
-            return null;
+            const adj = (dir === 'ccw')
+                ? (oldPos <= 1 ? 12 : oldPos - 1)
+                : (oldPos >= 12 ? 1 : oldPos + 1);
+            const spot = gameState.clockFace.find(s => s.position === adj);
+            return (spot && spot.cards && spot.cards.length > 0) ? adj : null;
         };
 
-        const posCW = findNextPos('cw');
-        const posCCW = findNextPos('ccw');
+        const posCW = findAdjacentPos('cw');
+        const posCCW = findAdjacentPos('ccw');
 
         const costCW = (posCW !== null && typeof getMinuteHandJumpCost === 'function')
             ? getMinuteHandJumpCost(gameState, aiPlayer, posCW).totalCost
@@ -1350,21 +1341,16 @@ function minuteHandPostHourAI(gameState) {
         let bestChoice = null;
 
         if (currentRisk > 0) {
-            // 緊急逃生：不要求保留 4 MP，也不受行動強度或機率限制；只需支付實際移動成本。
+            // 緊急逃生：不要求保留 4 MP，也不受行動強度或機率限制；只需支付 2 MP。
             if (riskCCW === 0 && riskCW === 0) {
-                // 兩邊都安全：優先選不用額外付 1 MP 的方向，其次選數字較小者。
-                if (costCCW !== costCW) {
-                    bestChoice = (costCCW < costCW) ? 'ccw' : 'cw';
-                } else {
-                    bestChoice = (posCCW < posCW) ? 'ccw' : 'cw';
-                }
+                bestChoice = (posCCW < posCW) ? 'ccw' : 'cw';
             } else if (riskCCW < currentRisk) {
                 bestChoice = 'ccw';
             } else if (riskCW < currentRisk) {
                 bestChoice = 'cw';
             }
         } else if (aiPlayer.mana >= 4) {
-            // 安全位置：至少持有 4 MP 才考慮主動改善，且不支付額外的擁擠成本。
+            // 安全位置：至少持有 4 MP 才考慮主動改善至較小數字的相鄰安全格。
             const safeImprovementOptions = [];
             if (canCW && costCW === COST && posCW < oldPos && riskCW === 0) {
                 safeImprovementOptions.push({ direction: 'cw', position: posCW });

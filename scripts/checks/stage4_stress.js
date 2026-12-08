@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { ROOT_DIR, readProjectFile, fileExists, collectLocaleKeys } from './utils.js';
 
 // =========================================================
-// 關卡 4：無頭對戰壓力測試 (5P × 20 + 3P × 20 + 4P × 6 + 純競標 6 = 52 場)
+// 關卡 4：無頭對戰壓力測試 (5P × 20 + 5P_ANGEL × 4 + 3P × 20 + 4P × 6 + 純競標 6 = 56 場)
 // =========================================================
 export function stage4HeadlessStressTest() {
     const rawSeed = process.env.VERIFY_SEED;
@@ -21,6 +21,10 @@ export function stage4HeadlessStressTest() {
     }
     for (let i = 0; i < 5; i++) {
         scenarios.push({ mode: '5P', enableAbilities: false, aiDifficulty: 'easy', humanId: 'SM_1', threePRole: '時針' });
+    }
+    const fivePAngelRoles = ['SM_1', 'ANGEL', 'sin', 'SCZ'];
+    for (let i = 0; i < 4; i++) {
+        scenarios.push({ mode: '5P_ANGEL', enableAbilities: true, aiDifficulty: 'normal', humanId: fivePAngelRoles[i % fivePAngelRoles.length], threePRole: '時針' });
     }
     const threePRoles = ['時針', '分針', '秒針'];
     for (let i = 0; i < 15; i++) {
@@ -38,7 +42,7 @@ export function stage4HeadlessStressTest() {
         scenarios.push({ mode: pureMode, enableAbilities: false, aiDifficulty: 'easy', humanId: 'SM_1', threePRole: '時針' });
     }
 
-    assert.equal(scenarios.length, 52, '壓力測試情境總數應為 52 場，新增情境時須同步更新此斷言');
+    assert.equal(scenarios.length, 56, '壓力測試情境總數應為 56 場，新增情境時須同步更新此斷言');
 
     let totalTurnsSimulated = 0;
 
@@ -411,14 +415,33 @@ export function stage4HeadlessStressTest() {
         assert.equal(youngDemon.shieldUsed, false, '12 死亡封鎖下幼體不得發動自動防禦');
         assert.equal(youngDemon.isEjected, true, '12 死亡封鎖下 0 GP 時魔受罰應被吞噬');
 
-        // 分針目標搜尋輔助函式驗證（含跨 1/12 邊界與無牌時回傳 null）
+        // 分針目標搜尋輔助函式驗證（僅可移動至緊鄰且有牌的格子，含 1↔12 邊界相連、不跨空格）
         const minTargetClock = Array.from({ length: 12 }, (_, i) => ({ position: i + 1, cards: [] }));
+        minTargetClock[0].cards.push({ number: 1 });
         minTargetClock[3].cards.push({ number: 4 });
         minTargetClock[5].cards.push({ number: 6 });
+        minTargetClock[6].cards.push({ number: 7 });
+        minTargetClock[11].cards.push({ number: 12 });
         assert.equal(guardCtx.findMinuteHandTargetPosition({ clockFace: minTargetClock }, 5, 'ccw'), 4);
         assert.equal(guardCtx.findMinuteHandTargetPosition({ clockFace: minTargetClock }, 5, 'cw'), 6);
-        assert.equal(guardCtx.findMinuteHandTargetPosition({ clockFace: minTargetClock }, 1, 'ccw'), 6);
-        assert.equal(guardCtx.findMinuteHandTargetPosition({ clockFace: minTargetClock }, 12, 'cw'), 4);
+        assert.equal(guardCtx.findMinuteHandTargetPosition({ clockFace: minTargetClock }, 9, 'ccw'), null);
+        assert.equal(guardCtx.findMinuteHandTargetPosition({ clockFace: minTargetClock }, 1, 'ccw'), 12);
+        assert.equal(guardCtx.findMinuteHandTargetPosition({ clockFace: minTargetClock }, 12, 'cw'), 1);
+
+        // 5P_ANGEL 天使開局位於鐘面外，受罰應扣除 1 GP
+        guardCtx.GAME_CONFIG.gameMode = '5P_ANGEL';
+        const angelGs = guardCtx.initializeGame('5P_ANGEL');
+        const angelPlayer = angelGs.players.find(p => p.type === '天使');
+        assert(angelPlayer, '5P_ANGEL 應產生天使角色');
+        assert.equal(angelPlayer.currentClockPosition, null, '天使開局應於鐘面外待命');
+        const initAngelGp = angelPlayer.gearCards;
+        angelGs.players.forEach(p => {
+            p.currentClockPosition = (p.id === angelPlayer.id) ? 12 : 1;
+            p.mana = 0;
+        });
+        angelGs.sinTargetingMode = 'default';
+        guardCtx.deductGearCards(angelGs);
+        assert.equal(angelPlayer.gearCards, initAngelGp - 1, '天使成為懲罰目標時應扣除 1 GP');
 
         // 種子亂數可重現性驗證
         guardCtx.setRandomSeed(123456);

@@ -43,14 +43,16 @@
     const tokenKey = p => (p.type === '時魔' && !String(p.roleCard).includes('幼')) ? p.roleCard : p.type;
     const labelOf = p => p.type === '時之惡' ? '惡'
         : p.type === '受詛者' ? '詛'
+        : p.type === '天使' ? '天'
         : (String(p.roleCard).includes('幼') ? '幼' : String(p.roleCard).charAt(0));
 
-    // 棋子標籤顯示名稱：玩家顯示「我」，其他角色顯示完整身分（時魔、時之惡、受詛者、時針、分針、秒針）
+    // 棋子標籤顯示名稱：玩家顯示「我」，其他角色顯示完整身分（時魔、時之惡、受詛者、天使、時針、分針、秒針）
     const roleDisplayNameOf = (p, isHuman) => {
         if (isHuman) return '我';
         if (p.type === 'pure') return p.name || '對手';
         if (p.type === '時之惡') return '時之惡';
         if (p.type === '受詛者') return '受詛者';
+        if (p.type === '天使') return '天使';
         if (p.roleCard === '時針') return '時針';
         if (p.roleCard === '分針') return '分針';
         if (p.roleCard === '秒針') return '秒針';
@@ -1002,7 +1004,7 @@
             });
 
             // 5P 模式於外環頂部顯示受詛者記憶晶石鎖定總進度 (X/12)
-            if (gs.gameMode === '5P') {
+            if (gs.gameMode === '5P' || gs.gameMode === '5P_ANGEL') {
                 let lockedCount = 0;
                 (gs.clockFace || []).forEach(s => {
                     (s.cards || []).forEach(c => {
@@ -1140,13 +1142,14 @@
                 texKey = isHuman ? 'p_demon' : (pureTexMap[p.id] || 'demon');
             } else if (p.type === '時之惡') texKey = isHuman ? 'p_sin' : 'sin';
             else if (p.type === '受詛者') texKey = isHuman ? 'p_scz' : 'scz';
+            else if (p.type === '天使') texKey = isHuman ? 'p_angel' : 'angel';
             else if (p.roleCard === '時針') texKey = isHuman ? 'p_hour' : 'hour';
             else if (p.roleCard === '分針') texKey = isHuman ? 'p_min' : 'min';
             else if (p.roleCard === '秒針') texKey = isHuman ? 'p_sec' : 'sec';
 
             const isColorblind = Boolean(this.colorblindMode || (typeof window !== 'undefined' && window.GAME_CONFIG && window.GAME_CONFIG.colorblindMode));
 
-            // 辨識 6 大角色幾何輪廓與色盲友善高對比標記（僅在色盲模式開啟時套用）
+            // 辨識角色幾何輪廓與色盲友善高對比標記（僅在色盲模式開啟時套用）
             let roleShape = 'demon';
             let roleChar = '幼';
             let strokeColor = 0xb084cc; // 幽紫
@@ -1163,6 +1166,11 @@
                     roleChar = '詛';
                     strokeColor = 0x00d2d3; // 冷青
                     fillColor = 0x06282e;
+                } else if (p.type === '天使' || texKey.includes('angel')) {
+                    roleShape = 'angel';
+                    roleChar = '天';
+                    strokeColor = 0xd6f5ff; // 聖光羽白
+                    fillColor = 0x10283d;
                 } else if (p.roleCard === '時針' || texKey.includes('hour')) {
                     roleShape = 'hour';
                     roleChar = '時';
@@ -1196,6 +1204,11 @@
                 } else if (roleShape === 'scz') {
                     // 受詛者：六角高壘壁盾
                     plateG.moveTo(-20, -18); plateG.lineTo(20, -18); plateG.lineTo(22, 6); plateG.lineTo(0, 26); plateG.lineTo(-22, 6); plateG.closePath();
+                } else if (roleShape === 'angel') {
+                    // 天使：羽翼圓環聖徽
+                    plateG.drawCircle(0, 0, 21);
+                    plateG.moveTo(-25, -4); plateG.lineTo(-15, -14); plateG.lineTo(-18, 4); plateG.closePath();
+                    plateG.moveTo(25, -4); plateG.lineTo(15, -14); plateG.lineTo(18, 4); plateG.closePath();
                 } else if (roleShape === 'hour') {
                     // 時針：厚重方輪八角
                     const s = 16, b = 23;
@@ -1238,6 +1251,27 @@
                 baseScale = targetPixelSize / Math.max(1, origW);
                 sprite.scale.set(baseScale);
                 c.addChild(sprite);
+            } else if (p.type === '天使') {
+                // 新角色基礎骨架：以程式繪製聖光棋子徽記，無須依賴外部圖檔
+                const angelG = new PIXI.Graphics();
+                if (isHuman && !isColorblind) {
+                    angelG.lineStyle(2, 0xffd27f, 0.9);
+                    angelG.drawCircle(0, 0, 23);
+                }
+                angelG.lineStyle(2, 0xd6f5ff, 0.95);
+                angelG.beginFill(0x132b45, 0.92);
+                angelG.drawCircle(0, 0, 18);
+                angelG.endFill();
+                angelG.lineStyle(1.4, 0xffffff, 0.95);
+                angelG.beginFill(0xd6f5ff, 0.95);
+                angelG.moveTo(0, -11); angelG.lineTo(3, -3); angelG.lineTo(11, 0); angelG.lineTo(3, 3);
+                angelG.lineTo(0, 11); angelG.lineTo(-3, 3); angelG.lineTo(-11, 0); angelG.lineTo(-3, -3); angelG.closePath();
+                angelG.endFill();
+                c.addChild(angelG);
+                if (!isColorblind) {
+                    const angelLabel = this.text('天', 10, 0x0b1628, '900');
+                    c.addChild(angelLabel);
+                }
             } else {
                 // 後備方案：無貼圖時以符號標記
                 const fallbackTxt = this.text(labelOf(p), 15, col, '800');
@@ -1482,7 +1516,7 @@
             const sin = (gs.players || []).find(p => p.type === '時之惡' && !p.isEjected);
             if (!sin || typeof sin.currentClockPosition !== 'number') return;
             const targets = gs.players.filter(p =>
-                (p.type === '時魔' || p.type === '受詛者') && !p.isEjected && typeof p.currentClockPosition === 'number');
+                (p.type === '時魔' || p.type === '受詛者' || p.type === '天使') && !p.isEjected && typeof p.currentClockPosition === 'number');
             if (!targets.length) return;
 
             const dist = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 12 - d); };

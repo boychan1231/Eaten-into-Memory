@@ -57,6 +57,16 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-08
+- **`feat(abilities,mode,ui,server,tests)`: 統一分針全模式 2 MP 相鄰換格，並於 5P 模式新增 `[1 時之惡, 1 受詛者, 2 時魔, 1 天使]` 陣容選項**
+  - **問題原因**：
+    1. 原分針異能在 3P 模式消耗 `3 MP`、目標格已有其他角色站立時額外 `+1 MP`，且可跨越空白格跳躍至遠處下一張有牌的刻度，規則複雜且跨區跳格強度過高。
+    2. 後續預計加入新角色「天使」，需先在「開始新遊戲」與開場快速啟動選單的 5P 模式中建立可遊玩的 `[1 時之惡, 1 受詛者, 2 時魔, 1 天使]` 陣容雛形與選角入口，驗證 5P 少一名時魔對局時的牌庫、懲罰與 UI 相容性。
+  - **修改目標**：
+    1. 分針異能改為全模式（`5P`／`4P`／`3P`）統一消耗固定 **`2 MP`**，徹底移除目標格有人額外 `+1 MP` 的規則與介面警示，並將移動範圍限縮為僅可順／逆時針移動至**緊鄰且已有小時卡停留**的格子（`12↔1` 相連，不可跨空格）。
+    2. 在 `5P` 模式選項下擴充子選項「標準陣容（`5P`）」與「天使陣容（`5P_ANGEL`：`1 時之惡, 1 受詛者, 2 時魔, 1 天使`）」，補齊核心邏輯、線上同步設定、雙語規則與自動化壓力／AI／不變量測試。
+  - **改動檔案**：`js/core/config.js`、`js/core/abilities.js`、`js/core/game_setup.js`、`js/core/penalty.js`、`js/core/game.js`、`js/core/ai_engine.js`、`server/game_engine.js`、`js/ui/ui.js`、`js/ui/ui_components.js`、`js/ui/ui_panel_abilities.js`、`js/ui/ui_hand_drag.js`、`js/ui/ui_hud_fx.js`、`js/ui/tutorial_mode.js`、`js/modern/modern_board.js`、`js/modern/modern_intro.js`、`locales/zh-TW.js`、`locales/en-US.js`、`index.html`、`classic.html`、`styles/modern_components.css`、`styles/modern_hand_responsive.css`、`docs/GAMEPLAY.md`、`docs/GAME_MANUAL.md`、`docs/ARCHITECTURE.md`、`docs/CHANGELOG.md`、`scripts/verify.js`、`scripts/checks/stage4_stress.js`、`scripts/checks/stage7_gameplay_invariants.js`、`scripts/checks/stage9_ability_ai.js`。
+
 ### 2026-12-07
 - **`docs(rules)`: 同步遊戲玩法手冊與遊戲內詳細規則（時之惡護盾破盾、秒針 1/60、五分頁規則、4 字進度欄與雙篇教學指南）**
   - **問題原因**：`docs/GAMEPLAY.md`、遊戲內詳細規則（`locales/zh-TW.js`／`locales/en-US.js`）及 `index.html` 仍殘留舊版護盾與角色文案（受詛者上限 3、時之惡與受詛者未區分 `< 0` 與 `≤ 0` 破盾、缺少秒針 `1 / 60` 互換與最新 UI／教學改動）。

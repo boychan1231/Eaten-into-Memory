@@ -407,7 +407,7 @@
 							style="background: rgba(243, 104, 224, 0.08); padding: 15px; border-left: 4px solid #f368e0; border-radius: 0 8px 8px 0;">
 							<strong style="color: #f368e0; font-size: 1.1em;">▶ 分針 (Minute Hand)</strong>
 							<p style="margin: 8px 0 0 0; font-size: 0.95rem;">
-								<strong>主動 (2 MP)：</strong> 取得小時卡後，可選擇順/逆時針跳躍至<strong>下一個有牌的格子</strong>。
+								<strong>主動 (2 MP)：</strong> 取得小時卡後，可選擇順/逆時針移動至<strong>相鄰且已有小時卡停留的格子</strong>（12 與 1 點相連，不可跨空格）。
 							</p>
 						</div>
 
@@ -661,6 +661,10 @@
 								aria-checked="false" aria-pressed="false">
 								<img src="assets/soul_scz.png" width="50" height="50"><br>受詛者
 							</button>
+							<button class="selection-btn is-hidden" type="button" data-value="ANGEL" role="radio"
+								aria-checked="false" aria-pressed="false">
+								<span class="role-card-avatar--angel-inline" aria-hidden="true">✦</span><br>天使
+							</button>
 						</div>
 						<p id="role-choice-5p-note" class="setting-note">5P 模式中時魔玩家將扮演<b>幼體時魔</b>。</p>
 					</div>
@@ -697,13 +701,22 @@
 						<div class="settings-button-group" data-selection-group="start-game-mode" role="radiogroup"
 							aria-label="遊戲模式">
 							<button class="selection-btn is-selected" type="button" data-value="5P" role="radio"
-								aria-checked="true" aria-pressed="true">5P 模式 (原設定)</button>
+								aria-checked="true" aria-pressed="true">5P 模式 (標準)</button>
 							<button class="selection-btn" type="button" data-value="3P" role="radio"
 								aria-checked="false" aria-pressed="false">3P 模式</button>
 							<button class="selection-btn" type="button" data-value="PURE" role="radio"
 								aria-checked="false" aria-pressed="false">純競標模式</button>
 							<button class="selection-btn" type="button" data-value="ONLINE" role="radio"
 								aria-checked="false" aria-pressed="false">連線對戰大廳</button>
+						</div>
+						<div id="fivep-variant-section" class="modal-section" style="margin-top: 10px;">
+							<h4>5P 陣容選項</h4>
+							<div class="settings-button-group" data-selection-group="start-fivep-variant" role="radiogroup" aria-label="5P 陣容選項">
+								<button class="selection-btn is-selected" type="button" data-value="5P" role="radio"
+									aria-checked="true" aria-pressed="true">標準陣容 (3 時魔)</button>
+								<button class="selection-btn" type="button" data-value="5P_ANGEL" role="radio"
+									aria-checked="false" aria-pressed="false">天使陣容 (2 時魔 + 1 天使)</button>
+							</div>
 						</div>
 						<div id="pure-count-section" class="modal-section is-hidden" style="margin-top: 12px;">
 							<h4>選擇純競標人數</h4>
@@ -768,6 +781,7 @@
 						</div>
 						<p id="start-mode-note-3p" class="setting-note">3P 模式： 3 局/13張手牌，24張小時卡</p>
 						<p id="start-mode-note-5p" class="setting-note">5P 模式： 5 局/12張手牌，24張小時卡 + 12張珍貴小時卡</p>
+						<p id="start-mode-note-5p-angel" class="setting-note" style="display:none;">5P 天使陣容：1 時之惡 ＋ 1 受詛者 ＋ 2 時魔 ＋ 1 天使（天使暫無專屬異能，共用 5P 36 張小時卡）</p>
 						<p id="start-mode-note-pure" class="setting-note" style="display:none;">純競標模式：無角色與特殊能力，輪替 N 局累計保留 GP 最高者獲勝</p>
 					</div>
 					<div class="modal-actions">

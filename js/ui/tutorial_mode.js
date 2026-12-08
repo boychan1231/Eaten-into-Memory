@@ -641,6 +641,7 @@
         if (!player) return 'young';
         if (player.type === '時之惡') return 'sin';
         if (player.type === '受詛者') return 'scz';
+        if (player.type === '天使') return 'angel';
         const roleCard = String(player.roleCard || '');
         if (roleCard.includes('時針')) return 'hour';
         if (roleCard.includes('分針')) return 'minute';
@@ -651,13 +652,13 @@
     // 取得角色專屬得分與目標說明預設文本 (若 i18n 尚未載入時備用)
     function getDefaultRoleScoringText(roleKey) {
         const is3P = (window.globalGameState?.gameMode === '3P');
-        const minCost = is3P
-            ? (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE_3P || 3)
-            : (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2);
+        const minCost = window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2;
         const secCost = is3P
             ? (window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SELECT_3P || 2)
             : (window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SELECT || 3);
         switch (roleKey) {
+            case 'angel':
+                return '<strong>【✦ 天使 · 基礎規則與得分指南】</strong><br>• <strong>基礎得分：</strong>每局結束時存活保留的 GP 1:1 轉換為總分！<br>• <strong>角色說明：</strong>5P 天使陣容基礎骨架（無常駐護盾、暫無專屬主動異能，專屬技能將於後續版本加入）。';
             case 'sin':
                 return '<strong>【◆ 時之惡 · 獵殺與得分指南】</strong><br>• <strong>基礎得分：</strong>局末保留的 GP 轉為總分。<br>• <strong>▲ 飢餓懲罰：</strong>若該局無時魔被吞噬，將因飢餓從該局得分中扣除 2 GP（如扣至負數則達成吞噬時之惡）！<br>• <strong>專屬異能：</strong>出牌前可發動【惡之牽引 (2 MP)】改變處決規則為「處決距離自己最近者」；【虛無封鎖 (3 MP)】封印全場技能！';
             case 'scz':
@@ -665,7 +666,7 @@
             case 'hour':
                 return '<strong>【◈ 時針時魔 · 得分與勝負指南】</strong><br>• <strong>GP 即積分：</strong>局末存活保留的 GP 轉換為最高總分！<br>• <strong>⧖ 預知未來：</strong>每回合自動預覽小時牌庫頂牌數值。<br>• <strong>移底操弄：</strong>主動消耗 MP 將 11、12 點高危毒牌移至底部，確保翻出的都是安全的小數字小時卡，保全自身 GP！';
             case 'minute':
-                return `<strong>【◈ 分針時魔 · 得分與勝負指南】</strong><br>• <strong>GP 即積分：</strong>局末存活保留的 GP 轉換為最高總分！<br>• <strong>◈ 躍遷避險：</strong>取得小時卡落子後，可消耗 ${minCost} MP 順時針或逆時針跳躍至下一個有牌的刻度（若該格已有其他角色需多付 1 MP），甩開 12 點處決厄運，把受罰丟給對手！`;
+                return `<strong>【◈ 分針時魔 · 得分與勝負指南】</strong><br>• <strong>GP 即積分：</strong>局末存活保留的 GP 轉換為最高總分！<br>• <strong>◈ 相鄰換格避險：</strong>取得小時卡落子後，可固定消耗 ${minCost} MP 順時針或逆時針移動至緊鄰相連且已有小時卡的刻度（如 9→8 或 12→1，不可跨空格），甩開 12 點處決厄運，把受罰丟給對手！`;
             case 'second':
                 return `<strong>【◈ 秒針時魔 · 得分與勝負指南】</strong><br>• <strong>GP 即積分：</strong>局末存活保留的 GP 轉換為最高總分！<br>• <strong>◈ 後手雙牌伏擊：</strong>關鍵回合消耗 ${secCost} MP 暗蓋 2 張分鐘卡，看清全場牌後再二選一打出（若未進入鐘面避險返還 1 MP）！亦可在「1」或「60」已打出時消耗 1 MP 互換打出！`;
             case 'young':

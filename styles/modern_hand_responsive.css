@@ -2257,6 +2257,76 @@
     color: #c7d2fe;
 }
 
+/* 5P 陣容分支子面板（標準陣容 vs 天使陣容） */
+.fivep-variant-panel {
+    margin-top: 12px !important;
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: rgba(201, 162, 75, 0.08);
+    border: 1px solid rgba(201, 162, 75, 0.28);
+}
+
+.game-setup-modal .fivep-variant-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 0;
+}
+
+#game-mode-overlay .selection-btn.fivep-variant-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    padding: 10px 30px 10px 12px !important;
+    text-align: left;
+    border-radius: 11px !important;
+    border: 1.5px solid rgba(148, 163, 184, 0.25) !important;
+    background: rgba(13, 19, 34, 0.9) !important;
+    color: #cbd5e1 !important;
+    box-shadow: none !important;
+    box-sizing: border-box;
+}
+
+.fivep-variant-title {
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #f8fafc;
+    line-height: 1.25;
+}
+
+.fivep-variant-sub {
+    font-size: 0.72rem;
+    color: #9aa7c5;
+    line-height: 1.32;
+}
+
+#game-mode-overlay .selection-btn.fivep-variant-btn:hover {
+    border-color: rgba(242, 207, 126, 0.58) !important;
+    color: #ffffff !important;
+}
+
+#game-mode-overlay .selection-btn.fivep-variant-btn.is-selected {
+    border-color: var(--sem-gold-bright, #f2cf7e) !important;
+    background: linear-gradient(135deg, rgba(201, 162, 75, 0.22), rgba(26, 22, 16, 0.94)) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 14px rgba(201, 162, 75, 0.24) !important;
+}
+
+#game-mode-overlay .selection-btn.fivep-variant-btn--angel.is-selected {
+    border-color: #bae6fd !important;
+    background: linear-gradient(135deg, rgba(186, 230, 253, 0.22), rgba(14, 29, 46, 0.94)) !important;
+    box-shadow: 0 0 14px rgba(186, 230, 253, 0.25) !important;
+}
+
+#game-mode-overlay .selection-btn.fivep-variant-btn--angel.is-selected::after {
+    background: rgba(186, 230, 253, 0.22);
+    border-color: rgba(214, 245, 255, 0.8);
+    color: #e0f2fe;
+}
+
 /* 純競標人數面板 */
 .pure-count-panel {
     margin-top: 12px !important;
@@ -2309,12 +2379,16 @@
     color: var(--sem-cyan-bright, #67e8f9);
 }
 
-/* 角色選擇 3 欄卡片格線 (#role-choice-overlay) */
+/* 角色選擇 3 欄卡片格線 (#role-choice-overlay；5P 天使陣容切為 2x2 對稱) */
 .game-setup-modal .role-card-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
     margin-top: 0;
+}
+
+.game-setup-modal .role-card-grid.is-four-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 #role-choice-overlay .selection-btn.role-card-btn {
@@ -2350,6 +2424,16 @@
     padding: 4px;
     box-sizing: border-box;
     transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.role-card-avatar--angel {
+    background: radial-gradient(circle, rgba(214, 245, 255, 0.28), rgba(16, 40, 61, 0.85));
+    border-color: rgba(214, 245, 255, 0.48);
+    color: #e0f7ff;
+}
+
+.role-card-avatar--angel .material-symbols-outlined {
+    font-size: 32px;
 }
 
 .role-card-avatar img {
@@ -2390,6 +2474,11 @@
     border-color: var(--role-scz, #54a0ff) !important;
     background: linear-gradient(160deg, rgba(84, 160, 255, 0.24), rgba(12, 22, 40, 0.94)) !important;
     box-shadow: 0 0 0 1px rgba(84, 160, 255, 0.35), 0 8px 22px rgba(84, 160, 255, 0.26) !important;
+}
+#role-choice-overlay .selection-btn.role-card-btn--angel.is-selected {
+    border-color: #d6f5ff !important;
+    background: linear-gradient(160deg, rgba(214, 245, 255, 0.24), rgba(14, 28, 44, 0.94)) !important;
+    box-shadow: 0 0 0 1px rgba(214, 245, 255, 0.38), 0 8px 22px rgba(186, 230, 253, 0.28) !important;
 }
 #role-choice-overlay .selection-btn.role-card-btn--hour.is-selected {
     border-color: var(--role-hour, #ff9ff3) !important;
@@ -2650,7 +2739,8 @@
     .setup-modal-footer.modal-actions {
         padding: 10px 14px 12px;
     }
-    .game-setup-modal .mode-card-grid {
+    .game-setup-modal .mode-card-grid,
+    .game-setup-modal .fivep-variant-grid {
         grid-template-columns: 1fr;
         gap: 8px;
     }
@@ -2663,6 +2753,9 @@
     .role-card-avatar {
         width: 48px;
         height: 48px;
+    }
+    .role-card-avatar--angel .material-symbols-outlined {
+        font-size: 26px;
     }
     .role-card-avatar img {
         width: 38px;

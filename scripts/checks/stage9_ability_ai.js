@@ -37,30 +37,38 @@ export function stage9AbilityAiTest() {
         cards: positions.includes(i + 1) ? [{ type: 'hour', number: i + 1 }] : []
     }));
 
-    // 5P minute hand: 2 MP base + 1 MP when the destination is occupied.
+    // 5P minute hand: flat 2 MP even when occupied, and cannot skip over an empty spot.
     {
         ctx.GAME_CONFIG.gameMode = '5P';
-        const ai = { id: 'MIN5', type: '時魔', roleCard: '分針', currentClockPosition: 4, mana: 2, isEjected: false };
+        const ai = { id: 'MIN5', type: '時魔', roleCard: '分針', currentClockPosition: 4, mana: 1, isEjected: false };
         const occupied = { id: 'OCC5', type: '時魔', currentClockPosition: 5, isEjected: false };
         const gs = { gameMode: '5P', players: [ai, occupied, { id: 'P3' }, { id: 'P4' }, { id: 'P5' }], clockFace: clockFace([5, 6, 7, 8, 9]) };
-        assert.equal(ctx.getMinuteHandJumpCost(gs, ai, 5).totalCost, 3);
+        assert.equal(ctx.getMinuteHandJumpCost(gs, ai, 5).totalCost, 2);
         assert.equal(ctx.activateMinuteHandAbility(gs, ai.id, 'cw'), false);
         assert.equal(ai.currentClockPosition, 4);
-        ai.mana = 3;
+        ai.mana = 2;
         assert.equal(ctx.activateMinuteHandAbility(gs, ai.id, 'cw'), true);
         assert.equal(ai.currentClockPosition, 5);
         assert.equal(ai.mana, 0);
+
+        // Non-adjacent spot (9 -> ccw when 8 is empty and 7 has a card) must be unreachable.
+        ai.currentClockPosition = 9;
+        ai.mana = 2;
+        gs.clockFace = clockFace([7, 10]);
+        assert.equal(ctx.findMinuteHandTargetPosition(gs, 9, 'ccw'), null);
+        assert.equal(ctx.activateMinuteHandAbility(gs, ai.id, 'ccw'), false);
+        assert.equal(ai.currentClockPosition, 9);
     }
 
-    // 3P minute hand: 3 MP base + 1 MP for an occupied destination.
+    // 3P minute hand: flat 2 MP even when occupied (no 3P surcharge, no occupied surcharge).
     {
         ctx.GAME_CONFIG.gameMode = '3P';
-        const ai = { id: 'MIN3', type: '時魔', roleCard: '分針', currentClockPosition: 4, mana: 3, isEjected: false };
+        const ai = { id: 'MIN3', type: '時魔', roleCard: '分針', currentClockPosition: 4, mana: 1, isEjected: false };
         const occupied = { id: 'OCC3', type: '時魔', currentClockPosition: 5, isEjected: false };
         const gs = { gameMode: '3P', players: [ai, occupied, { id: 'P3', type: '時魔', currentClockPosition: 2, isEjected: false }], clockFace: clockFace([5, 6, 7]) };
-        assert.equal(ctx.getMinuteHandJumpCost(gs, ai, 5).totalCost, 4);
+        assert.equal(ctx.getMinuteHandJumpCost(gs, ai, 5).totalCost, 2);
         assert.equal(ctx.activateMinuteHandAbility(gs, ai.id, 'cw'), false);
-        ai.mana = 4;
+        ai.mana = 2;
         assert.equal(ctx.activateMinuteHandAbility(gs, ai.id, 'cw'), true);
         assert.equal(ai.currentClockPosition, 5);
         assert.equal(ai.mana, 0);
@@ -297,18 +305,18 @@ export function stage9AbilityAiTest() {
         assert.equal(ai.specialAbilityUsed, false);
     }
 
-    // 3P minute-hand AI escapes from the highest position to a safe lower position.
+    // 3P minute-hand AI escapes from the highest position (12) to adjacent safe position (1) using 2 MP.
     {
         ctx.GAME_CONFIG.gameMode = '3P';
-        const ai = { id: 'MINAI3', type: '時魔', roleCard: '分針', isEjected: false, currentClockPosition: 10, mana: 3, specialAbilityUsed: false, pickedHourThisTurn: true };
+        const ai = { id: 'MINAI3', type: '時魔', roleCard: '分針', isEjected: false, currentClockPosition: 12, mana: 3, specialAbilityUsed: false, pickedHourThisTurn: true };
         const gs = {
             gameMode: '3P', abilityMarker: false, sinTargetingMode: 'default',
             players: [ai, { id: 'D2', type: '時魔', currentClockPosition: 9, isEjected: false }, { id: 'HUMAN', type: '時魔', currentClockPosition: 7, isEjected: false }],
-            clockFace: clockFace([2, 4, 8])
+            clockFace: clockFace([1, 4, 11])
         };
         ctx.minuteHandPostHourAI(gs);
-        assert.equal(ai.currentClockPosition, 2);
-        assert.equal(ai.mana, 0);
+        assert.equal(ai.currentClockPosition, 1);
+        assert.equal(ai.mana, 1);
         assert.equal(ai.specialAbilityUsed, true);
     }
 
@@ -358,12 +366,12 @@ export function stage9AbilityAiTest() {
     }
 
 
-    // 分針 AI：危急時即使只有基本能力成本的 MP，也必須優先逃生。
+    // 分針 AI：危急時即使只有基本能力成本的 MP，也必須優先相鄰逃生。
     {
         ctx.GAME_CONFIG.gameMode = '5P';
         const ai = {
             id: 'MIN_ESCAPE', type: '時魔', roleCard: '分針',
-            currentClockPosition: 10, mana: 2, isEjected: false,
+            currentClockPosition: 12, mana: 2, isEjected: false,
             specialAbilityUsed: false, pickedHourThisTurn: true,
             hand: [1, 2, 3, 4].map(value => ({ value })), initialHandCount: 4
         };
@@ -376,11 +384,11 @@ export function stage9AbilityAiTest() {
                 { id: 'MIN_ESCAPE_S', type: '時之惡', currentClockPosition: 4, isEjected: false },
                 { id: 'HUMAN', type: '時魔', currentClockPosition: 2, isEjected: false }
             ],
-            clockFace: clockFace([1, 2, 3, 4, 5, 7, 11])
+            clockFace: clockFace([1, 2, 3, 4, 5, 11])
         };
         ctx.minuteHandPostHourAI(gs);
-        assert.equal(ai.currentClockPosition, 7,
-            '分針目前是受罰對象時，即使只有 2 MP 也必須使用可支付成本的安全逃生方向');
+        assert.equal(ai.currentClockPosition, 1,
+            '分針目前是受罰對象時，即使只有 2 MP 也必須使用可支付成本的安全相鄰逃生方向');
         assert.equal(ai.mana, 0);
         assert.equal(ai.specialAbilityUsed, true);
     }

@@ -56,25 +56,17 @@ function hasEnoughClockCardsForMinuteHand(gameState) {
     return countHourCardsOnClockFace(gameState) >= requiredCount;
 }
 
-// 分針能力
+// 分針能力：僅可移動至「相連且已有小時卡」的相鄰刻度（例如 9 只能移到 8 或 10，12 與 1 相連，不可跨空格）
 function findMinuteHandTargetPosition(gameState, startPos, direction) {
     if (!gameState || !Array.isArray(gameState.clockFace) || typeof startPos !== 'number' || !Number.isFinite(startPos)) {
         return null;
     }
-    let checkPos = startPos;
-    // 搜尋迴圈：最多找 11 次 (排除自己原本的位置)
-    for (let i = 0; i < 11; i++) {
-        if (direction === 'ccw') {
-            checkPos--;
-            if (checkPos < 1) checkPos = 12;
-        } else {
-            checkPos++;
-            if (checkPos > 12) checkPos = 1;
-        }
-        const spot = gameState.clockFace.find(s => s.position === checkPos);
-        if (spot && Array.isArray(spot.cards) && spot.cards.length > 0) {
-            return checkPos;
-        }
+    const checkPos = (direction === 'ccw')
+        ? (startPos <= 1 ? 12 : startPos - 1)
+        : (startPos >= 12 ? 1 : startPos + 1);
+    const spot = gameState.clockFace.find(s => s.position === checkPos);
+    if (spot && Array.isArray(spot.cards) && spot.cards.length > 0) {
+        return checkPos;
     }
     return null;
 }
@@ -92,12 +84,9 @@ function isClockPositionOccupied(gameState, pos, excludePlayerId = null) {
     );
 }
 
-// 計算分針跳格所需 MP（若目標格已有其他玩家則額外 +1 MP）
+// 計算分針移動所需 MP（全模式統一固定 2 MP，不收目標格擁擠額外成本）
 function getMinuteHandJumpCost(gameState, player, directionOrPos) {
-    const is3PMode = gameState?.gameMode === '3P';
-    const baseCost = is3PMode
-        ? (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE_3P || 3)
-        : (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2);
+    const baseCost = window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2;
 
     let targetPos = null;
     if (typeof directionOrPos === 'number' && Number.isFinite(directionOrPos)) {
@@ -107,11 +96,10 @@ function getMinuteHandJumpCost(gameState, player, directionOrPos) {
     }
 
     const isOccupied = targetPos !== null && isClockPositionOccupied(gameState, targetPos, player ? player.id : null);
-    const extraCost = isOccupied ? 1 : 0;
     return {
         baseCost,
-        extraCost,
-        totalCost: baseCost + extraCost,
+        extraCost: 0,
+        totalCost: baseCost,
         targetPos,
         isOccupied
     };
@@ -144,15 +132,14 @@ function activateMinuteHandAbility(gameState, playerId, direction) {
     const newPos = findMinuteHandTargetPosition(gameState, oldPos, direction);
 
     if (newPos === null) {
-        appLogger.log(`【分針】發動失敗：${direction === 'ccw' ? '逆' : '順'}時針方向找不到其他有牌的格子。`);
+        appLogger.log(`【分針】發動失敗：${direction === 'ccw' ? '逆' : '順'}時針相鄰格沒有小時卡，無法跨格移動。`);
         return false;
     }
 
     const costInfo = getMinuteHandJumpCost(gameState, player, newPos);
     const COST = costInfo.totalCost;
     if (player.mana < COST) {
-        const occupiedHint = costInfo.isOccupied ? '（目標格已有其他角色，需額外 +1 MP）' : '';
-        appLogger.log(`【分針】MP 不足 (需要 ${COST} MP${occupiedHint})，無法發動。`);
+        appLogger.log(`【分針】MP 不足 (需要 ${COST} MP)，無法發動。`);
         return false;
     }
 
@@ -164,8 +151,7 @@ function activateMinuteHandAbility(gameState, playerId, direction) {
 	if (window.gameAudio) window.gameAudio.playAbility();
 
     const dirText = direction === 'ccw' ? '逆時針' : '順時針';
-    const extraText = costInfo.isOccupied ? '（目標格已有角色，含額外 +1 MP）' : '';
-    appLogger.log(`⏱️【分針能力】${player.name} 耗用 ${COST} MP${extraText}，${dirText}移至下一個有小時卡的位置 (${oldPos} ➝ ${newPos})。`);
+    appLogger.log(`⏱️【分針能力】${player.name} 耗用 ${COST} MP，${dirText}移至相鄰有小時卡的位置 (${oldPos} ➝ ${newPos})。`);
 
     return true;
 }

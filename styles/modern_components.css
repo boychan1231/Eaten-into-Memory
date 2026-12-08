@@ -253,11 +253,64 @@
     color: var(--dim);
 }
 
+/* 5P 子陣容選項 (標準 / 天使雛形) */
+.intro-fivep-variant {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.intro-fivep-variant.is-hidden {
+    display: none;
+}
+
+.intro-fivep-variant-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(16, 20, 32, 0.68);
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.intro-fivep-variant-btn:hover {
+    border-color: rgba(255, 210, 127, 0.45);
+    background: rgba(26, 32, 50, 0.85);
+}
+
+.intro-fivep-variant-btn.active {
+    border-color: rgba(255, 210, 127, 0.85);
+    background: rgba(255, 210, 127, 0.12);
+    box-shadow: 0 0 12px rgba(255, 210, 127, 0.2);
+}
+
+.intro-fivep-variant-btn .variant-name {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.intro-fivep-variant-btn .variant-desc {
+    font-size: 0.72rem;
+    color: var(--dim);
+}
+
 /* 角色選擇網格 */
 .intro-role-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 12px;
+}
+
+.intro-role-grid.is-four-cols {
+    grid-template-columns: repeat(2, 1fr);
 }
 
 .intro-role-grid.is-hidden {
@@ -300,7 +353,23 @@
     transition: transform 0.25s ease;
 }
 
-.intro-role-card.active .intro-role-img {
+.intro-role-icon-badge {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    color: #e0f7ff;
+    background: radial-gradient(circle, rgba(214, 245, 255, 0.28), rgba(16, 40, 61, 0.85));
+    border: 1px solid rgba(214, 245, 255, 0.48);
+    flex: 0 0 auto;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.intro-role-card.active .intro-role-img,
+.intro-role-card.active .intro-role-icon-badge {
     transform: scale(1.1);
     filter: drop-shadow(0 0 12px rgba(255, 210, 127, 0.55));
 }
@@ -396,7 +465,9 @@
 
 @media (max-width: 600px) {
     .intro-mode-group,
-    .intro-role-grid {
+    .intro-fivep-variant,
+    .intro-role-grid,
+    .intro-role-grid.is-four-cols {
         grid-template-columns: 1fr;
     }
     .intro-role-card {

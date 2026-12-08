@@ -1324,9 +1324,7 @@ function updateSecondHandControls(gameState, humanPlayer, flags) {
             humanPlayer.roleCard === '分針'
         );
         if (showMinBar) {
-            const minCost = (gameState.gameMode === '3P')
-                ? (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE_3P || 3)
-                : (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2);
+            const minCost = window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2;
             const canUseBase = Boolean(window.GAME_CONFIG?.enableAbilities) && !gameState.abilityMarker;
             const ccwInfo = (typeof getMinuteHandJumpCost === 'function')
                 ? getMinuteHandJumpCost(gameState, humanPlayer, 'ccw')
@@ -1339,21 +1337,21 @@ function updateSecondHandControls(gameState, humanPlayer, flags) {
             const lbl = document.getElementById('minute-hand-float-label');
             const ccwBtn = document.getElementById('minute-float-ccw-btn');
             const cwBtn = document.getElementById('minute-float-cw-btn');
-            if (lbl) lbl.textContent = gameState.abilityMarker ? '分針能力（本回合已封鎖）：' : `分針跳格 (${minCost} MP｜有人格+1)：`;
+            if (lbl) lbl.textContent = gameState.abilityMarker ? '分針能力（本回合已封鎖）：' : `分針相鄰移動 (${minCost} MP)：`;
             if (ccwBtn) {
                 ccwBtn.disabled = !canJumpCcw;
-                ccwBtn.classList.toggle('is-occupied-warning', Boolean(ccwInfo.isOccupied));
+                ccwBtn.classList.remove('is-occupied-warning');
                 const ccwBase = window.i18n ? window.i18n.t('abilities.min_btn_ccw') : '↺ 逆時針';
                 ccwBtn.textContent = ccwInfo.targetPos !== null
-                    ? `${ccwBase} (→ ${ccwInfo.targetPos} 點)${ccwInfo.isOccupied ? ` (${ccwInfo.totalCost} MP · 目標格擁擠 +1)` : ''}`
+                    ? `${ccwBase} (→ ${ccwInfo.targetPos} 點)`
                     : ccwBase;
             }
             if (cwBtn) {
                 cwBtn.disabled = !canJumpCw;
-                cwBtn.classList.toggle('is-occupied-warning', Boolean(cwInfo.isOccupied));
+                cwBtn.classList.remove('is-occupied-warning');
                 const cwBase = window.i18n ? window.i18n.t('abilities.min_btn_cw') : '↻ 順時針';
                 cwBtn.textContent = cwInfo.targetPos !== null
-                    ? `${cwBase} (→ ${cwInfo.targetPos} 點)${cwInfo.isOccupied ? ` (${cwInfo.totalCost} MP · 目標格擁擠 +1)` : ''}`
+                    ? `${cwBase} (→ ${cwInfo.targetPos} 點)`
                     : cwBase;
             }
             minBar.style.display = 'flex';

@@ -8,6 +8,7 @@ import { readProjectFile } from './utils.js';
 export function stage7GameplayInvariantTest() {
     const modes = [
         { mode: '5P', players: 5, cardsPerPlayer: 12, hourCards: 36 },
+        { mode: '5P_ANGEL', players: 5, cardsPerPlayer: 12, hourCards: 36 },
         { mode: '4P', players: 4, cardsPerPlayer: 13, hourCards: 24 },
         { mode: '3P', players: 3, cardsPerPlayer: 13, hourCards: 24 },
         { mode: 'PURE_3P', players: 3, cardsPerPlayer: 13, hourCards: 24 },
@@ -106,16 +107,22 @@ export function stage7GameplayInvariantTest() {
             hourCounts.set(card.number, (hourCounts.get(card.number) || 0) + 1);
         }
         for (let number = 1; number <= 12; number++) {
-            assert.equal(hourCounts.get(number), mode === '5P' ? 3 : 2, `${mode} 刻度 ${number} 的小時卡張數錯誤`);
+            assert.equal(hourCounts.get(number), (mode === '5P' || mode === '5P_ANGEL') ? 3 : 2, `${mode} 刻度 ${number} 的小時卡張數錯誤`);
         }
 
-        if (mode === '5P') {
-            assert.equal(gs.hourDeck.filter(card => card.isPrecious).length, 12, '5P 小時牌庫應有 12 張珍貴卡');
-            assert.equal(gs.hourDeck.filter(card => card.ageGroup === '死亡' && card.number === 12).length, 1, '5P 小時牌庫應有唯一一張 12 號死亡卡');
+        if (mode === '5P' || mode === '5P_ANGEL') {
+            assert.equal(gs.hourDeck.filter(card => card.isPrecious).length, 12, `${mode} 小時牌庫應有 12 張珍貴卡`);
+            assert.equal(gs.hourDeck.filter(card => card.ageGroup === '死亡' && card.number === 12).length, 1, `${mode} 小時牌庫應有唯一一張 12 號死亡卡`);
         } else {
             assert.equal(gs.hourDeck.filter(card => card.isPrecious).length, 0, `${mode} 不應使用珍貴小時卡`);
         }
 
+        if (mode === '5P_ANGEL') {
+            assert.equal(gs.players.filter(p => p.type === '時魔').length, 2, '5P_ANGEL 應有 2 名時魔');
+            assert.equal(gs.players.filter(p => p.type === '時之惡').length, 1, '5P_ANGEL 應有 1 名時之惡');
+            assert.equal(gs.players.filter(p => p.type === '受詛者').length, 1, '5P_ANGEL 應有 1 名受詛者');
+            assert.equal(gs.players.filter(p => p.type === '天使').length, 1, '5P_ANGEL 應有 1 名天使');
+        }
         if (mode === '3P') {
             const roles = gs.players.map(player => player.roleCard);
             assert.equal(new Set(roles).size, 3, '3P 三種指針身份必須各自唯一');

@@ -272,20 +272,26 @@ document.addEventListener('DOMContentLoaded', () => {
         const startModeNote3P = document.getElementById('start-mode-note-3p');
         const startModeNote4P = document.getElementById('start-mode-note-4p');
         const startModeNote5P = document.getElementById('start-mode-note-5p');
+        const startModeNote5PAngel = document.getElementById('start-mode-note-5p-angel');
         const startModeNotePure = document.getElementById('start-mode-note-pure');
+        const fivepVariantSection = document.getElementById('fivep-variant-section');
         const pureCountSection = document.getElementById('pure-count-section');
         const onlineLobbySection = document.getElementById('online-lobby-section');
         const confirmBtn = document.getElementById('game-mode-confirm');
         const noteCallout = document.getElementById('start-mode-note-callout');
         const modeFooter = document.getElementById('game-mode-footer');
         const mode = getSelectionValue('start-game-mode', '5P');
+        const fivePVariant = getSelectionValue('start-fivep-variant', '5P');
         const isPureSel = mode === 'PURE';
         const isOnlineSel = mode === 'ONLINE';
+        const isFivePAngelSel = mode === '5P' && fivePVariant === '5P_ANGEL';
         if (startModeNote3P) startModeNote3P.style.display = (mode === '3P') ? 'block' : 'none';
         if (startModeNote4P) startModeNote4P.style.display = (mode === '4P') ? 'block' : 'none';
-        if (startModeNote5P) startModeNote5P.style.display = (mode === '5P') ? 'block' : 'none';
+        if (startModeNote5P) startModeNote5P.style.display = (mode === '5P' && !isFivePAngelSel) ? 'block' : 'none';
+        if (startModeNote5PAngel) startModeNote5PAngel.style.display = isFivePAngelSel ? 'block' : 'none';
         if (startModeNotePure) startModeNotePure.style.display = isPureSel ? 'block' : 'none';
         if (noteCallout) noteCallout.style.display = isOnlineSel ? 'none' : '';
+        if (fivepVariantSection) fivepVariantSection.classList.toggle('is-hidden', mode !== '5P');
         if (pureCountSection) pureCountSection.classList.toggle('is-hidden', !isPureSel);
         if (onlineLobbySection) onlineLobbySection.classList.toggle('is-hidden', !isOnlineSel);
         if (isOnlineSel && window.OnlineLobbyClient && typeof window.OnlineLobbyClient.wakeUpAndRefreshRooms === 'function') {
@@ -298,6 +304,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
     const getFivePRoleMechanicsHtml = (roleValue) => {
+        if (roleValue === 'ANGEL') {
+            return '<b>【天使 · 新角色基礎骨架】</b>目前為 5P 天使陣容的基礎佔位角色（無常駐護盾、暫無專屬主動異能），保留下來的 GP 1:1 轉為總分；後續將加入天使專屬技能。';
+        }
         if (roleValue === 'sin') {
             return '<b>【時之惡 · GP 與護盾機制】</b>開局護盾為 <code>clamp(GP, 2, 6)</code>，破盾後補充為 <code>clamp(GP, 1, 6)</code>。受罰先扣 2 點護盾；扣減後低於 0 才扣 1 GP 並補盾（剛好為 0 則下次受罰才扣 GP）。若全場僅自己受罰，5P 模式結算扣盾／GP 後回復 1 MP（4P 不回復），局末若無時魔被吞噬則扣 2 GP。';
         }
@@ -316,6 +325,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     bindSelectionButtons('start-game-mode', syncStartModeNote);
+    bindSelectionButtons('start-fivep-variant', syncStartModeNote);
     bindSelectionButtons('start-pure-player-count');
     bindSelectionButtons('start-time-demon-role');
     bindSelectionButtons('start-five-player-role', syncFivePRoleNote);
@@ -648,13 +658,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const setStartModalDefaults = () => {
         const rawMode = window.GAME_CONFIG?.gameMode || '5P';
         const isPureRaw = typeof rawMode === 'string' && rawMode.startsWith('PURE');
-        const selectedMode = isPureRaw ? 'PURE' : rawMode;
+        const isFivePAngelRaw = rawMode === '5P_ANGEL';
+        const selectedMode = isPureRaw ? 'PURE' : (isFivePAngelRaw ? '5P' : rawMode);
+        const fivePVariant = isFivePAngelRaw ? '5P_ANGEL' : '5P';
         const pureCount = isPureRaw
             ? String(typeof window.getPurePlayerCount === 'function' ? window.getPurePlayerCount(rawMode) : (window.GAME_CONFIG?.purePlayerCount || 4))
             : String(window.GAME_CONFIG?.purePlayerCount || 4);
         const selectedRole = window.GAME_CONFIG?.threePStartingRole || '時針';
         const selectedFivePRole = window.GAME_CONFIG?.defaultHumanId || 'SM_1';
         setSelectionValue('start-game-mode', selectedMode);
+        setSelectionValue('start-fivep-variant', fivePVariant);
         setSelectionValue('start-pure-player-count', pureCount);
         setSelectionValue('start-time-demon-role', selectedRole);
         setSelectionValue('start-five-player-role', selectedFivePRole);
@@ -749,17 +762,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const syncRoleChoiceModal = (selectedMode) => {
         const isThreeP = selectedMode === '3P';
         const isFourP = selectedMode === '4P';
+        const isFivePAngel = selectedMode === '5P_ANGEL';
         if (roleChoiceTitle) roleChoiceTitle.textContent = isThreeP ? '選擇時魔身份' : '選擇角色';
         if (roleChoiceHint) {
             roleChoiceHint.textContent = isThreeP
                 ? '請選擇 3P 模式下的時魔身份。'
-                : (isFourP ? '請選擇 4P 模式要扮演的角色（時魔 ×3、時之惡 ×1）。' : '請選擇 5P 模式要扮演的角色。');
+                : (isFourP
+                    ? '請選擇 4P 模式要扮演的角色（時魔 ×3、時之惡 ×1）。'
+                    : (isFivePAngel
+                        ? '請選擇 5P 天使陣容要扮演的角色（時之惡 ×1、受詛者 ×1、時魔 ×2、天使 ×1）。'
+                        : '請選擇 5P 模式要扮演的角色。'));
         }
         if (roleChoiceSection5p) {
             roleChoiceSection5p.classList.toggle('is-hidden', isThreeP);
+            const roleGrid = roleChoiceSection5p.querySelector('.role-card-grid');
+            if (roleGrid) roleGrid.classList.toggle('is-four-cols', isFivePAngel);
             const sczBtn = roleChoiceSection5p.querySelector('[data-value="SCZ"]');
+            const angelBtn = roleChoiceSection5p.querySelector('[data-value="ANGEL"]');
             if (sczBtn) sczBtn.style.display = isFourP ? 'none' : '';
-            if (isFourP && getSelectionValue('start-five-player-role', 'SM_1') === 'SCZ') {
+            if (angelBtn) angelBtn.style.display = isFivePAngel ? '' : 'none';
+            const curFivePRole = getSelectionValue('start-five-player-role', 'SM_1');
+            if ((isFourP && curFivePRole === 'SCZ') || (!isFivePAngel && curFivePRole === 'ANGEL')) {
                 setSelectionValue('start-five-player-role', 'SM_1');
             }
         }
@@ -813,9 +836,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     startWithRole('SM_1');
                     return;
                 }
-                pendingStartConfig = { selectedMode, cfgEnableAbilities, cfgTestMode, cfgTutorialMode };
+                const resolvedMode = (selectedMode === '5P' && getSelectionValue('start-fivep-variant', '5P') === '5P_ANGEL')
+                    ? '5P_ANGEL'
+                    : selectedMode;
+                pendingStartConfig = { selectedMode: resolvedMode, cfgEnableAbilities, cfgTestMode, cfgTutorialMode };
                 if (gameModeOverlay) closeModal(gameModeOverlay);
-                syncRoleChoiceModal(selectedMode);
+                syncRoleChoiceModal(resolvedMode);
                 if (roleOverlay) openModal(roleOverlay, roleChoiceConfirm || undefined);
             } catch (err) {
                 appLogger.log('[UI] 開始遊戲時發生錯誤：', err);

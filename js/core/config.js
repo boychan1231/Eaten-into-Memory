@@ -14,7 +14,8 @@ window.GAME_IDS = {
         TIME_DEMON: 'demon',
         TIME_SIN: 'sin',
         CURSED_ONE: 'scz',
-        YOUNG_DEMON: 'young_demon'
+        YOUNG_DEMON: 'young_demon',
+        ANGEL: 'angel'
     },
     AGE_GROUPS: {
         CHILD: 'child',
@@ -38,12 +39,17 @@ window.getNormalizedType = function (type) {
     if (type === '時魔' || type === 'demon' || type === 'Time Demon') return 'demon';
     if (type === '時之惡' || type === 'sin' || type === 'Time Sin') return 'sin';
     if (type === '受詛者' || type === 'scz' || type === 'Cursed One') return 'scz';
+    if (type === '天使' || type === 'angel' || type === 'Angel') return 'angel';
     if (type === '幼體時魔' || type === '時魔幼體' || type === 'young_demon' || type === 'Young Demon') return 'young_demon';
     return type;
 };
 
 window.isPureMode = function (mode) {
     return typeof mode === 'string' && mode.startsWith('PURE');
+};
+
+window.isFivePMode = function (mode) {
+    return mode === '5P' || mode === '5P_ANGEL';
 };
 
 window.getPurePlayerCount = function (mode) {
@@ -59,7 +65,7 @@ window.GAME_CONFIG = {
     tutorialMode: true,     // 預設是否開啟新手教學引導模式
     colorblindMode: false,   // 預設是否開啟色盲模式（幾何剪影底盤與高對比角色角標）
     defaultHumanId: 'SM_1',  // 預設人類玩家 ID
-    gameMode: '5P',          // 遊戲模式: '5P' (預設)、'4P' (時魔×3+時之惡×1)、'3P' 或 'PURE_3P' / 'PURE_4P' / 'PURE_5P'
+    gameMode: '5P',          // 遊戲模式: '5P' (預設)、'5P_ANGEL' (1之惡+1受詛+2時魔+1天使)、'4P' (時魔×3+時之惡×1)、'3P' 或 'PURE_3P' / 'PURE_4P' / 'PURE_5P'
     threePStartingRole: '時針', // 3P 模式下人類玩家初始身份
     purePlayerCount: 4,      // 純競標模式預設人數 (3 / 4 / 5)
     aiDifficulty: 'normal'   // AI 對戰難度: 'normal' (一般，新改良演算法) 或 'easy' (簡單，原始基礎行為)
@@ -85,12 +91,14 @@ window.UI_CONFIG = {
         '時魔': '#ff6b6b',
         '時之惡': '#feca57',
         '受詛者': '#54a0ff',
+        '天使': '#d6f5ff',
         '時針': '#ff9ff3',
         '分針': '#f368e0',
         '秒針': '#00d2d3',
         'demon': '#ff6b6b',
         'sin': '#feca57',
         'scz': '#54a0ff',
+        'angel': '#d6f5ff',
         'hour': '#ff9ff3',
         'min': '#f368e0',
         'sec': '#00d2d3',
@@ -101,7 +109,7 @@ window.UI_CONFIG = {
 
 // 3. 遊戲核心數據 (Game Data)
 window.GAME_DATA = {
-    // 角色列表定義 (保持不變)
+    // 角色列表定義 (5P 標準陣容)
     PLAYER_ROLES: [
         { id: 'SM_1', name: '時魔幼體 1', type: '時魔' },
         { id: 'SM_2', name: '時魔幼體 2', type: '時魔' },
@@ -109,12 +117,21 @@ window.GAME_DATA = {
         { id: 'sin', name: '時之惡', type: '時之惡' },
         { id: 'SCZ', name: '受詛者', type: '受詛者' }
     ],
+
+    // 5P 天使陣容定義 (1 時之惡 + 1 受詛者 + 2 時魔 + 1 天使)
+    PLAYER_ROLES_5P_ANGEL: [
+        { id: 'SM_1', name: '時魔幼體 1', type: '時魔' },
+        { id: 'SM_2', name: '時魔幼體 2', type: '時魔' },
+        { id: 'ANGEL', name: '天使', type: '天使' },
+        { id: 'sin', name: '時之惡', type: '時之惡' },
+        { id: 'SCZ', name: '受詛者', type: '受詛者' }
+    ],
     
     // 能力消耗與參數設定 (集中管理平衡數值)
     ABILITY_COSTS: {
         TIME_HAND_MOVE: 1,          // 時針：移牌到底部
-        MINUTE_HAND_MOVE: 2,        // 分針：移動一格 (5P)
-        MINUTE_HAND_MOVE_3P: 3,     // 分針：移動一格 (3P 平衡：降低過強逃生頻率)
+        MINUTE_HAND_MOVE: 2,        // 分針：移動至相鄰有牌小時格（全模式統一 2 MP）
+        MINUTE_HAND_MOVE_3P: 2,     // 保留相容鍵名，全模式統一 2 MP
         SECOND_HAND_SELECT: 3,      // 秒針：二選一 (5P)
         SECOND_HAND_SELECT_3P: 2,   // 秒針：二選一 (3P 平衡：提昇雙牌伏擊可用性)
         SECOND_HAND_SWAP: 1,        // 秒針：1/60 互換打出

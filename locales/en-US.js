@@ -300,12 +300,12 @@
             hour_predict_disabled: '✕ Prediction Disabled',
             hour_move_btn: '{cost} MP<br><span style="font-size:0.8rem; font-weight:normal;">Move top card to bottom</span>',
             hour_move_again_btn: '{cost} MP<br><span style="font-size:0.8rem; font-weight:bold;">↻ Move again (1 left)</span>',
-            min_desc: '◆ 2 MP: Jump to next space with Hour Card',
-            min_prompt: '◆ Select move direction (jump to next occupied space):',
+            min_desc: '◆ 2 MP: Move to adjacent space with Hour Card',
+            min_prompt: '◆ Select move direction (adjacent space with Hour Card only):',
             min_btn_ccw: '↺ Counter-Clockwise',
             min_btn_cw: '↻ Clockwise',
             min_btn_skip: 'Skip',
-            min_passive_text: 'When obtaining Hour Card, spend {cost} MP to jump to next space with cards (+1 MP if occupied by another player).',
+            min_passive_text: 'When obtaining an Hour Card, spend {cost} MP to move to an adjacent (connected) space with an Hour Card (cannot skip empty spaces).',
             min_passive_disabled: '<span style="color:#888; text-decoration:line-through;">Spend {cost} MP to move upon getting Hour Card.</span><br><span style="color:#ff6b6b; font-weight:bold;">(✕ Sealed this round)</span>',
             sec_desc: '◆ 3 MP: Play 2 cards, pick 1',
             sec_btn_play: '{cost} MP<br><span style="font-size:0.8rem; font-weight:normal;">Play 2, pick 1 upon reveal</span>',
@@ -348,7 +348,7 @@
             step_sin_ability: '<strong>Time Evil Abilities (Before Playing):</strong> Activate 【Sin\'s Pull (2 MP)】 to penalize the nearest player, or 【Seal Demon (3 MP)】 to block all demon abilities this round; or play a Minute Card directly to skip.',
             step_sec_ability_intro: '<strong>Second Hand Ability (Before Playing):</strong> Spend 3 MP to commit 2 Minute Cards face-down and pick 1 after reveal; or play 1 Minute Card normally.',
             step_young_shield: '<strong>⛨ Young Demon Auto-Shield Ready:</strong> With MP ≥ 3, if you are about to be penalized this game, all MP will automatically be spent to negate 1 hit (once per game).',
-            step_minute_ability: '<strong>Minute Hand: Choose Move Direction</strong><br>Spend MP to jump clockwise or counter-clockwise (or click Skip).',
+            step_minute_ability: '<strong>Minute Hand: Choose Move Direction</strong><br>Spend 2 MP to move clockwise or counter-clockwise to an immediately adjacent space with an Hour Card (or click Skip).',
             step_second_ability: '<strong>Second Hand:</strong> Choose 1 final card from the two committed Minute Cards!',
             step4_round_done: '<strong>Round Resolved!</strong> Click "Next Round" to begin the next round.',
             step4_deduction_diff_note: '<br><span style="color:#ffd27f; font-size:0.88em;">※ <strong>Penalty Reminder:</strong> Time Demons lose GP directly on penalty (Young Demons with MP ≥ 3 can spend all MP to block once), while <strong>Time Evil</strong> (max 6 Shield) and <strong>Cursed One</strong> (uncapped Shield, equals current GP) <strong>spend 2 Shield first</strong>. Time Evil loses 1 GP only when Shield drops below 0 (if exactly 0, GP is deducted on the next penalty).</span>',
@@ -356,10 +356,11 @@
             role_scoring_young: '<strong>【◈ Young Time Demon: Scoring & Victory (1/2)】</strong><br>• <strong>Base Score:</strong> Each surviving GP shown below at the end of each game converts 1:1 to score points!<br>• <strong>Devour Victory:</strong> Devour Time Evil by draining its GP to win immediately!',
             role_scoring_young_2: '<strong>【◈ Young Time Demon: Evolution & Defense (2/2)】</strong><br>• <strong>Evolution Goal:</strong> Compete for Hour Cards to complete any of the 4 recipes on the right and evolve into Hour, Minute, or Second Hand! Evolved demons gain a <strong>+3 pts</strong> faction bonus at the end of Game 5!<br>• <strong>Emergency Shield:</strong> With MP ≥ 3, automatically spend all MP to completely negate 1 incoming penalty (once per game).',
             role_scoring_hour: '<strong>【◈ Time Hand: Scoring & Tactics】</strong><br>• <strong>GP = Score:</strong> Retain GP until game end to convert to maximum total points!<br>• <strong>Foresight:</strong> Automatically reveals the next Hour Card atop the deck each round.<br>• <strong>Deck Manipulation:</strong> Spend MP to move lethal high cards (11, 12) to the bottom, ensuring safe low-number cards appear and preserving your GP!',
-            role_scoring_minute: '<strong>【◈ Minute Hand: Scoring & Tactics】</strong><br>• <strong>GP = Score:</strong> Retain GP until game end to convert to maximum total points!<br>• <strong>Leap Evasion:</strong> After claiming an Hour Card, once the clock face holds at least as many Hour Cards as total players, spend MP to jump clockwise or counter-clockwise to the next card space (+1 extra MP if another player is already there), escaping lethal position 12 and forcing penalties onto rivals!',
+            role_scoring_minute: '<strong>【◈ Minute Hand: Scoring & Tactics】</strong><br>• <strong>GP = Score:</strong> Retain GP until game end to convert to maximum total points!<br>• <strong>Adjacent Shift:</strong> After claiming an Hour Card, once the clock face holds at least as many Hour Cards as total players, spend a flat 2 MP to move clockwise or counter-clockwise to an immediately adjacent (connected) space with an Hour Card (e.g. 9 to 8 or 12 to 1; cannot skip empty spaces), escaping lethal position 12!',
             role_scoring_second: '<strong>【◈ Second Hand: Scoring & Tactics】</strong><br>• <strong>GP = Score:</strong> Retain GP until game end to convert to maximum total points!<br>• <strong>Dual-Card Ambush:</strong> Spend 3 MP on crucial turns to commit 2 face-down Minute Cards. After all others reveal, choose the ideal card to seize safe spots or intentionally take 3rd place to avoid penalties!',
             role_scoring_sin: '<strong>【◆ Time Evil: Hunting & Scoring Guide】</strong><br>• <strong>Shield & GP Mechanic:</strong> Starting Shield is <code>clamp(GP, 2, 6)</code>; refills to <code>clamp(GP, 1, 6)</code> after breaking. Penalties deduct 2 Shield first; lose 1 GP only when Shield drops below 0 (if exactly 0, GP is deducted and Shield refills on the next penalty).<br>• <strong>Base Score:</strong> Remaining GP at game end convert to score.<br>• <strong>☠ Special Win:</strong> Devour each of the 3 Time Demons <strong>at least once</strong> across 5 games to achieve an instant Special Victory!<br>• <strong>◆ Evil Recharge:</strong> If penalty resolution applies solely to Time Evil itself in 5P, Time Evil still deducts Shield / GP normally and then <strong>recovers 1 MP</strong> (up to current GP count; disabled in 4P)<br>• <strong>▲ Starvation:</strong> If no demon is devoured in a game, lose 2 GP from that game\'s score to hunger! (If GP drops below 0, Time Evil is devoured and loses!)<br>• <strong>Abilities:</strong> Before playing card, activate 【Sin\'s Pull (2 MP)】to penalize whoever is closest to you; 【Seal (3 MP)】blocks all demon abilities!',
             role_scoring_scz: '<strong>【◈ Cursed One: Memory Lock & Scoring Guide】</strong><br>• <strong>Shield & GP Mechanic:</strong> Starts and resets to current GP (min 1, uncapped). Penalties deduct 2 Shield first; when Shield drops below 1, lose 1 GP and refill Shield.<br>• <strong>Base Score:</strong> Remaining GP at game end convert to score.<br>• <strong>◈ Core Mission:</strong> Land on 【★ Precious Hour Cards】to lock them permanently onto the clock face!<br>• <strong>★ Early Bonus Points:</strong> Locking 12 cards by end of Game 2 / 3 / 4 grants <strong>+6 / +4 / +2 bonus points</strong>!<br>• <strong>☠ Final Penalty:</strong> If fewer than 12 cards are locked by the end of Game 5, lose <strong>2 pts per missing card</strong>! Prioritize Precious Cards!',
+            role_scoring_angel: '<strong>【✦ Angel: Basic Rules & Scoring Guide】</strong><br>• <strong>Base Score:</strong> Surviving GP at the end of each game converts 1:1 to your total score.<br>• <strong>Role Overview:</strong> Playable skeleton for the new Angel role in the 5P Angel lineup (1 Time Evil, 1 Cursed One, 2 Time Demons, 1 Angel); currently has no permanent shield or active abilities (custom powers coming soon).',
             role_evolved_notice: '<strong>✦【Evolved into {roleName}!】</strong><br>You have evolved! You will earn a <strong>+3 pts</strong> faction bonus at game end! Use your new powers to safeguard GP and maximize your score!',
             role_scz_hour_hint: '<br><span style="color:#00d2d3;">◈ <strong>Cursed One Tip:</strong> Prioritize 【★ Precious Cards】! Stepping on one permanently locks it, rushing towards 12 cards for bonus points and avoiding the -2 pts per missing card penalty!</span>',
             role_sin_hour_hint: '<br><span style="color:#feca57;">◈ <strong>Time Evil Tip:</strong> Before playing cards, activate 【Sin\'s Pull (2 MP)】to penalize adjacent demons and work towards your 3-demon devouring Special Victory!</span>',
@@ -508,7 +509,7 @@
                                 <td><strong>Ability MP Costs</strong></td>
                                 <td>Minute 2 MP / Second 3 MP</td>
                                 <td>Minute 2 MP / Second 3 MP</td>
-                                <td>Minute 3 MP / Second 2 MP</td>
+                                <td>Minute 2 MP / Second 2 MP</td>
                                 <td>Disabled</td>
                             </tr>
                             <tr>
@@ -543,7 +544,7 @@
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #f368e0;">
                         <h3 style="color:#f368e0;">Minute Hand</h3>
-                        <p><strong>Active (2 MP | 3 MP in 3P):</strong> After drafting an Hour Card, jump clockwise or counter-clockwise to the next occupied space (+1 extra MP if another player is already on that space).</p>
+                        <p><strong>Active (2 MP):</strong> After drafting an Hour Card, move clockwise or counter-clockwise to an immediately adjacent (connected) space that has an Hour Card (e.g. 9 to 8, or 12 to 1; cannot skip empty spaces).</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #00d2d3;">
                         <h3 style="color:#00d2d3;">Second Hand</h3>

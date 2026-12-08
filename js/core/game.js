@@ -72,7 +72,7 @@ function startRound(gameState) {
 
 	// ✅ 新增：第 4 局開局平衡機制 (僅在第4局且第1回合時觸發)
     // 若牌庫 > 26 張，優先移除「非珍貴的 1」
-    if (gameState.gameMode === '5P' && gameState.gameRound === 4 && gameState.roundMarker === 1) {
+    if ((gameState.gameMode === '5P' || gameState.gameMode === '5P_ANGEL') && gameState.gameRound === 4 && gameState.roundMarker === 1) {
         if (gameState.hourDeck.length > 26) {
             
             // 1. 找出所有「非珍貴」且數字為「1」的卡
@@ -100,7 +100,7 @@ function startRound(gameState) {
 	
 		// 第 5 局開局平衡機制 (僅在第5局且第1回合時觸發)
     // 如果牌庫大於 24 張，優先移除數字小的非珍貴卡，直到剩下 24 張
-    if (gameState.gameMode === '5P' && gameState.gameRound === 5 && gameState.roundMarker === 1) {
+    if ((gameState.gameMode === '5P' || gameState.gameMode === '5P_ANGEL') && gameState.gameRound === 5 && gameState.roundMarker === 1) {
         if (gameState.hourDeck.length > 24) {
             const targetCount = 24;
             const removeCount = gameState.hourDeck.length - targetCount;
@@ -1046,9 +1046,7 @@ function finishHourSelection(gameState) {
     // 定義基礎條件
     const isMinuteHand = humanPlayer && humanPlayer.roleCard === '分針';
     const isAlive = humanPlayer && !humanPlayer.isEjected;
-    const minuteCost = (gameState.gameMode === '3P')
-        ? (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE_3P || 3)
-        : (window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2);
+    const minuteCost = window.GAME_DATA?.ABILITY_COSTS?.MINUTE_HAND_MOVE || 2;
     const hasAffordableDirection = (typeof getMinuteHandJumpCost === 'function' && humanPlayer)
         ? ['ccw', 'cw'].some(dir => {
             const info = getMinuteHandJumpCost(gameState, humanPlayer, dir);
