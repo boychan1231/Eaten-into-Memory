@@ -141,7 +141,8 @@ export function stage9AbilityAiTest() {
         });
         const makeState = ai => ({
             gameMode: '5P', abilityMarker: false, players: [ai],
-            hourDeck: [{ number: 10 }]
+            // 使用 11 號避免同時觸發「頂牌等於自身位置」的第二個既有判斷分支。
+            hourDeck: [{ number: 11 }]
         });
 
         // 高度風險：固定搶奪；高數值分鐘卡充足時移牌傾向降低。
