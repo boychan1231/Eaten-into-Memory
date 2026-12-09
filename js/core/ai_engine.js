@@ -400,9 +400,27 @@ function getHourHandStrategy(player) {
     return 'balanced';
 }
 
-// 依已選策略計算手牌分數（0–100）：搶奪策略看 50–60，置身事外看 1–49。
+// 通用分鐘手牌強度分數，供其他 AI 角色的資源係數沿用。
+// 四個區間依牌值高低給予 1–4 級分：1–19=1、20–39=2、40–49=3、50–60=4。
+function getMinuteHandStrengthScore(player) {
+    const hand = Array.isArray(player?.hand) ? player.hand : [];
+    if (hand.length === 0) return null;
+
+    const scoreByBand = value => {
+        if (typeof value !== 'number' || value < 1 || value > 60) return 0;
+        if (value >= 50) return 4;
+        if (value >= 40) return 3;
+        if (value >= 20) return 2;
+        return 1;
+    };
+
+    const totalScore = hand.reduce((sum, card) => sum + scoreByBand(card?.value), 0);
+    return (totalScore / (hand.length * 4)) * 100;
+}
+
+// 時針專用策略分數（0–100）：搶奪策略看 50–60，置身事外看 1–49。
 // 分數代表手牌中符合策略的比例；比例越低，越需要移走高風險小時卡。
-function getMinuteHandStrengthScore(player, strategy) {
+function getHourHandStrategyScore(player, strategy) {
     if (strategy !== 'compete' && strategy !== 'disengage') return null;
 
     const hand = Array.isArray(player?.hand) ? player.hand : [];
@@ -443,7 +461,7 @@ function hourHandPreMinuteAI(gameState) {
     hourHandAIs.forEach(aiPlayer => {
         // 先按自身鐘面位置決定下一回合策略，再以對應方向評估分鐘手牌。
         const handStrategy = getHourHandStrategy(aiPlayer);
-        const handStrengthScore = getMinuteHandStrengthScore(aiPlayer, handStrategy);
+        const handStrengthScore = getHourHandStrategyScore(aiPlayer, handStrategy);
 
         // 時針每回合最多可發動 2 次
         for (let i = 0; i < 2; i++) {

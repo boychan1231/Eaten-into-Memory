@@ -124,10 +124,17 @@ export function stage9AbilityAiTest() {
         assert.equal(ctx.getHourHandStrategy(makePlayer(8, [1, 2, 3, 50])), 'disengage');
         assert.equal(ctx.getHourHandStrategy(makePlayer(9, [50, 52, 1, 2])), 'balanced');
 
-        assert.equal(ctx.getMinuteHandStrengthScore(makePlayer(10, [50, 52, 1, 2]), 'compete'), 50);
-        assert.equal(ctx.getMinuteHandStrengthScore(makePlayer(6, [50, 52, 1, 2]), 'disengage'), 50);
-        assert.equal(ctx.getMinuteHandStrengthScore(makePlayer(9, [50, 52, 1, 2]), 'balanced'), null);
-        assert.equal(ctx.getMinuteHandStrengthScore({ hand: [] }, 'compete'), null);
+        // 通用分數仍維持既有定義，避免改變分針等其他 AI 角色的資源係數。
+        assert.equal(ctx.getMinuteHandStrengthScore({ hand: [{ value: 1 }, { value: 19 }] }), 25);
+        assert.equal(ctx.getMinuteHandStrengthScore({ hand: [{ value: 20 }, { value: 39 }] }), 50);
+        assert.equal(ctx.getMinuteHandStrengthScore({ hand: [{ value: 40 }, { value: 49 }] }), 75);
+        assert.equal(ctx.getMinuteHandStrengthScore({ hand: [{ value: 50 }, { value: 60 }] }), 100);
+        assert.equal(ctx.getMinuteHandStrengthScore({ hand: [] }), null);
+
+        assert.equal(ctx.getHourHandStrategyScore(makePlayer(10, [50, 52, 1, 2]), 'compete'), 50);
+        assert.equal(ctx.getHourHandStrategyScore(makePlayer(6, [50, 52, 1, 2]), 'disengage'), 50);
+        assert.equal(ctx.getHourHandStrategyScore(makePlayer(9, [50, 52, 1, 2]), 'balanced'), null);
+        assert.equal(ctx.getHourHandStrategyScore({ hand: [] }, 'compete'), null);
     }
 
     // 時針移牌機率依策略評分：搶奪看 50–60，置身事外看 1–49；符合策略的牌越少，越積極移牌。
