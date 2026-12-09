@@ -284,13 +284,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const fivePVariant = getSelectionValue('start-fivep-variant', '5P');
         const isPureSel = mode === 'PURE';
         const isOnlineSel = mode === 'ONLINE';
+        const isTutorialSel = mode === 'TUTORIAL';
         const isFivePAngelSel = mode === '5P' && fivePVariant === '5P_ANGEL';
         if (startModeNote3P) startModeNote3P.style.display = (mode === '3P') ? 'block' : 'none';
         if (startModeNote4P) startModeNote4P.style.display = (mode === '4P') ? 'block' : 'none';
         if (startModeNote5P) startModeNote5P.style.display = (mode === '5P' && !isFivePAngelSel) ? 'block' : 'none';
         if (startModeNote5PAngel) startModeNote5PAngel.style.display = isFivePAngelSel ? 'block' : 'none';
         if (startModeNotePure) startModeNotePure.style.display = isPureSel ? 'block' : 'none';
-        if (noteCallout) noteCallout.style.display = isOnlineSel ? 'none' : '';
+        if (noteCallout) noteCallout.style.display = (isOnlineSel || isTutorialSel) ? 'none' : '';
         if (fivepVariantSection) fivepVariantSection.classList.toggle('is-hidden', mode !== '5P');
         if (pureCountSection) pureCountSection.classList.toggle('is-hidden', !isPureSel);
         if (onlineLobbySection) onlineLobbySection.classList.toggle('is-hidden', !isOnlineSel);
@@ -300,7 +301,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (modeFooter) modeFooter.style.display = isOnlineSel ? 'none' : '';
         if (confirmBtn) {
             confirmBtn.style.display = isOnlineSel ? 'none' : '';
-            confirmBtn.textContent = isPureSel ? '開始遊戲' : '下一步';
+            confirmBtn.textContent = isTutorialSel ? '開始實戰教學' : (isPureSel ? '開始遊戲' : '下一步');
         }
     };
     const getFivePRoleMechanicsHtml = (roleValue) => {
@@ -819,6 +820,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 const cfgTestMode = !!testToggleEl?.checked;
                 const cfgTutorialMode = tutorialToggleEl ? !!tutorialToggleEl.checked : true;
                 const { selectedMode } = getStartModalSelection();
+                if (selectedMode === 'TUTORIAL') {
+                    window.GAME_CONFIG = window.GAME_CONFIG || {};
+                    window.GAME_CONFIG.interactiveTutorial = true;
+                    if (typeof GAME_CONFIG !== 'undefined') GAME_CONFIG.interactiveTutorial = true;
+                    applyStartConfig({
+                        selectedMode: '5P',
+                        selectedThreePRole: '時針',
+                        cfgEnableAbilities: true,
+                        cfgTestMode: false,
+                        cfgTutorialMode: true
+                    });
+                    if (gameModeOverlay) closeModal(gameModeOverlay);
+                    startWithRole('SM_1');
+                    return;
+                }
+                if (window.GAME_CONFIG) window.GAME_CONFIG.interactiveTutorial = false;
+                if (typeof GAME_CONFIG !== 'undefined') GAME_CONFIG.interactiveTutorial = false;
                 if (selectedMode === 'PURE') {
                     const pureCount = Number(getSelectionValue('start-pure-player-count', '4')) || 4;
                     const resolvedPureMode = `PURE_${pureCount}P`;
@@ -846,6 +864,26 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (err) {
                 appLogger.log('[UI] 開始遊戲時發生錯誤：', err);
             }
+        });
+    }
+
+    const navTutBtn = document.getElementById('nav-interactive-tutorial-btn');
+    if (navTutBtn && !navTutBtn._bound) {
+        navTutBtn._bound = true;
+        navTutBtn.addEventListener('click', () => {
+            const gameTabBtn = document.querySelector('.tab-btn[data-target="game-content"]');
+            if (gameTabBtn) gameTabBtn.click();
+            window.GAME_CONFIG = window.GAME_CONFIG || {};
+            window.GAME_CONFIG.interactiveTutorial = true;
+            if (typeof GAME_CONFIG !== 'undefined') GAME_CONFIG.interactiveTutorial = true;
+            applyStartConfig({
+                selectedMode: '5P',
+                selectedThreePRole: '時針',
+                cfgEnableAbilities: true,
+                cfgTestMode: false,
+                cfgTutorialMode: true
+            });
+            startWithRole('SM_1');
         });
     }
 
