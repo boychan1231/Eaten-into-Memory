@@ -183,35 +183,36 @@
         const vv = (typeof window !== 'undefined' && window.visualViewport) ? window.visualViewport : null;
         const vw = (vv && vv.width > 0) ? Math.round(vv.width) : ((typeof window !== 'undefined' && window.innerWidth) || 1280);
         const vh = (vv && vv.height > 0) ? Math.round(vv.height) : ((typeof window !== 'undefined' && window.innerHeight) || 720);
+        const isInteractive = Boolean(window.globalGameState && window.globalGameState.isInteractiveTutorial);
 
         let targetW;
         if (vh <= 540) {
-            targetW = Math.round(Math.max(240, Math.min(vw * 0.52, 330, vw - 24)));
+            targetW = Math.round(Math.max(260, Math.min(vw * 0.56, isInteractive ? 400 : 360, vw - 24)));
         } else if (vw <= 768) {
-            targetW = Math.round(Math.max(240, Math.min(vw - 24, 360)));
+            targetW = Math.round(Math.max(260, Math.min(vw - 24, 400)));
         } else if (vw >= 1200) {
-            targetW = Math.round(Math.max(300, Math.min(vw * 0.25, 380)));
+            targetW = Math.round(Math.max(340, Math.min(vw * (isInteractive ? 0.30 : 0.28), isInteractive ? 460 : 420)));
         } else {
-            targetW = Math.round(Math.max(260, Math.min(vw * 0.30, 340)));
+            targetW = Math.round(Math.max(300, Math.min(vw * 0.36, 420)));
         }
 
         let maxH;
         if (vh <= 540) {
-            maxH = Math.max(120, vh - 108);
+            maxH = Math.max(140, vh - 96);
         } else if (vh <= 720) {
-            maxH = Math.max(160, Math.min(360, vh - 160));
+            maxH = Math.max(200, Math.min(420, vh - 140));
         } else {
-            maxH = Math.max(220, Math.min(440, vh - 190));
+            maxH = Math.max(260, Math.min(520, vh - 170));
         }
 
         tooltip.style.width = `${targetW}px`;
-        tooltip.style.maxWidth = `${Math.max(240, vw - 20)}px`;
+        tooltip.style.maxWidth = `${Math.max(260, vw - 20)}px`;
         tooltip.style.maxHeight = `${maxH}px`;
 
         if (typeof tooltip.querySelector === 'function') {
             const bodyEl = tooltip.querySelector('.tutorial-tooltip-body');
             if (bodyEl && bodyEl.style) {
-                bodyEl.style.maxHeight = `${Math.max(64, maxH - 92)}px`;
+                bodyEl.style.maxHeight = `${Math.max(80, maxH - 88)}px`;
             }
         }
     }
@@ -221,15 +222,30 @@
         const isClockContainer = targetEl.id === 'clock-face' || targetEl.id === 'modern-board' || targetEl.id === 'table-top' || targetEl === document.body;
         const viewportWidth = window.innerWidth;
         const viewportHeight = window.innerHeight;
+        const isInteractive = Boolean(window.globalGameState && window.globalGameState.isInteractiveTutorial);
 
         // 實測提示框真實尺寸
         const tooltipRect = tooltipEl.getBoundingClientRect();
-        const tooltipWidth = tooltipRect.width || Math.min(340, viewportWidth - 24);
-        const tooltipHeight = tooltipRect.height || 140;
+        const tooltipWidth = tooltipRect.width || Math.min(400, viewportWidth - 24);
+        const tooltipHeight = tooltipRect.height || 160;
 
-        // 【方案 A】：寬螢幕（且非低高度橫屏）時動態避讓左側選單群 (.hud-drawer-left)
-        // 優先置於左側選單正下方安全區；若左側抽屜展開導致下方空間不足，則自動移至左側抽屜右緣外側
-        const isWideScreen = viewportWidth >= 1000 && viewportHeight > 520;
+        // 互動實戰教學：優先貼近目標元素並以箭頭明確指向，不再強制丟到最左側
+        if (isInteractive && isClockContainer) {
+            const handArea = document.getElementById('human-player-area');
+            const handTop = (handArea && handArea.getBoundingClientRect().top > 180)
+                ? handArea.getBoundingClientRect().top
+                : viewportHeight - 130;
+            const idealLeft = viewportWidth >= 1000
+                ? Math.round(viewportWidth * 0.54)
+                : Math.round((viewportWidth - tooltipWidth) / 2);
+            const safeLeft = Math.max(16, Math.min(idealLeft, viewportWidth - tooltipWidth - 16));
+            const idealTop = Math.round(Math.min(handTop - tooltipHeight - 18, (viewportHeight - tooltipHeight) * 0.56));
+            const safeTop = Math.max(96, Math.min(idealTop, viewportHeight - tooltipHeight - 16));
+            return { left: safeLeft, top: safeTop, arrow: 'none', arrowX: tooltipWidth / 2, arrowY: 0 };
+        }
+
+        // 【方案 A】：一般寬螢幕教學（且非低高度橫屏）時動態避讓左側選單群 (.hud-drawer-left)
+        const isWideScreen = !isInteractive && viewportWidth >= 1000 && viewportHeight > 520;
         if (isWideScreen) {
             let leftStackBottom = 72;
             let leftStackRight = 20;
@@ -485,6 +501,9 @@
         const tooltip = document.getElementById('tutorial-pointer-tooltip');
         const textEl = document.getElementById('tutorial-tooltip-text');
         if (!tooltip || !textEl) return;
+
+        const isInteractive = Boolean(window.globalGameState && window.globalGameState.isInteractiveTutorial);
+        tooltip.classList.toggle('is-interactive-guide', isInteractive);
 
         if (options && options.openEvoDrawer && typeof window !== 'undefined' && window.innerWidth > 768 && window.innerHeight > 520) {
             openEvoDrawerIfCollapsed();
