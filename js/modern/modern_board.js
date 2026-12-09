@@ -1649,10 +1649,37 @@
             this.pulses.forEach(g => { g.alpha = pulse; });
 
             this.drawSinLines();
+        },
+
+        getSpotScreenRect(pos) {
+            if (!this.app || !this.app.view || !this.L || !this.L.spots) return null;
+            const p = this.polar(pos);
+            const wt = this.L.spots.worldTransform;
+            if (!wt) return null;
+            const stagePt = wt.apply(new PIXI.Point(p.x, p.y));
+            const canvasRect = this.app.view.getBoundingClientRect();
+            const screenW = this.app.renderer?.screen?.width || canvasRect.width || 1;
+            const screenH = this.app.renderer?.screen?.height || canvasRect.height || 1;
+            const scaleX = canvasRect.width / screenW;
+            const scaleY = canvasRect.height / screenH;
+            const cx = canvasRect.left + stagePt.x * scaleX;
+            const cy = canvasRect.top + stagePt.y * scaleY;
+            const boxSize = 72 * Math.max(0.7, Math.min(1.4, scaleX * (this.world?.scale?.x || 1)));
+            return {
+                left: cx - boxSize / 2,
+                top: cy - boxSize / 2,
+                right: cx + boxSize / 2,
+                bottom: cy + boxSize / 2,
+                width: boxSize,
+                height: boxSize,
+                centerX: cx,
+                centerY: cy
+            };
         }
     };
 
     window.ModernBoard = Board;
+    window.getClockSpotScreenRect = (pos) => Board.getSpotScreenRect(pos);
 
     // 包裝 updateUI：原有邏輯照常執行，最後再由 Pixi 重繪
     function hookUpdateUI() {

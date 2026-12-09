@@ -285,6 +285,18 @@ function activateSinTargetingAbility(gameState) {
     if (timeDemons.length === 0) return;
 
 	const COST = window.GAME_DATA?.ABILITY_COSTS?.SIN_PULL || 2;
+
+    if (gameState.isInteractiveTutorial && gameState.gameRound === 1) {
+        const roundScript = window.INTERACTIVE_TUTORIAL_SCRIPT?.rounds?.[gameState.roundMarker];
+        if (roundScript && roundScript.forceSinPull && sinPlayer.mana >= COST) {
+            sinPlayer.mana -= COST;
+            gameState.sinTargetingMode = 'sin';
+            appLogger.log(`◆【時之惡】(AI) 發動惡之牽引！本回合距離「時之惡」最近者受罰。`);
+        } else {
+            gameState.sinTargetingMode = 'default';
+        }
+        return;
+    }
     const isEasy = (window.GAME_CONFIG?.aiDifficulty === 'easy');
 
     if (isEasy) {
@@ -333,6 +345,7 @@ function activateSinTargetingAbility(gameState) {
 //新增 AI 封印判定函式
 function activateSinSealAI(gameState) {
     if (!GAME_CONFIG.enableAbilities) return;
+    if (gameState && gameState.isInteractiveTutorial && gameState.gameRound === 1) return;
 
     const sinPlayer = gameState.players.find(p => p.type === '時之惡' && !p.isEjected);
     if (!sinPlayer) return;
@@ -718,6 +731,36 @@ function makeAIChoice3P(player, gameState) {
 
 function makeAIChoice(player, gameState) {
     if (player.hand.length === 0) return null;
+
+    if (gameState.isInteractiveTutorial && gameState.gameRound === 1) {
+        const roundScript = window.INTERACTIVE_TUTORIAL_SCRIPT?.rounds?.[gameState.roundMarker];
+        if (roundScript) {
+            if (roundScript.forceSecondHandDouble && roundScript.forceSecondHandDouble.playerId === player.id) {
+                const { keep, backup } = roundScript.forceSecondHandDouble;
+                const keepIdx = player.hand.findIndex(c => c.value === keep);
+                const backupIdx = player.hand.findIndex(c => c.value === backup);
+                const COST = window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SELECT || 3;
+                if (keepIdx !== -1 && backupIdx !== -1 && player.mana >= COST) {
+                    const keepCard = player.hand.splice(keepIdx, 1)[0];
+                    const nextBackupIdx = player.hand.findIndex(c => c.value === backup);
+                    const backupCard = player.hand.splice(nextBackupIdx, 1)[0];
+                    player.mana -= COST;
+                    player.specialAbilityUsed = true;
+                    player.usedSecondHandDoubleThisTurn = true;
+                    if (window.gameAudio) window.gameAudio.playAbility();
+                    appLogger.log(`⧖【秒針】${player.name} (AI) 耗用 ${COST} MP，蓋放 2 張分鐘卡（翻牌後二選一）。`);
+                    return { type: 'seconds_pending', options: [keepCard, backupCard] };
+                }
+            }
+            const forcedVal = roundScript.aiBids?.[player.id];
+            if (typeof forcedVal === 'number') {
+                const idx = player.hand.findIndex(c => c.value === forcedVal);
+                if (idx !== -1) {
+                    return player.hand.splice(idx, 1)[0];
+                }
+            }
+        }
+    }
 
     // ✅ 3P 與純競標模式分流至純位置避險 AI 決策
     if (gameState.gameMode === '3P' || (typeof gameState.gameMode === 'string' && gameState.gameMode.startsWith('PURE'))) {
@@ -1105,6 +1148,15 @@ function chooseHourCardForAI3P(gameState, player, drawnCards) {
 function chooseHourCardForAI(gameState, player, drawnCards) {
     if (!drawnCards || drawnCards.length === 0) return null;
 
+    if (gameState.isInteractiveTutorial && gameState.gameRound === 1) {
+        const roundScript = window.INTERACTIVE_TUTORIAL_SCRIPT?.rounds?.[gameState.roundMarker];
+        const forcedHourNum = roundScript?.aiHourPicks?.[player.id];
+        if (typeof forcedHourNum === 'number') {
+            const found = drawnCards.find(c => c && c.number === forcedHourNum);
+            if (found) return found;
+        }
+    }
+
     // ✅ 3P 與純競標模式分流至專屬挑牌演算法
     if (gameState.gameMode === '3P' || (typeof gameState.gameMode === 'string' && gameState.gameMode.startsWith('PURE'))) {
         return chooseHourCardForAI3P(gameState, player, drawnCards);
@@ -1300,6 +1352,14 @@ function minuteHandPostHourAI(gameState) {
     );
 
     minuteHandAIs.forEach(aiPlayer => {
+        if (gameState.isInteractiveTutorial && gameState.gameRound === 1) {
+            const roundScript = window.INTERACTIVE_TUTORIAL_SCRIPT?.rounds?.[gameState.roundMarker];
+            const jumpSpec = roundScript?.forceMinuteHandJump;
+            if (jumpSpec && jumpSpec.playerId === aiPlayer.id) {
+                activateMinuteHandAbility(gameState, aiPlayer.id, jumpSpec.direction || 'ccw');
+            }
+            return;
+        }
         const oldPos = aiPlayer.currentClockPosition;
 
         // 搜尋指定方向緊鄰相連且已有小時卡的格子（不可跨空格）
@@ -1397,6 +1457,7 @@ if (typeof window !== 'undefined') {
 // ✅ AI 受詛者出牌前補盾判定（消耗 3 MP 讓護盾 +1）
 function cursedPreMinuteAI(gameState) {
     if (!gameState || !GAME_CONFIG.enableAbilities || gameState.abilityMarker) return;
+    if (gameState.isInteractiveTutorial && gameState.gameRound === 1) return;
     const mode = gameState.gameMode || '';
     if (mode === '3P' || (typeof mode === 'string' && mode.startsWith('PURE'))) return;
 

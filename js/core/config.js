@@ -68,7 +68,8 @@ window.GAME_CONFIG = {
     gameMode: '5P',          // 遊戲模式: '5P' (預設)、'5P_ANGEL' (1之惡+1受詛+2時魔+1天使)、'4P' (時魔×3+時之惡×1)、'3P' 或 'PURE_3P' / 'PURE_4P' / 'PURE_5P'
     threePStartingRole: '時針', // 3P 模式下人類玩家初始身份
     purePlayerCount: 4,      // 純競標模式預設人數 (3 / 4 / 5)
-    aiDifficulty: 'normal'   // AI 對戰難度: 'normal' (一般，新改良演算法) 或 'easy' (簡單，原始基礎行為)
+    aiDifficulty: 'normal',  // AI 對戰難度: 'normal' (一般，新改良演算法) 或 'easy' (簡單，原始基礎行為)
+    interactiveTutorial: false // 是否處於互動式實戰教學關卡
 };
 
 // 2. 介面外觀 (UI Appearance)
@@ -171,3 +172,114 @@ window.GAME_DATA = {
 
     // 小時卡故事庫已獨立至 locales/stories_data.js，由 window.getHourCardStory 統一存取
     window.GAME_DATA.HOUR_STORIES = window.GAME_DATA.HOUR_STORIES || {};
+
+    // ✅ 互動式實戰教學劇本 (5P 陣容，第 1 局 R1~R12 + 第 2 局 R1)
+    window.INTERACTIVE_TUTORIAL_SCRIPT = {
+        preciousConfigId: 'CFG_2',
+        // 5 位玩家固定手牌（合計 1~60 不重複，順序即各回合出牌參考）
+        hands: {
+            SM_1: [15, 3, 58, 55, 52, 48, 38, 10, 6, 30, 26, 22],
+            SM_2: [59, 50, 36, 54, 4, 25, 32, 21, 57, 29, 56, 46],
+            SM_3: [42, 11, 51, 13, 14, 16, 17, 18, 49, 47, 27, 45],
+            sin:  [12, 60, 19, 20, 41, 43, 44, 34, 23, 24, 39, 33],
+            SCZ:  [9, 53, 1, 2, 7, 5, 40, 37, 8, 35, 28, 31]
+        },
+        // 依 pop() 順序：陣列前兩張為 R1 翻牌，依此類推
+        // R6 特別安排 3 張：翻出 7(青年) 與 3(少年★)，此時牌庫頂為 12(死亡) 供時針移底
+        drawnSequenceTopToBottom: [
+            // R1
+            { number: 3, ageGroup: '幼年' }, { number: 9, ageGroup: '少年' },
+            // R2 (雙毒牌避險)
+            { number: 11, ageGroup: '少年' }, { number: 12, ageGroup: '青年' },
+            // R3 (競標搶進鐘面：2 幼年★)
+            { number: 2, ageGroup: '幼年' }, { number: 4, ageGroup: '青年' },
+            // R4 (跨時代：6 少年 + 說明時代)
+            { number: 6, ageGroup: '少年' }, { number: 8, ageGroup: '中年' },
+            // R5 (進化時針：5 中年★)
+            { number: 5, ageGroup: '中年' }, { number: 12, ageGroup: '少年' },
+            // R6 (翻出 7 青年與 3 少年★，此時牌庫頂為 12 死亡供時針移底)
+            { number: 7, ageGroup: '青年' }, { number: 3, ageGroup: '少年' }, { number: 12, ageGroup: '死亡' },
+            // R7 (時之惡惡之牽引 + 受詛者鎖 6 青年★)
+            { number: 2, ageGroup: '中年' }, { number: 6, ageGroup: '青年' },
+            // R8 (受詛者鎖 1 少年★)
+            { number: 1, ageGroup: '少年' }, { number: 9, ageGroup: '中年' },
+            // R9 (SM_2 進化分針, SM_3 進化秒針)
+            { number: 7, ageGroup: '少年' }, { number: 3, ageGroup: '中年' },
+            // R10 (秒針雙牌伏擊 + 受詛者鎖 10 中年★)
+            { number: 4, ageGroup: '幼年' }, { number: 10, ageGroup: '中年' },
+            // R11 (分針跳躍移動)
+            { number: 11, ageGroup: '中年' }, { number: 5, ageGroup: '青年' },
+            // R12 (最後回合結算)
+            { number: 2, ageGroup: '少年' }, { number: 1, ageGroup: '幼年' }
+        ],
+        rounds: {
+            1: {
+                humanForcedBid: 15,
+                aiBids: { SM_2: 59, SM_3: 42, sin: 12, SCZ: 9 },
+                aiHourPicks: { SM_2: 3, SM_3: 9 }
+            },
+            2: {
+                humanForcedBid: 3,
+                aiBids: { SM_2: 50, SM_3: 11, sin: 60, SCZ: 53 },
+                aiHourPicks: { sin: 12, SCZ: 11 }
+            },
+            3: {
+                humanForcedBid: 58,
+                humanForcedHour: 2,
+                aiBids: { SM_2: 36, SM_3: 51, sin: 19, SCZ: 1 },
+                aiHourPicks: { SM_3: 4 }
+            },
+            4: {
+                humanForcedBid: 55,
+                humanForcedHour: 6,
+                aiBids: { SM_2: 54, SM_3: 13, sin: 20, SCZ: 2 },
+                aiHourPicks: { SM_2: 8 }
+            },
+            5: {
+                humanForcedBid: 52,
+                humanForcedHour: 5,
+                aiBids: { SM_2: 4, SM_3: 14, sin: 41, SCZ: 7 },
+                aiHourPicks: { sin: 12 }
+            },
+            6: {
+                requireHourHandMove: true,
+                humanForcedBid: 48,
+                humanForcedHour: 3,
+                aiBids: { SM_2: 25, SM_3: 16, sin: 43, SCZ: 5 },
+                aiHourPicks: { sin: 7 }
+            },
+            7: {
+                forceSinPull: true,
+                humanForcedBid: 38,
+                aiBids: { SM_2: 32, SM_3: 17, sin: 44, SCZ: 40 },
+                aiHourPicks: { sin: 2, SCZ: 6 }
+            },
+            8: {
+                humanForcedBid: 10,
+                aiBids: { SM_2: 21, SM_3: 18, sin: 34, SCZ: 37 },
+                aiHourPicks: { SCZ: 1, sin: 9 }
+            },
+            9: {
+                humanForcedBid: 6,
+                aiBids: { SM_2: 57, SM_3: 49, sin: 23, SCZ: 8 },
+                aiHourPicks: { SM_2: 7, SM_3: 3 }
+            },
+            10: {
+                forceSecondHandDouble: { playerId: 'SM_3', keep: 47, backup: 27 },
+                humanForcedBid: 30,
+                aiBids: { SM_2: 29, SM_3: 47, sin: 24, SCZ: 35 },
+                aiHourPicks: { SM_3: 4, SCZ: 10 }
+            },
+            11: {
+                forceMinuteHandJump: { playerId: 'SM_2', direction: 'ccw' },
+                humanForcedBid: 26,
+                aiBids: { SM_2: 56, SM_3: 27, sin: 39, SCZ: 28 },
+                aiHourPicks: { SM_2: 11, sin: 5 }
+            },
+            12: {
+                humanForcedBid: 22,
+                aiBids: { SM_2: 46, SM_3: 45, sin: 33, SCZ: 31 },
+                aiHourPicks: { SM_2: 2, SM_3: 1 }
+            }
+        }
+    };

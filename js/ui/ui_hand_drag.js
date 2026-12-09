@@ -370,8 +370,21 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
                         }
                     });
                 } else {
-                    // 【一般出牌模式】：採用拖放（Drag & Drop）至鐘面出牌（同時支援雙擊快速出牌）
-                    bindMinuteCardDragToPlay(cardEl, card.value, gameState);
+                    const isCardAllowed = !(
+                        window.TutorialModeManager &&
+                        typeof window.TutorialModeManager.isCardAllowed === 'function' &&
+                        !window.TutorialModeManager.isCardAllowed(card.value, gameState)
+                    );
+                    if (isCardAllowed) {
+                        // 【一般出牌模式】：採用拖放（Drag & Drop）至鐘面出牌（同時支援雙擊快速出牌）
+                        bindMinuteCardDragToPlay(cardEl, card.value, gameState);
+                        if (gameState?.isInteractiveTutorial && window.TutorialModeManager?.isGuidedCard?.(card.value, gameState)) {
+                            cardEl.classList.add('tutorial-card-target');
+                        }
+                    } else {
+                        cardEl.classList.add('tutorial-card-locked');
+                        cardEl.style.cursor = 'not-allowed';
+                    }
                 }
             } else {
                 cardEl.style.cursor = 'default';

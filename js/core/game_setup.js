@@ -476,9 +476,20 @@ function initializeGame(roles = null) {
     let resolvedGameMode;
     let resolvedRoles;
 
+    const isInteractiveTutorial = (roles === 'TUTORIAL') || Boolean(GAME_CONFIG && GAME_CONFIG.interactiveTutorial);
+
     if (Array.isArray(roles)) {
         resolvedGameMode = roles.length === 3 ? '3P' : (roles.length === 4 ? '4P' : '5P');
         resolvedRoles = roles;
+    } else if (isInteractiveTutorial) {
+        resolvedGameMode = '5P';
+        resolvedRoles = getRolesForMode('5P');
+        if (GAME_CONFIG) {
+            GAME_CONFIG.gameMode = '5P';
+            GAME_CONFIG.enableAbilities = true;
+            GAME_CONFIG.tutorialMode = true;
+            GAME_CONFIG.interactiveTutorial = true;
+        }
     } else if (typeof roles === 'string' && (roles === '3P' || roles === '4P' || roles === '5P' || roles === '5P_ANGEL' || isPureModeLocal(roles))) {
         resolvedGameMode = (roles === 'PURE') ? `PURE_${getPurePlayerCountLocal(roles)}P` : roles;
         resolvedRoles = getRolesForMode(resolvedGameMode);
@@ -497,21 +508,49 @@ function initializeGame(roles = null) {
 	shuffle(minuteDeckCopy);
 
 	// 生成「本局」小時牌庫（含隨機珍貴配置；3P / 4P 無受詛者，不使用珍貴小時卡）
-	const { deck: hourDeckCopy, config: hourConfig } = isPure
-        ? buildHourDeckForPureMode()
-        : ((resolvedGameMode === '3P' || resolvedGameMode === '4P')
-            ? buildHourDeckForThreePlayer()
-            : buildHourDeckWithRandomPrecious());
-	shuffle(hourDeckCopy);
+	let hourDeckCopy = [];
+	let hourConfig = null;
+	if (isInteractiveTutorial && window.INTERACTIVE_TUTORIAL_SCRIPT) {
+	    const tutCfgId = window.INTERACTIVE_TUTORIAL_SCRIPT.preciousConfigId || 'CFG_2';
+	    hourConfig = (window.GAME_DATA?.HOUR_PRECIOUS_CONFIGS || []).find(c => c.id === tutCfgId) || pickRandomPreciousConfig();
+	    const fullDeck = [];
+	    for (let n = 1; n <= 12; n++) {
+	        const spotAges = HOUR_PER_NUMBER_SLOTS[n] || ['幼年', '少年', '青年'];
+	        const preciousAge = getPreciousAgeGroupForNumber(hourConfig, n);
+	        for (const age of spotAges) {
+	            fullDeck.push(createHourCard(n, age, age === preciousAge));
+	        }
+	    }
+	    const scriptedTop = [];
+	    (window.INTERACTIVE_TUTORIAL_SCRIPT.drawnSequenceTopToBottom || []).forEach(spec => {
+	        const idx = fullDeck.findIndex(c => c.number === spec.number && c.ageGroup === spec.ageGroup);
+	        if (idx >= 0) scriptedTop.push(fullDeck.splice(idx, 1)[0]);
+	    });
+	    shuffle(fullDeck);
+	    // 由於 pop() 從尾端取牌，將劇本牌序反轉後接在頂部
+	    hourDeckCopy = [...fullDeck, ...scriptedTop.slice().reverse()];
+	} else {
+	    const built = isPure
+	        ? buildHourDeckForPureMode()
+	        : ((resolvedGameMode === '3P' || resolvedGameMode === '4P')
+	            ? buildHourDeckForThreePlayer()
+	            : buildHourDeckWithRandomPrecious());
+	    hourDeckCopy = built.deck;
+	    hourConfig = built.config;
+	    shuffle(hourDeckCopy);
+	}
 
 	const gameState = new GameState(resolvedRoles);
     gameState.gameMode = resolvedGameMode;
+    gameState.isInteractiveTutorial = isInteractiveTutorial;
 	gameState.minuteDeck = minuteDeckCopy;
 	gameState.hourDeck = hourDeckCopy;
 
 	// 存起本局配置（方便日後 UI 顯示或除錯）
 	gameState.hourPreciousConfig = hourConfig;
-	if (hourConfig && hourConfig.id) {
+	if (isInteractiveTutorial) {
+	    appLogger.log('✦【互動實戰教學】已載入第 1 局 12 回合 ＋ 第 2 局 R1 腳本化教學關卡！');
+	} else if (hourConfig && hourConfig.id) {
 	    appLogger.log(`【小時卡設定】本局珍貴配置：${hourConfig.id}｜${hourConfig.label}`);
 	} else if (isPure) {
 	    appLogger.log(`【純競標模式】${pureCount}P 模式：無角色能力與珍貴卡，純小時卡競標。`);
@@ -558,9 +597,16 @@ function initializeGame(roles = null) {
     
     for (let i = 0; i < numPlayers; i++) {
         const handSet = [];
+        const playerId = gameState.players[i]?.id;
 
-        // 測試模式：指定人類玩家固定手牌（僅第 1 局）
-        if (__testHandCards && i === __testHumanIndex) {
+        if (isInteractiveTutorial && window.INTERACTIVE_TUTORIAL_SCRIPT?.hands?.[playerId]) {
+            const desired = window.INTERACTIVE_TUTORIAL_SCRIPT.hands[playerId];
+            desired.forEach(v => {
+                const idx = gameState.minuteDeck.findIndex(c => c && c.value === v);
+                if (idx >= 0) handSet.push(gameState.minuteDeck.splice(idx, 1)[0]);
+            });
+        } else if (__testHandCards && i === __testHumanIndex) {
+            // 測試模式：指定人類玩家固定手牌（僅第 1 局）
             handSet.push(...__testHandCards);
         } else {
             for (let j = 0; j < numCards; j++) {

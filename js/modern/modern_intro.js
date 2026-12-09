@@ -909,6 +909,12 @@
                 startBtn.addEventListener('click', () => this.launchGameFromIntro());
             }
 
+            // 「互動實戰教學」按鈕
+            const tutBtn = document.getElementById('intro-interactive-tutorial-btn');
+            if (tutBtn) {
+                tutBtn.addEventListener('click', () => this.launchInteractiveTutorial());
+            }
+
             // 「查閱規則」按鈕
             const rulesBtn = document.getElementById('intro-view-rules-btn');
             if (rulesBtn) {
@@ -931,8 +937,37 @@
             }
         },
 
+        launchInteractiveTutorial() {
+            if (this.state === 'ENTERING' || this.state === 'DONE') return;
+            if (window.GAME_CONFIG) {
+                window.GAME_CONFIG.interactiveTutorial = true;
+                window.GAME_CONFIG.gameMode = '5P';
+                window.GAME_CONFIG.enableAbilities = true;
+                window.GAME_CONFIG.tutorialMode = true;
+            }
+            const pickHiddenOption = (groupName, value) => {
+                const btn = document.querySelector(`[data-selection-group="${groupName}"] .selection-btn[data-value="${value}"]`);
+                if (btn) btn.click();
+            };
+            pickHiddenOption('start-game-mode', '5P');
+            pickHiddenOption('start-five-player-role', 'SM_1');
+            const modeConfirmBtn = document.getElementById('game-mode-confirm');
+            const roleConfirmBtn = document.getElementById('role-choice-confirm');
+            if (modeConfirmBtn) modeConfirmBtn.click();
+            if (roleConfirmBtn) roleConfirmBtn.click();
+
+            if (window.gameAudio) {
+                if (typeof window.gameAudio.playConfirm === 'function') window.gameAudio.playConfirm();
+                if (typeof window.gameAudio.playBGM === 'function') window.gameAudio.playBGM();
+            }
+            this.closeIntroOverlay();
+        },
+
         launchGameFromIntro() {
             if (this.state === 'ENTERING' || this.state === 'DONE') return;
+            if (window.GAME_CONFIG) {
+                window.GAME_CONFIG.interactiveTutorial = false;
+            }
 
             // 1. 將開場選單的選項同步至原本的隱藏選擇器並啟動遊戲
             const pickHiddenOption = (groupName, value) => {

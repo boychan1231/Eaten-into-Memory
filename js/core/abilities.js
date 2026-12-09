@@ -189,7 +189,11 @@ function attemptRoleUpgrade(player, gameState) {
     // 判斷是否為人類 (或是透過某些標記)
     const isHuman = (typeof getEffectiveHumanPlayerId === 'function' && player.id === getEffectiveHumanPlayerId());
     
-    if (isHuman && player.targetRoleName && AVAILABLE_ROLES.includes(player.targetRoleName)) {
+    if (gameState.isInteractiveTutorial) {
+        if (player.id === 'SM_1') targetRole = '時針';
+        else if (player.id === 'SM_2') targetRole = '分針';
+        else if (player.id === 'SM_3') targetRole = '秒針';
+    } else if (isHuman && player.targetRoleName && AVAILABLE_ROLES.includes(player.targetRoleName)) {
         targetRole = player.targetRoleName;
     }
 
