@@ -376,25 +376,48 @@ function activateSinSealAI(gameState) {
     }
 }
 
-// 將時針 AI 的分鐘牌手牌換算為 0–100 的平均強度分數。
-// 四個區間依牌值高低給予 1–4 級分：1–19=1、20–39=2、40–49=3、50–60=4。
-function getMinuteHandStrengthScore(player) {
-    const hand = Array.isArray(player?.hand) ? player.hand : [];
-    if (hand.length === 0) return null;
+// 先按時針目前鐘面位置決定下一回合策略：搶奪或置身事外。
+// 10–12 為高度風險、採搶奪；1–6 為低風險、採置身事外。
+// 7–9 為中度風險，比較 50–60 與 1–49 分鐘卡數量；相同則交由原有小時卡風險判斷。
+function getHourHandStrategy(player) {
+    const position = player?.currentClockPosition;
+    if (typeof position !== 'number' || !Number.isFinite(position)) return 'balanced';
+    if (position >= 10 && position <= 12) return 'compete';
+    if (position >= 1 && position <= 6) return 'disengage';
 
-    const scoreByBand = value => {
-        if (typeof value !== 'number' || value < 1 || value > 60) return 0;
-        if (value >= 50) return 4;
-        if (value >= 40) return 3;
-        if (value >= 20) return 2;
-        return 1;
-    };
+    if (position >= 7 && position <= 9) {
+        const hand = Array.isArray(player?.hand) ? player.hand : [];
+        const validValues = hand
+            .map(card => card?.value)
+            .filter(value => typeof value === 'number' && value >= 1 && value <= 60);
+        const highCount = validValues.filter(value => value >= 50).length;
+        const lowCount = validValues.filter(value => value <= 49).length;
 
-    const totalScore = hand.reduce((sum, card) => sum + scoreByBand(card?.value), 0);
-    return (totalScore / (hand.length * 4)) * 100;
+        if (highCount > lowCount) return 'compete';
+        if (lowCount > highCount) return 'disengage';
+    }
+
+    return 'balanced';
 }
 
-// 手牌越弱（高數值分鐘牌密度越低），越傾向移走高風險小時卡。
+// 依已選策略計算手牌分數（0–100）：搶奪策略看 50–60，置身事外看 1–49。
+// 分數代表手牌中符合策略的比例；比例越低，越需要移走高風險小時卡。
+function getMinuteHandStrengthScore(player, strategy) {
+    if (strategy !== 'compete' && strategy !== 'disengage') return null;
+
+    const hand = Array.isArray(player?.hand) ? player.hand : [];
+    const validValues = hand
+        .map(card => card?.value)
+        .filter(value => typeof value === 'number' && value >= 1 && value <= 60);
+    if (validValues.length === 0) return null;
+
+    const favorableCount = validValues.filter(value =>
+        strategy === 'compete' ? value >= 50 : value <= 49
+    ).length;
+    return (favorableCount / validValues.length) * 100;
+}
+
+// 手牌越不符合已選策略，越傾向移走高風險小時卡。
 // 以 50 分作基準，每相差 10 分調整 5 個百分點；限制於 0.1–0.95。
 function getHourHandMoveChance(baseChance, handStrengthScore) {
     if (typeof handStrengthScore !== 'number') return baseChance;
@@ -418,6 +441,10 @@ function hourHandPreMinuteAI(gameState) {
     if (hourHandAIs.length === 0) return;
 
     hourHandAIs.forEach(aiPlayer => {
+        // 先按自身鐘面位置決定下一回合策略，再以對應方向評估分鐘手牌。
+        const handStrategy = getHourHandStrategy(aiPlayer);
+        const handStrengthScore = getMinuteHandStrengthScore(aiPlayer, handStrategy);
+
         // 時針每回合最多可發動 2 次
         for (let i = 0; i < 2; i++) {
             if (!Array.isArray(gameState.hourDeck) || gameState.hourDeck.length === 0) break;
@@ -440,9 +467,9 @@ function hourHandPreMinuteAI(gameState) {
                 // 12 與 11 是致命大牌，強烈建議移到底部避險
                 if (topCard.number >= 11) {
                     shouldMove = true;
-                } else if (topCard.number >= 9 && checkChance(getHourHandMoveChance(0.7, getMinuteHandStrengthScore(aiPlayer)))) {
+                } else if (topCard.number >= 9 && checkChance(getHourHandMoveChance(0.7, handStrengthScore))) {
                     shouldMove = true;
-                } else if (aiPlayer.currentClockPosition !== null && topCard.number >= aiPlayer.currentClockPosition && topCard.number >= 8 && checkChance(getHourHandMoveChance(0.6, getMinuteHandStrengthScore(aiPlayer)))) {
+                } else if (aiPlayer.currentClockPosition !== null && topCard.number >= aiPlayer.currentClockPosition && topCard.number >= 8 && checkChance(getHourHandMoveChance(0.6, handStrengthScore))) {
                     // 比自己當前位置大且偏高，移開以策安全
                     shouldMove = true;
                 } else {
@@ -457,10 +484,10 @@ function hourHandPreMinuteAI(gameState) {
                 } else if (topCard.number === 12) {
                     // 2. 12 號是最高危險區，極高風險，強烈建議移到底部
                     shouldMove = true;
-                } else if (topCard.number >= 10 && checkChance(getHourHandMoveChance(0.6, getMinuteHandStrengthScore(aiPlayer)))) {
+                } else if (topCard.number >= 10 && checkChance(getHourHandMoveChance(0.6, handStrengthScore))) {
                     // 3. 高數值卡偏危險；手牌較弱時提高移牌意願，手牌較強時保留原始牌頂競爭機會
                     shouldMove = true;
-                } else if (aiPlayer.currentClockPosition !== null && topCard.number === aiPlayer.currentClockPosition && checkChance(getHourHandMoveChance(0.5, getMinuteHandStrengthScore(aiPlayer)))) {
+                } else if (aiPlayer.currentClockPosition !== null && topCard.number === aiPlayer.currentClockPosition && checkChance(getHourHandMoveChance(0.5, handStrengthScore))) {
                     // 4. 與自身位置相同，若抽出無法推進，考慮移開
                     shouldMove = true;
                 }
