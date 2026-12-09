@@ -61,6 +61,10 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-09
+- **`docs(rules)`: 同步 `GAMEPLAY.md` 規則導向角色說明並對齊 4P／5P 終局存活進化 `+3 分` 條件**
+  - **問題原因**：[`docs/GAMEPLAY.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/GAMEPLAY.md) 尚未同步 `35c6c8f` ～ `a950aaa` 的角色圖鑑改版與 5P 天使陣容說明；另查核 [`endGame()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/game.js#L1493-L1500) 確認已進化時魔 `+3 分` 適用於 4P／5P 終局且須當下仍存活（`!p.isEjected`），手冊與中英文遊戲內說明原僅記載「第 5 局結束時」。
+  - **修改目標**：將 [`docs/GAMEPLAY.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/GAMEPLAY.md) 第四～六節同步為規則導向格式並補上天使基礎條目，同時精準對齊 4P／5P 終局存活進化 `+3 分` 表述於手冊與雙語字典。
+  - **改動檔案**：`docs/GAMEPLAY.md`、`docs/GAME_MANUAL.md`、`locales/zh-TW.js`、`locales/en-US.js`、`docs/CHANGELOG.md`。
 - **`docs(rules)`: 以規則導向文字更新角色圖鑑與遊戲內詳細說明**
   - **問題原因**：角色說明含有小說化定位描述及未同步的能力細節；時針預知能力未完整列出資訊範圍；分針舊文案仍可能使玩家誤以為目標格有人時需要額外 MP；5P 天使陣容尚未完整呈現在角色說明中。
   - **修改目標**：統一以客觀、規則導向格式介紹角色定位、能力效果、發動時機、MP 消耗、使用限制、陣營勝利、個人任務及加分條件。

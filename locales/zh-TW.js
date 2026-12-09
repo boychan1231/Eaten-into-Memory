@@ -354,7 +354,7 @@
             step4_deduction_diff_note: '<br><span style="color:#ffd27f; font-size:0.88em;">※ <strong>扣分機制提醒：</strong>時魔受罰會直接扣除 GP（幼體僅 MP ≥ 3 可消耗全部 MP 抵免 1 次）；而<strong>時之惡</strong>（護盾上限 6）與<strong>受詛者</strong>（護盾無上限，等於當前 GP）皆會<strong>先扣 2 點護盾抵消</strong>，時之惡護盾扣減後低於 0 才會扣除 GP；若剛好為 0，下一次受罰才扣 GP。</span>',
             step_next_round: '<strong>點擊「下一回合」</strong><br>結算當前移動並進入下一回合',
             role_scoring_young: '<strong>【時魔幼體 · 得分與勝負指南 (1/2)】</strong><br>• <strong>基礎得分：</strong>每局結束時，下方存活保留的 GP（齒輪）會 1:1 轉換為總分。<br>• <strong>吞噬勝利：</strong>若合力將「時之惡」GP 扣盡吞噬，時魔全體直接獲勝！',
-            role_scoring_young_2: '<strong>【時魔幼體 · 進化與防禦指南 (2/2)】</strong><br>• <strong>成長目標：</strong>爭奪小時卡湊齊右側 4 大進化配方即可變身為時、分、秒針；第 5 局結束時，已進化時魔享有 <strong>+3 分</strong> 陣營加成。<br>• <strong>保命防禦：</strong>MP ≥ 3 且即將受罰時，會自動消耗全部 MP 抵免傷害一次（每局限 1 次）。',
+            role_scoring_young_2: '<strong>【時魔幼體 · 進化與防禦指南 (2/2)】</strong><br>• <strong>成長目標：</strong>爭奪小時卡湊齊右側 4 大進化配方即可變身為時、分、秒針；4P／5P 終局仍存活且已進化時魔享有 <strong>+3 分</strong> 陣營加成。<br>• <strong>保命防禦：</strong>MP ≥ 3 且即將受罰時，會自動消耗全部 MP 抵免傷害一次（整場限 1 次）。',
             role_scoring_hour: '<strong>【時針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>預知未來：</strong>每回合自動預覽小時牌庫頂牌數值。<br>• <strong>移底操弄：</strong>主動消耗 MP 將 11、12 點高危毒牌移至底部，確保翻出的都是安全的小數字小時卡，保全自身齒輪',
             role_scoring_minute: '<strong>【分針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>相鄰換格避險：</strong>取得小時卡落子後，若鐘面上小時卡張數已達玩家人數，可固定消耗 2 MP 順時針或逆時針移動至緊鄰相連且已有小時卡的刻度（如 9→8 或 12→1，不可跨空格），甩開 12 點懲罰厄運',
             role_scoring_second: '<strong>【秒針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>後手雙牌伏擊：</strong>關鍵回合消耗 3 MP 暗蓋 2 張分鐘卡，看清全場牌後再二選一打出精準搶下低刻度安全格或故意落入第 3 名避險',
@@ -458,7 +458,7 @@
 					</div>
 
 					<h4>✦ 進化機制 (時魔專屬)</h4>
-					<p>幼體時魔收集到指定條件的小時卡後可成長為時、分、秒三種形態。第 5 局結束時，已進化的時魔享有 <strong>+3 分</strong> 陣營額外加分</p>
+					<p>幼體時魔收集到指定條件的小時卡後可成長為時、分、秒三種形態。4P／5P 終局結算時，仍存活且已進化的時魔各享有 <strong>+3 分</strong> 陣營額外加分</p>
 					<ul>
 						<li><strong>久遠一生：</strong>3 張不同時代 + 當中至少 1 張珍貴。</li>
 						<li><strong>命途節錄：</strong>4 張不同數字 + 當中至少 1 張珍貴。</li>
@@ -553,7 +553,7 @@
                             <li>銘記珍重：3 張珍貴卡（僅 5P）。</li>
                         </ul>
                         <p><strong>陣營勝利：</strong>時魔陣營使時之惡 GP 降至負數並將其吞噬。</p>
-                        <p><strong>加分：</strong>第 5 局結束時，已進化時魔各獲得 +3 分。</p>
+                        <p><strong>加分：</strong>4P／5P 終局結算時，仍存活且已進化時魔各獲得 +3 分。</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #ff9ff3;">
                         <h3 style="color:#ff9ff3;">時針（Time Hand）</h3>
