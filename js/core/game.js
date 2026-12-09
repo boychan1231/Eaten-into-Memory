@@ -948,6 +948,18 @@ function handleHumanHourCardChoice(gameState, chosenIndex) {
         return;
     }
 
+    if (gameState.isInteractiveTutorial && gameState.gameRound === 1) {
+        const forcedHour = window.INTERACTIVE_TUTORIAL_SCRIPT?.rounds?.[gameState.roundMarker]?.humanForcedHour;
+        const candidateCard = drawnCards[chosenIndex];
+        if (typeof forcedHour === 'number' && candidateCard && candidateCard.number !== forcedHour) {
+            appLogger.log(`✦【實戰教學】請點選教學指定的 [ ${forcedHour} ] 號小時卡。`);
+            if (typeof window.showFloatingText === 'function') {
+                window.showFloatingText(`請點選指定的 ${forcedHour} 號小時卡`, '#feca57');
+            }
+            return;
+        }
+    }
+
     const cardToPlace = drawnCards.splice(chosenIndex, 1)[0];
     placeHourCardForPlayer(gameState, humanPlayer, cardToPlace, humanPlayer.name);
 

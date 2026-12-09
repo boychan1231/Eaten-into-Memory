@@ -968,7 +968,14 @@
                     }
                 }
 
-                if (isTarget) {
+                const isSpotAllowed = !(
+                    isTarget &&
+                    window.TutorialModeManager &&
+                    typeof window.TutorialModeManager.isHourCardAllowed === 'function' &&
+                    !window.TutorialModeManager.isHourCardAllowed(spot.position, gs)
+                );
+
+                if (isTarget && isSpotAllowed) {
                     node.eventMode = 'static';
                     node.cursor = 'pointer';
                     let downX = 0, downY = 0;
@@ -999,6 +1006,8 @@
                     node.on('pointerover', () => { if (!this.pan.isDragging) node.scale.set(1.1); });
                     node.on('pointerout', () => node.scale.set(1));
                     this.pulses.push(g);
+                } else if (isTarget && !isSpotAllowed) {
+                    node.alpha = 0.35;
                 }
                 this.L.spots.addChild(node);
             });
@@ -1051,46 +1060,55 @@
                 if (card.isPrecious) { const st = this.text('★', 11, 0x7a5a00, '700'); st.y = 28; c.addChild(st); }
 
                 if (waitingHour) {
-                    const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : 'SM_1';
-                    const humanPlayer = (gs.players || []).find(p => p.id === humanId);
-                    const tactics = (typeof window.assessHourCardTactics === 'function' && humanPlayer)
-                        ? window.assessHourCardTactics(gs, card, humanPlayer)
-                        : null;
-                    if (tactics) {
-                        const isDanger = tactics.riskLevel === 'danger';
-                        const isRecipe = tactics.isRecipe;
-                        const tagCol = isDanger ? 0xff4757 : (isRecipe ? 0xffd27f : 0x00d2d3);
-                        const tagText = isDanger ? '▲ 高危' : (isRecipe ? '★ 契合' : '⛨ 安全');
-                        const tagPill = this.text(tagText, 9.5, tagCol, '800');
-                        tagPill.position.set(0, 42);
-                        c.addChild(tagPill);
+                    const isCenterCardAllowed = !(
+                        window.TutorialModeManager &&
+                        typeof window.TutorialModeManager.isHourCardAllowed === 'function' &&
+                        !window.TutorialModeManager.isHourCardAllowed(card.number, gs)
+                    );
+                    if (!isCenterCardAllowed) {
+                        c.alpha = 0.32;
+                    } else {
+                        const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : 'SM_1';
+                        const humanPlayer = (gs.players || []).find(p => p.id === humanId);
+                        const tactics = (typeof window.assessHourCardTactics === 'function' && humanPlayer)
+                            ? window.assessHourCardTactics(gs, card, humanPlayer)
+                            : null;
+                        if (tactics) {
+                            const isDanger = tactics.riskLevel === 'danger';
+                            const isRecipe = tactics.isRecipe;
+                            const tagCol = isDanger ? 0xff4757 : (isRecipe ? 0xffd27f : 0x00d2d3);
+                            const tagText = isDanger ? '▲ 高危' : (isRecipe ? '★ 契合' : '⛨ 安全');
+                            const tagPill = this.text(tagText, 9.5, tagCol, '800');
+                            tagPill.position.set(0, 42);
+                            c.addChild(tagPill);
+                        }
+
+                        c.eventMode = 'static';
+                        c.cursor = 'pointer';
+                        let downX = 0, downY = 0;
+                        c.on('pointerdown', (e) => {
+                            downX = e.global.x;
+                            downY = e.global.y;
+                        });
+                        const triggerCardChoice = () => {
+                            if (this.isPanActive()) return;
+                            const gsNow = this.gs || window.globalGameState || (typeof gameState !== 'undefined' ? gameState : null);
+                            const fn = (typeof window.handleHumanHourCardChoice === 'function')
+                                ? window.handleHumanHourCardChoice
+                                : (typeof handleHumanHourCardChoice === 'function' ? handleHumanHourCardChoice : null);
+                            if (!fn || !gsNow) return;
+
+                            fn(gsNow, i);
+                        };
+                        c.on('pointertap', triggerCardChoice);
+                        c.on('click', triggerCardChoice);
+                        c.on('pointerup', (e) => {
+                            const dist = Math.hypot(e.global.x - downX, e.global.y - downY);
+                            if (dist < 10) triggerCardChoice();
+                        });
+                        c.on('pointerover', () => { if (!this.pan.isDragging) c.scale.set(1.07); });
+                        c.on('pointerout', () => c.scale.set(1));
                     }
-
-                    c.eventMode = 'static';
-                    c.cursor = 'pointer';
-                    let downX = 0, downY = 0;
-                    c.on('pointerdown', (e) => {
-                        downX = e.global.x;
-                        downY = e.global.y;
-                    });
-                    const triggerCardChoice = () => {
-                        if (this.isPanActive()) return;
-                        const gsNow = this.gs || window.globalGameState || (typeof gameState !== 'undefined' ? gameState : null);
-                        const fn = (typeof window.handleHumanHourCardChoice === 'function')
-                            ? window.handleHumanHourCardChoice
-                            : (typeof handleHumanHourCardChoice === 'function' ? handleHumanHourCardChoice : null);
-                        if (!fn || !gsNow) return;
-
-                        fn(gsNow, i);
-                    };
-                    c.on('pointertap', triggerCardChoice);
-                    c.on('click', triggerCardChoice);
-                    c.on('pointerup', (e) => {
-                        const dist = Math.hypot(e.global.x - downX, e.global.y - downY);
-                        if (dist < 10) triggerCardChoice();
-                    });
-                    c.on('pointerover', () => { if (!this.pan.isDragging) c.scale.set(1.07); });
-                    c.on('pointerout', () => c.scale.set(1));
                 }
                 L.addChild(c);
             });

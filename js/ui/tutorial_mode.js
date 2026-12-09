@@ -863,6 +863,14 @@
         return true;
     }
 
+    function isHourCardAllowed(hourNumber, gameState) {
+        const gs = gameState || window.globalGameState;
+        if (!gs || !gs.isInteractiveTutorial || gs.gameRound !== 1) return true;
+        const roundScript = getInteractiveRoundScript(gs);
+        if (!roundScript || typeof roundScript.humanForcedHour !== 'number') return true;
+        return hourNumber === roundScript.humanForcedHour;
+    }
+
     function isGuidedCard(cardValue, gameState) {
         const gs = gameState || window.globalGameState;
         if (!gs || !gs.isInteractiveTutorial || gs.gameRound !== 1) return false;
@@ -1783,6 +1791,7 @@
         getTutorialHistory: () => [...tutorialHistory],
         isAwaitingClickAck: () => awaitingNoHourClickAck,
         isCardAllowed,
+        isHourCardAllowed,
         isGuidedCard
     };
 

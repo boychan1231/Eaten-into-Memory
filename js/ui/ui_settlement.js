@@ -749,6 +749,7 @@ const HumanTurnTimeoutGuard = (() => {
     function executeFallback(gs) {
         clear();
         if (!gs || gs.gameEnded) return;
+        if (gs.isInteractiveTutorial) return;
         if (!window.UI_CONFIG?.AUTO_PLAY_TIMEOUT) return;
         if (!gs.isOnlineMatch && typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame()) return;
 

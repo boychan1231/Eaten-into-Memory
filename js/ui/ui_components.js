@@ -1105,15 +1105,25 @@ function renderDrawnHourCards(gameState, flags) {
                 tagEl.textContent = tactics.badgeText;
                 cardEl.appendChild(tagEl);
 
-                cardEl.addEventListener('click', () => {
-                    const idx = gameState.currentDrawnHourCards.indexOf(card);
-                    const fn = (typeof window.handleHumanHourCardChoice === 'function')
-                        ? window.handleHumanHourCardChoice
-                        : (typeof handleHumanHourCardChoice === 'function' ? handleHumanHourCardChoice : null);
-                    if (!fn) return;
+                const isAllowedCenter = !(
+                    window.TutorialModeManager &&
+                    typeof window.TutorialModeManager.isHourCardAllowed === 'function' &&
+                    !window.TutorialModeManager.isHourCardAllowed(card.number, gameState)
+                );
+                if (!isAllowedCenter) {
+                    cardEl.style.opacity = '0.34';
+                    cardEl.style.cursor = 'not-allowed';
+                } else {
+                    cardEl.addEventListener('click', () => {
+                        const idx = gameState.currentDrawnHourCards.indexOf(card);
+                        const fn = (typeof window.handleHumanHourCardChoice === 'function')
+                            ? window.handleHumanHourCardChoice
+                            : (typeof handleHumanHourCardChoice === 'function' ? handleHumanHourCardChoice : null);
+                        if (!fn) return;
 
-                    fn(globalGameState, idx);
-                });
+                        fn(globalGameState, idx);
+                    });
+                }
             }
             clockCenterEl.appendChild(cardEl);
         });
