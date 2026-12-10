@@ -269,11 +269,7 @@
                     ability_second_swap: '秒針 1/60 互換',
                     evaded_none: '本局沒有成功避險',
                     mp: 'MP 用了 {spent} 點，{pct}% 用在關鍵回合',
-                    mp_none: '本局沒有發動能力',
-                    tip_devoured: '小心高刻度：這局被時惡吞噬 {count} 次，10–12 號要特別留意。',
-                    tip_evaded: '躲得漂亮：這局成功避險 {count} 次。',
-                    tip_mp: 'MP 花得有點早：只有 {pct}% 用在關鍵回合，留一點給危險時刻。',
-                    tip_default: '這局打得穩，繼續保持。'
+                    mp_none: '本局沒有發動能力'
                 }
             },
             special_victory: {

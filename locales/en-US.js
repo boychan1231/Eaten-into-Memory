@@ -269,11 +269,7 @@
                     ability_second_swap: 'Second Hand 1/60 swap',
                     evaded_none: 'No escapes this game',
                     mp: 'Spent {spent} MP, {pct}% on key turns',
-                    mp_none: 'No abilities used this game',
-                    tip_devoured: 'Watch the high positions: devoured {count} times this game — be careful around 10–12.',
-                    tip_evaded: 'Well dodged: escaped danger {count} time(s) this game.',
-                    tip_mp: 'MP spent a bit early: only {pct}% went to key turns — save some for dangerous moments.',
-                    tip_default: 'A steady game — keep it up.'
+                    mp_none: 'No abilities used this game'
                 }
             },
             special_victory: {

@@ -23,9 +23,6 @@
 //   注意：出牌前發動的能力（時針、時之惡牽引／封鎖、受詛者補盾）發動時還沒挑本
 //   回合的小時卡，posBefore 是上一回合留下的位置，對手位置亦同，判定上較寬鬆，
 //   此為現有流程限制，不另外模擬。
-// - 一句話規則（寫死，不用 AI 生成）：被時惡吞噬 >= 2 次 → 小心高刻度；
-//   避險 >= 1 次 → 肯定避險；MP 關鍵比例 < 50%（且有花 MP）→ MP 花太早；
-//   其餘 → 預設句。優先順序同此列舉順序。
 (function () {
     'use strict';
 
@@ -280,13 +277,6 @@
         });
     }
 
-    function computeTipKey(summary) {
-        if (summary.devouredCount >= 2) return 'devoured';
-        if (summary.evadedCount >= 1) return 'evaded';
-        if (summary.mpSpent > 0 && summary.mpKeyPct !== null && summary.mpKeyPct < 50) return 'mp';
-        return 'default';
-    }
-
     function computeSummary(stats, human, gameRound) {
         const log = (stats && Array.isArray(stats.abilityLog)) ? stats.abilityLog : [];
         const poisonHits = (stats && Array.isArray(stats.poisonHits)) ? stats.poisonHits : [];
@@ -308,10 +298,8 @@
             })),
             mpSpent: mpSpent,
             mpKeySpent: mpKeySpent,
-            mpKeyPct: mpSpent > 0 ? Math.round((mpKeySpent / mpSpent) * 100) : null,
-            tipKey: 'default'
+            mpKeyPct: mpSpent > 0 ? Math.round((mpKeySpent / mpSpent) * 100) : null
         };
-        summary.tipKey = computeTipKey(summary);
         return summary;
     }
 
@@ -340,7 +328,6 @@
             snapshotHumanVitals: snapshotHumanVitals,
             recordPenaltyOutcome: recordPenaltyOutcome,
             computeSummary: computeSummary,
-            computeTipKey: computeTipKey,
             freezeForRound: freezeForRound
         };
     }

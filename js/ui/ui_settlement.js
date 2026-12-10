@@ -650,21 +650,6 @@ function renderPostGameReviewHtml(gs, humanId) {
         ? (t('ui.round_ready.review.mp', { spent: mpSpent, pct: mpPct }) || `MP 用了 ${mpSpent} 點，${mpPct}% 用在關鍵回合`)
         : (t('ui.round_ready.review.mp_none') || '本局沒有發動能力');
 
-    // 一句話（寫死規則，優先順序：被吞噬 >= 2 → 避險 >= 1 → MP 關鍵比例 < 50% → 預設）。
-    let tipText = '';
-    if (summary.tipKey === 'devoured') {
-        tipText = t('ui.round_ready.review.tip_devoured', { count: devouredCount })
-            || `小心高刻度：這局被時惡吞噬 ${devouredCount} 次，10–12 號要特別留意。`;
-    } else if (summary.tipKey === 'evaded') {
-        tipText = t('ui.round_ready.review.tip_evaded', { count: evadedCount })
-            || `躲得漂亮：這局成功避險 ${evadedCount} 次。`;
-    } else if (summary.tipKey === 'mp') {
-        tipText = t('ui.round_ready.review.tip_mp', { pct: mpPct })
-            || `MP 花得有點早：只有 ${mpPct}% 用在關鍵回合，留一點給危險時刻。`;
-    } else {
-        tipText = t('ui.round_ready.review.tip_default') || '這局打得穩，繼續保持。';
-    }
-
     return `
         <div class="post-game-review" style="margin-top:14px; padding:12px; border:1px solid rgba(255,210,127,0.35); border-radius:10px; background:rgba(14,20,38,0.6); text-align:left;">
             <div style="font-weight:700; font-size:1rem; margin-bottom:8px;">📜 ${esc(title)}</div>
@@ -682,7 +667,6 @@ function renderPostGameReviewHtml(gs, humanId) {
                     <span><strong>${esc(mpLabel)}</strong></span>
                 </div>
             </div>
-            <div style="margin-top:10px; font-size:0.9rem; color:#ffeaa7;">${esc(tipText)}</div>
         </div>
     `;
 }
