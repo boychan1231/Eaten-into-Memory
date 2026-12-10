@@ -349,6 +349,24 @@ function renderGameOverPanel(gameState) {
         listEl.appendChild(row);
     });
 
+    // M3-1（B）：最終局也在終局面板顯示同一區「本局回顧」。
+    // 共用 renderPostGameReviewHtml，只讀 endGameRound 凍結的 lastReviewSummary
+    // 快照（最後一局的每局回顧），不是整場加總。沒有摘要時不顯示。
+    // 插入點在排行榜下方（抽屜內容內）；主按鈕在面板頂部，不會被遮住。
+    // 重複渲染時先移除舊的，避免重複。
+    const existingGameOverReview = document.getElementById('game-over-review');
+    if (existingGameOverReview) existingGameOverReview.remove();
+    const gameOverHumanId = (typeof getCurrentHumanPlayerId === 'function')
+        ? getCurrentHumanPlayerId()
+        : ((typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : 'SM_1');
+    const gameOverReviewHtml = renderPostGameReviewHtml(gameState, gameOverHumanId);
+    if (gameOverReviewHtml && listEl.parentNode) {
+        const reviewEl = document.createElement('div');
+        reviewEl.id = 'game-over-review';
+        reviewEl.innerHTML = gameOverReviewHtml;
+        listEl.parentNode.insertBefore(reviewEl, listEl.nextSibling);
+    }
+
     // 顯示視窗
     openModal(overlay, document.getElementById('btn-restart-game') || undefined);
 }
