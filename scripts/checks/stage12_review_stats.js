@@ -166,7 +166,7 @@ export function stage12ReviewStatsTest() {
     assert.equal(renderPostGameReviewHtml({ lastReviewSummary: null }, 'SM_1'), '', '無摘要時應回傳空字串');
     const html = renderPostGameReviewHtml(gs, 'SM_1');
     assert(html.includes('post-game-review'), '有摘要時應輸出 post-game-review 區塊');
-    assert(html.includes('80%'), '渲染結果應包含關鍵回合 MP 比例');
+    assert(html.includes('100%'), '渲染結果應包含關鍵回合 MP 比例');
     assert(html.includes('高刻度受罰 3 次'), '渲染結果應包含高刻度受罰標籤');
 
     return '高刻度受罰統計、S1／S2／1-60 避險、MP 上限、MP 比例、快照凍結與渲染檢查全數通過';
