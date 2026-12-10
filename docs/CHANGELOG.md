@@ -5,6 +5,12 @@
 ---
 
 ### 2026-12-10
+- **`docs(copy)`: 更正遊戲內文案「被吞噬」判定門檻為齒輪 < 0 才出局**
+  - **問題原因**：`index.html`、`classic.html` 遊戲內規則備援文案與 `locales/zh-TW.js` 註解仍寫「齒輪歸零且再次受傷」即被吞噬，`locales/en-US.js` 亦寫 "If GP drops to 0 and take damage again"；但程式 `js/core/penalty.js` 的 `checkEjectionAndWinCondition` 是齒輪 < 0（即 -1）才被吞噬，齒輪為 0 本身是安全的。文件 `docs/GAMEPLAY.md` 與 `docs/MULTIPLAYER_PROTOCOL.md` 已由 PR #39 修正，本次只修遊戲內文案。
+  - **修改目標**：文案改成程式的寫法：齒輪扣至小於 0（即 -1）才被吞噬出局；齒輪為 0 時仍在場上、尚未出局，須再受一次傷害（扣至 -1）才會被吞噬。中英文同步、意思一致。
+  - **改動檔案**：`index.html`、`classic.html`（規則備援文案，齒輪說明與 *註 各一處）；`locales/zh-TW.js`（*註 一處）；`locales/en-US.js`（GP 說明一處）；`docs/CHANGELOG.md`。
+  - **防踩雷決策**：只改文案字串，不改程式邏輯；已正確的敘述不動（`locales/zh-TW.js` GP 說明「歸零且無護盾再次受傷（扣至負數）」、FAQ「GP 扣到 0 會立刻被吞噬嗎？」及其英文對應句、`locales/en-US.js` "Dropping below 0 (negative) devours"）。第 3 名及以後的「絕對免傷」文案（`locales/zh-TW.js`／`locales/en-US.js` 規則說明內）屬於另一議題，本次不動。
+  - **驗證狀態**：改後全文 grep「歸零且再次受傷」「drops to 0 and take damage again」零殘留；改過的 `locales/zh-TW.js`、`locales/en-US.js` 通過 `node --check`。未本地測試：未跑完整對局、`npm run verify`。
 - **`test(verify)`: 擴充分階段驗證至 12 關，新增每局回顧獨立測試關卡**
   - **問題原因**：[`scripts/checks/stage1_syntax.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage1_syntax.js) 尚未納入近期新增的 `review_stats.js`、`save_code.js` 與 `ui_online_lobby.js`，且「每局回顧」功能尚無獨立可單獨執行的 `--stage=N` 自動化測試關卡。
   - **修改目標**：維持各關卡職責單一，補齊關卡 1 語法檢查清單並新增關卡 12（[`scripts/checks/stage12_review_stats.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage12_review_stats.js)），專門驗證 `ReviewStats` 收集、避險判定、MP 比例統計、快照凍結與 `renderPostGameReviewHtml` 渲染。
