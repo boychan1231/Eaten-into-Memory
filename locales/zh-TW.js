@@ -259,9 +259,9 @@
                 ejected: '(被吞噬)',
                 review: {
                     title: '本局回顧（第 {round} 局）',
-                    devoured: '被時惡吞噬 {count} 次',
-                    devoured_item: '第 {turn} 回合 {position} 號',
-                    devoured_none: '本局沒有被時惡吞噬',
+                    high_clock_penalty: '高刻度受罰 {count} 次',
+                    high_clock_penalty_item: '第 {turn} 回合 {position} 號',
+                    high_clock_penalty_none: '本局沒有高刻度受罰',
                     evaded: '成功避險 {count} 次',
                     evaded_minute: '第 {turn} 回合分針跳格（{from} ➝ {to}）',
                     evaded_second: '第 {turn} 回合{ability}（改打 {chosen}）',
@@ -372,7 +372,7 @@
             role_scoring_hour: '<strong>【時針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>預知未來：</strong>每回合自動預覽小時牌庫頂牌數值。<br>• <strong>移底操弄：</strong>主動消耗 MP 將 11、12 點高危毒牌移至底部，確保翻出的都是安全的小數字小時卡，保全自身齒輪',
             role_scoring_minute: '<strong>【分針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>相鄰換格避險：</strong>取得小時卡落子後，若鐘面上小時卡張數已達玩家人數，可固定消耗 2 MP 順時針或逆時針移動至緊鄰相連且已有小時卡的刻度（如 9→8 或 12→1，不可跨空格），甩開 12 點懲罰厄運',
             role_scoring_second: '<strong>【秒針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>後手雙牌伏擊：</strong>關鍵回合消耗 3 MP 暗蓋 2 張分鐘卡，看清全場牌後再二選一打出精準搶下低刻度安全格或故意落入第 3 名避險',
-            role_scoring_sin: '<strong>【時之惡 · 獵殺與得分指南】</strong><br>• <strong>護盾與 GP 機制：</strong>開局護盾為 <code>clamp(GP, 2, 6)</code>；破盾後補充為 <code>clamp(GP, 1, 6)</code>。受罰先扣 2 點護盾；扣減後低於 0 才扣 1 GP，若剛好為 0，則下次受罰時才扣 GP 並補盾。<br>• <strong>基礎得分：</strong>局末保留的齒輪轉為總分。<br>• <strong>✦ 特殊加分：</strong>在 5 局內將全場 3 位時魔<strong>各吞噬一次</strong>，即可直接奪得特殊加分<br>• <strong>◆ 惡念充能：</strong>若懲罰結算僅適用至時之惡自身（全場無其他角色受罰），時之惡如常先扣盾／GP 並重置，若仍存活再<strong>恢復 1 點 MP</strong>（上限為當前齒輪數；4P 模式不適用）<br>• <strong>※ 飢餓懲罰：</strong>若該局無時魔被吞噬，將因飢餓從該局得分中扣除 2 GP（如扣至負數則達成吞噬時之惡）<br>• <strong>專屬異能：</strong>出牌前可發動【惡之牽引 (2 MP)】改變懲罰規則為「懲罰離自己最近者」；【虛無封鎖 (3 MP)】封印全場技能',
+            role_scoring_sin: '<strong>【時之惡 · 獵殺與得分指南】</strong><br>• <strong>護盾與 GP 機制：</strong>開局護盾為 <code>clamp(GP, 2, 6)</code>；破盾後補充為 <code>clamp(GP, 1, 6)</code>。受罰先扣 2 點護盾；扣減後低於 0 才扣 1 GP，若剛好為 0，則下次受罰時才扣 GP 並補盾。<br>• <strong>基礎得分：</strong>局末保留的齒輪轉為總分。<br>• <strong>✦ 特殊加分：</strong>在 5 局內將全場 3 位時魔<strong>各吞噬一次</strong>，即可直接奪得特殊加分<br>• <strong>◆ 惡念充能：</strong>若懲罰結算僅適用至時之惡自身（全場無其他角色受罰），時之惡如常先扣盾／GP 並重置，若仍存活再<strong>恢復 1 點 MP</strong>（MP 上限固定為本局開局齒輪數；4P 模式不適用）<br>• <strong>※ 飢餓懲罰：</strong>若該局無時魔被吞噬，將因飢餓從該局得分中扣除 2 GP（如扣至負數則達成吞噬時之惡）<br>• <strong>專屬異能：</strong>出牌前可發動【惡之牽引 (2 MP)】改變懲罰規則為「懲罰離自己最近者」；【虛無封鎖 (3 MP)】封印全場技能',
             role_scoring_scz: '<strong>【受詛者 · 鎖定與得分指南】</strong><br>• <strong>護盾與 GP 機制：</strong>起始與護盾歸零重置為當前 GP（最低 1 點，無上限）。受罰先扣 2 點護盾抵消，護盾歸零才扣 1 GP 並依新 GP 重新補充護盾。<br>• <strong>基礎得分：</strong>局末保留的齒輪轉為總分。<br>• <strong>◈ 核心任務：</strong>踩中帶有【★】的珍貴小時卡將其永久鎖定在鐘面<br>• <strong>★超前完成獎勵：</strong>第 2 / 3 / 4 局結束前累積鎖定 12 張，依序額外獲得 <strong>+6 / +4 / +2 獎勵分</strong><br>• <strong>☠ 終局懲罰：</strong>第 5 局結束若<strong>未滿 12 張</strong>，每缺少 1 張扣除 <strong>2 分</strong>務必全力搶奪珍貴卡',
             role_scoring_angel: '<strong>【天使 · 基礎規則與得分指南】</strong><br>• <strong>基礎得分：</strong>每局結束時存活保留的齒輪（GP）會 1:1 轉換為總分。<br>• <strong>角色定位：</strong>5P 天使陣容（1 時之惡、1 受詛者、2 時魔、1 天使）的新設計角色基礎骨架；目前無常駐護盾且暫無專屬主動異能，專屬技能將於後續版本加入。',
             role_evolved_notice: '<strong>✦【恭喜進化為 {roleName}！】</strong><br>您已成功變身！終局將享有 <strong>+3 分</strong> 陣營額外加分，請善用全新的專屬異能保護齒輪！',
@@ -413,7 +413,7 @@
 							<li><strong>分鐘卡 (手牌)：</strong>數值 1 - 60 不重覆的卡牌，用於競標小時卡，分鐘卡數字最大者先選擇小時卡，次者取得餘下的小時卡。</li>
 							<li><strong>GP（生命齒輪）與得分：</strong>角色的生命齒輪。回合結束時，位置最差（數值最大）的玩家會扣除 1 點 GP；若 GP 歸零且無護盾再次受傷（扣至負數），靈魂將<strong>被吞噬出局 (下局手牌輪替後返回)</strong>。每局（12 回合）結束時剩餘的 GP 1:1 轉換為該局積分。</li>
 							<li><strong>未進入鐘面：</strong>若本回合分鐘卡點數較小未能取得小時卡，角色本回合不進入鐘面。雖然不拿小時卡能避開落到新的高危刻度，但上一回合的位置還在，仍可能在階段 5 受罰；本回合也無法取得變身用的珍貴回憶卡。</li>
-							<li><strong>時之惡惡念充能與飢餓：</strong>若懲罰規則僅判定至時之惡自身（全場無其他角色受罰），時之惡如常先扣盾／GP 並重置，結算後仍存活再<strong>恢復 1 點 MP</strong>（上限為當前齒輪數；<strong>4P 模式不適用此回能機制</strong>）。但若該局無時魔被吞噬，時之惡將因飢餓從該局得分中扣除 2 GP（如扣至負數則達成吞噬時之惡，時魔陣營勝利）。</li>
+							<li><strong>時之惡惡念充能與飢餓：</strong>若懲罰規則僅判定至時之惡自身（全場無其他角色受罰），時之惡如常先扣盾／GP 並重置，結算後仍存活再<strong>恢復 1 點 MP</strong>（MP 上限固定為本局開局齒輪數；<strong>4P 模式不適用此回能機制</strong>）。但若該局無時魔被吞噬，時之惡將因飢餓從該局得分中扣除 2 GP（如扣至負數則達成吞噬時之惡，時魔陣營勝利）。</li>
 						</ul>
 					</div>
 
