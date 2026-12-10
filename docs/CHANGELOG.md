@@ -11,10 +11,6 @@
   - **改動檔案**：`scripts/checks/stage12_review_stats.js`（將 `map()` 結果以陣列展開運算建立本 realm 陣列）。
   - **防踩雷決策**：修正限定於測試斷言，不降低比較嚴格度、不改成字串比較，也不改動 10／11／12 刻度且階段 5 實際受罰的高刻度受罰定義。
   - **驗證結果**：PR #47（`851bc6c`）CI 通過；合併至 `main` 的 commit `f660b55`，GitHub Actions run #296 的 Stage 1–12 全數通過，Stage 12 高刻度受罰、S1／S2／1-60 避險、MP 上限、MP 比例、快照凍結及渲染測試通過。此項不代表 Cloud Run 部署或 WebSocket 實測已完成。
-- **`docs(m3-1)`: 移除「成功避險」定義中的「抵免傷害」一項**
-  - **問題原因**：「抵免傷害」唯一對應的能力是幼體絕境防禦，但那是被動自動觸發、已明確排除；排除後沒有其他自我抵免主動能力，分類一直留空。
-  - **修改目標**：避險定義只剩兩種：進鐘面後離開受罰位置（分針跳格）與改變出牌（秒針 S1/S2）；S1/S2 判定與幼體絕境防禦不動。
-  - **改動檔案**：`js/core/review_stats.js`、`docs/CHANGELOG.md`。
 - **`fix(m3-1)`: 將回顧統計更正為「高刻度受罰」，同步 MP 上限介面與第三名規則文件**
   - **問題原因**：每局回顧以 10／11／12 刻度且階段 5 實際扣 GP／護盾作為收集條件，卻使用「被時惡吞噬」命名，混淆受罰與出局；兩處 MP 儀表仍以當前 GP 作上限；手冊／架構仍殘留第三名絕對免疫的舊規則，Stage 12 缺少 S2 與 1／60 互換獨立情境。
   - **修改目標**：回顧統計改名為「高刻度受罰」並保留舊狀態資料相容轉換；所有 MP 儀表及文件一致採本局開局 GP 作固定上限；第三名及以後不取得小時卡、保留上一回合位置且仍可能受罰；補足 Stage 12 情境並將驗證流程文件更新為 12 關。
@@ -54,6 +50,10 @@
   - **改動檔案**：`js/core/game.js`（移除返還邏輯與人類發動點的 `usedSecondHandDoubleThisTurn` 旗標設定）、`js/core/ai_engine.js`（移除 AI 發動點 3 處同名旗標設定）；`locales/zh-TW.js`、`locales/en-US.js`（雙牌伏擊說明，中英文同步）、`js/ui/tutorial_mode.js`（秒針得分指南）、`docs/GAMEPLAY.md`、`docs/GAME_MANUAL.md`（雙牌伏擊說明與階段 3 揭牌說明）；`docs/CHANGELOG.md`。
   - **防踩雷決策**：旗標 `usedSecondHandDoubleThisTurn` 只為返還機制而存在，確認 M3-1 的秒針避險判定（`secondHandPending`／`recordCardSwitch`）不依賴它才整支移除；`stage9_ability_ai.js` 互換測試斷言該旗標為 `undefined`，移除後仍成立，不動測試；`docs/GAMEPLAY.md` 第九節歷史紀錄「秒針雙牌避險返還 MP（`f987959`）」與 `docs/CHANGELOG.md` 既有條目引述為歷史紀錄，不動。
   - **驗證狀態**：改過的 `game.js`、`ai_engine.js`、`tutorial_mode.js`、`locales/zh-TW.js`、`locales/en-US.js` 通過 `node --check`；現行程式與文案 grep `usedSecondHandDoubleThisTurn`、`pickerIdSet`、「避險回饋」零殘留（本條紀錄與 `docs/GAMEPLAY.md` 第九節歷史紀錄引述除外）；「返還 1 MP」只剩歷史紀錄引述。未本地測試：未跑完整對局、`npm run verify` 未在 VM 執行（待使用者本機跑）。
+- **`docs(m3-1)`: 移除「成功避險」定義中的「抵免傷害」一項**
+  - **問題原因**：「抵免傷害」唯一對應的能力是幼體絕境防禦，但那是被動自動觸發、已明確排除；排除後沒有其他自我抵免主動能力，分類一直留空。
+  - **修改目標**：避險定義只剩兩種：進鐘面後離開受罰位置（分針跳格）與改變出牌（秒針 S1/S2）；S1/S2 判定與幼體絕境防禦不動。
+  - **改動檔案**：`js/core/review_stats.js`、`docs/CHANGELOG.md`。
 
 ### 2026-12-10
 - **`docs(copy)`: 更正遊戲內文案「被吞噬」判定門檻為齒輪 < 0 才出局**
