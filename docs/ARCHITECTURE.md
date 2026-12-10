@@ -196,7 +196,7 @@ stateDiagram-v2
    - **HP**：遭受處決扣除 1 GP；時之惡與受詛者先以 `d6Die` 護盾承受（每次扣 2 點護盾；時之惡扣至 `< 0` 才破盾扣 1 GP，受詛者降至 `≤ 0` 扣 1 GP）。
    - **Max MP**：`player.mana` 上限取 `player.roundStartGearCards`（本局開局 GP 快照）；局內 GP 扣減不改變上限，下一局重新發牌時才更新。舊存檔缺少該欄位時，以當前 `gearCards` 作相容退路。
    - **對局積分**：每局結束時，未「被吞噬」者的剩餘 GP 1:1 計入 `score`；「被吞噬」者當局計 0 分。
-2. **離鐘面絕對保護 (Off-Clock-Face Protection)**：
+2. **未取得小時卡的站位處理 (Position Retention Without Drafting)**：
    - 僅當回合分鐘卡前 2 名會取得小時卡並更新位置；第 3 名及以後維持上一回合位置，若 `currentClockPosition` 仍為數字，且角色未出局，仍可能成為階段 5 受罰候選。
 3. **處決規則 (`sinTargetingMode`)**：
    - **`default`（預設）**：鐘面上刻度數值最大（最接近 12）的玩家受罰。
