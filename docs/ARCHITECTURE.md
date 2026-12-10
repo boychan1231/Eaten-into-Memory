@@ -193,7 +193,7 @@ stateDiagram-v2
 
 1. **GP（生命齒輪）三位一體**：
    - **HP**：遭受處決扣除 1 GP；時之惡與受詛者先以 `d6Die` 護盾承受（每次扣 2 點護盾；時之惡扣至 `< 0` 才破盾扣 1 GP，受詛者降至 `≤ 0` 扣 1 GP）。
-   - **Max MP**：`player.mana` 上限永遠等於當前 `player.gearCards`（`maxMP = Math.max(0, Math.floor(player.gearCards))`）。
+   - **Max MP**：`player.mana` 上限等於開局時的齒輪數值。
    - **對局積分**：每局結束時，未「被吞噬」者的剩餘 GP 1:1 計入 `score`；「被吞噬」者當局計 0 分。
 2. **離鐘面絕對保護 (Off-Clock-Face Protection)**：
    - 僅當回合分鐘卡前 2 名會取得小時卡並進入鐘面（`currentClockPosition !== null`）；未進入鐘面者 100% 免疫當回合處決。
