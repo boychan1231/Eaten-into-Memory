@@ -205,7 +205,7 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
     const manaChip = document.querySelector('.human-top-bar .resource-chip--mana');
     if (manaChip) {
         manaChip.classList.add('has-mech-gauge');
-        manaChip.innerHTML = createManaGaugeHtml(humanPlayer.mana, humanPlayer.gearCards, false, 'h-mana');
+        manaChip.innerHTML = createManaGaugeHtml(humanPlayer.mana, (window.ReviewStats && window.ReviewStats.getMpCap) ? window.ReviewStats.getMpCap(humanPlayer) : (typeof humanPlayer.roundStartGearCards === 'number' ? humanPlayer.roundStartGearCards : humanPlayer.gearCards), false, 'h-mana');
         if (shouldDelayInitialGpReveal) {
             manaChip.style.opacity = '0';
             const manaNumEl = document.getElementById('h-mana');
