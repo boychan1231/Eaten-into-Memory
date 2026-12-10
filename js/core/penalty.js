@@ -14,9 +14,6 @@ function handleDiceDeduction(player) {
             player.gearCards--;
             player.lastShieldOutcome = 'broken';
 
-            if (player.mana > player.gearCards) {
-                player.mana = Math.max(0, player.gearCards);
-            }
             gearCardDeducted = true;
             appLogger.log(`【${player.type}】護盾耗盡，扣除 1 齒局。`);
 
@@ -36,9 +33,6 @@ function handleDiceDeduction(player) {
     } else {
         player.gearCards--;
         player.lastShieldOutcome = 'broken';
-        if (player.mana > player.gearCards) {
-            player.mana = Math.max(0, player.gearCards);
-        }
         gearCardDeducted = true;
         appLogger.log(`【${player.type}】無可用護盾，扣除 1 齒局。`);
         if (player.type === '時之惡') {
@@ -271,9 +265,6 @@ function deductGearCards(gameState) {
             player.gearCards--;
             _reviewPenalizedIds.push(player.id);
             
-            // MP 不能超過當前齒局數
-            if (player.mana > player.gearCards) player.mana = Math.max(0, player.gearCards);
-            
             appLogger.log(`【時魔】${player.name} (${modeText}) 扣除 1 齒局 (剩餘: ${player.gearCards})。`);
 
         } else if (player.type === '受詛者' || player.type === '時之惡') {
@@ -282,7 +273,6 @@ function deductGearCards(gameState) {
         } else if (player.type === '天使') {
             player.gearCards--;
             _reviewPenalizedIds.push(player.id);
-            if (player.mana > player.gearCards) player.mana = Math.max(0, player.gearCards);
             appLogger.log(`【天使】${player.name} (${modeText}) 扣除 1 齒局 (剩餘: ${player.gearCards})。`);
         }
     });
