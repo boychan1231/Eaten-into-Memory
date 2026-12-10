@@ -317,6 +317,9 @@ class GameState {
             ...role,
             hand: [],
             gearCards: 0,
+            // MP 上限取開局齒輪數（局內不變）：每局開局由 initializeGame／endGameRound
+            // 發牌時寫入 roundStartGearCards；此處先給預設值 0。
+            roundStartGearCards: 0,
             hourCards: [],
             roleCard: role.name,
 			// 加入 ID 判斷，確保受詛者一定有護盾
@@ -634,6 +637,8 @@ function initializeGame(roles = null) {
         const initialGear = gameState.originalGearSets[index];
         player.gearCards = initialGear; 
         player.mana = isPure ? 0 : player.gearCards;
+        // MP 上限即本局開局齒輪數（局內不隨扣齒輪增減），供回能與 M3-1 mpMax 取用。
+        player.roundStartGearCards = player.gearCards;
         
         if (player.type === '時之惡') {
             player.d6Die = Math.max(2, Math.min(player.gearCards, 6)); 
