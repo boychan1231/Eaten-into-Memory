@@ -5,6 +5,11 @@
 ---
 
 ### 2026-12-10
+- **`test(verify)`: 擴充分階段驗證至 12 關，新增每局回顧獨立測試關卡**
+  - **問題原因**：[`scripts/checks/stage1_syntax.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage1_syntax.js) 尚未納入近期新增的 `review_stats.js`、`save_code.js` 與 `ui_online_lobby.js`，且「每局回顧」功能尚無獨立可單獨執行的 `--stage=N` 自動化測試關卡。
+  - **修改目標**：維持各關卡職責單一，補齊關卡 1 語法檢查清單並新增關卡 12（[`scripts/checks/stage12_review_stats.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage12_review_stats.js)），專門驗證 `ReviewStats` 收集、避險判定、MP 比例統計、快照凍結與 `renderPostGameReviewHtml` 渲染。
+  - **改動檔案**：新增 `scripts/checks/stage12_review_stats.js`；修改 `scripts/checks/stage1_syntax.js`、`scripts/verify.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：新增測試一律獨立拆為新關卡並支援 `node scripts/verify.js --stage=12` 單獨執行，避免讓既有不相關關卡膨脹或耦合。
 - **`feat(m3-1)`: 每局回顧——局結算彈窗下方顯示三個數字**
   - **問題原因**：局結算彈窗只顯示排名與得分，玩家看不到自己這局在高刻度被扣了幾次、有沒有成功避險、MP 花得值不值得，無法從每局經驗調整打法。
   - **修改目標**：每局結束時在 `showRoundReadyModal` 排行榜下方顯示「本局回顧」區：被時惡吞噬幾次、成功避險幾次、MP 用在關鍵回合的比例。只做每局回顧，整場回顧不在本次範圍；最終局（B）：同一區回顧也在終局面板排行榜下方顯示，顯示的是最後一局的每局回顧，不是整場加總。
