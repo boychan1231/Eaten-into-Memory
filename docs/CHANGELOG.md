@@ -5,6 +5,12 @@
 ---
 
 ### 2026-12-11
+- **`fix(rules)`: 移除秒針雙牌伏擊避險回饋（未進鐘面不再返還 1 MP）**
+  - **問題原因**：秒針發動雙牌伏擊後若最終未進入前兩名（未上鐘面），系統返還 1 MP；使用者決定整個返還機制拿掉，發動後不論是否進鐘面都不再返還。
+  - **修改目標**：移除避險回饋整段邏輯與相關文案；雙牌伏擊本身（暗蓋 2 張分鐘卡、翻牌後二選一、另一張退回手牌、消耗 3 MP／3P 2 MP）不變。
+  - **改動檔案**：`js/core/game.js`（移除返還邏輯與人類發動點的 `usedSecondHandDoubleThisTurn` 旗標設定）、`js/core/ai_engine.js`（移除 AI 發動點 3 處同名旗標設定）；`locales/zh-TW.js`、`locales/en-US.js`（雙牌伏擊說明，中英文同步）、`js/ui/tutorial_mode.js`（秒針得分指南）、`docs/GAMEPLAY.md`、`docs/GAME_MANUAL.md`（雙牌伏擊說明與階段 3 揭牌說明）；`docs/CHANGELOG.md`。
+  - **防踩雷決策**：旗標 `usedSecondHandDoubleThisTurn` 只為返還機制而存在，確認 M3-1 的秒針避險判定（`secondHandPending`／`recordCardSwitch`）不依賴它才整支移除；`stage9_ability_ai.js` 互換測試斷言該旗標為 `undefined`，移除後仍成立，不動測試；`docs/GAMEPLAY.md` 第九節歷史紀錄「秒針雙牌避險返還 MP（`f987959`）」與 `docs/CHANGELOG.md` 既有條目引述為歷史紀錄，不動。
+  - **驗證狀態**：改過的 `game.js`、`ai_engine.js`、`tutorial_mode.js`、`locales/zh-TW.js`、`locales/en-US.js` 通過 `node --check`；現行程式與文案 grep `usedSecondHandDoubleThisTurn`、`pickerIdSet`、「避險回饋」零殘留（本條紀錄與 `docs/GAMEPLAY.md` 第九節歷史紀錄引述除外）；「返還 1 MP」只剩歷史紀錄引述。未本地測試：未跑完整對局、`npm run verify` 未在 VM 執行（待使用者本機跑）。
 - **`docs(copy)`: 更正遊戲內第 3 名「絕對免傷」文案，對齊 PR #38 的規則更正**
   - **問題原因**：遊戲內文案多處寫第 3 名及以後「絕對免傷／完全免疫／不參與受罰／GP 毫髮無損」，與已由 PR #38 寫入 `docs/GAMEPLAY.md` 的正確規則不符：暗拍第 3 名只是拿不到小時卡，小時值不更新、維持上一回合的落子，階段 5 仍是受罰候選。
   - **修改目標**：把遊戲內文案改成正確規則：不拿小時卡、位置維持上一回合、仍可能受罰；打小牌只能避開落到新的高危刻度，上一回合的位置還在，並非絕對安全。中英文同步、意思一致。

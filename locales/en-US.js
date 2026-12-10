@@ -568,7 +568,7 @@
                     <div class="rules-detail-card" style="border-left:4px solid #00d2d3;">
                         <h3 style="color:#00d2d3;">Second Hand</h3>
                         <p><strong>Role:</strong> Delay the choice of the Minute Card to play, or swap the played value between 1 and 60 when eligible.</p>
-                        <p><strong>Active — Double-Card Ambush:</strong> Commit 2 Minute Cards face-down, then choose one after other players reveal; the unselected card returns to hand. Costs 3 MP in 5P/4P and 2 MP in 3P. If the Second Hand does not enter the clock face, 1 MP is refunded.</p>
+                        <p><strong>Active — Double-Card Ambush:</strong> Commit 2 Minute Cards face-down, then choose one after other players reveal; the unselected card returns to hand. Costs 3 MP in 5P/4P and 2 MP in 3P.</p>
                         <p><strong>Active — 1 / 60 Swap (1 MP):</strong> If 1 has already been played this game, play a held 60 as 1; if 60 has already been played, play a held 1 as 60.</p>
                         <p><strong>Restrictions:</strong> The swap requires the corresponding card in hand, at least 1 MP, and no other special ability used during the current turn.</p>
                     </div>

@@ -760,7 +760,6 @@ function makeAIChoice3P(player, gameState) {
                 player.hand.splice(altIdx, 1);
                 player.mana -= SEC_COST;
                 player.specialAbilityUsed = true;
-                player.usedSecondHandDoubleThisTurn = true;
                 if (window.gameAudio) window.gameAudio.playAbility();
                 appLogger.log(`⧖【秒針】${player.name} (3P AI) 耗用 ${SEC_COST} MP，蓋放 2 張分鐘卡（翻牌後二選一）。`);
                 return {
@@ -791,7 +790,6 @@ function makeAIChoice(player, gameState) {
                     const backupCard = player.hand.splice(nextBackupIdx, 1)[0];
                     player.mana -= COST;
                     player.specialAbilityUsed = true;
-                    player.usedSecondHandDoubleThisTurn = true;
                     if (window.gameAudio) window.gameAudio.playAbility();
                     appLogger.log(`⧖【秒針】${player.name} (AI) 耗用 ${COST} MP，蓋放 2 張分鐘卡（翻牌後二選一）。`);
                     return { type: 'seconds_pending', options: [keepCard, backupCard] };
@@ -1101,7 +1099,6 @@ function makeAIChoice(player, gameState) {
 				player.hand.splice(altIdx, 1);
 				player.mana -= COST;
 				player.specialAbilityUsed = true;
-				player.usedSecondHandDoubleThisTurn = true;
 				if (window.gameAudio) window.gameAudio.playAbility();
 				appLogger.log(`⧖【秒針】${player.name} (AI) 耗用 ${COST} MP，蓋放 2 張分鐘卡（翻牌後二選一）。`);
 				return {

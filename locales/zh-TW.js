@@ -584,7 +584,7 @@
                     <div class="rules-detail-card" style="border-left:4px solid #00d2d3;">
                         <h3 style="color:#00d2d3;">秒針（Second Hand）</h3>
                         <p><strong>角色定位：</strong>延後決定實際打出的分鐘卡，或在符合條件時互換 1 與 60 的出牌數值。</p>
-                        <p><strong>主動－雙牌伏擊：</strong>暗蓋 2 張分鐘卡，待其他玩家翻牌後再選擇其中 1 張打出，另一張退回手牌。5P／4P 消耗 3 MP，3P 消耗 2 MP；若最終未進入鐘面，返還 1 MP。</p>
+                        <p><strong>主動－雙牌伏擊：</strong>暗蓋 2 張分鐘卡，待其他玩家翻牌後再選擇其中 1 張打出，另一張退回手牌。5P／4P 消耗 3 MP，3P 消耗 2 MP。</p>
                         <p><strong>主動－1／60 互換打出（1 MP）：</strong>本局已打出 1，可將手牌中的 60 當作 1 打出；本局已打出 60，則可將手牌中的 1 當作 60 打出。</p>
                         <p><strong>使用限制：</strong>互換能力須持有對應手牌、MP 至少為 1，且本回合尚未使用其他特殊能力。</p>
                     </div>
