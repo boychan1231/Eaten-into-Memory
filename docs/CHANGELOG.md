@@ -5,6 +5,11 @@
 ---
 
 ### 2026-12-10
+- **`docs(GAMEPLAY)`: 更正第 3 名及以後並非免疫受罰**
+  - **問題原因**：文件多處寫第 3 名以後「不上鐘面、免疫受罰／完全不參與階段 5 處決／齒輪 100% 毫髮無損」，與實際流程及程式不符：暗拍第 3 名只是拿不到小時卡，小時值不更新、維持上一回合的落子，階段 5 仍可能受罰。
+  - **修改目標**：把文件改成正確規則：不拿小時卡、位置不更新維持上一回合、仍是階段 5 受罰候選；同步修正流程圖、階段 3、對照表、階段 5 候選範圍說明與第八節實戰心法。
+  - **改動檔案**：`docs/GAMEPLAY.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：階段 5 受罰候選以程式為準——所有未出局且有數值位置（`currentClockPosition` 為數字）的玩家，不以「本回合有沒有進鐘面」劃分。
 - **`test(verify)`: 擴充分階段驗證至 12 關，新增每局回顧獨立測試關卡**
   - **問題原因**：[`scripts/checks/stage1_syntax.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage1_syntax.js) 尚未納入近期新增的 `review_stats.js`、`save_code.js` 與 `ui_online_lobby.js`，且「每局回顧」功能尚無獨立可單獨執行的 `--stage=N` 自動化測試關卡。
   - **修改目標**：維持各關卡職責單一，補齊關卡 1 語法檢查清單並新增關卡 12（[`scripts/checks/stage12_review_stats.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage12_review_stats.js)），專門驗證 `ReviewStats` 收集、避險判定、MP 比例統計、快照凍結與 `renderPostGameReviewHtml` 渲染。
