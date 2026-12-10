@@ -346,6 +346,11 @@ function openModal(overlay, focusTarget) {
         || getFocusableElement(overlay);
     if (focusEl && typeof focusEl.focus === 'function') {
         try { focusEl.focus(); } catch (_) {}
+    } else if (typeof overlay.focus === 'function') {
+        if (typeof overlay.getAttribute === 'function' && overlay.getAttribute('tabindex') === null && typeof overlay.setAttribute === 'function') {
+            overlay.setAttribute('tabindex', '-1');
+        }
+        try { overlay.focus(); } catch (_) {}
     }
 
     checkGameCountdownState();
@@ -362,6 +367,25 @@ function closeModal(overlay) {
     }
 
     const previousFocus = modalFocusMap.get(overlay);
+    modalFocusMap.delete(overlay);
+    const idx = modalOpenOrder.indexOf(overlay);
+    if (idx >= 0) modalOpenOrder.splice(idx, 1);
+
+    overlay.style.display = 'none';
+    overlay.classList.add('hidden');
+    overlay.setAttribute('aria-hidden', 'true');
+
+    // 若關閉後仍有其他開啟中的頂層彈窗，優先將焦點移回新頂層彈窗
+    const nextTopOverlay = modalOpenOrder.length > 0 ? modalOpenOrder[modalOpenOrder.length - 1] : null;
+    if (nextTopOverlay) {
+        const nextFocus = getFocusableElement(nextTopOverlay) || nextTopOverlay;
+        if (nextFocus && typeof nextFocus.focus === 'function') {
+            try { nextFocus.focus(); } catch (_) {}
+        }
+        checkGameCountdownState();
+        return;
+    }
+
     const canRestoreFocus = Boolean(
         previousFocus &&
         document.body &&
@@ -392,14 +416,6 @@ function closeModal(overlay) {
             try { fallbackEl.focus(); } catch (_) {}
         }
     }
-
-    overlay.style.display = 'none';
-    overlay.classList.add('hidden');
-    overlay.setAttribute('aria-hidden', 'true');
-
-    modalFocusMap.delete(overlay);
-    const idx = modalOpenOrder.indexOf(overlay);
-    if (idx >= 0) modalOpenOrder.splice(idx, 1);
 
     checkGameCountdownState();
 }

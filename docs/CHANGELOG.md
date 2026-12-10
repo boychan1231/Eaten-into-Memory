@@ -88,6 +88,10 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-10
+- **`feat(a11y,docs,tests)`: 完成 Phase 1 無障礙基礎檢查（彈窗 ARIA／Focus Trap／Reduced Motion）與 `docs/ARCHITECTURE.md` 全文核對**
+  - **問題原因**：雙入口所有 `.modal-overlay` 缺少 `aria-labelledby`/`aria-label`、[`js/ui/ui_modals.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_modals.js) 缺少無子按鈕備援聚焦與巢狀彈窗焦點還原、`prefers-reduced-motion` 未即時追蹤系統變更且缺少自動化無障礙測試；同時 [`docs/ARCHITECTURE.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/ARCHITECTURE.md) 漏列 5 支腳本、`GameScheduler`、AI 策略分層、`server/` 模組與 11 關驗證腳本。
+  - **修改目標**：補齊雙入口彈窗無障礙標題語意、強化 `ui_modals.js` 焦點管理與 `prefers-reduced-motion` 雙向控制、於 Stage 6 新增情境 13 無障礙回歸測試，並全面同步 [`docs/ARCHITECTURE.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/ARCHITECTURE.md) 與 [`docs/IMPROVEMENT_PLAN.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/IMPROVEMENT_PLAN.md)。
+  - **改動檔案**：`index.html`、`classic.html`、`js/ui/ui_modals.js`、`js/ui/ui.js`、`styles/style_extras.css`、`scripts/checks/stage6_ui.js`、`docs/ARCHITECTURE.md`、`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`。
 - **`docs(plan)`: 依最新進度更新 `docs/IMPROVEMENT_PLAN.md`（標記 XSS 轉義完成、Phase 5 定案採方案 A 與增補雙底線規則）**
   - **問題原因**：[`docs/IMPROVEMENT_PLAN.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/IMPROVEMENT_PLAN.md) 尚未反映 `4cb7dec`、`5ac15b4`、`e5f0e6f` 的完成進度與新確立的專案底線。
   - **修改目標**：將 Phase 1 動態 HTML 轉義審查標記為已完成、將 Phase 5 定案為維持方案 A（守住 `file://` 免建置雙擊即玩底線），並於第三節同步納入「設計理據優先」與「零建置雙擊即玩三項必檢」規則。

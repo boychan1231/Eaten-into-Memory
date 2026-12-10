@@ -2416,7 +2416,16 @@ body.reduced-motion *::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    body.screen-damage-shake {
+    body:not(.reduced-motion-disabled),
+    body:not(.reduced-motion-disabled) *,
+    body:not(.reduced-motion-disabled) *::before,
+    body:not(.reduced-motion-disabled) *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    body:not(.reduced-motion-disabled).screen-damage-shake {
         animation: none !important;
     }
 }

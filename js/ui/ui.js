@@ -983,29 +983,48 @@ document.addEventListener('DOMContentLoaded', () => {
     // 監聽設定頁中的「減少動態效果（無障礙）」開關
     const reducedMotionToggleEl = document.getElementById('reduced-motion-toggle');
     {
+        const applyReducedMotionState = (isEnabled, isExplicitPreference) => {
+            window.UI_CONFIG = window.UI_CONFIG || {};
+            window.UI_CONFIG.REDUCED_MOTION = !!isEnabled;
+            if (document.body && document.body.classList) {
+                document.body.classList.toggle('reduced-motion', !!isEnabled);
+                document.body.classList.toggle('reduced-motion-disabled', Boolean(isExplicitPreference && !isEnabled));
+            }
+            if (reducedMotionToggleEl) {
+                reducedMotionToggleEl.checked = !!isEnabled;
+            }
+        };
+
         let reducedEnabled = false;
+        let hasSavedReducedPref = false;
+        let reducedMql = null;
         try {
             const savedReduced = localStorage.getItem('eaten_reduced_motion');
             if (savedReduced !== null) {
+                hasSavedReducedPref = true;
                 reducedEnabled = (savedReduced === 'true');
             } else if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-                reducedEnabled = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                reducedMql = window.matchMedia('(prefers-reduced-motion: reduce)');
+                reducedEnabled = !!(reducedMql && reducedMql.matches);
             }
         } catch (_) {}
-        window.UI_CONFIG = window.UI_CONFIG || {};
-        window.UI_CONFIG.REDUCED_MOTION = reducedEnabled;
-        if (document.body) {
-            document.body.classList.toggle('reduced-motion', reducedEnabled);
-        }
-        if (reducedMotionToggleEl) {
-            reducedMotionToggleEl.checked = reducedEnabled;
-            reducedMotionToggleEl.addEventListener('change', (e) => {
-                const isEnabled = e.target.checked;
-                window.UI_CONFIG = window.UI_CONFIG || {};
-                window.UI_CONFIG.REDUCED_MOTION = isEnabled;
-                if (document.body) {
-                    document.body.classList.toggle('reduced-motion', isEnabled);
+
+        applyReducedMotionState(reducedEnabled, hasSavedReducedPref);
+
+        if (reducedMql && typeof reducedMql.addEventListener === 'function') {
+            reducedMql.addEventListener('change', (evt) => {
+                let savedNow = null;
+                try { savedNow = localStorage.getItem('eaten_reduced_motion'); } catch (_) {}
+                if (savedNow === null) {
+                    applyReducedMotionState(!!evt.matches, false);
                 }
+            });
+        }
+
+        if (reducedMotionToggleEl) {
+            reducedMotionToggleEl.addEventListener('change', (e) => {
+                const isEnabled = !!e.target.checked;
+                applyReducedMotionState(isEnabled, true);
                 try {
                     localStorage.setItem('eaten_reduced_motion', String(isEnabled));
                 } catch (_) {}

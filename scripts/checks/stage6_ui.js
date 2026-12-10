@@ -820,8 +820,178 @@ export function stage6UiModulesSmokeTest() {
                 uiDoc.querySelector = origQuerySel12;
             }
         }
+
+        // 情境 13：無障礙彈窗 ARIA、焦點管理、Focus Trap、Esc 關閉與 Reduced Motion 回歸測試
+        {
+            // 1) 靜態檢核雙入口 HTML 所有 .modal-overlay 均具 role="dialog"、aria-modal="true" 及 aria-labelledby/aria-label
+            for (const htmlFile of ['index.html', 'classic.html']) {
+                const html = readProjectFile(htmlFile);
+                const modalTags = html.match(/<div\b[^>]*class="[^"]*\bmodal-overlay\b[^"]*"[^>]*>/g) || [];
+                assert(modalTags.length >= 10, `[情境 13] ${htmlFile} 應包含至少 10 個 .modal-overlay`);
+                for (const tag of modalTags) {
+                    assert(/role="dialog"/.test(tag), `[情境 13] ${htmlFile} 彈窗缺少 role="dialog": ${tag}`);
+                    assert(/aria-modal="true"/.test(tag), `[情境 13] ${htmlFile} 彈窗缺少 aria-modal="true": ${tag}`);
+                    assert(/aria-label(?:ledby)?="[^"]+"/.test(tag), `[情境 13] ${htmlFile} 彈窗缺少 aria-labelledby 或 aria-label: ${tag}`);
+                }
+            }
+
+            // 2) 實測 ui_modals.js：openModal 焦點移入、Tab/Shift+Tab Focus Trap、Esc 與 data-no-esc、closeModal 焦點還原
+            const keydownHandlers = [];
+            const modalDoc = {
+                activeElement: null,
+                body: {
+                    contains(el) { return el === triggerBtn || el === modalA || el === btnFirst || el === btnLast || el === modalNoEsc; },
+                    focus() { modalDoc.activeElement = modalDoc.body; }
+                },
+                documentElement: { setAttribute() {}, style: { setProperty() {} } },
+                addEventListener(ev, fn) { if (ev === 'keydown') keydownHandlers.push(fn); },
+                getElementById: () => null,
+                querySelector: () => null,
+                querySelectorAll: () => []
+            };
+            const makeFocusableBtn = (id) => ({
+                id,
+                disabled: false,
+                offsetParent: {},
+                style: {},
+                getAttribute: () => null,
+                closest: () => null,
+                focus() { modalDoc.activeElement = this; },
+                blur() { if (modalDoc.activeElement === this) modalDoc.activeElement = modalDoc.body; }
+            });
+            const triggerBtn = makeFocusableBtn('trigger-btn');
+            const btnFirst = makeFocusableBtn('modal-first-btn');
+            const btnLast = makeFocusableBtn('modal-last-btn');
+
+            const makeModalOverlay = (id, focusables, noEsc = false) => {
+                const attrs = { role: 'dialog', 'aria-modal': 'true', 'aria-hidden': 'true' };
+                if (noEsc) attrs['data-no-esc'] = 'true';
+                const cls = new Set(['modal-overlay', 'hidden']);
+                return {
+                    id,
+                    style: { display: 'none', setProperty() {} },
+                    classList: {
+                        add: c => cls.add(c),
+                        remove: c => cls.delete(c),
+                        contains: c => cls.has(c)
+                    },
+                    getAttribute: k => (k in attrs ? attrs[k] : null),
+                    setAttribute: (k, v) => { attrs[k] = String(v); },
+                    querySelector: () => null,
+                    querySelectorAll: () => focusables,
+                    contains: el => el === this || focusables.includes(el),
+                    focus() { modalDoc.activeElement = this; }
+                };
+            };
+            const modalA = makeModalOverlay('a11y-modal-a', [btnFirst, btnLast], false);
+            const modalNoEsc = makeModalOverlay('a11y-modal-no-esc', [], true);
+
+            const modalCtx = {
+                console,
+                document: modalDoc,
+                localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+                addEventListener() {},
+                getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', position: 'static' })
+            };
+            modalCtx.window = modalCtx;
+            vm.createContext(modalCtx);
+            vm.runInContext(readProjectFile('js/ui/ui_modals.js'), modalCtx);
+
+            modalDoc.activeElement = triggerBtn;
+            modalCtx.openModal(modalA);
+            assert.equal(modalA.getAttribute('aria-hidden'), 'false', '[情境 13] openModal 應設 aria-hidden="false"');
+            assert.equal(modalDoc.activeElement, btnFirst, '[情境 13] openModal 應將焦點移入第一個可聚焦元素');
+
+            // Tab 於最後一顆按鈕時循環回第一顆
+            modalDoc.activeElement = btnLast;
+            let tabPrevented = false;
+            keydownHandlers[0]({ key: 'Tab', shiftKey: false, preventDefault() { tabPrevented = true; } });
+            assert.equal(tabPrevented, true, '[情境 13] Focus Trap 於尾端按 Tab 應攔截預設行為');
+            assert.equal(modalDoc.activeElement, btnFirst, '[情境 13] Focus Trap 於尾端按 Tab 應循環回第一顆按鈕');
+
+            // Shift+Tab 於第一顆按鈕時循環回最後一顆
+            let shiftTabPrevented = false;
+            keydownHandlers[0]({ key: 'Tab', shiftKey: true, preventDefault() { shiftTabPrevented = true; } });
+            assert.equal(shiftTabPrevented, true, '[情境 13] Focus Trap 於首端按 Shift+Tab 應攔截預設行為');
+            assert.equal(modalDoc.activeElement, btnLast, '[情境 13] Focus Trap 於首端按 Shift+Tab 應循環回最後一顆按鈕');
+
+            // 開啟無子按鈕且 data-no-esc="true" 的巢狀彈窗：應備援聚焦彈窗本身，且 Esc 不可關閉
+            modalCtx.openModal(modalNoEsc);
+            assert.equal(modalNoEsc.getAttribute('tabindex'), '-1', '[情境 13] 無可聚焦子按鈕時應設 tabindex="-1"');
+            assert.equal(modalDoc.activeElement, modalNoEsc, '[情境 13] 無可聚焦子按鈕時應備援聚焦彈窗本身');
+            keydownHandlers[0]({ key: 'Escape', preventDefault() {} });
+            assert.equal(modalNoEsc.getAttribute('aria-hidden'), 'false', '[情境 13] data-no-esc="true" 彈窗不得被 Esc 關閉');
+
+            // 關閉巢狀彈窗後，焦點應優先回到下層仍開啟的 modalA
+            modalCtx.closeModal(modalNoEsc);
+            assert.equal(modalNoEsc.getAttribute('aria-hidden'), 'true', '[情境 13] closeModal 應設 aria-hidden="true"');
+            assert.equal(modalDoc.activeElement, btnFirst, '[情境 13] 關閉巢狀彈窗後應將焦點移回下層頂端彈窗');
+
+            // 按 Esc 關閉 modalA 後，焦點應還原到原本的 triggerBtn
+            keydownHandlers[0]({ key: 'Escape', preventDefault() {} });
+            assert.equal(modalA.getAttribute('aria-hidden'), 'true', '[情境 13] 可關閉彈窗按 Esc 應關閉');
+            assert.equal(modalDoc.activeElement, triggerBtn, '[情境 13] 關閉最底層彈窗後應還原至原本觸發焦點');
+
+            // 3) 實測 Reduced Motion：預設尊重 prefers-reduced-motion: reduce，且手動關閉後寫入 localStorage 並套用 override class
+            const rmListeners = {};
+            const rmToggle = { checked: false, addEventListener(ev, fn) { rmListeners[ev] = fn; } };
+            const bodyClasses = new Set();
+            const rmStorage = new Map();
+            let mqlChangeCb = null;
+            const rmCtx = {
+                console, setTimeout, clearTimeout,
+                document: {
+                    addEventListener(ev, fn) { if (ev === 'DOMContentLoaded') this._ready = fn; },
+                    getElementById: (id) => (id === 'reduced-motion-toggle' ? rmToggle : null),
+                    querySelectorAll: () => [],
+                    querySelector: () => null,
+                    body: {
+                        classList: {
+                            add: c => bodyClasses.add(c),
+                            remove: c => bodyClasses.delete(c),
+                            toggle: (c, force) => (force ? bodyClasses.add(c) : bodyClasses.delete(c)),
+                            contains: c => bodyClasses.has(c)
+                        },
+                        addEventListener() {}
+                    }
+                },
+                location: { search: '' },
+                localStorage: {
+                    getItem: k => (rmStorage.has(k) ? rmStorage.get(k) : null),
+                    setItem: (k, v) => rmStorage.set(k, String(v)),
+                    removeItem: k => rmStorage.delete(k)
+                },
+                matchMedia: (q) => ({
+                    matches: q === '(prefers-reduced-motion: reduce)',
+                    addEventListener(ev, fn) { if (ev === 'change') mqlChangeCb = fn; }
+                }),
+                appLogger: { log() {}, warn() {}, error() {} },
+                uiState: {},
+                GAME_CONFIG: { gameMode: '5P', enableAbilities: true },
+                UI_CONFIG: {},
+                setupTabNavigation() {},
+                bindSelectionButtons() {},
+                bindModalControls() {},
+                openModal() {},
+                closeModal() {}
+            };
+            rmCtx.window = rmCtx;
+            vm.createContext(rmCtx);
+            vm.runInContext(readProjectFile('js/ui/ui.js'), rmCtx);
+            try { rmCtx.document._ready(); } catch (_) {}
+            assert.equal(rmCtx.UI_CONFIG.REDUCED_MOTION, true, '[情境 13] 未存偏好時應尊重系統 prefers-reduced-motion: reduce');
+            assert.equal(bodyClasses.has('reduced-motion'), true, '[情境 13] 應自動加上 body.reduced-motion');
+            assert.equal(rmToggle.checked, true, '[情境 13] 設定開關應同步勾選');
+            assert.equal(typeof mqlChangeCb, 'function', '[情境 13] 應監聽系統 prefers-reduced-motion 即時變更');
+            // 手動關閉開關
+            rmToggle.checked = false;
+            rmListeners.change({ target: rmToggle });
+            assert.equal(rmCtx.UI_CONFIG.REDUCED_MOTION, false, '[情境 13] 手動關閉後 REDUCED_MOTION 應為 false');
+            assert.equal(rmStorage.get('eaten_reduced_motion'), 'false', '[情境 13] 手動切換應持久化至 localStorage');
+            assert.equal(bodyClasses.has('reduced-motion-disabled'), true, '[情境 13] 明確關閉時應加上 body.reduced-motion-disabled 覆寫系統預設');
+        }
     }
 
-    return `9 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護與 XSS 轉義回歸測試全數通過`;
+    return `9 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;
 }
 

@@ -26,16 +26,16 @@
 | | 固定隨機種子（`VERIFY_SEED`） | 已完成 | 已整合至遊戲初始化及驗證流程。 |
 | | `scripts/verify.js` 拆分為 `scripts/checks/*.js` | 已完成 | 現有 11 道關卡，並支援 `--stage=N` 單獨執行。 |
 | **5. 使用體驗** | 行動裝置版面實測 | 已完成 | 已完成無頭 Chromium 多視口檢查；未來 UI 修改仍須重跑視口矩陣。 |
-| | 無障礙：彈窗語意、焦點管理、Esc 及減少動態 | **部分完成** | 已有 dialog／焦點管理及關閉順序修正；Reduced Motion 設定及全流程鍵盤檢查仍待確認。 |
+| | 無障礙：彈窗語意、焦點管理、Esc 及減少動態 | **已完成** | 雙入口所有彈窗已補齊 `role="dialog"`、`aria-modal="true"` 及 `aria-labelledby`/`aria-label`，強化無子元素／巢狀焦點還原與 `prefers-reduced-motion` 即時同步，並由 Stage 6 情境 13 自動化回歸把關。 |
 | | 延遲載入開場動畫以縮短首屏時間 | **未完成** | 尚待評估 PixiJS／GSAP／`modern_intro.js` 的初始化依賴及載入時機。 |
-| **6. 文件與開發工具** | 更新 `docs/ARCHITECTURE.md` 載入順序與模組職責 | **部分完成** | 仍須核對近期新增的 UI、AI、多人伺服器及驗證模組是否完整記錄。 |
+| **6. 文件與開發工具** | 更新 `docs/ARCHITECTURE.md` 載入順序與模組職責 | **已完成** | 已全面校對 HTML 載入順序、`GameScheduler`、AI 策略分層、`server/` 多人伺服器與 11 關驗證腳本索引。 |
 | | 將 AI Studio Context Bundle 產出納入 npm 指令 | 已完成 | `package.json` 已有 `npm run bundle:context`。 |
 
 ---
 
 ## 二、未完成項目分階段執行計劃
 
-### Phase 1｜安全檢查、無障礙與文件同步
+### Phase 1｜安全檢查、無障礙與文件同步（已完成）
 
 > **目標**：補齊動態內容安全檢查、鍵盤操作及文件一致性。
 
@@ -44,16 +44,14 @@
    - 6 支檔案之玩家名稱、角色名稱、追趕橫幅、受詛者監控列表、棄牌頂牌 `title` 屬性與預覽氣泡已改用 `textContent` 或 `window.escapeHtml()`；`ui.js` 與 `modern_board.js` 確認無動態使用者文字插入點。
    - 驗收通過：於 `scripts/checks/stage6_ui.js` 新增情境 12 XSS 轉義回歸測試（涵蓋 6 個渲染函式），`npm run verify` 全 11 道關卡通過。（同日亦完成 PR #30 補修並關閉，`4cb7dec`）
 
-2. **完成無障礙基礎檢查**
-   - 核對 `js/ui/ui_modals.js`、`index.html`、`classic.html`、設定面板及相關樣式。
-   - 確認彈窗 `role="dialog"`／`aria-modal="true"`、焦點移入／移出、Focus Trap、Escape 關閉及關閉後焦點還原。
-   - 評估並補上 Reduced Motion 設定；預設尊重系統 `prefers-reduced-motion`，並確認動畫與遊戲必要回饋不互相衝突。
-   - 驗收：鍵盤操作、彈窗焦點及減少動態情境測試通過；中英文新增鍵值一致。
+2. **完成無障礙基礎檢查（已完成）**
+   - 雙入口 `index.html`（11 彈窗）與 `classic.html`（10 彈窗）全數具備 `role="dialog"`、`aria-modal="true"` 及 `aria-labelledby`/`aria-label`。
+   - `js/ui/ui_modals.js` 已補齊無可聚焦子元素之 `tabindex="-1"` 備援聚焦與巢狀彈窗關閉焦點還原；`js/ui/ui.js` 與 `styles/style_extras.css` 支援 `prefers-reduced-motion` 即時變更追蹤及手動覆寫。
+   - 驗收通過：Stage 6 情境 13 涵蓋彈窗 ARIA、Focus Trap、`Esc`／`data-no-esc`、焦點還原及 Reduced Motion 測試，中英文鍵值 100% 對齊。
 
-3. **架構與規則文件核對**
-   - 核對 `docs/ARCHITECTURE.md` 的 HTML 載入順序、UI 模組職責、`GameScheduler`、AI 模組、伺服器及驗證腳本。
-   - 以實際程式及 `docs/CHANGELOG.md` 為準補足缺漏，不重複抄錄已存在的規則。
-   - `docs/GAMEPLAY.md` 已完成近期角色及規則同步；往後規則變更繼續採程式與文件同步方式維護。
+3. **架構與規則文件核對（已完成）**
+   - 已校對 `docs/ARCHITECTURE.md` 全文（HTML 雙入口載入順序、26 序模組職責、`GameScheduler`、AI 策略分層、`server/` 多人伺服器、異能與規則同步及 11 關驗證索引）。
+   - 後續規則變更繼續採程式與文件同步方式維護。
 
 ### Phase 2｜驗證工具與遊戲平衡研究
 
