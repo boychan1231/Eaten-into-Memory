@@ -262,7 +262,7 @@
 | `MOVE_TOKEN` | 玩家選取小時卡或異能移動至鐘面刻度 | `{ "type": "MOVE_TOKEN", "seatId": "SM_1", "from": 4, "to": 9, "hourCard": { "number": 9, "isPrecious": false } }` |
 | `ABILITY_USED` | 玩家或 AI 發動角色異能 | `{ "type": "ABILITY_USED", "seatId": "SM_2", "ability": "MINUTE_HAND_MOVE", "detail": "cw" }` |
 | `UPDATE_GP_MP` | 玩家 GP 或 MP 數值發生變化 | `{ "type": "UPDATE_GP_MP", "seatId": "SM_1", "gearDelta": -1, "manaDelta": 0, "gearCards": 5, "mana": 3 }` |
-| `EATEN` | 玩家 GP 歸零或條件觸發遭到吞噬 | `{ "type": "EATEN", "seatId": "SM_Y", "name": "時魔幼體" }` |
+| `EATEN` | 玩家 GP 扣至負數（`-1`）或條件觸發遭到吞噬 | `{ "type": "EATEN", "seatId": "SM_Y", "name": "時魔幼體" }` |
 | `ROUND_ENDED` | 本局結束，進入跨局分數結算 | `{ "type": "ROUND_ENDED", "gameRound": 1, "scores": [{ "seatId": "SM_1", "score": 6 }, ...] }` |
 | `GAME_OVER` | 全場對局終結 | `{ "type": "GAME_OVER", "winners": ["SM_1"], "scores": [...] }` |
 

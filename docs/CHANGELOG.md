@@ -5,6 +5,11 @@
 ---
 
 ### 2026-12-10
+- **`docs(rules)`: 更正「被吞噬」判定門檻為齒輪 `< 0` 才出局，與程式一致**
+  - **問題原因**：`docs/GAMEPLAY.md` 寫「齒輪歸零且再次受傷」與「齒輪扣至 0 再次受創」即被吞噬，但程式 `js/core/penalty.js` 的 `checkEjectionAndWinCondition` 是齒輪 `< 0`（即 `-1`）才被吞噬，齒輪為 0 本身是安全的；`docs/MULTIPLAYER_PROTOCOL.md` 的 `EATEN` 事件觸發時機亦寫成「GP 歸零」，門檻同樣不符。
+  - **修改目標**：文件改成程式的寫法：齒輪扣至小於 0（即 `-1`）才被吞噬出局，齒輪為 0 時仍在場上、尚未出局，須再受一次傷害才會被吞噬。
+  - **改動檔案**：`docs/GAMEPLAY.md`（齒輪元件說明、階段 5 處決結算兩處）、`docs/MULTIPLAYER_PROTOCOL.md`（`EATEN` 事件觸發時機）、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：只改敘述門檻的部分，不改程式碼；與程式一致的敘述不動（例如時之惡飢餓懲罰「GP 低於 `0` 被吞噬」、`docs/GAME_MANUAL.md`「GP 已降至 `0` 且無護盾時再次受傷（扣至負數 `-1`）」）。`docs/GAMEPLAY.md` 另有未合併 PR #38（第 3 名受罰規則）在改同一文件，兩者段落不同，合併時依順序處理。
 - **`test(verify)`: 擴充分階段驗證至 12 關，新增每局回顧獨立測試關卡**
   - **問題原因**：[`scripts/checks/stage1_syntax.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage1_syntax.js) 尚未納入近期新增的 `review_stats.js`、`save_code.js` 與 `ui_online_lobby.js`，且「每局回顧」功能尚無獨立可單獨執行的 `--stage=N` 自動化測試關卡。
   - **修改目標**：維持各關卡職責單一，補齊關卡 1 語法檢查清單並新增關卡 12（[`scripts/checks/stage12_review_stats.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage12_review_stats.js)），專門驗證 `ReviewStats` 收集、避險判定、MP 比例統計、快照凍結與 `renderPostGameReviewHtml` 渲染。
