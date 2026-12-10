@@ -5,12 +5,6 @@
 ---
 
 ### 2026-12-11
-- **`fix(rules)`: 移除秒針雙牌伏擊避險回饋（未進鐘面不再返還 1 MP）**
-  - **問題原因**：秒針發動雙牌伏擊後若最終未進入前兩名（未上鐘面），系統返還 1 MP；使用者決定整個返還機制拿掉，發動後不論是否進鐘面都不再返還。
-  - **修改目標**：移除避險回饋整段邏輯與相關文案；雙牌伏擊本身（暗蓋 2 張分鐘卡、翻牌後二選一、另一張退回手牌、消耗 3 MP／3P 2 MP）不變。
-  - **改動檔案**：`js/core/game.js`（移除返還邏輯與人類發動點的 `usedSecondHandDoubleThisTurn` 旗標設定）、`js/core/ai_engine.js`（移除 AI 發動點 3 處同名旗標設定）；`locales/zh-TW.js`、`locales/en-US.js`（雙牌伏擊說明，中英文同步）、`js/ui/tutorial_mode.js`（秒針得分指南）、`docs/GAMEPLAY.md`、`docs/GAME_MANUAL.md`（雙牌伏擊說明與階段 3 揭牌說明）；`docs/CHANGELOG.md`。
-  - **防踩雷決策**：旗標 `usedSecondHandDoubleThisTurn` 只為返還機制而存在，確認 M3-1 的秒針避險判定（`secondHandPending`／`recordCardSwitch`）不依賴它才整支移除；`stage9_ability_ai.js` 互換測試斷言該旗標為 `undefined`，移除後仍成立，不動測試；`docs/GAMEPLAY.md` 第九節歷史紀錄「秒針雙牌避險返還 MP（`f987959`）」與 `docs/CHANGELOG.md` 既有條目引述為歷史紀錄，不動。
-  - **驗證狀態**：改過的 `game.js`、`ai_engine.js`、`tutorial_mode.js`、`locales/zh-TW.js`、`locales/en-US.js` 通過 `node --check`；現行程式與文案 grep `usedSecondHandDoubleThisTurn`、`pickerIdSet`、「避險回饋」零殘留（本條紀錄與 `docs/GAMEPLAY.md` 第九節歷史紀錄引述除外）；「返還 1 MP」只剩歷史紀錄引述。未本地測試：未跑完整對局、`npm run verify` 未在 VM 執行（待使用者本機跑）。
 - **`fix(rules)`: MP 上限兩處對齊開局齒輪數**
   - **問題原因**：已確認規則是 MP 上限在開局時以齒輪數決定，局內不再增減；但仍有三處用「當前齒輪數」當 MP 上限：(1) `js/core/penalty.js` 2.5 節時之惡單獨受罰回能以 `sinPlayer.gearCards` 為上限，齒輪被扣後回能跟著變少；(2) M3-1 `recordAbility` 記錄的 `mpMax` 取能力發動當時的 `player.gearCards`，另有 7 處呼叫點直接傳入當前齒輪數算出的 `mpMax`；(3) `js/core/game.js` `endGameRound` 時之惡飢餓懲罰後把 `sinPlayer.mana` 箝制到當前齒輪數。
   - **修改目標**：前兩處上限都改成開局齒輪數；第 3 處移除箝制，扣齒輪後 MP 維持不變。新增玩家欄位 `player.roundStartGearCards`：`GameState` 建構時預設 0，`initializeGame`（首局）與 `endGameRound` 發下一局手牌時（次局起）隨 `player.mana` 賦值一併寫入；`save_code.js` 匯出時一併保存，舊存檔讀入缺失時兩處以當前齒輪數為退路，不報錯。
@@ -29,6 +23,12 @@
   - **改動檔案**：`js/core/penalty.js`（`handleDiceDeduction` 破盾與無盾兩處、階段 5 時魔扣齒輪處、天使扣齒輪處）、`docs/CHANGELOG.md`。
   - **防踩雷決策**：只移除箝制邏輯，齒輪扣除、護盾、吞噬判定（齒輪 < 0 才被吞噬）、幼體防禦、出局後 MP 歸零皆不動；`js/core/game_setup.js` 的 `player.mana` 開局賦值不動；M3-1 PR #37 的檔案不動。
   - **驗證狀態**：改過的 `penalty.js` 通過 `node --check`；全文 grep 箝制寫法零殘留。未本地測試：未跑完整對局；`npm run verify` 未在 VM 執行（待使用者本機跑）。
+- **`fix(rules)`: 移除秒針雙牌伏擊避險回饋（未進鐘面不再返還 1 MP）**
+  - **問題原因**：秒針發動雙牌伏擊後若最終未進入前兩名（未上鐘面），系統返還 1 MP；使用者決定整個返還機制拿掉，發動後不論是否進鐘面都不再返還。
+  - **修改目標**：移除避險回饋整段邏輯與相關文案；雙牌伏擊本身（暗蓋 2 張分鐘卡、翻牌後二選一、另一張退回手牌、消耗 3 MP／3P 2 MP）不變。
+  - **改動檔案**：`js/core/game.js`（移除返還邏輯與人類發動點的 `usedSecondHandDoubleThisTurn` 旗標設定）、`js/core/ai_engine.js`（移除 AI 發動點 3 處同名旗標設定）；`locales/zh-TW.js`、`locales/en-US.js`（雙牌伏擊說明，中英文同步）、`js/ui/tutorial_mode.js`（秒針得分指南）、`docs/GAMEPLAY.md`、`docs/GAME_MANUAL.md`（雙牌伏擊說明與階段 3 揭牌說明）；`docs/CHANGELOG.md`。
+  - **防踩雷決策**：旗標 `usedSecondHandDoubleThisTurn` 只為返還機制而存在，確認 M3-1 的秒針避險判定（`secondHandPending`／`recordCardSwitch`）不依賴它才整支移除；`stage9_ability_ai.js` 互換測試斷言該旗標為 `undefined`，移除後仍成立，不動測試；`docs/GAMEPLAY.md` 第九節歷史紀錄「秒針雙牌避險返還 MP（`f987959`）」與 `docs/CHANGELOG.md` 既有條目引述為歷史紀錄，不動。
+  - **驗證狀態**：改過的 `game.js`、`ai_engine.js`、`tutorial_mode.js`、`locales/zh-TW.js`、`locales/en-US.js` 通過 `node --check`；現行程式與文案 grep `usedSecondHandDoubleThisTurn`、`pickerIdSet`、「避險回饋」零殘留（本條紀錄與 `docs/GAMEPLAY.md` 第九節歷史紀錄引述除外）；「返還 1 MP」只剩歷史紀錄引述。未本地測試：未跑完整對局、`npm run verify` 未在 VM 執行（待使用者本機跑）。
 
 ### 2026-12-10
 - **`docs(copy)`: 更正遊戲內文案「被吞噬」判定門檻為齒輪 < 0 才出局**
