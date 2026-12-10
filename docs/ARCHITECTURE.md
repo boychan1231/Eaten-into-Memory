@@ -130,14 +130,15 @@ interface Player {
   roleCard: string;                // '時魔幼體 1' | '時針' | '分針' | '秒針' | '時之惡' | '受詛者' | '天使' | 'pure'
 
   // 核心資源
-  gearCards: number;               // GP（生命齒輪）：同時為 HP、MP 上限、局末得分來源
+  gearCards: number;               // GP（生命齒輪）：HP 與局末得分來源
   score: number;                   // 跨局累計總分
-  mana: number;                    // MP（當前法力值，上限 = gearCards）
+  mana: number;                    // MP（當前法力值，上限 = roundStartGearCards；舊資料退回 gearCards）
+  roundStartGearCards: number;     // 本局開局 GP 快照，固定作為本局 MP 上限
   d6Die: number | null;            // 時之惡與受詛者的護盾值（每次受罰／守護扣 2 點）
   shieldUsed?: boolean;            // 幼體時魔整場一次絕境防禦標記
 
   // 狀態與位置
-  currentClockPosition: number | null; // 1~12 表示在鐘面上；null 表示鐘面外（免疫處決）
+  currentClockPosition: number | null; // 1~12 表示目前／保留的鐘面位置；null 表示尚無位置
   isEjected: boolean;              // true 表示本局「被吞噬」（出局），下局重置復活
   hasEverBeenEjected: boolean;     // 跨局追蹤是否曾被吞噬（時之惡完全狩獵任務用）
   specialAbilityUsed: boolean;     // 本回合是否已使用主動異能
@@ -182,7 +183,7 @@ stateDiagram-v2
 
 1. **開局與回合啟動**：`startRound(gameState)` — 重置回合旗標、抽出 2 張小時卡（翻出 `12 死亡` 時自動開啟 `abilityMarker = true`；牌庫耗盡時提早 `endGameRound()`）、處理出牌前 AI 異能。
 2. **暗拍出牌**：`handleHumanChoice()` / 秒針 `handleHumanSecondHandCommit()` / `handleHumanSecondHandSwap()` -> 全員到齊後呼叫 `resolveMinuteCardSelection()`。
-3. **比牌與選小時卡**：依分鐘卡點數降冪排序，前 2 名進入 `hourPickOrder`（第 3 名及以後留在鐘面外，**絕對免疫處決**）-> `processNextHourPicker()` -> `placeHourCardForPlayer()` / `handleHumanHourCardChoice()`。
+3. **比牌與選小時卡**：依分鐘卡點數降冪排序，前 2 名進入 `hourPickOrder`；第 3 名及以後不取得小時卡，位置維持上一回合，若已有數值位置仍可能成為受罰候選 -> `processNextHourPicker()` -> `placeHourCardForPlayer()` / `handleHumanHourCardChoice()`。
 4. **放牌後異能**：`minuteHandPostHourAI()` / 人類分針 `handleHumanAbilityChoice()` -> `finishHourSelection()`。
 5. **處決與吞噬結算（[`js/core/penalty.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/penalty.js)）**：`deductGearCards()`（判定受罰對象、受詛者護盾守護詢問、幼體絕境防禦、時之惡／受詛者護盾扣 2 點與破盾補盾、GP 扣除、5P 時之惡單獨受罰存活回 1 MP）-> `checkEjectionAndWinCondition()`。
 6. **回合末與局末推進**：幼體進化檢查（`attemptRoleUpgrade()`）-> 達第 12 回合或牌庫耗盡時呼叫 `endGameRound()`（凍結 `lastRoundSummary` 快照、結算 GP 積分與受詛者／時之惡任務獎勵，隨後重發下一局手牌與護盾並呼叫 `showRoundReadyModal()`）-> 最後一局呼叫 `endGame()`（4P/5P 終局仍存活且已進化時魔 `+3` 分）。
@@ -193,10 +194,10 @@ stateDiagram-v2
 
 1. **GP（生命齒輪）三位一體**：
    - **HP**：遭受處決扣除 1 GP；時之惡與受詛者先以 `d6Die` 護盾承受（每次扣 2 點護盾；時之惡扣至 `< 0` 才破盾扣 1 GP，受詛者降至 `≤ 0` 扣 1 GP）。
-   - **Max MP**：`player.mana` 上限等於開局時的齒輪數值。
+   - **Max MP**：`player.mana` 上限取 `player.roundStartGearCards`（本局開局 GP 快照）；局內 GP 扣減不改變上限，下一局重新發牌時才更新。舊存檔缺少該欄位時，以當前 `gearCards` 作相容退路。
    - **對局積分**：每局結束時，未「被吞噬」者的剩餘 GP 1:1 計入 `score`；「被吞噬」者當局計 0 分。
 2. **離鐘面絕對保護 (Off-Clock-Face Protection)**：
-   - 僅當回合分鐘卡前 2 名會取得小時卡並進入鐘面（`currentClockPosition !== null`）；未進入鐘面者 100% 免疫當回合處決。
+   - 僅當回合分鐘卡前 2 名會取得小時卡並更新位置；第 3 名及以後維持上一回合位置，若 `currentClockPosition` 仍為數字，且角色未出局，仍可能成為階段 5 受罰候選。
 3. **處決規則 (`sinTargetingMode`)**：
    - **`default`（預設）**：鐘面上刻度數值最大（最接近 12）的玩家受罰。
    - **`sin`（時之惡發動惡之牽引）**：鐘面上與時之惡所在刻度圓周距離最近者受罰。
@@ -256,7 +257,7 @@ stateDiagram-v2
 
 ---
 
-## 8. AI 代理開發守則與 11 關自動化驗證流程 (Agent Protocol & Verification)
+## 8. AI 代理開發守則與 12 關自動化驗證流程 (Agent Protocol & Verification)
 
 1. **專案守則 ([`AGENTS.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/AGENTS.md))**：
    - 嚴禁掃描隔離目錄（`SFX/`、`assets/`、`vendor/`、`node_modules/`、`ai_studio/AI_STUDIO_CONTEXT_BUNDLE.md`）。
@@ -264,7 +265,7 @@ stateDiagram-v2
    - **設計理據優先**（勝率僅作診斷，不以勝率綁架設計）與**零建置雙擊即玩底線**（必檢 `file://`、`classic.html`、雙語鍵值）。
    - 任何修改須先提計劃經確認後執行，驗證完成後同步更新 [`docs/CHANGELOG.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/CHANGELOG.md) 並 `git commit` + `git push origin main`。
 2. **標準驗證與工具指令**：
-   - **一鍵 11 關完整驗證**：`npm run verify`（入口 [`scripts/verify.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/verify.js)，支援 `node scripts/verify.js --stage=N` 單關執行與 `VERIFY_SEED=<數字>` 固定種子）：
+   - **一鍵 12 關完整驗證**：`npm run verify`（入口 [`scripts/verify.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/verify.js)，支援 `node scripts/verify.js --stage=N` 單關執行與 `VERIFY_SEED=<數字>` 固定種子）：
      - `Stage 1` ([`stage1_syntax.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage1_syntax.js))：核心 JS 語法檢查。
      - `Stage 2` ([`stage2_locales.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage2_locales.js))：雙語鍵值 100% 對齊、HTML 標籤成對、0 Emoji、單一歡迎箭頭、增量 diff 禁用詞檢查。
      - `Stage 3` ([`stage3_tutorial.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage3_tutorial.js))：新手教學流程、雙篇幼體指南與邊界保護。
