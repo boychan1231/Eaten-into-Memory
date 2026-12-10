@@ -898,7 +898,7 @@
             if (lockedSpots.length > 0) showSpotRing(lockedSpots[0]);
             const msg = `
                 <strong>【第 2 局 R1：新一局設置說明】</strong><br>
-                • <strong>手牌與資源重置：</strong>新局開始時，全體玩家依座位順時針輪替接手下一副手牌，並依新手牌重新計算起始 <strong>GP</strong> 與 <strong>MP</strong>。<br>
+                • <strong>手牌與資源重置：</strong>新局開始時，全體玩家依座位順時針輪替接手下一副手牌，並依新手牌重新計算起始 <strong>GP</strong> 與 <strong>MP</strong>；本局 MP 上限固定為開局 GP 數，局內 GP 下降不會降低 MP 上限。<br>
                 • <strong>跨局鎖定保留：</strong>第 1 局被<strong>受詛者</strong>踩中鎖定的珍貴小時卡（刻度 <strong>${lockedSpots.join('、') || '1、6、8'}</strong> 外圈寶石），會<strong>跨局永久留在鐘面上</strong>！<br><br>
                 <button type="button" id="tut-finish-btn" class="tut-inline-finish-btn">✦ 完成互動教學</button>
             `;
@@ -949,7 +949,7 @@
         if (isWaitingBid) {
             const forcedBid = roundScript?.humanForcedBid;
             if (r === 1) {
-                const msg = `<strong>R1：認識鐘面與手牌</strong><br>• <strong>中央鐘面 (1～12)：</strong>每回合翻出 2 張小時卡，結算時最接近 <strong>12</strong> 的刻度會受罰扣 GP。<br>• <strong>下方手牌 (1～60)：</strong>數字越大越容易搶到前 2 名優先選卡權；牌面齒輪則決定起始 GP 與 MP。<br>▸ 請拖曳或點擊亮起的手牌 <strong>[${forcedBid}]</strong> 確認出牌！`;
+                const msg = `<strong>R1：認識鐘面與手牌</strong><br>• <strong>中央鐘面 (1～12)：</strong>每回合翻出 2 張小時卡，結算時最接近 <strong>12</strong> 的刻度會受罰扣 GP。<br>• <strong>下方手牌 (1～60)：</strong>數字越大越容易搶到前 2 名優先選卡權；牌面齒輪則決定起始 GP 與本局 MP 上限。<br>▸ 請拖曳或點擊亮起的手牌 <strong>[${forcedBid}]</strong> 確認出牌！`;
                 showTutorialPointer('#human-hand', msg, 'top');
                 return;
             }
