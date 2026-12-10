@@ -143,6 +143,11 @@ function activateMinuteHandAbility(gameState, playerId, direction) {
         return false;
     }
 
+    // M3-1：發動前先記 MP 與是否為受罰目標（移動後位置已變，事後算不到）。
+    const _reviewMpBefore = player.mana;
+    const _reviewWasTarget = (typeof window !== 'undefined' && window.ReviewStats)
+        ? window.ReviewStats.isPenaltyTarget(gameState, player.id) : false;
+
     // 執行消耗與移動
     player.mana -= COST;
     player.specialAbilityUsed = true; // 標記本回合已用過
@@ -152,6 +157,18 @@ function activateMinuteHandAbility(gameState, playerId, direction) {
 
     const dirText = direction === 'ccw' ? '逆時針' : '順時針';
     appLogger.log(`⏱️【分針能力】${player.name} 耗用 ${COST} MP，${dirText}移至相鄰有小時卡的位置 (${oldPos} ➝ ${newPos})。`);
+
+    // M3-1：結構化記錄（用現成變數，不解析 log 文字）。只有人類玩家會被記入。
+    if (typeof window !== 'undefined' && window.ReviewStats) {
+        window.ReviewStats.recordAbility(gameState, {
+            playerId: player.id, abilityId: 'minute_hand_move', mpCost: COST,
+            mpBefore: _reviewMpBefore, mpAfter: player.mana,
+            mpMax: Math.max(0, Math.floor(player.gearCards || 0)),
+            posBefore: oldPos, posAfter: newPos,
+            wasPenaltyTargetBefore: _reviewWasTarget,
+            gotPrecious: window.ReviewStats.didPickPreciousThisTurn(gameState, player)
+        });
+    }
 
     return true;
 }
@@ -292,6 +309,10 @@ function hourHandMoveTopToBottom(gameState, playerId) {
     gameState.hourDeck.unshift(topCard);
     
     // 5. 扣除消耗並更新計數
+    // M3-1：先記發動前 MP 與是否為受罰目標。
+    const _reviewMpBefore = player.mana;
+    const _reviewWasTarget = (typeof window !== 'undefined' && window.ReviewStats)
+        ? window.ReviewStats.isPenaltyTarget(gameState, player.id) : false;
     player.mana -= currentCost;
     player.hourHandMoveCount = moveCount + 1;
 	
@@ -307,6 +328,19 @@ function hourHandMoveTopToBottom(gameState, playerId) {
 
     const logSuffix = (player.hourHandMoveCount === 1) ? " (可再消耗 2 MP 發動一次)" : " (次數已達上限)";
     appLogger.log(`⧖【時針能力】${player.name} 消耗 ${currentCost} MP，將頂牌 (${topCard.number}${topCard.isPrecious ? '★' : ''}) 移至底部。${logSuffix}`);
+
+    // M3-1：結構化記錄（頂牌移底不改變落子位置，避險判定上不會因此計入）。
+    if (typeof window !== 'undefined' && window.ReviewStats) {
+        window.ReviewStats.recordAbility(gameState, {
+            playerId: player.id, abilityId: 'hour_hand_move', mpCost: currentCost,
+            mpBefore: _reviewMpBefore, mpAfter: player.mana,
+            mpMax: Math.max(0, Math.floor(player.gearCards || 0)),
+            posBefore: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
+            posAfter: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
+            wasPenaltyTargetBefore: _reviewWasTarget,
+            gotPrecious: !!topCard.isPrecious
+        });
+    }
     
     return true;
 }
@@ -343,9 +377,25 @@ function activateSinAbility(gameState, playerId) {
     }
 
     // 執行能力
+    // M3-1：先記發動前 MP 與是否為受罰目標（規則變更後再算就不是發動前狀態）。
+    const _reviewMpBefore = player.mana;
+    const _reviewWasTarget = (typeof window !== 'undefined' && window.ReviewStats)
+        ? window.ReviewStats.isPenaltyTarget(gameState, player.id) : false;
     player.mana -= COST;
 	if (window.gameAudio) window.gameAudio.playAbility();
     player.specialAbilityUsed = true; // 標記已使用
+    // M3-1：結構化記錄（牽引改的是懲罰規則，不是落子位置，故不計入避險）。
+    if (typeof window !== 'undefined' && window.ReviewStats) {
+        window.ReviewStats.recordAbility(gameState, {
+            playerId: player.id, abilityId: 'sin_pull', mpCost: COST,
+            mpBefore: _reviewMpBefore, mpAfter: player.mana,
+            mpMax: Math.max(0, Math.floor(player.gearCards || 0)),
+            posBefore: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
+            posAfter: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
+            wasPenaltyTargetBefore: _reviewWasTarget,
+            gotPrecious: false
+        });
+    }
     gameState.sinTargetingMode = 'sin'; // 改變全域變數：懲罰模式改為「距離最近」
 
     appLogger.log(`◆【時之惡】發動能力！消耗 ${COST} MP。`);
@@ -400,12 +450,29 @@ function activateSinSealAbility(gameState, playerId) {
     //    return false;}
 
     // 4. 執行效果
+    // M3-1：先記發動前 MP 與是否為受罰目標。
+    const _reviewMpBefore = player.mana;
+    const _reviewWasTarget = (typeof window !== 'undefined' && window.ReviewStats)
+        ? window.ReviewStats.isPenaltyTarget(gameState, player.id) : false;
     player.mana -= COST;
 	if (window.gameAudio) window.gameAudio.playAbility();
     player.specialAbilityUsed = true;
     gameState.abilityMarker = true; // 開啟封印標記
 
     appLogger.log(`◆【時之惡】耗用 ${COST} MP 發動「封鎖」！本回合所有時魔能力已被封印。`);
+
+    // M3-1：結構化記錄（封鎖不改變落子位置，故不計入避險）。
+    if (typeof window !== 'undefined' && window.ReviewStats) {
+        window.ReviewStats.recordAbility(gameState, {
+            playerId: player.id, abilityId: 'sin_seal', mpCost: COST,
+            mpBefore: _reviewMpBefore, mpAfter: player.mana,
+            mpMax: Math.max(0, Math.floor(player.gearCards || 0)),
+            posBefore: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
+            posAfter: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
+            wasPenaltyTargetBefore: _reviewWasTarget,
+            gotPrecious: false
+        });
+    }
     return true;
 }
 
@@ -461,12 +528,29 @@ function activateCursedShieldAbility(gameState, playerId) {
         return false;
     }
 
+    // M3-1：先記發動前 MP 與是否為受罰目標。
+    const _reviewMpBefore = player.mana;
+    const _reviewWasTarget = (typeof window !== 'undefined' && window.ReviewStats)
+        ? window.ReviewStats.isPenaltyTarget(gameState, player.id) : false;
     player.mana -= COST;
     player.d6Die = (typeof player.d6Die === 'number' ? player.d6Die : 0) + 2;
     player.specialAbilityUsed = true;
 
     if (window.gameAudio) window.gameAudio.playAbility();
     appLogger.log(`⛨【受詛者補盾】${player.name} 消耗 ${COST} MP，自身護盾 +2 (目前護盾: ${player.d6Die})。`);
+
+    // M3-1：結構化記錄（補盾不改變落子位置，故不計入避險）。
+    if (typeof window !== 'undefined' && window.ReviewStats) {
+        window.ReviewStats.recordAbility(gameState, {
+            playerId: player.id, abilityId: 'cursed_shield', mpCost: COST,
+            mpBefore: _reviewMpBefore, mpAfter: player.mana,
+            mpMax: Math.max(0, Math.floor(player.gearCards || 0)),
+            posBefore: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
+            posAfter: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
+            wasPenaltyTargetBefore: _reviewWasTarget,
+            gotPrecious: false
+        });
+    }
     return true;
 }
 

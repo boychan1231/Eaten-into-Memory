@@ -256,7 +256,25 @@
                 col_total_score: '累計總分',
                 pts_gear: '+{gear} 齒',
                 pts_total: '{pts} 分',
-                ejected: '(被吞噬)'
+                ejected: '(被吞噬)',
+                review: {
+                    title: '本局回顧（第 {round} 局）',
+                    devoured: '被時惡吞噬 {count} 次',
+                    devoured_item: '第 {turn} 回合 {position} 號',
+                    devoured_none: '本局沒有被時惡吞噬',
+                    evaded: '成功避險 {count} 次',
+                    evaded_minute: '第 {turn} 回合分針跳格（{from} ➝ {to}）',
+                    evaded_second: '第 {turn} 回合{ability}（改打 {chosen}）',
+                    ability_second_final: '秒針二選一',
+                    ability_second_swap: '秒針 1/60 互換',
+                    evaded_none: '本局沒有成功避險',
+                    mp: 'MP 用了 {spent} 點，{pct}% 用在關鍵回合',
+                    mp_none: '本局沒有發動能力',
+                    tip_devoured: '小心高刻度：這局被時惡吞噬 {count} 次，10–12 號要特別留意。',
+                    tip_evaded: '躲得漂亮：這局成功避險 {count} 次。',
+                    tip_mp: 'MP 花得有點早：只有 {pct}% 用在關鍵回合，留一點給危險時刻。',
+                    tip_default: '這局打得穩，繼續保持。'
+                }
             },
             special_victory: {
                 title: '特殊勝利達成進度',

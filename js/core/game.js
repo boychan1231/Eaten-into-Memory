@@ -377,6 +377,9 @@ function handleHumanSecondHandCommit(gameState, chosenCardValues) {
     const card2 = humanPlayer.hand.splice(idx2, 1)[0];
 
     // ✅ 只在成功蓋牌後扣 MP
+    // M3-1：先記發動前 MP（秒針日誌只記「蓋放 2 張」，最終選哪一張另見
+    // handleHumanSecondHandFinalChoice 的 recordCardSwitch）。
+    const _reviewMpBefore = humanPlayer.mana;
     humanPlayer.mana -= COST;
 	
 	if (window.gameAudio) window.gameAudio.playAbility();
@@ -416,6 +419,20 @@ function handleHumanSecondHandCommit(gameState, chosenCardValues) {
         }
     });
     appLogger.log("⧖【秒針】請從 2 張蓋牌中選 1 張打出。");
+
+    // M3-1：結構化記錄（發動時尚未挑本回合小時卡，位置為上一回合留下者）。
+    if (typeof window !== 'undefined' && window.ReviewStats) {
+        window.ReviewStats.recordAbility(gameState, {
+            playerId: humanPlayer.id, abilityId: 'second_hand_double', mpCost: COST,
+            mpBefore: _reviewMpBefore, mpAfter: humanPlayer.mana,
+            mpMax: Math.max(0, Math.floor(humanPlayer.gearCards || 0)),
+            posBefore: (typeof humanPlayer.currentClockPosition === 'number' ? humanPlayer.currentClockPosition : null),
+            posAfter: (typeof humanPlayer.currentClockPosition === 'number' ? humanPlayer.currentClockPosition : null),
+            wasPenaltyTargetBefore: false,
+            gotPrecious: false,
+            secondHandPending: true
+        });
+    }
 
     if (typeof updateUI === 'function') updateUI(gameState);
     return true;
@@ -466,6 +483,18 @@ function handleHumanSecondHandFinalChoice(gameState, chosenValue) {
     };
 
     const baseChoices = gameState.secondHandRevealedChoices || [];
+
+    // M3-1：最終選擇點另外記一筆換牌資訊（蓋放時只知有 2 張，不知最終選哪一張），
+    // 供階段 5 判定「改變出牌」是否避險。
+    if (typeof window !== 'undefined' && window.ReviewStats) {
+        window.ReviewStats.recordCardSwitch(gameState, {
+            chosenValue: chosen.value,
+            unchosenValue: other.value,
+            otherValues: baseChoices.filter(c => c && c.card && typeof c.card.value === 'number').map(c => c.card.value),
+            drawnHourNumbers: (gameState.currentDrawnHourCards || []).map(c => c.number).filter(n => typeof n === 'number')
+        });
+    }
+
     const allChoices = [...baseChoices, {
         playerId: humanPlayer.id,
         playerName: humanPlayer.name,
@@ -525,6 +554,8 @@ function handleHumanSecondHandSwap(gameState, fromValue, toValue) {
         isSecondHandSwapped: true
     };
 
+    // M3-1：先記發動前 MP。
+    const _reviewMpBefore = humanPlayer.mana;
     humanPlayer.mana -= COST;
     humanPlayer.specialAbilityUsed = true;
     if (window.gameAudio) window.gameAudio.playAbility();
@@ -551,6 +582,23 @@ function handleHumanSecondHandSwap(gameState, fromValue, toValue) {
     });
 
     appLogger.log(`⧖【秒針】您耗用 ${COST} MP，將手中的 [${fromVal}] 當成 [${toVal}] 打出！`);
+
+    // M3-1：結構化記錄（含換牌前後數值，階段 5 判定「改變出牌」是否避險）。
+    if (typeof window !== 'undefined' && window.ReviewStats) {
+        window.ReviewStats.recordAbility(gameState, {
+            playerId: humanPlayer.id, abilityId: 'second_hand_swap', mpCost: COST,
+            mpBefore: _reviewMpBefore, mpAfter: humanPlayer.mana,
+            mpMax: Math.max(0, Math.floor(humanPlayer.gearCards || 0)),
+            posBefore: (typeof humanPlayer.currentClockPosition === 'number' ? humanPlayer.currentClockPosition : null),
+            posAfter: (typeof humanPlayer.currentClockPosition === 'number' ? humanPlayer.currentClockPosition : null),
+            wasPenaltyTargetBefore: false,
+            gotPrecious: false,
+            chosenValue: toVal,
+            unchosenValue: fromVal,
+            otherValues: (gameState.currentRoundAIChoices || []).filter(c => c && c.playerId !== humanPlayer.id && c.card && typeof c.card.value === 'number').map(c => c.card.value),
+            drawnHourNumbers: (gameState.currentDrawnHourCards || []).map(c => c.number).filter(n => typeof n === 'number')
+        });
+    }
 
     gameState.currentRoundAIChoices = null;
     resolveMinuteCardSelection(gameState, allChoices);
@@ -1213,6 +1261,12 @@ function endGameRound(gameState) {
         };
     });
     gameState.lastRoundSummary = roundSummary;
+
+    // M3-1：與局結算快照同一位置凍結本局回顧摘要，再把收集器歸零供下一局使用。
+    // 注意：此處在玩家齒輪／手牌重置之前，摘要讀的是剛結束那一局的數據。
+    if (typeof window !== 'undefined' && window.ReviewStats) {
+        window.ReviewStats.freezeForRound(gameState);
+    }
 
     // 受詛者任務檢查
 	const sczPlayer = !isPure ? gameState.players.find(p => p.type === '受詛者') : null;

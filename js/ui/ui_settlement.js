@@ -581,6 +581,94 @@ window.AutoNextRoundTimer = {
     }
 };
 
+// --- M3-1 每局回顧：局結算彈窗下方的「本局回顧」區 ---
+// 只讀 gameState.lastReviewSummary（endGameRound 凍結的快照），不讀即時 gameState，
+// 避免讀到下一局已重置的數據。沒有摘要（例如舊存檔、終局直接進遊戲結束面板）時不顯示。
+function renderPostGameReviewHtml(gs, humanId) {
+    const summary = gs && gs.lastReviewSummary;
+    if (!summary || typeof summary !== 'object') return '';
+    const t = (key, params) => (window.i18n ? window.i18n.t(key, params) : null);
+    const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+        ? window.escapeHtml(v)
+        : String(v ?? '').replace(/[&<>\"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const joinList = (items) => items.join('、');
+
+    const devouredCount = Number(summary.devouredCount) || 0;
+    const evadedCount = Number(summary.evadedCount) || 0;
+    const mpSpent = Number(summary.mpSpent) || 0;
+    const mpPct = (typeof summary.mpKeyPct === 'number') ? summary.mpKeyPct : null;
+
+    const title = t('ui.round_ready.review.title', { round: summary.gameRound })
+        || `本局回顧（第 ${summary.gameRound} 局）`;
+
+    // (1) 被時惡吞噬：數字＋文字，不只用顏色。
+    const devouredLabel = t('ui.round_ready.review.devoured', { count: devouredCount })
+        || `被時惡吞噬 ${devouredCount} 次`;
+    const devouredDetail = (Array.isArray(summary.devouredDetails) && summary.devouredDetails.length > 0)
+        ? joinList(summary.devouredDetails.map(d =>
+            t('ui.round_ready.review.devoured_item', { turn: d.turn, position: d.position })
+            || `第 ${d.turn} 回合 ${d.position} 號`))
+        : (t('ui.round_ready.review.devoured_none') || '本局沒有被時惡吞噬');
+
+    // (2) 成功避險：分針跳格列移動前後刻度，秒針換牌列改打的數值。
+    const evadedLabel = t('ui.round_ready.review.evaded', { count: evadedCount })
+        || `成功避險 ${evadedCount} 次`;
+    const evadedDetail = (Array.isArray(summary.evadedDetails) && summary.evadedDetails.length > 0)
+        ? joinList(summary.evadedDetails.map(d => {
+            if (d.abilityId === 'minute_hand_move') {
+                return t('ui.round_ready.review.evaded_minute', { turn: d.turn, from: d.posBefore, to: d.posAfter })
+                    || `第 ${d.turn} 回合分針跳格（${d.posBefore} ➝ ${d.posAfter}）`;
+            }
+            const abilityName = (d.abilityId === 'second_hand_swap')
+                ? (t('ui.round_ready.review.ability_second_swap') || '秒針 1/60 互換')
+                : (t('ui.round_ready.review.ability_second_final') || '秒針二選一');
+            return t('ui.round_ready.review.evaded_second', { turn: d.turn, ability: abilityName, chosen: d.chosenValue })
+                || `第 ${d.turn} 回合${abilityName}（改打 ${d.chosenValue}）`;
+        }))
+        : (t('ui.round_ready.review.evaded_none') || '本局沒有成功避險');
+
+    // (3) MP：只在有發動能力時顯示比例；MP 不扣分，量的是有限行動力的使用時機。
+    const mpLabel = mpSpent > 0
+        ? (t('ui.round_ready.review.mp', { spent: mpSpent, pct: mpPct }) || `MP 用了 ${mpSpent} 點，${mpPct}% 用在關鍵回合`)
+        : (t('ui.round_ready.review.mp_none') || '本局沒有發動能力');
+
+    // 一句話（寫死規則，優先順序：被吞噬 >= 2 → 避險 >= 1 → MP 關鍵比例 < 50% → 預設）。
+    let tipText = '';
+    if (summary.tipKey === 'devoured') {
+        tipText = t('ui.round_ready.review.tip_devoured', { count: devouredCount })
+            || `小心高刻度：這局被時惡吞噬 ${devouredCount} 次，10–12 號要特別留意。`;
+    } else if (summary.tipKey === 'evaded') {
+        tipText = t('ui.round_ready.review.tip_evaded', { count: evadedCount })
+            || `躲得漂亮：這局成功避險 ${evadedCount} 次。`;
+    } else if (summary.tipKey === 'mp') {
+        tipText = t('ui.round_ready.review.tip_mp', { pct: mpPct })
+            || `MP 花得有點早：只有 ${mpPct}% 用在關鍵回合，留一點給危險時刻。`;
+    } else {
+        tipText = t('ui.round_ready.review.tip_default') || '這局打得穩，繼續保持。';
+    }
+
+    return `
+        <div class="post-game-review" style="margin-top:14px; padding:12px; border:1px solid rgba(255,210,127,0.35); border-radius:10px; background:rgba(14,20,38,0.6); text-align:left;">
+            <div style="font-weight:700; font-size:1rem; margin-bottom:8px;">📜 ${esc(title)}</div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                <div style="display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border-radius:8px; border-left:4px solid #ff6b6b; background:rgba(255,107,107,0.10);">
+                    <span style="font-size:1rem; line-height:1.3;">⚠</span>
+                    <span><strong>${esc(devouredLabel)}</strong><br><span style="font-size:0.86rem; color:#ccc;">${esc(devouredDetail)}</span></span>
+                </div>
+                <div style="display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border-radius:8px; border-left:4px solid #00d2d3; background:rgba(0,210,211,0.10);">
+                    <span style="font-size:1rem; line-height:1.3;">🛡</span>
+                    <span><strong>${esc(evadedLabel)}</strong><br><span style="font-size:0.86rem; color:#ccc;">${esc(evadedDetail)}</span></span>
+                </div>
+                <div style="display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border-radius:8px; border-left:4px solid #a29bfe; background:rgba(162,155,254,0.12);">
+                    <span style="font-size:0.85rem; font-weight:800; line-height:1.5; color:#a29bfe;">MP</span>
+                    <span><strong>${esc(mpLabel)}</strong></span>
+                </div>
+            </div>
+            <div style="margin-top:10px; font-size:0.9rem; color:#ffeaa7;">${esc(tipText)}</div>
+        </div>
+    `;
+}
+
 // --- 局數準備彈窗邏輯（同時展示分數詳情） ---
 let nextRoundCallback = null;
 
@@ -711,6 +799,8 @@ window.showRoundReadyModal = function (titleText, subtitleText, callback, gameSt
             });
 
             html += `</tbody></table>`;
+            // M3-1：排行榜下方加「本局回顧」區（只讀 lastReviewSummary 快照）。
+            html += renderPostGameReviewHtml(gs, humanId);
             scoreContainer.innerHTML = html;
         } else {
             scoreContainer.innerHTML = '';

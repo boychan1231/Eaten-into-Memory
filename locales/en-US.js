@@ -256,7 +256,25 @@
                 col_total_score: 'Total Pts',
                 pts_gear: '+{gear} GP',
                 pts_total: '{pts} pts',
-                ejected: '(Devoured)'
+                ejected: '(Devoured)',
+                review: {
+                    title: 'Round Review (Game {round})',
+                    devoured: 'Devoured by the Time Sin {count} time(s)',
+                    devoured_item: 'Turn {turn} · {position}',
+                    devoured_none: 'Not devoured this game',
+                    evaded: 'Escaped danger {count} time(s)',
+                    evaded_minute: 'Turn {turn} · Minute Hand shift ({from} → {to})',
+                    evaded_second: 'Turn {turn} · {ability} (switched to {chosen})',
+                    ability_second_final: 'Second Hand choice',
+                    ability_second_swap: 'Second Hand 1/60 swap',
+                    evaded_none: 'No escapes this game',
+                    mp: 'Spent {spent} MP, {pct}% on key turns',
+                    mp_none: 'No abilities used this game',
+                    tip_devoured: 'Watch the high positions: devoured {count} times this game — be careful around 10–12.',
+                    tip_evaded: 'Well dodged: escaped danger {count} time(s) this game.',
+                    tip_mp: 'MP spent a bit early: only {pct}% went to key turns — save some for dangerous moments.',
+                    tip_default: 'A steady game — keep it up.'
+                }
             },
             special_victory: {
                 title: '★ Special Victory Progress',
