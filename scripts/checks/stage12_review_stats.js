@@ -118,7 +118,7 @@ export function stage12ReviewStatsTest() {
     // 同一回合重複呼叫應被 lastPenaltyTurnKey 去重
     ReviewStats.recordPenaltyOutcome(gs, snap1, ['SM_1']);
     assert.equal(minEntry.evaded, true, '分針離開受罰位置且階段 5 未被扣應計為成功避險');
-    assert.equal(gs.reviewStats.highClockPenalties.length, 0, '同回合去重後不應誤記被吞噬');
+    assert.equal(gs.reviewStats.highClockPenalties.length, 0, '同回合去重後不應誤記高刻度受罰');
 
     // 3. 高刻度受罰統計：只計階段 5 實際受罰，刻度必須為 10／11／12。
     gs.roundMarker = 2; gs.players[0].currentClockPosition = 9;
