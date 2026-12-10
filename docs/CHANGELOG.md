@@ -13,11 +13,6 @@
   - **驗證狀態**：改過的 `penalty.js` 通過 `node --check`；全文 grep 箝制寫法零殘留。未本地測試：未跑完整對局；`npm run verify` 未在 VM 執行（待使用者本機跑）。
 
 ### 2026-12-10
-- **`docs(GAMEPLAY)`: 更正第 3 名及以後並非免疫受罰**
-  - **問題原因**：文件多處寫第 3 名以後「不上鐘面、免疫受罰／完全不參與階段 5 處決／齒輪 100% 毫髮無損」，與實際流程及程式不符：暗拍第 3 名只是拿不到小時卡，小時值不更新、維持上一回合的落子，階段 5 仍可能受罰。
-  - **修改目標**：把文件改成正確規則：不拿小時卡、位置不更新維持上一回合、仍是階段 5 受罰候選；同步修正流程圖、階段 3、對照表、階段 5 候選範圍說明與第八節實戰心法。
-  - **改動檔案**：`docs/GAMEPLAY.md`、`docs/CHANGELOG.md`。
-  - **防踩雷決策**：階段 5 受罰候選以程式為準——所有未出局且有數值位置（`currentClockPosition` 為數字）的玩家，不以「本回合有沒有進鐘面」劃分。
 - **`docs(copy)`: 更正遊戲內文案「被吞噬」判定門檻為齒輪 < 0 才出局**
   - **問題原因**：`index.html`、`classic.html` 遊戲內規則備援文案與 `locales/zh-TW.js` 註解仍寫「齒輪歸零且再次受傷」即被吞噬，`locales/en-US.js` 亦寫 "If GP drops to 0 and take damage again"；但程式 `js/core/penalty.js` 的 `checkEjectionAndWinCondition` 是齒輪 < 0（即 -1）才被吞噬，齒輪為 0 本身是安全的。文件 `docs/GAMEPLAY.md` 與 `docs/MULTIPLAYER_PROTOCOL.md` 已由 PR #39 修正，本次只修遊戲內文案。
   - **修改目標**：文案改成程式的寫法：齒輪扣至小於 0（即 -1）才被吞噬出局；齒輪為 0 時仍在場上、尚未出局，須再受一次傷害（扣至 -1）才會被吞噬。中英文同步、意思一致。
@@ -29,6 +24,11 @@
   - **修改目標**：維持各關卡職責單一，補齊關卡 1 語法檢查清單並新增關卡 12（[`scripts/checks/stage12_review_stats.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage12_review_stats.js)），專門驗證 `ReviewStats` 收集、避險判定、MP 比例統計、快照凍結與 `renderPostGameReviewHtml` 渲染。
   - **改動檔案**：新增 `scripts/checks/stage12_review_stats.js`；修改 `scripts/checks/stage1_syntax.js`、`scripts/verify.js`、`docs/CHANGELOG.md`。
   - **防踩雷決策**：新增測試一律獨立拆為新關卡並支援 `node scripts/verify.js --stage=12` 單獨執行，避免讓既有不相關關卡膨脹或耦合。
+- **`docs(GAMEPLAY)`: 更正第 3 名及以後並非免疫受罰**
+  - **問題原因**：文件多處寫第 3 名以後「不上鐘面、免疫受罰／完全不參與階段 5 處決／齒輪 100% 毫髮無損」，與實際流程及程式不符：暗拍第 3 名只是拿不到小時卡，小時值不更新、維持上一回合的落子，階段 5 仍可能受罰。
+  - **修改目標**：把文件改成正確規則：不拿小時卡、位置不更新維持上一回合、仍是階段 5 受罰候選；同步修正流程圖、階段 3、對照表、階段 5 候選範圍說明與第八節實戰心法。
+  - **改動檔案**：`docs/GAMEPLAY.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：階段 5 受罰候選以程式為準——所有未出局且有數值位置（`currentClockPosition` 為數字）的玩家，不以「本回合有沒有進鐘面」劃分。
 - **`feat(m3-1)`: 每局回顧——局結算彈窗下方顯示三個數字**
   - **問題原因**：局結算彈窗只顯示排名與得分，玩家看不到自己這局在高刻度被扣了幾次、有沒有成功避險、MP 花得值不值得，無法從每局經驗調整打法。
   - **修改目標**：每局結束時在 `showRoundReadyModal` 排行榜下方顯示「本局回顧」區：被時惡吞噬幾次、成功避險幾次、MP 用在關鍵回合的比例。只做每局回顧，整場回顧不在本次範圍；最終局（B）：同一區回顧也在終局面板排行榜下方顯示，顯示的是最後一局的每局回顧，不是整場加總。
