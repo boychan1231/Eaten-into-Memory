@@ -677,8 +677,151 @@ export function stage6UiModulesSmokeTest() {
             '&lt;script&gt;&quot;a&quot;&amp;&#39;b&#39;&lt;/script&gt;',
             '[情境 11] escapeHtml 應完整轉義 HTML 特殊字元'
         );
+
+        // 情境 12：動態 HTML 插入點 XSS 轉義回歸測試（涵蓋玩家名稱、角色名、追趕橫幅、受詛者監控、棄牌頂牌與比牌舞台）
+        {
+            const xssPayload = `<img src=x onerror="window.__xss=1">`;
+            const attrPayload = `"><svg onload=1>`;
+            const escapedXss = uiWin.escapeHtml(xssPayload);
+            const escapedAttr = uiWin.escapeHtml(attrPayload);
+
+            const makeXssNode = (tag = 'div') => {
+                const node = {
+                    tagName: String(tag).toUpperCase(),
+                    className: '',
+                    id: '',
+                    innerHTML: '',
+                    textContent: '',
+                    style: { cssText: '', display: '', color: '', setProperty() {} },
+                    dataset: {},
+                    attrs: {},
+                    children: [],
+                    classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+                    setAttribute(k, v) { this.attrs[k] = String(v); },
+                    getAttribute(k) { return this.attrs[k] || null; },
+                    appendChild(child) { this.children.push(child); return child; },
+                    querySelectorAll: () => [],
+                    querySelector: () => null,
+                    addEventListener() {}
+                };
+                return node;
+            };
+            const collectHtmlTree = (node) => {
+                if (!node) return '';
+                let acc = String(node.innerHTML || '');
+                if (Array.isArray(node.children)) {
+                    for (const ch of node.children) acc += collectHtmlTree(ch);
+                }
+                return acc;
+            };
+
+            const playersBox = makeXssNode('div');
+            const roundScoreBox = makeXssNode('div');
+            const roundOverlay = makeXssNode('div');
+            const roundTitle = makeXssNode('div');
+            const roundSub = makeXssNode('div');
+            const discardStack = makeXssNode('div');
+            const discardZone = makeXssNode('div');
+            const humanRoleEl = makeXssNode('div');
+            const evoArea = makeXssNode('div');
+            const clashOverlay = makeXssNode('div');
+
+            const origGetById12 = uiDoc.getElementById;
+            const origCreateEl12 = uiDoc.createElement;
+            const origQuerySel12 = uiDoc.querySelector;
+            const idMap12 = {
+                'players-section': playersBox,
+                'round-ready-score-table': roundScoreBox,
+                'round-ready-overlay': roundOverlay,
+                'round-ready-title': roundTitle,
+                'round-ready-content': roundSub,
+                'discard-pile-stack': discardStack,
+                'discard-pile-zone': discardZone,
+                'human-role-display': humanRoleEl,
+                'evolution-progress-area': evoArea,
+                'minute-clash-overlay': clashOverlay
+            };
+            uiDoc.getElementById = (id) => idMap12[id] || null;
+            uiDoc.createElement = (tag) => makeXssNode(tag);
+            uiDoc.querySelector = (sel) => (sel === '#players-section' ? playersBox : null);
+
+            const xssPlayer = {
+                id: 'SM_1',
+                name: xssPayload,
+                type: '時魔',
+                roleCard: `時魔幼體${attrPayload}`,
+                gearCards: 3,
+                mana: 3,
+                score: 5,
+                roundScore: 3,
+                isEjected: false,
+                shieldUsed: false,
+                currentClockPosition: 4,
+                hand: [{ value: 10, gear: 1 }],
+                hourCards: [{ number: 5, ageGroup: `幼年${attrPayload}`, isPrecious: true }]
+            };
+            const xssState = {
+                gameMode: '5P',
+                gameRound: 2,
+                roundMarker: 3,
+                abilityMarker: false,
+                players: [
+                    xssPlayer,
+                    { id: 'SCZ', name: attrPayload, type: '受詛者', roleCard: '受詛者', gearCards: 2, mana: 2, score: 2, isEjected: false, d6Die: 2, currentClockPosition: 1, hand: [], hourCards: [] }
+                ],
+                clockFace: Array.from({ length: 12 }, (_, i) => ({ position: i + 1, cards: [] })),
+                lastCatchUpInfo: { awarded: true, round: 3, playerName: xssPayload, minScore: 2 },
+                minuteDiscard: [{ value: 12, gear: 1, playerId: 'AI_OTHER', playerName: attrPayload, isHuman: false }]
+            };
+
+            try {
+                // 1) ui_components.js: renderAIPlayers (角色狀態卡)
+                uiCtx.renderAIPlayers(xssState, 'OTHER');
+                const playersHtml = collectHtmlTree(playersBox);
+                assert(!playersHtml.includes(xssPayload) && !playersHtml.includes(attrPayload), '[情境 12] renderAIPlayers 不得輸出未轉義 XSS payload');
+                assert(playersHtml.includes(escapedXss) && playersHtml.includes(escapedAttr), '[情境 12] renderAIPlayers 應保留轉義後的玩家名稱');
+
+                // 2) ui_settlement.js: showRoundReadyModal (局末結算表與落後追趕橫幅)
+                uiWin.showRoundReadyModal('第 2 局準備', '結算完成', null, xssState);
+                const scoreHtml = collectHtmlTree(roundScoreBox);
+                assert(!scoreHtml.includes(xssPayload) && !scoreHtml.includes(attrPayload), '[情境 12] 局末結算表與追趕橫幅不得輸出未轉義 XSS payload');
+                assert(scoreHtml.includes(escapedXss), '[情境 12] 局末結算表應保留轉義後的玩家名稱');
+
+                // 3) ui_panel_abilities.js: renderSczMissionPanel (幼體持卡監控)
+                uiCtx.renderSczMissionPanel(xssState, xssState.players[1], evoArea);
+                const cursedHtml = collectHtmlTree(evoArea);
+                assert(!cursedHtml.includes(xssPayload), '[情境 12] 受詛者監控列表不得輸出未轉義 XSS payload');
+                assert(cursedHtml.includes(escapedXss), '[情境 12] 受詛者監控列表應保留轉義後的玩家名稱');
+
+                // 4) ui_panels.js: renderDiscardPile (棄牌堆頂牌 title 屬性)
+                uiCtx.renderDiscardPile(xssState, xssPlayer);
+                const discardHtml = collectHtmlTree(discardStack);
+                assert(!discardHtml.includes(attrPayload), '[情境 12] 棄牌頂牌不得輸出未轉義屬性逸出');
+                assert(discardHtml.includes(escapedAttr), '[情境 12] 棄牌頂牌 title 屬性應正確轉義');
+
+                // 5) ui_hand_drag.js: renderHumanPlayerArea (角色顯示)
+                uiCtx.renderHumanPlayerArea(xssState, xssPlayer, {
+                    isWaitingMinuteInput: false,
+                    isWaitingHourInput: false,
+                    isWaitingSecondFinalChoice: false
+                });
+                assert(!String(humanRoleEl.innerHTML || '').includes(attrPayload), '[情境 12] humanRoleEl 不得輸出未轉義角色名');
+                assert(String(humanRoleEl.innerHTML || '').includes(escapedAttr), '[情境 12] humanRoleEl 應保留轉義後的角色名稱');
+
+                // 6) ui_animations.js: playMinuteClashAnimation (比牌舞台玩家名)
+                const clashChoices = [{ playerId: 'SM_1', playerName: xssPayload, card: { value: 25, gear: 1 } }];
+                uiWin.playMinuteClashAnimation(xssState, clashChoices, clashChoices, () => {});
+                const clashHtml = collectHtmlTree(clashOverlay);
+                assert(!clashHtml.includes(xssPayload), '[情境 12] 比牌舞台不得輸出未轉義 XSS payload');
+                assert(clashHtml.includes(escapedXss), '[情境 12] 比牌舞台應保留轉義後的玩家名稱');
+            } finally {
+                uiDoc.getElementById = origGetById12;
+                uiDoc.createElement = origCreateEl12;
+                uiDoc.querySelector = origQuerySel12;
+            }
+        }
     }
 
-    return `9 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態與換局震動防護測試全數通過`;
+    return `9 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護與 XSS 轉義回歸測試全數通過`;
 }
 

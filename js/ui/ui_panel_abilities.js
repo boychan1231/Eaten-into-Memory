@@ -204,7 +204,11 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
     const role = humanPlayer.roleCard;
     const container = document.createElement('div');
     container.className = 'evo-ability-panel';
-    container.innerHTML = `<div class="evo-role-title" style="color:${ROLE_COLORS[role]}">${role}</div>`;
+    const roleTitleEl = document.createElement('div');
+    roleTitleEl.className = 'evo-role-title';
+    roleTitleEl.style.color = ROLE_COLORS[role] || '#ffd27f';
+    roleTitleEl.textContent = role || '';
+    container.appendChild(roleTitleEl);
 
     // 1. 檢查封印狀態
     const isAbilityLocked = !!gameState.abilityMarker;
@@ -218,16 +222,20 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
             ? gameState.hourDeck[gameState.hourDeck.length - 1] : null;
 
         let contentHtml = '';
+        const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+            ? window.escapeHtml(v)
+            : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
         if (isAbilityLocked) {
-            contentHtml = `<div style="color:#ff6b6b; font-weight:bold;"><span class="material-symbols-outlined icon-inline">block</span> ${window.i18n ? window.i18n.t('abilities.hour_predict_disabled') : '預知能力失效'}</div>`;
+            contentHtml = `<div style="color:#ff6b6b; font-weight:bold;"><span class="material-symbols-outlined icon-inline">block</span> ${esc(window.i18n ? window.i18n.t('abilities.hour_predict_disabled') : '預知能力失效')}</div>`;
         } else if (!topCard) {
-            contentHtml = `<div style="color:#aaa;">${window.i18n ? window.i18n.t('abilities.hour_deck_empty') : '(牌庫已空)'}</div>`;
+            contentHtml = `<div style="color:#aaa;">${esc(window.i18n ? window.i18n.t('abilities.hour_deck_empty') : '(牌庫已空)')}</div>`;
         } else {
             const star = topCard.isPrecious ? '<span style="color:#ffd27f; font-size:1.2rem;">★</span>' : '';
-            const localizedAge = window.i18n ? window.i18n.getAgeGroupName(topCard.ageGroup || '') : (topCard.ageGroup || '');
+            const localizedAge = esc(window.i18n ? window.i18n.getAgeGroupName(topCard.ageGroup || '') : (topCard.ageGroup || ''));
+            const safeNum = esc(topCard.number);
             const topCardText = window.i18n
-                ? window.i18n.t('abilities.hour_top_card', { number: topCard.number, age: localizedAge, star })
-                : `⧖ 牌庫頂：<strong>${topCard.number}</strong> <span style="font-size:0.8rem; color:#ccc;">${localizedAge}</span> ${star}`;
+                ? window.i18n.t('abilities.hour_top_card', { number: safeNum, age: localizedAge, star })
+                : `⧖ 牌庫頂：<strong>${safeNum}</strong> <span style="font-size:0.8rem; color:#ccc;">${localizedAge}</span> ${star}`;
             contentHtml = `<div style="font-size:0.9rem; margin-bottom:6px; border-bottom:1px dashed #666; padding-bottom:4px; color:#fff;">${topCardText}</div>`;
         }
 
@@ -500,7 +508,11 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
     const container = document.createElement('div');
     container.className = 'evo-ability-panel';
     const localizedSinName = window.i18n ? window.i18n.getRoleName('時之惡') : '時之惡';
-    container.innerHTML = `<div class="evo-role-title" style="color:#feca57">${localizedSinName}</div>`;
+    const sinTitleEl = document.createElement('div');
+    sinTitleEl.className = 'evo-role-title';
+    sinTitleEl.style.color = '#feca57';
+    sinTitleEl.textContent = localizedSinName || '時之惡';
+    container.appendChild(sinTitleEl);
 
     if (gameState.waitingSinPreRoundDiscard && gameState.waitingSinPreRoundDiscardPlayerId === humanPlayer.id && gameState.sinPreRoundDiscardOptions) {
         const { minValue, maxValue } = gameState.sinPreRoundDiscardOptions;
@@ -536,7 +548,10 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
     const currentMode = gameState.sinTargetingMode === 'sin' ? modeNear : modeMax;
     const statusDiv = document.createElement('div');
     statusDiv.style.cssText = 'font-size:0.85rem; color:#aaa; margin-bottom:8px;';
-    statusDiv.innerHTML = `<span style="color:${gameState.sinTargetingMode === 'sin' ? '#ff6b6b' : '#fff'}">${currentMode}</span>`;
+    const statusSpan = document.createElement('span');
+    statusSpan.style.color = gameState.sinTargetingMode === 'sin' ? '#ff6b6b' : '#fff';
+    statusSpan.textContent = currentMode || '';
+    statusDiv.appendChild(statusSpan);
     container.appendChild(statusDiv);
 
     // ✅ 建立按鈕群組容器 (Flex Row)
@@ -776,11 +791,14 @@ function renderSczMissionPanel(gameState, humanPlayer, parent) {
     if (enemyHoldings.length === 0) {
         enemyHtml += `<div style="color:#888; font-size:0.85rem;">目前無威脅 (或是持有卡皆非珍貴)</div>`;
     } else {
+        const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+            ? window.escapeHtml(v)
+            : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
         enemyHoldings.forEach(item => {
             enemyHtml += `<div style="margin-top:4px; font-size:0.85rem; color:#ccc;">`;
-            enemyHtml += `<span style="color:#fff;">${item.name}</span>: `;
+            enemyHtml += `<span style="color:#fff;">${esc(item.name)}</span>: `;
             item.cards.forEach(num => {
-                enemyHtml += `<span style="color:#ff6b6b; border:1px solid #ff6b6b; padding:0 3px; border-radius:3px; margin-left:3px;">${num}★</span>`;
+                enemyHtml += `<span style="color:#ff6b6b; border:1px solid #ff6b6b; padding:0 3px; border-radius:3px; margin-left:3px;">${esc(num)}★</span>`;
             });
             enemyHtml += `</div>`;
         });

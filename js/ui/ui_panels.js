@@ -437,11 +437,15 @@ function renderSpecialVictoryScoreMeter(gameState) {
         } else if (currentMode === '3P') {
             const aliveCount = gameState.players.filter(p => !p.isEjected).length;
             const total = gameState.players.length;
+            const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+                ? window.escapeHtml(v)
+                : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
             const label3p = t('ui.scores.mini_3p_survivors') || '生還';
+            const detailTitle = esc(t('ui.scores.view_details') || '點擊查看特殊勝利詳情');
             bar.innerHTML = `
-                <div class="score-mini-pill mode-3p" title="${t('ui.scores.view_details') || '點擊查看特殊勝利詳情'}">
+                <div class="score-mini-pill mode-3p" title="${detailTitle}">
                     <span class="mini-pill-icon material-symbols-outlined">settings</span>
-                    <span class="mini-pill-label">3P ${label3p}</span>
+                    <span class="mini-pill-label">3P ${esc(label3p)}</span>
                     <span class="mini-pill-val ${aliveCount === total ? 'achieved' : ''}">${aliveCount}/${total}</span>
                 </div>
             `;
@@ -465,23 +469,27 @@ function renderSpecialVictoryScoreMeter(gameState) {
             const sinPlayer = gameState.players.find(p => p.type === '時之惡');
             const isSinEjected = sinPlayer ? (sinPlayer.isEjected || sinPlayer.hasEverBeenEjected) : false;
 
-            const labelHunt = t('ui.scores.mini_hunt') || '狩獵';
-            const labelLock = t('ui.scores.mini_lock') || '記憶';
-            const labelSin = t('ui.scores.mini_sin') || '時之惡';
-            const tagSinEjected = t('ui.scores.mini_sin_ejected') || '已吞噬';
+            const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+                ? window.escapeHtml(v)
+                : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+            const labelHunt = esc(t('ui.scores.mini_hunt') || '狩獵');
+            const labelLock = esc(t('ui.scores.mini_lock') || '記憶');
+            const labelSin = esc(t('ui.scores.mini_sin') || '時之惡');
+            const tagSinEjected = esc(t('ui.scores.mini_sin_ejected') || '已吞噬');
+            const detailTitle = esc(t('ui.scores.view_details') || '點擊查看特殊勝利詳情');
 
             bar.innerHTML = `
-                <div class="score-mini-pill demon-hunt" title="${t('ui.scores.view_details') || '點擊查看特殊勝利詳情'}">
+                <div class="score-mini-pill demon-hunt" title="${detailTitle}">
                     <span class="mini-pill-icon">◆</span>
                     <span class="mini-pill-label">${labelHunt}</span>
                     <span class="mini-pill-val ${isHuntComplete ? 'achieved' : ''}">${ejectedCount}/${totalDemons}</span>
                 </div>
-                <div class="score-mini-pill curse-lock" title="${t('ui.scores.view_details') || '點擊查看特殊勝利詳情'}">
+                <div class="score-mini-pill curse-lock" title="${detailTitle}">
                     <span class="mini-pill-icon material-symbols-outlined">lock</span>
                     <span class="mini-pill-label">${labelLock}</span>
                     <span class="mini-pill-val ${isLockComplete ? 'achieved' : ''}">${lockedCount}/12</span>
                 </div>
-                <div class="score-mini-pill time-demon" title="${t('ui.scores.view_details') || '點擊查看特殊勝利詳情'}">
+                <div class="score-mini-pill time-demon" title="${detailTitle}">
                     <span class="mini-pill-icon material-symbols-outlined">swords</span>
                     <span class="mini-pill-label">${labelSin}</span>
                     <span class="mini-pill-val ${isSinEjected ? 'achieved' : ''}">${isSinEjected ? tagSinEjected : `${sinPlayer ? sinPlayer.gearCards : 0}⚙`}</span>
@@ -659,13 +667,16 @@ function renderDiscardPile(gameState, humanPlayer) {
                 stackEl.classList.remove('has-multiple');
             }
 
+            const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+                ? window.escapeHtml(v)
+                : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
             const tagText = topCard.isHuman ? (t('ui.labels.you_tag') || '★我') : formatDiscardPlayerShortTag(topCard, gameState);
             const tagTitle = topCard.isHuman ? '你的出牌' : `${resolveCurrentPlayerName(topCard, gameState)} 的出牌`;
             stackEl.innerHTML = `
                 <div class="discard-top-card">
-                    <div class="card-val">${topCard.value}</div>
+                    <div class="card-val">${esc(topCard.value)}</div>
                     <div class="card-gear">${topCard.gear ? '⚙️' : ''}</div>
-                    <div class="card-player-tag ${topCard.isHuman ? 'is-human' : ''}" title="${tagTitle}">${tagText}</div>
+                    <div class="card-player-tag ${topCard.isHuman ? 'is-human' : ''}" title="${esc(tagTitle)}">${esc(tagText)}</div>
                 </div>
             `;
             const tooltipStr = t('ui.discard_pile.tooltip', { count: allPlayed.length }) || `點擊查看出牌記錄 (共 ${allPlayed.length} 張)`;
@@ -673,11 +684,14 @@ function renderDiscardPile(gameState, humanPlayer) {
             zoneEl.setAttribute('aria-label', tooltipStr);
         } else {
             stackEl.classList.remove('has-cards', 'has-multiple');
+            const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+                ? window.escapeHtml(v)
+                : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
             const emptyTitle = t('ui.discard_pile.title') || '出牌記錄';
             stackEl.innerHTML = `
                 <div class="discard-card-empty">
                     <span class="discard-empty-icon material-symbols-outlined">history_edu</span>
-                    <span class="discard-empty-text">${emptyTitle}</span>
+                    <span class="discard-empty-text">${esc(emptyTitle)}</span>
                 </div>
             `;
             const emptySub = t('ui.discard_pile.empty_sub') || '尚無出牌 · 點擊查看出牌記錄';

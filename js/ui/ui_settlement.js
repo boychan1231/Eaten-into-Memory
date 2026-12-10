@@ -165,11 +165,11 @@ function renderSpecialVictoryProgress(gameState, container) {
             <div class="special-victory-card time-demon ${isSinEjected ? 'achieved' : ''}">
                 <div class="sv-card-head">
                     <div class="sv-card-title" style="color: #ff6b6b;">
-                        <span>${demonVicTitle}</span>
+                        <span>${(window.escapeHtml ? window.escapeHtml(demonVicTitle) : demonVicTitle)}</span>
                     </div>
-                    <span class="sv-card-status ${isSinEjected ? 'sv-status-achieved' : 'sv-status-failed'}">${demonVicStatusText}</span>
+                    <span class="sv-card-status ${isSinEjected ? 'sv-status-achieved' : 'sv-status-failed'}">${(window.escapeHtml ? window.escapeHtml(demonVicStatusText) : demonVicStatusText)}</span>
                 </div>
-                <div style="font-size:0.8rem; color:#aaa; margin-bottom:4px;">${demonVicDesc}</div>
+                <div style="font-size:0.8rem; color:#aaa; margin-bottom:4px;">${(window.escapeHtml ? window.escapeHtml(demonVicDesc) : demonVicDesc)}</div>
                 <div class="sv-progress-bar-bg">
                     <div class="sv-progress-bar-fill sv-fill-red" style="width: ${isSinEjected ? 100 : 0}%;"></div>
                 </div>
@@ -177,10 +177,13 @@ function renderSpecialVictoryProgress(gameState, container) {
         `;
     }
 
+    const escHdr = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+        ? window.escapeHtml(v)
+        : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     container.innerHTML = `
         <div class="special-victory-header">
-            <span>${sectionTitle}</span>
-            <span style="font-size:0.75rem; color:#888; font-weight:normal;">${currentMode} 模式</span>
+            <span>${escHdr(sectionTitle)}</span>
+            <span style="font-size:0.75rem; color:#888; font-weight:normal;">${escHdr(currentMode)} 模式</span>
         </div>
         <div class="special-victory-grid">
             ${cardsHtml}
@@ -643,14 +646,17 @@ window.showRoundReadyModal = function (titleText, subtitleText, callback, gameSt
             const colRole = window.i18n ? window.i18n.t('ui.round_ready.col_role') : '身份';
             const colRoundScore = window.i18n ? window.i18n.t('ui.round_ready.col_round_score') : '本局得分';
             const colTotalScore = window.i18n ? window.i18n.t('ui.round_ready.col_total_score') : '累計總分';
+            const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+                ? window.escapeHtml(v)
+                : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
             let catchUpBannerHtml = '';
             if (gs.lastCatchUpInfo) {
                 const info = gs.lastCatchUpInfo;
                 if (info.awarded) {
-                    catchUpBannerHtml = `<div style="margin:0 0 12px; padding:10px 12px; border-radius:8px; background:rgba(0,210,211,0.14); border:1px solid rgba(0,210,211,0.45); color:#7ef9ff; font-size:0.88rem; font-weight:700;">✦ 第 ${info.round} 局落後追趕：積分最低的 <strong>${info.playerName}</strong>（${info.minScore} 分）額外獲得 1 張未使用分鐘卡！</div>`;
+                    catchUpBannerHtml = `<div style="margin:0 0 12px; padding:10px 12px; border-radius:8px; background:rgba(0,210,211,0.14); border:1px solid rgba(0,210,211,0.45); color:#7ef9ff; font-size:0.88rem; font-weight:700;">✦ 第 ${esc(info.round)} 局落後追趕：積分最低的 <strong>${esc(info.playerName)}</strong>（${esc(info.minScore)} 分）額外獲得 1 張未使用分鐘卡！</div>`;
                 } else {
-                    catchUpBannerHtml = `<div style="margin:0 0 12px; padding:10px 12px; border-radius:8px; background:rgba(255,210,127,0.12); border:1px solid rgba(255,210,127,0.4); color:#ffeaa7; font-size:0.86rem;">◈ 第 ${info.round} 局落後追趕：有 ${info.tiedCount} 位時魔同為最低分（${info.minScore} 分），本局不發放額外分鐘卡。</div>`;
+                    catchUpBannerHtml = `<div style="margin:0 0 12px; padding:10px 12px; border-radius:8px; background:rgba(255,210,127,0.12); border:1px solid rgba(255,210,127,0.4); color:#ffeaa7; font-size:0.86rem;">◈ 第 ${esc(info.round)} 局落後追趕：有 ${esc(info.tiedCount)} 位時魔同為最低分（${esc(info.minScore)} 分），本局不發放額外分鐘卡。</div>`;
                 }
             }
 
@@ -659,11 +665,11 @@ window.showRoundReadyModal = function (titleText, subtitleText, callback, gameSt
                 <table class="round-score-table">
                     <thead>
                         <tr>
-                            <th style="width: 15%;">${colRank}</th>
-                            <th style="width: 25%;">${colPlayer}</th>
-                            <th style="width: 24%;">${colRole}</th>
-                            <th style="width: 18%; text-align: center;">${colRoundScore}</th>
-                            <th style="width: 18%; text-align: right;">${colTotalScore}</th>
+                            <th style="width: 15%;">${esc(colRank)}</th>
+                            <th style="width: 25%;">${esc(colPlayer)}</th>
+                            <th style="width: 24%;">${esc(colRole)}</th>
+                            <th style="width: 18%; text-align: center;">${esc(colRoundScore)}</th>
+                            <th style="width: 18%; text-align: right;">${esc(colTotalScore)}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -686,9 +692,9 @@ window.showRoundReadyModal = function (titleText, subtitleText, callback, gameSt
                 const localizedRole = window.i18n ? window.i18n.getRoleName(rawRole) : rawRole;
                 const ejectedText = window.i18n ? window.i18n.t('ui.round_ready.ejected') : '(被吞噬)';
                 const devouredPill = p.isEjected ? `<span class="devoured-pill">☠ 本局被吞噬</span>` : '';
-                const roleDisplay = p.isEjected ? `<s style="opacity:0.6;">${localizedRole}</s> ${ejectedText}` : localizedRole;
+                const roleDisplay = p.isEjected ? `<s style="opacity:0.6;">${esc(localizedRole)}</s> ${esc(ejectedText)}` : esc(localizedRole);
                 const humanBadgeText = window.i18n ? window.i18n.t('ui.labels.you_tag').replace('★', '') : '我';
-                const humanBadge = isHuman ? `<span class="score-badge-human">${humanBadgeText}</span>` : '';
+                const humanBadge = isHuman ? `<span class="score-badge-human">${esc(humanBadgeText)}</span>` : '';
                 const earnedGears = p.isEjected ? 0 : (typeof p.roundScore === 'number' ? p.roundScore : p.gearCards);
                 const gearText = window.i18n ? window.i18n.t('ui.round_ready.pts_gear', { gear: earnedGears }) : `+${earnedGears} 齒`;
                 const ptsText = window.i18n ? window.i18n.t('ui.round_ready.pts_total', { pts: p.score }) : `${p.score} 分`;
@@ -696,10 +702,10 @@ window.showRoundReadyModal = function (titleText, subtitleText, callback, gameSt
                 html += `
                     <tr class="${isHuman ? 'is-human' : ''} ${isLeader ? 'is-leader' : ''} ${p.isEjected ? 'is-devoured-row' : ''}">
                         <td>${rankIcon}${rankDeltaHtml}</td>
-                        <td>${p.name}${humanBadge}${devouredPill}</td>
+                        <td>${esc(p.name)}${humanBadge}${devouredPill}</td>
                         <td style="color:${roleColor};">${roleDisplay}</td>
-                        <td style="text-align: center;" class="score-pts-round">${gearText}</td>
-                        <td style="text-align: right;" class="score-pts-total">${ptsText}</td>
+                        <td style="text-align: center;" class="score-pts-round">${esc(gearText)}</td>
+                        <td style="text-align: right;" class="score-pts-total">${esc(ptsText)}</td>
                     </tr>
                 `;
             });

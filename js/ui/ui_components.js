@@ -700,8 +700,8 @@ function renderClockFace(gameState, flags) {
             const lockDisplay = topCard.isLocked ? '<div class="material-symbols-outlined" style="font-size:0.75rem;">lock</div>' : '';
 
             cardDiv.innerHTML = `
-                <div class="cp-num">${topCard.number}</div>
-                <div class="cp-age">${topCard.ageGroup || ''}</div>
+                <div class="cp-num">${escapeHtml(topCard.number)}</div>
+                <div class="cp-age">${escapeHtml(topCard.ageGroup || '')}</div>
                 <div class="cp-star">${topCard.isPrecious ? '★' : ''}</div>
             `;
             if (topCard.isPrecious) {
@@ -725,8 +725,8 @@ function renderClockFace(gameState, flags) {
                 const isTop = (i === 0);
                 const star = card.isPrecious ? '★' : '';
                 const lockIcon = card.isLocked ? '<span class="material-symbols-outlined icon-inline" style="font-size:0.85em;">lock</span>' : '';// 鎖定圖示
-                const age = card.ageGroup ? `<span class="age-tag">(${card.ageGroup})</span>` : '';
-                item.innerHTML = `${lockIcon}${card.number}${star}${age}`;
+                const age = card.ageGroup ? `<span class="age-tag">(${escapeHtml(card.ageGroup)})</span>` : '';
+                item.innerHTML = `${lockIcon}${escapeHtml(card.number)}${star}${age}`;
                 inspector.appendChild(item);
             });
             spotEl.appendChild(inspector);
@@ -1031,7 +1031,7 @@ function renderAIPlayers(gameState, humanId) {
             <div class="player-card-header">
                 <div class="player-card-name-group">
                     <h4 style="color:${color}; margin:0;" class="player-card-name">
-                        ${player.name}
+                        ${escapeHtml(player.name)}
                         ${isHuman ? '<span class="player-you-pill">你</span>' : ''}
                         ${sczThreatBadge}
                         ${onlineStatusPill}
@@ -1039,15 +1039,15 @@ function renderAIPlayers(gameState, humanId) {
                 </div>
                 <div class="player-card-pos ${player.isEjected ? 'is-ejected' : ''}">
                     <span class="pos-label">位置</span>
-                    <strong class="pos-val">${posDisplay}</strong>
+                    <strong class="pos-val">${escapeHtml(posDisplay)}</strong>
                 </div>
             </div>
 
             <div class="player-stats-grid">
-                ${(typeof gameState.gameMode === 'string' && gameState.gameMode.startsWith('PURE')) ? '' : `<div class="resource-chip resource-chip--mana has-mech-gauge" title="目前法力值：${player.mana}">
+                ${(typeof gameState.gameMode === 'string' && gameState.gameMode.startsWith('PURE')) ? '' : `<div class="resource-chip resource-chip--mana has-mech-gauge" title="目前法力值：${escapeHtml(player.mana)}">
                     ${createManaGaugeHtml(player.mana, player.gearCards, true)}
                 </div>`}
-                <div class="resource-chip resource-chip--gear has-mech-gauge ${isCriticalGp ? 'is-critical-gp' : ''}" title="齒輪生命數：${gearCount}">
+                <div class="resource-chip resource-chip--gear has-mech-gauge ${isCriticalGp ? 'is-critical-gp' : ''}" title="齒輪生命數：${escapeHtml(gearCount)}">
                     ${createGearChainHtml(gearCount, true)}
                 </div>
                 ${diceChip}
@@ -1087,8 +1087,8 @@ function renderDrawnHourCards(gameState, flags) {
             if (card.isPrecious) cardEl.classList.add('precious');
 
             cardEl.innerHTML = `
-                <div class="hour-num">${card.number}</div>
-                <div class="hour-age">${card.ageGroup || '&nbsp;'}</div>
+                <div class="hour-num">${escapeHtml(card.number)}</div>
+                <div class="hour-age">${card.ageGroup ? escapeHtml(card.ageGroup) : '&nbsp;'}</div>
                 <div class="hour-star">${card.isPrecious ? '★' : '&nbsp;'}</div>
             `;
 

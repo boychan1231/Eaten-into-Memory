@@ -84,6 +84,10 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-10
+- **`fix(security,ui,tests)`: 補齊 8 支 UI／看板檔案動態 HTML 插入點轉義審查與 XSS 回歸測試**
+  - **問題原因**：連線對戰允許玩家自訂暱稱，經審查 8 支目標檔案發現角色狀態卡（`ui_components.js`）、比牌動畫舞台（`ui_animations.js`）、局末結算表與落後追趕橫幅（`ui_settlement.js`）、受詛者監控列表（`ui_panel_abilities.js`）、棄牌頂牌 `title` 屬性（`ui_panels.js`）與角色／預覽氣泡（`ui_hand_drag.js`）仍有未轉義動態字串直接拼入 `innerHTML`，且缺少自動化 XSS 回歸測試。
+  - **修改目標**：純文字角色標題與狀態改優先使用 `textContent`，必須組裝 HTML 之處全面補齊 `window.escapeHtml()`（含屬性值轉義）；確認 `js/ui/ui.js` 與 `js/modern/modern_board.js` 無未轉義使用者文字插入點；於 Stage 6 新增涵蓋 6 個渲染函式的 XSS 回歸測試情境。
+  - **改動檔案**：`js/ui/ui_components.js`、`js/ui/ui_animations.js`、`js/ui/ui_settlement.js`、`js/ui/ui_panel_abilities.js`、`js/ui/ui_panels.js`、`js/ui/ui_hand_drag.js`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
 - **`fix(ui)`: 修正 `#confirm-move-btn` 檢查秒針二選一狀態時改用 `getCurrentHumanPlayerId()`（承接 PR #30）**
   - **問題原因**：[`js/ui/ui.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui.js#L345) 的 `#confirm-move-btn` 點擊處理器仍直接以全域 `HUMAN_PLAYER_ID` 比對 `waitingSecondHandFinalChoicePlayerId`，在連線對戰覆寫席位 ID（`window.__HUMAN_PLAYER_ID_OVERRIDE`）或未定義作用域下可能比對錯誤或拋錯；原 PR #30 指向已移除的根目錄 `ui.js` 而無法直接合併。
   - **修改目標**：改呼叫同作用域既有的 [`getCurrentHumanPlayerId()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui.js#L560-L564)（與 `bindNextStepButton()` 一致），並關閉過時的 PR #30。

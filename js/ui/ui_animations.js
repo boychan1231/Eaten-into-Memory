@@ -561,16 +561,20 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
         const rankIdx = sortedChoices.findIndex(s => s.playerId === item.playerId);
         const rankText = rankLabels[rankIdx] || `#${rankIdx + 1}`;
 
+        const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+            ? window.escapeHtml(v)
+            : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
         slot.innerHTML = `
-            <div class="clash-rank-badge">${rankText}</div>
+            <div class="clash-rank-badge">${esc(rankText)}</div>
             <div class="clash-card-3d">
                 <div class="clash-card-face clash-card-back">✦</div>
                 <div class="clash-card-face clash-card-front">
-                    <div class="clash-card-val">${val}</div>
-                    <div class="clash-card-gear">${gear} GP</div>
+                    <div class="clash-card-val">${esc(val)}</div>
+                    <div class="clash-card-gear">${esc(gear)} GP</div>
                 </div>
             </div>
-            <div class="clash-player-tag">${item.playerName}${isHuman ? `<span class="clash-you-badge">${youTag}</span>` : ''}</div>
+            <div class="clash-player-tag">${esc(item.playerName)}${isHuman ? `<span class="clash-you-badge">${esc(youTag)}</span>` : ''}</div>
         `;
 
         rowEl.appendChild(slot);

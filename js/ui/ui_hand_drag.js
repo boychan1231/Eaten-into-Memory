@@ -155,16 +155,19 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
         const shieldCost = (window.GAME_DATA?.ABILITY_COSTS?.YOUNG_SHIELD) || 3;
         const hasShield = isYoung && humanPlayer.mana >= shieldCost && !humanPlayer.shieldUsed && !humanPlayer.isEjected;
 
-        // 使用 innerHTML 插入圖示
-        const shieldHtml = hasShield
-            ? `<span class="shield-indicator" title="護盾就緒！受到傷害時自動消耗 MP 抵擋"><span class="material-symbols-outlined" style="font-size:1.1em; vertical-align:-0.15em;">shield</span></span>`
-            : '';
-
         const roleName = (humanPlayer.type === 'pure')
             ? `純競標 (${gameState.players.length}P)`
             : (window.i18n ? window.i18n.getRoleName(humanPlayer.roleCard) : humanPlayer.roleCard);
         const youAreLabel = window.i18n ? window.i18n.t('ui.labels.you_are') : '您是：';
-        humanRoleEl.innerHTML = `${youAreLabel}${roleName} ${shieldHtml}`;
+        const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+            ? window.escapeHtml(v)
+            : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        if (hasShield) {
+            const shieldHtml = `<span class="shield-indicator" title="護盾就緒！受到傷害時自動消耗 MP 抵擋"><span class="material-symbols-outlined" style="font-size:1.1em; vertical-align:-0.15em;">shield</span></span>`;
+            humanRoleEl.innerHTML = `${esc(youAreLabel)}${esc(roleName)} ${shieldHtml}`;
+        } else {
+            humanRoleEl.textContent = `${youAreLabel}${roleName}`;
+        }
     }
 
     setText('h-hand-count', String(humanPlayer.hand.length));
@@ -825,9 +828,12 @@ function showTouchCardPreview(cardValue, gearValue) {
 
     const tierLabel = (window.i18n ? window.i18n.t(tierI18nKey) : null) || tierFallback;
     const hintText = (window.i18n ? window.i18n.t('ui.touch_preview.tap_again_hint') : null) || '再點卡牌、點鐘面或上滑出牌';
+    const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+        ? window.escapeHtml(v)
+        : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
     if (pill.dataset) pill.dataset.tier = tierKey;
-    pill.innerHTML = `<span class="touch-preview-num">#${v}</span><span class="touch-preview-tier">${tierLabel}</span><span class="touch-preview-gp">${gear} GP</span><span class="touch-preview-hint">${hintText}</span>`;
+    pill.innerHTML = `<span class="touch-preview-num">#${esc(v)}</span><span class="touch-preview-tier">${esc(tierLabel)}</span><span class="touch-preview-gp">${esc(gear)} GP</span><span class="touch-preview-hint">${esc(hintText)}</span>`;
     if (pill.classList) pill.classList.add('is-visible');
 }
 
