@@ -5,6 +5,17 @@
 ---
 
 ### 2026-12-11
+- **`fix(m3-1)`: 將回顧統計更正為「高刻度受罰」，同步 MP 上限介面與第三名規則文件**
+  - **問題原因**：每局回顧以 10／11／12 刻度且階段 5 實際扣 GP／護盾作為收集條件，卻使用「被時惡吞噬」命名，混淆受罰與出局；兩處 MP 儀表仍以當前 GP 作上限；手冊／架構仍殘留第三名絕對免疫的舊規則，Stage 12 缺少 S2 與 1／60 互換獨立情境。
+  - **修改目標**：回顧統計改名為「高刻度受罰」並保留舊狀態資料相容轉換；所有 MP 儀表及文件一致採本局開局 GP 作固定上限；第三名及以後不取得小時卡、保留上一回合位置且仍可能受罰；補足 Stage 12 情境並將驗證流程文件更新為 12 關。
+  - **改動檔案**：`js/core/review_stats.js`、`js/core/game_setup.js`、`js/ui/ui_settlement.js`、`locales/zh-TW.js`、`locales/en-US.js`、`scripts/checks/stage12_review_stats.js`、`js/ui/ui_components.js`、`js/ui/ui_hand_drag.js`、`js/ui/tutorial_mode.js`、`index.html`、`classic.html`、`docs/GAME_MANUAL.md`、`docs/ARCHITECTURE.md`、`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 高刻度受罰只記錄階段 5 實際扣 GP 或護盾，不推論玩家因此被吞噬；10／11／12 以結算當下保留位置判斷，非高刻度、未受罰及僅有位置但未扣資源均不計。
+    2. 舊收集器 `poisonHits` 內容原本即符合高刻度實際受罰條件，遷移至新欄位；舊摘要欄位僅作顯示相容退路。
+    3. MP 儀表統一讀取 `ReviewStats.getMpCap`；舊存檔缺少 `roundStartGearCards` 時才退回當前 GP，不改動 MP 消耗、回能或 GP／護盾處罰機制。
+    4. 第三名及以後只是不取得本回合小時卡，既有鐘面位置不清除；尚未有位置者維持 `null`，不將「未取得小時卡」等同免疫。
+    5. Stage 12 只驗證既定規則與統計定義，不以勝率或模擬結果作角色能力調整依據。
+  - **驗證結果**：待執行 Stage 12、全 12 關、JavaScript 語法與雙語鍵值檢查。
 - **`docs(m3-1)`: 對齊「成功避險」註解與文件定義，正式納入秒針 S1 付費改牌退出鐘面**
   - **問題原因**：[`js/core/review_stats.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/review_stats.js) 頂部註解原寫為「只算進鐘面後」，與秒針 S1「付費看牌後改打小牌退出鐘面」之現行實作字面有出入。
   - **修改目標**：保留秒針 S1 避險判定邏輯，將註解與設計定義正式對齊為「進鐘面後以能力避險（分針跳格／秒針 S2），或付費發動秒針能力看牌後改打小牌退出鐘面（S1）」，仍排除免費打小牌不上鐘面與幼體被動防禦。
