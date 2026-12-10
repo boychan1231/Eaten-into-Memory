@@ -126,7 +126,7 @@ export function stage12ReviewStatsTest() {
     assert.equal(gs.reviewStats.highClockPenalties.length, 0, '9 號即使受罰也不應計入高刻度受罰');
     for (const [turn, position] of [[3,10],[4,11],[5,12]]) { gs.roundMarker = turn; gs.players[0].currentClockPosition = position; snap = ReviewStats.snapshotHumanVitals(gs); ReviewStats.recordPenaltyOutcome(gs, snap, ['SM_1']); }
     assert.equal(gs.reviewStats.highClockPenalties.length, 3, '10／11／12 號且實際受罰應各記 1 次');
-    assert.deepEqual(gs.reviewStats.highClockPenalties.map(x => x.position), [10,11,12]);
+    assert.deepEqual([...gs.reviewStats.highClockPenalties.map(x => x.position)], [10,11,12]);
     gs.roundMarker = 6; gs.players[0].currentClockPosition = 12; snap = ReviewStats.snapshotHumanVitals(gs); ReviewStats.recordPenaltyOutcome(gs, snap, ['SM_2']);
     assert.equal(gs.reviewStats.highClockPenalties.length, 3, '高刻度但未實際受罰不得記錄');
     // 4. 秒針 S1：付費二選一後改打第 3 名，避免進入高危鐘面位置。
