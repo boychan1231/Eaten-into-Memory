@@ -60,6 +60,14 @@
    - 執行 `git commit` 時必須附上**多行結構化 Commit 內文**（含「問題原因」、「修改目標」、「改動摘要」與「驗證結果」），確保在 GitHub 與 GitHub Desktop 皆能完整查閱前因後果。
 6. **自動提交與推送鐵則 (Auto Commit & Push)**：
    - 經使用者確認並完成修改、驗證無誤後，代理**必須主動執行 `git commit` 與 `git push origin main`**，並在回覆中附上最新 Commit 雜湊值，確保工作進度與 GitHub 遠端儲存庫保持即時同步。
+7. **設計理據優先（不以勝率綁架設計）**：
+   - 勝率與模擬報表僅作為**診斷與問題觀察工具**，絕非數值強行拉齊的目標。
+   - 任何規則、異能或角色調整都必須提出明確的**設計理據**（玩法體驗、互動博弈、機制定位與決策深度），不得為了讓各角色勝率數字趨同而硬改規則。
+8. **零建置、雙擊即玩底線（三項必檢）**：
+   - 嚴禁引入破壞「免建置、直接雙擊開啟即可遊玩」架構的硬依賴；任何新功能與改動在規劃與驗收前都必須確認三件事：
+     1. 以 `file://` 直接雙擊開啟是否仍能完整遊玩？
+     2. 經典版入口（[`classic.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/classic.html)）是否仍能正常載入與執行？
+     3. 中英文語系字典（[`locales/zh-TW.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/locales/zh-TW.js)／[`locales/en-US.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/locales/en-US.js)）鍵值是否 100% 對齊？
 
 ---
 

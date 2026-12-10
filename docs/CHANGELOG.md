@@ -78,12 +78,20 @@
 17. **禁用詞增量位置檢查守則**：
     - **原因**：過去 [`stage2LocaleAndFormatCheck()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage2_locales.js) 對固定 20 支檔案執行全文掃描，即便本次未修改該行段也會重掃全檔。
     - **現行規格**：禁用詞檢查**僅在有新增或修改文字時，才針對該新增／修改的位置檢查**（含本機工作區 `git diff`＋未追蹤新文字檔、以及 CI 的 PR／提交 diff），純刪除或未異動文字不掃描也不改寫，無新增／修改文字時自動略過；[`.github/workflows/verify.yml`](file:///home/antigravity/boychan1231/Eaten-into-Memory/.github/workflows/verify.yml) 須維持 `fetch-depth: 0`。
+18. **設計理據優先（不以勝率綁架設計）**：
+    - **現行規格**：勝率與模擬統計僅用於診斷問題，不是強行拉齊的目標；任何規則與能力修改皆須基於玩法體驗、互動博弈與角色定位的設計理據，不得僅為了讓角色勝率相同而改規則。
+19. **零建置、雙擊即玩底線**：
+    - **現行規格**：任何新功能與修改前必檢三項：(1) `file://` 直接雙擊開啟仍可完整遊玩；(2) [`classic.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/classic.html) 經典版仍可正常執行；(3) 中英文語系鍵值（`locales/zh-TW.js`／`locales/en-US.js`）維持 100% 對齊。
 
 ---
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-10
+- **`chore(rules)`: 增訂「設計理據優先」與「零建置雙擊即玩底線」兩項專案守則**
+  - **問題原因**：為避免未來開發與平衡討論過度以勝率數字作為改規則的唯一目標，並防止新功能無意間破壞 `file://` 直接雙擊遊玩、經典版相容性或雙語鍵值一致性，需將核心開發底線明文化。
+  - **修改目標**：於 [`AGENTS.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/AGENTS.md) 第三節新增第 7、8 條守則，並同步收錄至 [`docs/CHANGELOG.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/CHANGELOG.md) 第一節防踩雷清單（第 18、19 項）。
+  - **改動檔案**：`AGENTS.md`、`docs/CHANGELOG.md`。
 - **`fix(security,ui,tests)`: 補齊 8 支 UI／看板檔案動態 HTML 插入點轉義審查與 XSS 回歸測試**
   - **問題原因**：連線對戰允許玩家自訂暱稱，經審查 8 支目標檔案發現角色狀態卡（`ui_components.js`）、比牌動畫舞台（`ui_animations.js`）、局末結算表與落後追趕橫幅（`ui_settlement.js`）、受詛者監控列表（`ui_panel_abilities.js`）、棄牌頂牌 `title` 屬性（`ui_panels.js`）與角色／預覽氣泡（`ui_hand_drag.js`）仍有未轉義動態字串直接拼入 `innerHTML`，且缺少自動化 XSS 回歸測試。
   - **修改目標**：純文字角色標題與狀態改優先使用 `textContent`，必須組裝 HTML 之處全面補齊 `window.escapeHtml()`（含屬性值轉義）；確認 `js/ui/ui.js` 與 `js/modern/modern_board.js` 無未轉義使用者文字插入點；於 Stage 6 新增涵蓋 6 個渲染函式的 XSS 回歸測試情境。
