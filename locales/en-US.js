@@ -350,12 +350,12 @@
             step0_welcome: '<strong>✦ Welcome to Eaten into Memory!</strong><br>Click "<strong>Next Round</strong>" to reveal Hour Cards and start bidding.',
             step0_start_action: 'Click "<strong>Next Round</strong>" to reveal Hour Cards and start bidding.',
             click_anywhere_continue: '<br><span style="color:#ffd27f; font-size:0.85em;">▸ Click anywhere to continue to the next tutorial</span>',
-            step1_drag_minute: '<strong>Step 1: Choose a Minute Card to play</strong><br>• <strong>Controls:</strong> Drag toward the clock face and release, or <strong>click a card and then click "Confirm Play"</strong>.<br>◈ <strong>Tactics:</strong> Higher cards claim safe spots & memories; smaller cards stay off the clock face to safely avoid penalties!',
+            step1_drag_minute: '<strong>Step 1: Choose a Minute Card to play</strong><br>• <strong>Controls:</strong> Drag toward the clock face and release, or <strong>click a card and then click "Confirm Play"</strong>.<br>◈ <strong>Tactics:</strong> Higher cards claim safe spots & memories; smaller cards stay off the clock face to avoid landing on a new high-risk position—but your previous position stays and can still be penalized.',
             step1_select_minute_hint: '<strong>Step 1: Click "Confirm Play"</strong><br>Selected card <strong>[{value}]</strong>. Click "Confirm Play" to commit face-down, or drag it up to the clock face!',
             step1_sec_ability_select: '<strong>Second Hand ({count}/2): Select 2 Minute Cards</strong><br>Click "Confirm Play" after picking 2 cards.',
             step1_sec_ability_confirm: '<strong>Second Hand: Click "Confirm Play"</strong><br>Commit both selected cards face-down!',
             step3_select_hour: '<strong>Step 3: Click a glowing Hour Space</strong><br>Move your piece there and claim the Hour Card!',
-            step3_no_hour_notice: '<strong>【Tactical Notice: Staying Off the Clock Face】</strong><br>⛨ <strong>Advantage (Safety):</strong> You do not enter the clock face this round, <strong>completely avoiding</strong> GP/life penalties!<br>▲ <strong>Disadvantage:</strong> You gain no Hour Cards, delaying memory collection for character evolution.',
+            step3_no_hour_notice: '<strong>【Tactical Notice: Staying Off the Clock Face】</strong><br>⛨ <strong>Advantage (Safety):</strong> You do not enter the clock face this round, so you avoid landing on a new high-risk position—but your previous position stays and can still be penalized.<br>▲ <strong>Disadvantage:</strong> You gain no Hour Cards, delaying memory collection for character evolution.',
             penalty_sin: '<br><span style="color:#feca57;">▲ Current Rule: "Nearest to Sin penalized"!</span>',
             penalty_max: '<br><span style="color:#ff6b6b;">▲ Current Rule: "Highest Hour penalized"! Stay away from 12!</span>',
             step_hour_ability: '<strong>Hour Hand Ability (Before Playing):</strong> Check the top Hour Card above. Spend 1 MP to move risky high cards to the bottom of the deck, or play a Minute Card directly to skip.',
@@ -382,7 +382,7 @@
             role_progress_sin: 'Special Victory Progress: Not yet devoured: [{targets}] ({count}/3 devoured)',
             role_progress_sin_complete: 'Special Victory Progress: All 3 Time Demons have been devoured! ✦',
             role_progress_young: 'Backpack Hour Cards: {count} collected. Continue collecting to evolve!',
-            pure_mode_intro: '<strong>【Pure Bidding Mode · Quick Rules】</strong><br>• <strong>No Roles or Abilities:</strong> All players are equal—no special abilities, no MP, no evolution, and no Precious Cards.<br>• <strong>Bidding & Movement:</strong> Each round reveals 2 Hour Cards; the top 2 Minute Card bidders pick an Hour Card and move there, while others stay as they are (players not yet on the clock face are immune to penalties).<br>• <strong>Penalty & Devour:</strong> At round end, the player(s) at the highest clock position (nearest 12) lose 1 GP; dropping below 0 GP devours you out of the current game.<br>• <strong>Victory:</strong> Play {rounds} rotating games—surviving GP converts 1:1 to score, and the highest total score wins!<br><br>Click "<strong>Next Round</strong>" to begin.',
+            pure_mode_intro: '<strong>【Pure Bidding Mode · Quick Rules】</strong><br>• <strong>No Roles or Abilities:</strong> All players are equal—no special abilities, no MP, no evolution, and no Precious Cards.<br>• <strong>Bidding & Movement:</strong> Each round reveals 2 Hour Cards; the top 2 Minute Card bidders pick an Hour Card and move there, while others stay as they are (their position from last turn is unchanged, and they can still be penalized).<br>• <strong>Penalty & Devour:</strong> At round end, the player(s) at the highest clock position (nearest 12) lose 1 GP; dropping below 0 GP devours you out of the current game.<br>• <strong>Victory:</strong> Play {rounds} rotating games—surviving GP converts 1:1 to score, and the highest total score wins!<br><br>Click "<strong>Next Round</strong>" to begin.',
             step_penalty_spotlight: '<strong>Execution Notice:</strong> Highest hour or player closest to Sin is penalized! Demons lose GP directly; Sin and Cursed absorb with shields first.'
         },
         logs: {
@@ -412,7 +412,7 @@
 							<li><strong>Hour Cards (Board):</strong> Divided into Child (5), Youth (10), Adult (10), Middle-aged (10), and Death (1) eras. Precious (★) cards are distributed each game (12 in total, excluding Death). When the <strong>12 Death</strong> card is revealed, no role other than Time Sin can use any abilities that round.</li>
 							<li><strong>Minute Cards (Hand):</strong> Values 1 - 60 used for blind bidding. Highest value picks first.</li>
 							<li><strong>GP Points (Life / MP):</strong> Remaining GP become player score at each game (round) end. If GP drops below 0 (i.e. -1), the soul is <strong>Devoured (returns next game)</strong>. At 0 GP you are still alive; it takes another hit to be devoured.</li>
-							<li><strong>Off-Clock Protection & Memory Cards:</strong> If you do not acquire an Hour Card in a round (due to lower Minute Card values), your character does not enter the clock face. While staying off the clock protects your GP from penalties, you cannot acquire the precious memory cards needed for evolution this round.</li>
+							<li><strong>Off-Clock Protection & Memory Cards:</strong> If you do not acquire an Hour Card in a round (due to lower Minute Card values), your character does not enter the clock face. Staying off the clock avoids landing on a new high-risk position, but your previous position can still be penalized; you also cannot acquire the precious memory cards needed for evolution this round.</li>
 							<li><strong>Time Evil Recharge &amp; Starvation:</strong> If penalty rules target Time Evil itself (no other characters penalized), Time Evil still deducts Shield / GP normally and then <strong>recovers 1 MP</strong> if still alive (up to current GP; <strong>disabled in 4P</strong>). If no demon is devoured in a game, Time Evil loses 2 GP from that game's score to hunger (if negative, Time Evil is devoured and loses).</li>
 						</ul>
 					</div>
@@ -430,7 +430,7 @@
 						<div style="margin-top: 12px; background: rgba(0,0,0,0.25); border: 1px solid rgba(76, 209, 55, 0.35); border-radius: 6px; padding: 10px 12px; font-size: 0.88rem; line-height: 1.6;">
 							<strong style="color: #4cd137;">◈ Hour Cards: Entering vs Staying Off the Clock Face:</strong><br>
 							• <strong>▶ Entered Clock Face (Top 2):</strong> Claim revealed Hour Cards (1st chooses, 2nd takes remainder). Young Time Demons store them in inventory for evolution; Evolved demons leave cards on the board; Cursed One locks precious cards. However, players must face end-of-round penalty risks near 12 o'clock.<br>
-							• <strong>⛨ Off the Clock Face (3rd place and below):</strong> Gain NO Hour Cards this round (evolution progress pauses), but receive <strong>absolute immunity</strong> from penalties—GP are 100% safe! Playing low cards to intentionally stay off the board is a prime tactic when lethal cards (11, 12) appear.
+							• <strong>⛨ Off the Clock Face (3rd place and below):</strong> Gain NO Hour Cards this round (evolution progress pauses), but your position stays as it was last turn—you are still a penalty candidate at round end. Playing low cards to intentionally stay off the board avoids landing on a new high-risk position when lethal cards (11, 12) appear, but your previous position can still be penalized; it is not absolute safety.
 						</div>
 					</div>
 
@@ -478,7 +478,7 @@
                     <ul>
                         <li><strong>GP (Gear Points):</strong> Represents both your health and end-of-round score. Penalties deduct 2 Shield first (for Time Sin / Cursed One), or 1 GP if Shield drops below 1 / unshielded. Dropping below <strong>0 (negative)</strong> devours the player for the current game (revives next game with rotated hand).</li>
                         <li><strong>MP:</strong> Energy used for active/passive abilities and Young Demon defense. Refills to starting GP each game (unused in Pure Bidding).</li>
-                        <li><strong>Clock Positions (1-12):</strong> Higher numbers near <strong>12</strong> carry the highest penalty risk. Players who do not enter the clock face are completely immune to end-of-turn penalties.</li>
+                        <li><strong>Clock Positions (1-12):</strong> Higher numbers near <strong>12</strong> carry the highest penalty risk. End-of-turn penalties target all players with a clock position; a player who stays off the clock face keeps their previous position and can still be penalized.</li>
                     </ul>
                 </div>
                 <div class="rules-detail-card">
@@ -486,7 +486,7 @@
                     <ol>
                         <li><strong>Turn Start &amp; Reveal:</strong> Draw 2 Hour Cards. In <strong>4P Mode Turn 1</strong>, Time Sin must discard either its lowest or highest Minute Card before play.</li>
                         <li><strong>Simultaneous Bid:</strong> Surviving players commit 1 Minute Card face-down. Time Hand / Time Sin may trigger pre-bid abilities; Second Hand may spend MP for Double Bid or 1 / 60 Swap.</li>
-                        <li><strong>Reveal &amp; Draft:</strong> Highest Minute Card picks 1 Hour Card and moves to that position; 2nd highest takes the remaining card. 3rd+ stay off the clock safely. Minute Hand may jump spaces after drafting.</li>
+                        <li><strong>Reveal &amp; Draft:</strong> Highest Minute Card picks 1 Hour Card and moves to that position; 2nd highest takes the remaining card. 3rd+ stay off the clock, keeping their previous position, and can still be penalized. Minute Hand may jump spaces after drafting.</li>
                         <li><strong>Penalty &amp; Settlement:</strong> Resolve penalties and shields/GP. After Turn 12 (or early termination), remaining GP converts 1:1 into score and hands rotate for the next game.</li>
                     </ol>
                 </div>

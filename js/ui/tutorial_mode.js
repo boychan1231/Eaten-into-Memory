@@ -954,7 +954,7 @@
                 return;
             }
             if (r === 2) {
-                const msg = `<strong>R2：故意輸牌與避險保命</strong><br>場上翻出了 <strong>11</strong> 與 <strong>12</strong> 兩張高危毒牌！<br>▸ 請打出最小牌 <strong>[${forcedBid}]</strong> 落入第 3 名之後，<strong>不進入鐘面即可 100% 免疫受罰</strong>！`;
+                const msg = `<strong>R2：故意輸牌與避險保命</strong><br>場上翻出了 <strong>11</strong> 與 <strong>12</strong> 兩張高危毒牌！<br>▸ 請打出最小牌 <strong>[${forcedBid}]</strong> 落入第 3 名之後，不進入鐘面，可避開落到新的高危刻度；但上一回合的位置還在，仍可能受罰！`;
                 showTutorialPointer('#human-hand', msg, 'top');
                 return;
             }
@@ -1134,7 +1134,7 @@
                 const roundsCount = Array.isArray(gameState.players) ? gameState.players.length : 4;
                 const pureMsg = window.i18n
                     ? window.i18n.t('tutorial.pure_mode_intro', { rounds: roundsCount })
-                    : `<strong>【純競標模式 · 簡易規則說明】</strong><br>• <strong>無角色與能力：</strong>全場玩家規則完全對等，無特殊異能、無 MP 消耗、無進化與珍貴卡。<br>• <strong>開局與競標：</strong>每回合翻開 2 張小時卡，打出最大與次大分鐘卡的前 2 名依序挑選小時卡並移動至該刻度；未取得小時卡者維持原狀（未上鐘面者不參與受罰）。<br>• <strong>懲罰與吞噬：</strong>每回合結束時，鐘面位置數字最大（最接近 12）者扣除 1 GP；GP 扣至負數即「被吞噬」出局。<br>• <strong>勝負結算：</strong>共進行 ${roundsCount} 局手牌輪替，保留下來的 GP 即為分數，累計總分最高者獲勝！<br><br>點擊「<strong>下一回合</strong>」即可開始第 1 回合。`;
+                    : `<strong>【純競標模式 · 簡易規則說明】</strong><br>• <strong>無角色與能力：</strong>全場玩家規則完全對等，無特殊異能、無 MP 消耗、無進化與珍貴卡。<br>• <strong>開局與競標：</strong>每回合翻開 2 張小時卡，打出最大與次大分鐘卡的前 2 名依序挑選小時卡並移動至該刻度；未取得小時卡者維持原狀（位置維持上一回合，仍可能受罰）。<br>• <strong>懲罰與吞噬：</strong>每回合結束時，鐘面位置數字最大（最接近 12）者扣除 1 GP；GP 扣至負數即「被吞噬」出局。<br>• <strong>勝負結算：</strong>共進行 ${roundsCount} 局手牌輪替，保留下來的 GP 即為分數，累計總分最高者獲勝！<br><br>點擊「<strong>下一回合</strong>」即可開始第 1 回合。`;
                 const targetEl = (nextBtn && isElementVisible(nextBtn)) ? nextBtn : '#clock-face';
                 const showArrow = (targetEl === nextBtn && gameState.gameRound === 1 && gameState.roundMarker === 1 && gameState.currentRoundAIChoices === null);
                 showTutorialPointer(targetEl, pureMsg, targetEl === nextBtn ? 'center-right' : 'top', { showBounceArrow: showArrow });
@@ -1366,7 +1366,7 @@
             shownSteps.add('has_shown_welcome');
             const step1Msg = window.i18n
                 ? window.i18n.t('tutorial.step1_drag_minute')
-                : '<strong>步驟 1：挑選一張分鐘卡出牌</strong><br>• <strong>操作方式：</strong>按住卡牌往鐘面方向拉動並放開，或<strong>點擊卡牌後點擊「確認出牌」</strong>。<br>◈ <strong>戰術思維：</strong>數字大者可搶佔鐘面安全位與回憶卡；數字較小未進前 2 名則無須進入鐘面，能安全避開受罰！';
+                : '<strong>步驟 1：挑選一張分鐘卡出牌</strong><br>• <strong>操作方式：</strong>按住卡牌往鐘面方向拉動並放開，或<strong>點擊卡牌後點擊「確認出牌」</strong>。<br>◈ <strong>戰術思維：</strong>數字大者可搶佔鐘面安全位與回憶卡；數字較小未進前 2 名則無須進入鐘面，可避開落到新的高危刻度，但上一回合的位置仍可能受罰！';
             const handTarget = document.getElementById('human-hand') || '#human-hand';
             showTutorialPointer(handTarget, turnPrefix + step1Msg, 'top');
             setActiveTutorialContext('step1_drag_minute', 'bid', gameState);
@@ -1453,7 +1453,7 @@
                 shownSteps.add('step3_no_hour_notice');
                 const noHourNotice = window.i18n
                     ? window.i18n.t('tutorial.step3_no_hour_notice')
-                    : '<strong>【戰術提醒：無須挑選小時卡】</strong><br>⛨ <strong>優勢（避險保命）：</strong>本回合不進入鐘面，<strong>完全免疫</strong>「受罰」扣減 GP（生命值）的風險！<br>▲ <strong>劣勢（無收穫）：</strong>無法獲得小時卡，將延緩達成角色進化（變身）的進度。';
+                    : '<strong>【戰術提醒：無須挑選小時卡】</strong><br>⛨ <strong>優勢（避險保命）：</strong>本回合不進入鐘面，不會落到新的高危刻度；但上一回合的位置維持不變，仍可能受罰扣減 GP（生命值）。<br>▲ <strong>劣勢（無收穫）：</strong>無法獲得小時卡，將延緩達成角色進化（變身）的進度。';
                 const clickHint = window.i18n
                     ? window.i18n.t('tutorial.click_anywhere_continue')
                     : '<br><span style="color:#ffd27f; font-size:0.85em;">▸ 點擊畫面任意處繼續下一條教學</span>';
