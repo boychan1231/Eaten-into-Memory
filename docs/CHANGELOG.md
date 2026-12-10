@@ -88,6 +88,10 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-10
+- **`docs(plan)`: 依最新進度更新 `docs/IMPROVEMENT_PLAN.md`（標記 XSS 轉義完成、Phase 5 定案採方案 A 與增補雙底線規則）**
+  - **問題原因**：[`docs/IMPROVEMENT_PLAN.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/IMPROVEMENT_PLAN.md) 尚未反映 `4cb7dec`、`5ac15b4`、`e5f0e6f` 的完成進度與新確立的專案底線。
+  - **修改目標**：將 Phase 1 動態 HTML 轉義審查標記為已完成、將 Phase 5 定案為維持方案 A（守住 `file://` 免建置雙擊即玩底線），並於第三節同步納入「設計理據優先」與「零建置雙擊即玩三項必檢」規則。
+  - **改動檔案**：`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`。
 - **`chore(rules)`: 增訂「設計理據優先」與「零建置雙擊即玩底線」兩項專案守則**
   - **問題原因**：為避免未來開發與平衡討論過度以勝率數字作為改規則的唯一目標，並防止新功能無意間破壞 `file://` 直接雙擊遊玩、經典版相容性或雙語鍵值一致性，需將核心開發底線明文化。
   - **修改目標**：於 [`AGENTS.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/AGENTS.md) 第三節新增第 7、8 條守則，並同步收錄至 [`docs/CHANGELOG.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/CHANGELOG.md) 第一節防踩雷清單（第 18、19 項）。

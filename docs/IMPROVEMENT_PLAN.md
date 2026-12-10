@@ -2,7 +2,7 @@
 
 > 建立日期：2026-11-21
 > 最近盤點：2026-12-10
-> 最新進度：**原 Phase 1～4 的部分工作已完成，部分仍待處理；Phase 5（ES Module 架構）暫緩待決議。** 新增 Phase 6（AI 策略與角色行為研究）及 Phase 7（多人連線整合測試與正式部署）。本文件狀態以目前可查核的程式、測試及變更紀錄為準；尚未實際執行的測試或雲端部署不得標示為完成。
+> 最新進度：**Phase 1 動態 HTML 轉義審查與 XSS 回歸測試已完成（`5ac15b4`），Phase 5 已定案維持方案 A（守住 `file://` 免建置雙擊即玩底線，`e5f0e6f`）；PR #30 亦已補修並關閉（`4cb7dec`）。** 原 Phase 1～4 其餘項目（無障礙、文件核對、模組拆分、逾時防卡關、首屏延遲初始化）及 Phase 6（AI 策略研究）、Phase 7（多人連線實測與 Cloud Run 部署驗收）持續推進中。本文件狀態以目前可查核的程式、測試及變更紀錄為準；尚未實際執行的測試或雲端部署不得標示為完成。
 
 ---
 
@@ -15,12 +15,12 @@
 | | `ui_panels.js` 拆出歷史、積分、異能、角色選擇說明 | **未完成** | 已有 `ui_panel_abilities.js`；其餘面板職責仍需盤點及拆分。 |
 | | `game.js` 抽離處決與吞噬結算為 `penalty.js` | 已完成 | 已有 `js/core/penalty.js`，後續只需按實際新增職責維護。 |
 | | `style.css`／`modern.css` 本體拆分與 CSS 變數整理 | 已完成 | 已完成 CSS 本體拆分；未來新增樣式仍須遵守既有模組分層。 |
-| | 逐步改為 ES Module | **暫緩待決議** | 保留方案 A／B／C，需先決定是否繼續支援 `file://` 直接開啟。 |
+| | 逐步改為 ES Module | **已定案採方案 A** | 依 `AGENTS.md` 第 8 條（`e5f0e6f`）確立「零建置、雙擊即玩（`file://`）」底線，維持傳統 `<script>` 載入並由 Stage 5／6 自動化把關，凍結 ESM 轉換。 |
 | **2. 穩定性** | 集中管理 `setTimeout` 排程器 | 已完成 | 已實作 `GameScheduler`。 |
-| | 全專案 `innerHTML` 轉義審查 | **部分完成** | 已有 `window.escapeHtml` 並加固主要清單；其他動態內容插入點仍待逐檔核對。 |
+| | 全專案 `innerHTML` 轉義審查 | **已完成** | `5ac15b4` 已完成 8 支 UI／鐘面檔案動態 HTML 插入點審查、補齊 `textContent`／`window.escapeHtml()`，並於 Stage 6 情境 12 新增 6 個渲染函式 XSS 回歸測試通過。 |
 | | 人類玩家逾時自動出牌防卡關保險 | **未完成** | 需設計選用開關、逾時行為及連線模式的適用邊界。 |
 | **3. 規則與平衡** | 壓測角色勝率與平均被吞噬次數統計 | 已完成 | 已有 `scripts/balance_report.js` 及 `npm run balance`。 |
-| | 依勝率數據檢視 3P 模式平衡 | **待分析** | 舊文件中的分針 60%／時針 34%／秒針 22% 僅作歷史數據，不直接視為目前基準或調整目標。 |
+| | 依勝率數據檢視 3P 模式平衡 | **待分析** | 舊文件中的分針 60%／時針 34%／秒針 22% 僅作歷史數據；依 `AGENTS.md` 第 7 條，勝率僅作診斷工具，不以勝率綁架設計。 |
 | | 整理規則變更紀錄並同步 `docs/GAMEPLAY.md` | 已完成 | 近期已同步角色說明、5P 天使陣容及多項能力規則；後續規則變更仍須同步文件。 |
 | **4. 測試與驗證** | GitHub Actions CI（`npm run verify`） | 已完成 | 已建立 `.github/workflows/verify.yml`。 |
 | | 固定隨機種子（`VERIFY_SEED`） | 已完成 | 已整合至遊戲初始化及驗證流程。 |
@@ -39,11 +39,10 @@
 
 > **目標**：補齊動態內容安全檢查、鍵盤操作及文件一致性。
 
-1. **補齊動態 HTML 插入點轉義審查**
-   - 範圍以既有 UI／鐘面模組為主：`js/ui/ui.js`、`ui_components.js`、`ui_animations.js`、`ui_hand_drag.js`、`ui_settlement.js`、`ui_panels.js`、`ui_panel_abilities.js)、`js/modern/modern_board.js`。
-   - 逐項辨識資料來源；玩家名稱、角色名稱、自訂文字及動態 i18n 參數優先使用 `textContent`，確實需要 HTML 時才使用 `window.escapeHtml()`。
-   - 不進行無差別全專案掃描；依 AGENTS.md 精準檢查指定檔案及實際動態插入點。
-   - 驗收：新增 XSS 轉義回歸情境，`npm run verify` 通過。
+1. **補齊動態 HTML 插入點轉義審查（已完成，`5ac15b4`）**
+   - 已逐檔完成 8 支目標檔案審查：`js/ui/ui.js`、`ui_components.js`、`ui_animations.js`、`ui_hand_drag.js`、`ui_settlement.js`、`ui_panels.js`、`ui_panel_abilities.js`、`js/modern/modern_board.js`。
+   - 6 支檔案之玩家名稱、角色名稱、追趕橫幅、受詛者監控列表、棄牌頂牌 `title` 屬性與預覽氣泡已改用 `textContent` 或 `window.escapeHtml()`；`ui.js` 與 `modern_board.js` 確認無動態使用者文字插入點。
+   - 驗收通過：於 `scripts/checks/stage6_ui.js` 新增情境 12 XSS 轉義回歸測試（涵蓋 6 個渲染函式），`npm run verify` 全 11 道關卡通過。（同日亦完成 PR #30 補修並關閉，`4cb7dec`）
 
 2. **完成無障礙基礎檢查**
    - 核對 `js/ui/ui_modals.js`、`index.html`、`classic.html`、設定面板及相關樣式。
@@ -109,14 +108,13 @@
     - 核對標題、關閉鈕、主操作鈕、抽屜、手牌、捲動及旋轉／resize 行為。
     - 遵守 CHANGELOG 的 WebGL 合成層、覆蓋層及抽屜高度等防踩雷規範。
 
-### Phase 5｜待決議：ES Module（ESM）架構演進
+### Phase 5｜已定案：維持傳統 `<script>` 架構（方案 A，長期凍結 ESM 轉換）
 
-> **狀態：暫緩執行。** 先決定是否繼續支援以 `file://` 直接雙擊開啟，再選擇架構方案。
+> **狀態：已定案維持方案 A（`e5f0e6f`）。** 依 [`AGENTS.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/AGENTS.md) 第 3 節第 8 條「零建置、雙擊即玩底線」，專案確認長期保留 `file://` 直接雙擊開啟能力與 [`classic.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/classic.html) 經典版相容性，因此採方案 A 並凍結 ESM 大規模遷移。
 
-- **方案 A（維持現狀）**：保留傳統 `<script>` 載入，由自動化驗證檢查載入順序及全域符號，繼續支援 `file://` 離線直開。
-- **方案 B（漸進式 ESM）**：若正式使用流程以 HTTP 為主，先將 `js/core/` 轉為 ESM，透過入口橋接既有 `window.*` API，再逐步遷移 UI、Modern 及測試模組。
-- **方案 C（全面 ESM＋Vite）**：全專案改用 ESM，統一由 `vite build` 產出正式版本；需同步評估經典版、離線開啟及多人伺服器部署方式。
-- **決議前不開始大規模轉換**，避免同時改變模組載入、執行環境及部署方式。
+- **方案 A（維持現狀，已採用）**：保留傳統 `<script>` 載入，由 Stage 5／Stage 6 自動化驗證檢查雙入口載入順序與全域符號，持續支援 `file://` 離線直開與免建置體驗。
+- **方案 B（漸進式 ESM，備查不執行）**：若未來政策改為放棄 `file://` 直開才需評估；現階段不執行。
+- **方案 C（全面 ESM＋Vite，備查不執行）**：會破壞免建置雙擊即玩底線；現階段不執行。
 
 ### Phase 6｜AI 策略與角色行為研究
 
@@ -186,7 +184,8 @@
 1. 本文件狀態以可查核的程式碼、測試結果、部署紀錄及 CHANGELOG 為準；只有新增程式或測試檔案，不代表整項工作已驗收。
 2. 涉及程式碼、樣式、語系或文件修改，必須先說明原因及完整計劃，取得使用者明確確認後才可執行。
 3. 每次實作完成後更新 `docs/CHANGELOG.md`，記錄問題原因、修改目標、改動檔案、防踩雷決策及驗證結果。
-4. AI 策略調整依角色原始設計、遊戲規則及固定情境測試作判斷；勝率及多種子統計只作診斷資料。
-5. UI 修改遵守 CHANGELOG 的雙入口一致性、5 組視口矩陣及 WebGL 合成層規範。
-6. 每個階段可按實際依賴拆成多次小型變更；不得為追求完成項目數而將未驗證工作標示為完成。
-7. 完成驗證後依 AGENTS.md 提交至 `main`，Commit 內文須包含問題原因、修改目標、改動摘要及驗證結果。
+4. **設計理據優先（不以勝率綁架設計）**：規則、角色與 AI 調整依玩法體驗、互動博弈、角色原始設計及固定情境測試作判斷；勝率及多種子統計僅作診斷資料，絕非數值強行拉齊的目標。
+5. **零建置、雙擊即玩底線**：任何新功能與改動前必檢三項——(1) `file://` 直接雙擊開啟仍可完整遊玩；(2) `classic.html` 經典版仍可正常載入執行；(3) 中英文語系鍵值（`locales/zh-TW.js`／`locales/en-US.js`）維持 100% 對齊。
+6. UI 修改遵守 CHANGELOG 的雙入口一致性、5 組視口矩陣及 WebGL 合成層規範。
+7. 每個階段可按實際依賴拆成多次小型變更；不得為追求完成項目數而將未驗證工作標示為完成。
+8. 完成驗證後依 AGENTS.md 提交至 `main`，Commit 內文須包含問題原因、修改目標、改動摘要及驗證結果。
