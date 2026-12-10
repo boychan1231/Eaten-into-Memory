@@ -163,7 +163,7 @@ function activateMinuteHandAbility(gameState, playerId, direction) {
         window.ReviewStats.recordAbility(gameState, {
             playerId: player.id, abilityId: 'minute_hand_move', mpCost: COST,
             mpBefore: _reviewMpBefore, mpAfter: player.mana,
-            mpMax: Math.max(0, Math.floor(player.gearCards || 0)),
+            mpMax: window.ReviewStats.getMpCap(player),
             posBefore: oldPos, posAfter: newPos,
             wasPenaltyTargetBefore: _reviewWasTarget,
             gotPrecious: window.ReviewStats.didPickPreciousThisTurn(gameState, player)
@@ -334,7 +334,7 @@ function hourHandMoveTopToBottom(gameState, playerId) {
         window.ReviewStats.recordAbility(gameState, {
             playerId: player.id, abilityId: 'hour_hand_move', mpCost: currentCost,
             mpBefore: _reviewMpBefore, mpAfter: player.mana,
-            mpMax: Math.max(0, Math.floor(player.gearCards || 0)),
+            mpMax: window.ReviewStats.getMpCap(player),
             posBefore: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
             posAfter: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
             wasPenaltyTargetBefore: _reviewWasTarget,
@@ -389,7 +389,7 @@ function activateSinAbility(gameState, playerId) {
         window.ReviewStats.recordAbility(gameState, {
             playerId: player.id, abilityId: 'sin_pull', mpCost: COST,
             mpBefore: _reviewMpBefore, mpAfter: player.mana,
-            mpMax: Math.max(0, Math.floor(player.gearCards || 0)),
+            mpMax: window.ReviewStats.getMpCap(player),
             posBefore: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
             posAfter: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
             wasPenaltyTargetBefore: _reviewWasTarget,
@@ -466,7 +466,7 @@ function activateSinSealAbility(gameState, playerId) {
         window.ReviewStats.recordAbility(gameState, {
             playerId: player.id, abilityId: 'sin_seal', mpCost: COST,
             mpBefore: _reviewMpBefore, mpAfter: player.mana,
-            mpMax: Math.max(0, Math.floor(player.gearCards || 0)),
+            mpMax: window.ReviewStats.getMpCap(player),
             posBefore: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
             posAfter: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
             wasPenaltyTargetBefore: _reviewWasTarget,
@@ -544,7 +544,7 @@ function activateCursedShieldAbility(gameState, playerId) {
         window.ReviewStats.recordAbility(gameState, {
             playerId: player.id, abilityId: 'cursed_shield', mpCost: COST,
             mpBefore: _reviewMpBefore, mpAfter: player.mana,
-            mpMax: Math.max(0, Math.floor(player.gearCards || 0)),
+            mpMax: window.ReviewStats.getMpCap(player),
             posBefore: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
             posAfter: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
             wasPenaltyTargetBefore: _reviewWasTarget,

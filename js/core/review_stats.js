@@ -6,9 +6,11 @@
 // 旁邊用現成變數（cost / oldPos / newPos / topCard）另外記一筆。
 //
 // 已確認的定義（2026-12-10）：
-// - 齒輪同時是生命值與局末分數；MP 上限等於當前齒輪數，消耗 MP 不扣齒輪、不扣分數。
+// - 齒輪同時是生命值與局末分數；MP 上限在開局時以齒輪數決定，之後上限不會再增減
+//   直至開新局，消耗 MP 不扣齒輪、不扣分數。
 //   顯示名稱是 MP，程式欄位是 player.mana（js/core/game_setup.js：
-//   player.mana = isPure ? 0 : player.gearCards）。
+//   player.mana = isPure ? 0 : player.gearCards；開局齒輪數另記於
+//   player.roundStartGearCards，供回能與 mpMax 取用）。
 // - (1) 被時惡吞噬：人類玩家在鐘面 10/11/12 且階段 5 被扣齒輪或護盾的回合數。
 //   「在鐘面」以階段 5 結算當下的 currentClockPosition 為準（程式裡位置會跨回合
 //   保留，不以 pickedHourThisTurn 限縮，否則會漏記上一回合留在 12 號又被罰的情況；
@@ -127,8 +129,17 @@
         return (player.hourCards || []).some(c => c.number === num && c.isPrecious);
     }
 
+    // MP 上限取開局齒輪數（roundStartGearCards；舊存檔／舊測試資料缺失時退回當時 gearCards）。
+    function getMpCap(player) {
+        if (!player) return 0;
+
+        const base = (typeof player.roundStartGearCards === 'number') ? player.roundStartGearCards : player.gearCards;
+
+        return Math.max(0, Math.floor(base || 0));
+    }
+
     // 在能力發動點旁邊記一筆。只記人類玩家；AI、連線代管（已提前 return）不會進到這裡。
-    // mpBefore / mpAfter 讀 player.mana，mpMax 讀當時 player.gearCards。
+    // mpBefore / mpAfter 讀 player.mana，mpMax 讀開局齒輪數（見 getMpCap）。
     function recordAbility(gameState, fields) {
         const stats = ensureReviewStats(gameState);
         if (!stats || !fields || !fields.playerId) return null;
@@ -143,7 +154,7 @@
             mpCost: Number(fields.mpCost) || 0,
             mpBefore: (typeof fields.mpBefore === 'number') ? fields.mpBefore : (human.mana ?? null),
             mpAfter: (typeof fields.mpAfter === 'number') ? fields.mpAfter : (human.mana ?? null),
-            mpMax: (typeof fields.mpMax === 'number') ? fields.mpMax : Math.max(0, Math.floor(human.gearCards || 0)),
+            mpMax: (typeof fields.mpMax === 'number') ? fields.mpMax : getMpCap(human),
             posBefore: posBefore,
             posAfter: (typeof fields.posAfter === 'number') ? fields.posAfter : null,
             wasPenaltyTargetBefore: !!fields.wasPenaltyTargetBefore,
@@ -323,6 +334,7 @@
             computePenaltyTargets: computePenaltyTargets,
             isPenaltyTarget: isPenaltyTarget,
             didPickPreciousThisTurn: didPickPreciousThisTurn,
+            getMpCap: getMpCap,
             recordAbility: recordAbility,
             recordCardSwitch: recordCardSwitch,
             snapshotHumanVitals: snapshotHumanVitals,

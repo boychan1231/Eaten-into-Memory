@@ -424,7 +424,7 @@ function handleHumanSecondHandCommit(gameState, chosenCardValues) {
         window.ReviewStats.recordAbility(gameState, {
             playerId: humanPlayer.id, abilityId: 'second_hand_double', mpCost: COST,
             mpBefore: _reviewMpBefore, mpAfter: humanPlayer.mana,
-            mpMax: Math.max(0, Math.floor(humanPlayer.gearCards || 0)),
+            mpMax: window.ReviewStats.getMpCap(humanPlayer),
             posBefore: (typeof humanPlayer.currentClockPosition === 'number' ? humanPlayer.currentClockPosition : null),
             posAfter: (typeof humanPlayer.currentClockPosition === 'number' ? humanPlayer.currentClockPosition : null),
             wasPenaltyTargetBefore: false,
@@ -587,7 +587,7 @@ function handleHumanSecondHandSwap(gameState, fromValue, toValue) {
         window.ReviewStats.recordAbility(gameState, {
             playerId: humanPlayer.id, abilityId: 'second_hand_swap', mpCost: COST,
             mpBefore: _reviewMpBefore, mpAfter: humanPlayer.mana,
-            mpMax: Math.max(0, Math.floor(humanPlayer.gearCards || 0)),
+            mpMax: window.ReviewStats.getMpCap(humanPlayer),
             posBefore: (typeof humanPlayer.currentClockPosition === 'number' ? humanPlayer.currentClockPosition : null),
             posAfter: (typeof humanPlayer.currentClockPosition === 'number' ? humanPlayer.currentClockPosition : null),
             wasPenaltyTargetBefore: false,
@@ -1217,7 +1217,6 @@ function endGameRound(gameState) {
                 winnerIds: gameState.players.filter(p => p.type === '時魔').map(p => p.id)
             });
         } else {
-            if (sinPlayer.mana > sinPlayer.gearCards) sinPlayer.mana = sinPlayer.gearCards;
             if (sinPlayer.mana < 0) sinPlayer.mana = 0;
         }
     }
@@ -1390,6 +1389,8 @@ function endGameRound(gameState) {
         const initialGear = gameState.originalGearSets[handSetIndex];
         player.gearCards = initialGear; 
         player.mana = isPure ? 0 : player.gearCards;
+        // MP 上限即本局開局齒輪數（局內不隨扣齒輪增減），供回能與 M3-1 mpMax 取用。
+        player.roundStartGearCards = player.gearCards;
         player.hand = gameState.originalHandSets[handSetIndex].map(c => ({ ...c }));
         player.initialHandCount = player.hand.length;
 

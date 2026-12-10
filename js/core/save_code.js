@@ -115,6 +115,9 @@
                     type: p.type,
                     roleCard: p.roleCard,
                     gearCards: Number(p.gearCards || 0),
+                    // MP 上限取開局齒輪數：存檔需一併保存，否則讀檔續玩後回能與 mpMax
+                    // 會因欄位缺失退回當前齒輪數（退路，不報錯）。
+                    roundStartGearCards: Number.isFinite(Number(p.roundStartGearCards)) ? Number(p.roundStartGearCards) : Number(p.gearCards || 0),
                     mana: Number(p.mana || 0),
                     score: Number(p.score || 0),
                     d6Die: p.d6Die !== undefined ? p.d6Die : null,
