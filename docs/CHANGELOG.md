@@ -5,6 +5,21 @@
 ---
 
 ### 2026-12-10
+- **`feat(m3-1)`: 每局回顧——局結算彈窗下方顯示三個數字**
+  - **問題原因**：局結算彈窗只顯示排名與得分，玩家看不到自己這局在高刻度被扣了幾次、有沒有成功避險、MP 花得值不值得，無法從每局經驗調整打法。
+  - **修改目標**：每局結束時在 `showRoundReadyModal` 排行榜下方顯示「本局回顧」區：被時惡吞噬幾次、成功避險幾次、MP 用在關鍵回合的比例。只做每局回顧，整場回顧不在本次範圍；最終局（B）：同一區回顧也在終局面板排行榜下方顯示，顯示的是最後一局的每局回顧，不是整場加總。
+  - **改動檔案**：新增 `js/core/review_stats.js`；`js/core/game_setup.js`、`js/core/abilities.js`、`js/core/game.js`、`js/core/penalty.js`、`js/ui/ui_settlement.js`、`locales/zh-TW.js`、`locales/en-US.js`、`index.html`、`classic.html`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 齒輪同時是生命值與局末分數，MP 上限等於當前齒輪數；消耗 MP 不扣齒輪、不扣分數；MP 取數一律讀 `player.mana`，上限讀 `player.gearCards`。
+    2. 玩家介面一律寫「被時惡吞噬」；「毒牌」只留在內部討論、程式註解與指標名稱，不出現在玩家文案與 locales 字串。
+    3. 結構化 `reviewStats.abilityLog` 是在各能力發動點旁邊額外記錄，不解析 `appLogger.log` 文字、不取代文字日誌。
+    4. 避險只計進鐘面後、階段 4 前是受罰目標、階段 4 用能力後階段 5 沒被扣的回合；打小牌不上鐘面不算，幼體絕境防禦（被動自動觸發）不算。
+    5. 最終局回顧（B，已補做）：最終局不走 `showRoundReadyModal`，改在 `renderGameOverPanel` 排行榜下方共用 `renderPostGameReviewHtml` 顯示同一區回顧；讀的是 `endGameRound` 凍結的 `lastReviewSummary`（最後一局的每局回顧），不是整場加總。終局主按鈕在面板頂部，不會被回顧區遮住。
+    6. `currentClockPosition` 在局內跨回合保留，階段 5 可能罰到本回合沒進鐘面、但仍留在舊高刻度的玩家；回顧以階段 5 實際被扣為準。
+  - **驗證狀態**：改過的 JS 檔案皆通過 `node --check`；收集器與渲染函式以 Node harness 驗證（分針避險、被時惡吞噬計數、秒針 S1/S2 換牌判定、中英 locales 鍵值 100% 同步）；另以真實 `abilities.js`／`penalty.js`／`game_setup.js` 模擬一局分針避險＋被扣回合，摘要數字正確。未本地測試：未跑完整對局、未驗證固定種子、3P/5P、手機視口、`npm run verify`。B 補做後：改過的 `ui_settlement.js` 通過 `node --check`；Node harness 以真實 `review_stats.js` 凍結最終局摘要（被時惡吞噬 1、避險 1、MP 3 點關鍵比例 67%）並呼叫真實 `renderGameOverPanel`，確認回顧區正確插入排行榜下方、重複渲染不重複、無摘要時不顯示、無「毒牌」字樣。
+- **`fix(m3-1)`: 移除局後回顧的玩家動作評論句，回顧只留三個數字**
+  - **修改內容**：不再顯示「這局打得穩，繼續保持。」等對玩家動作的評論句。刪除 `js/core/review_stats.js` 的 `computeTipKey` 與摘要 `tipKey` 欄位、`js/ui/ui_settlement.js` `renderPostGameReviewHtml` 的評論區塊（每局版與終局版共用，不留空行與佔位）、`locales/zh-TW.js` 與 `locales/en-US.js` 的 `ui.round_ready.review` 四鍵（`tip_devoured`／`tip_evaded`／`tip_mp`／`tip_default`，中英同步刪）。三個數字的收集與計算（`poisonHits`、避險、`mpKeyPct`）完全不動。
+  - **驗證狀態**：改過的 JS 檔案皆通過 `node --check`；Node harness 以真實 `review_stats.js` 與 `ui_settlement.js` 驗證每局版與終局版渲染皆只有三個數字、無評論句、無 `tipKey`／`tip_*` 殘留引用，中英 locales 鍵值仍 100% 同步。未本地測試：未跑完整對局、未驗證固定種子、3P/5P、手機視口、`npm run verify`。
 - **`docs(plan)`: 盤點後續改良計劃並新增 AI 與多人部署工作階段**
   - **問題原因**：`docs/IMPROVEMENT_PLAN.md` 的進度摘要與項目狀態不一致；部分原定工作已完成（例如 `penalty.js`、驗證腳本拆分、CSS 本體拆分及 Context Bundle 指令），但仍列為未完成；近期 AI 策略、多人連線及 Cloud Build／Cloud Run 部署工作亦未納入原計劃。
   - **修改目標**：按目前可查核的程式、測試及變更紀錄重新標示原有項目狀態；保留仍待處理的安全、無障礙、模組拆分及效能工作；新增 Phase 6「AI 策略與角色行為研究」及 Phase 7「多人連線整合測試與正式部署」。

@@ -120,6 +120,11 @@ function deductGearCards(gameState) {
     const currentMode = gameState.gameMode || getGameMode();
     const isPure = typeof currentMode === 'string' && currentMode.startsWith('PURE');
 
+    // M3-1：階段 5 前快照人類齒輪／護盾，並準備收集本回合實際被扣的玩家 id。
+    const _reviewBefore = (typeof window !== 'undefined' && window.ReviewStats)
+        ? window.ReviewStats.snapshotHumanVitals(gameState) : null;
+    const _reviewPenalizedIds = [];
+
     appLogger.log(`--扣除齒局/護盾 (當前規則: ${isPure ? '數值最大(接近12)' : modeText}) --`);
 
     if (isPure) {
@@ -129,8 +134,13 @@ function deductGearCards(gameState) {
             const targets = candidates.filter(p => p.currentClockPosition === maxPos);
             targets.forEach(player => {
                 player.gearCards--;
+                _reviewPenalizedIds.push(player.id);
                 appLogger.log(`【純競標】${player.name} 位於最高刻度 ${maxPos}，扣除 1 GP (剩餘: ${player.gearCards})。`);
             });
+        }
+        // M3-1：純競標亦有實際扣除，階段 5 結果照常記錄。
+        if (typeof window !== 'undefined' && window.ReviewStats) {
+            window.ReviewStats.recordPenaltyOutcome(gameState, _reviewBefore, _reviewPenalizedIds);
         }
         checkEjectionAndWinCondition(gameState);
         return;
@@ -259,6 +269,7 @@ function deductGearCards(gameState) {
 
             // 若已進化 (非幼體) 或 MP 不足，直接扣齒局
             player.gearCards--;
+            _reviewPenalizedIds.push(player.id);
             
             // MP 不能超過當前齒局數
             if (player.mana > player.gearCards) player.mana = Math.max(0, player.gearCards);
@@ -266,13 +277,22 @@ function deductGearCards(gameState) {
             appLogger.log(`【時魔】${player.name} (${modeText}) 扣除 1 齒局 (剩餘: ${player.gearCards})。`);
 
         } else if (player.type === '受詛者' || player.type === '時之惡') {
-            handleDiceDeduction(player);
+            handleDiceDeduction(player); // 護盾或齒輪必有其一被扣（護盾 -2，或破盾扣 1 齒）
+            _reviewPenalizedIds.push(player.id);
         } else if (player.type === '天使') {
             player.gearCards--;
+            _reviewPenalizedIds.push(player.id);
             if (player.mana > player.gearCards) player.mana = Math.max(0, player.gearCards);
             appLogger.log(`【天使】${player.name} (${modeText}) 扣除 1 齒局 (剩餘: ${player.gearCards})。`);
         }
     });
+
+    // M3-1：階段 5 執行完畢，回填本回合能力紀錄的 penalizedAfter／evaded，
+    // 並統計被時惡吞噬（人類在 10/11/12 且被扣）。幼體防禦擋下者未進
+    // _reviewPenalizedIds；受詛者保護重入時靠 lastPenaltyTurnKey 去重。
+    if (typeof window !== 'undefined' && window.ReviewStats) {
+        window.ReviewStats.recordPenaltyOutcome(gameState, _reviewBefore, _reviewPenalizedIds);
+    }
 
     // 2.5 時之惡單獨受罰回能機制（4P 模式不適用）：
     // 若全場無其他角色受罰（時之惡單獨受罰），時之惡如常先扣盾／GP 並重置，若仍存活再恢復 1 點 MP（上限為當前 GP）
