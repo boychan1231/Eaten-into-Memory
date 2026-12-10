@@ -5,6 +5,12 @@
 ---
 
 ### 2026-12-11
+- **`docs(copy)`: 更正遊戲內第 3 名「絕對免傷」文案，對齊 PR #38 的規則更正**
+  - **問題原因**：遊戲內文案多處寫第 3 名及以後「絕對免傷／完全免疫／不參與受罰／GP 毫髮無損」，與已由 PR #38 寫入 `docs/GAMEPLAY.md` 的正確規則不符：暗拍第 3 名只是拿不到小時卡，小時值不更新、維持上一回合的落子，階段 5 仍是受罰候選。
+  - **修改目標**：把遊戲內文案改成正確規則：不拿小時卡、位置維持上一回合、仍可能受罰；打小牌只能避開落到新的高危刻度，上一回合的位置還在，並非絕對安全。中英文同步、意思一致。
+  - **改動檔案**：`locales/zh-TW.js`（戰術提示、戰術提醒、純競標簡介、未進入鐘面說明、規則對照、鐘面刻度說明、翻牌流程共 7 處）、`locales/en-US.js`（對應 7 處）、`index.html` 與 `classic.html`（規則對照各 1 處）、`js/ui/tutorial_mode.js`（教學 R2 步驟、純競標簡介、戰術提醒、步驟 1 戰術思維共 4 處）、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：只改文案字串，不改程式邏輯；已正確的敘述不動（秒針「雙牌伏擊」未進鐘面返還 1 MP、FAQ「GP 扣到 0 會立刻被吞噬嗎？」、時之惡庇護與飢餓規則）；`docs/GAMEPLAY.md` 已由 PR #38 改好，本次不動。
+  - **驗證狀態**：改過的 `locales/zh-TW.js`、`locales/en-US.js`、`js/ui/tutorial_mode.js` 通過 `node --check`；遊戲內文案全文 grep「絕對免傷」「完全免疫」「100% 免疫」「不參與受罰」「毫髮無損」「immune to penalties」「absolute immunity」零殘留（`docs/CHANGELOG.md` 的歷史紀錄引述舊句不在此限）。未本地測試：未跑完整對局、`npm run verify`。
 - **`fix(rules)`: 移除扣齒輪時把 MP 箝制到當前齒輪數的寫法**
   - **問題原因**：`js/core/penalty.js` 在扣齒輪時會把 `player.mana` 箝制到當前齒輪數（`if (player.mana > player.gearCards) player.mana = Math.max(0, player.gearCards)`，註解「MP 不能超過當前齒局數」），與已確認規則不符：MP 上限在開局時以齒輪數決定，之後上限不會再增減直至開新局；扣齒輪不動 MP 上限，消耗 MP 也不扣齒輪。
   - **修改目標**：移除四處箝制寫法，扣齒輪後 MP 維持不變。
