@@ -41,6 +41,11 @@
     5. 最終局回顧（B，已補做）：最終局不走 `showRoundReadyModal`，改在 `renderGameOverPanel` 排行榜下方共用 `renderPostGameReviewHtml` 顯示同一區回顧；讀的是 `endGameRound` 凍結的 `lastReviewSummary`（最後一局的每局回顧），不是整場加總。終局主按鈕在面板頂部，不會被回顧區遮住。
     6. `currentClockPosition` 在局內跨回合保留，階段 5 可能罰到本回合沒進鐘面、但仍留在舊高刻度的玩家；回顧以階段 5 實際被扣為準。
   - **驗證狀態**：改過的 JS 檔案皆通過 `node --check`；收集器與渲染函式以 Node harness 驗證（分針避險、被時惡吞噬計數、秒針 S1/S2 換牌判定、中英 locales 鍵值 100% 同步）；另以真實 `abilities.js`／`penalty.js`／`game_setup.js` 模擬一局分針避險＋被扣回合，摘要數字正確。未本地測試：未跑完整對局、未驗證固定種子、3P/5P、手機視口、`npm run verify`。B 補做後：改過的 `ui_settlement.js` 通過 `node --check`；Node harness 以真實 `review_stats.js` 凍結最終局摘要（被時惡吞噬 1、避險 1、MP 3 點關鍵比例 67%）並呼叫真實 `renderGameOverPanel`，確認回顧區正確插入排行榜下方、重複渲染不重複、無摘要時不顯示、無「毒牌」字樣。
+- **`docs(rules)`: 更正「被吞噬」判定門檻為齒輪 `< 0` 才出局，與程式一致**
+  - **問題原因**：`docs/GAMEPLAY.md` 寫「齒輪歸零且再次受傷」與「齒輪扣至 0 再次受創」即被吞噬，但程式 `js/core/penalty.js` 的 `checkEjectionAndWinCondition` 是齒輪 `< 0`（即 `-1`）才被吞噬，齒輪為 0 本身是安全的；`docs/MULTIPLAYER_PROTOCOL.md` 的 `EATEN` 事件觸發時機亦寫成「GP 歸零」，門檻同樣不符。
+  - **修改目標**：文件改成程式的寫法：齒輪扣至小於 0（即 `-1`）才被吞噬出局，齒輪為 0 時仍在場上、尚未出局，須再受一次傷害才會被吞噬。
+  - **改動檔案**：`docs/GAMEPLAY.md`（齒輪元件說明、階段 5 處決結算兩處）、`docs/MULTIPLAYER_PROTOCOL.md`（`EATEN` 事件觸發時機）、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：只改敘述門檻的部分，不改程式碼；與程式一致的敘述不動（例如時之惡飢餓懲罰「GP 低於 `0` 被吞噬」、`docs/GAME_MANUAL.md`「GP 已降至 `0` 且無護盾時再次受傷（扣至負數 `-1`）」）。`docs/GAMEPLAY.md` 另有未合併 PR #38（第 3 名受罰規則）在改同一文件，兩者段落不同，合併時依順序處理。
 - **`fix(m3-1)`: 移除局後回顧的玩家動作評論句，回顧只留三個數字**
   - **修改內容**：不再顯示「這局打得穩，繼續保持。」等對玩家動作的評論句。刪除 `js/core/review_stats.js` 的 `computeTipKey` 與摘要 `tipKey` 欄位、`js/ui/ui_settlement.js` `renderPostGameReviewHtml` 的評論區塊（每局版與終局版共用，不留空行與佔位）、`locales/zh-TW.js` 與 `locales/en-US.js` 的 `ui.round_ready.review` 四鍵（`tip_devoured`／`tip_evaded`／`tip_mp`／`tip_default`，中英同步刪）。三個數字的收集與計算（`poisonHits`、避險、`mpKeyPct`）完全不動。
   - **驗證狀態**：改過的 JS 檔案皆通過 `node --check`；Node harness 以真實 `review_stats.js` 與 `ui_settlement.js` 驗證每局版與終局版渲染皆只有三個數字、無評論句、無 `tipKey`／`tip_*` 殘留引用，中英 locales 鍵值仍 100% 同步。未本地測試：未跑完整對局、未驗證固定種子、3P/5P、手機視口、`npm run verify`。
