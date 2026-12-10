@@ -83,6 +83,12 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-10
+- **`fix(ui)`: 修正 `#confirm-move-btn` 檢查秒針二選一狀態時改用 `getCurrentHumanPlayerId()`（承接 PR #30）**
+  - **問題原因**：[`js/ui/ui.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui.js#L345) 的 `#confirm-move-btn` 點擊處理器仍直接以全域 `HUMAN_PLAYER_ID` 比對 `waitingSecondHandFinalChoicePlayerId`，在連線對戰覆寫席位 ID（`window.__HUMAN_PLAYER_ID_OVERRIDE`）或未定義作用域下可能比對錯誤或拋錯；原 PR #30 指向已移除的根目錄 `ui.js` 而無法直接合併。
+  - **修改目標**：改呼叫同作用域既有的 [`getCurrentHumanPlayerId()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui.js#L560-L564)（與 `bindNextStepButton()` 一致），並關閉過時的 PR #30。
+  - **改動檔案**：`js/ui/ui.js`、`docs/CHANGELOG.md`。
+
 ### 2026-12-09
 - **`docs(rules)`: 同步 `GAMEPLAY.md` 規則導向角色說明並對齊 4P／5P 終局存活進化 `+3 分` 條件**
   - **問題原因**：[`docs/GAMEPLAY.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/GAMEPLAY.md) 尚未同步 `35c6c8f` ～ `a950aaa` 的角色圖鑑改版與 5P 天使陣容說明；另查核 [`endGame()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/game.js#L1493-L1500) 確認已進化時魔 `+3 分` 適用於 4P／5P 終局且須當下仍存活（`!p.isEjected`），手冊與中英文遊戲內說明原僅記載「第 5 局結束時」。

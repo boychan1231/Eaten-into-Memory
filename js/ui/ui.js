@@ -343,7 +343,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             // 檢查是否處於等待秒針最終選擇階段
-            const waitingSecondFinal = !!globalGameState.waitingSecondHandFinalChoice && globalGameState.waitingSecondHandFinalChoicePlayerId === HUMAN_PLAYER_ID;
+            const humanId = getCurrentHumanPlayerId();
+            const waitingSecondFinal = !!globalGameState.waitingSecondHandFinalChoice && globalGameState.waitingSecondHandFinalChoicePlayerId === humanId;
             if (waitingSecondFinal) {
                 appLogger.log('請先完成「秒針二選一」。');
                 return;
