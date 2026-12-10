@@ -1235,7 +1235,6 @@ function endGameRound(gameState) {
                 winnerIds: gameState.players.filter(p => p.type === '時魔').map(p => p.id)
             });
         } else {
-            if (sinPlayer.mana > sinPlayer.gearCards) sinPlayer.mana = sinPlayer.gearCards;
             if (sinPlayer.mana < 0) sinPlayer.mana = 0;
         }
     }
