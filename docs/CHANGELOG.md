@@ -4,6 +4,14 @@
 
 ---
 
+### 2026-12-11
+- **`fix(rules)`: 移除扣齒輪時把 MP 箝制到當前齒輪數的寫法**
+  - **問題原因**：`js/core/penalty.js` 在扣齒輪時會把 `player.mana` 箝制到當前齒輪數（`if (player.mana > player.gearCards) player.mana = Math.max(0, player.gearCards)`，註解「MP 不能超過當前齒局數」），與已確認規則不符：MP 上限在開局時以齒輪數決定，之後上限不會再增減直至開新局；扣齒輪不動 MP 上限，消耗 MP 也不扣齒輪。
+  - **修改目標**：移除四處箝制寫法，扣齒輪後 MP 維持不變。
+  - **改動檔案**：`js/core/penalty.js`（`handleDiceDeduction` 破盾與無盾兩處、階段 5 時魔扣齒輪處、天使扣齒輪處）、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：只移除箝制邏輯，齒輪扣除、護盾、吞噬判定（齒輪 < 0 才被吞噬）、幼體防禦、出局後 MP 歸零皆不動；`js/core/game_setup.js` 的 `player.mana` 開局賦值不動；M3-1 PR #37 的檔案不動。
+  - **驗證狀態**：改過的 `penalty.js` 通過 `node --check`；全文 grep 箝制寫法零殘留。未本地測試：未跑完整對局；`npm run verify` 未在 VM 執行（待使用者本機跑）。
+
 ### 2026-12-10
 - **`test(verify)`: 擴充分階段驗證至 12 關，新增每局回顧獨立測試關卡**
   - **問題原因**：[`scripts/checks/stage1_syntax.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage1_syntax.js) 尚未納入近期新增的 `review_stats.js`、`save_code.js` 與 `ui_online_lobby.js`，且「每局回顧」功能尚無獨立可單獨執行的 `--stage=N` 自動化測試關卡。
