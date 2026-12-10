@@ -5,6 +5,10 @@
 ---
 
 ### 2026-12-11
+- **`docs(m3-1)`: 對齊「成功避險」註解與文件定義，正式納入秒針 S1 付費改牌退出鐘面**
+  - **問題原因**：[`js/core/review_stats.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/review_stats.js) 頂部註解原寫為「只算進鐘面後」，與秒針 S1「付費看牌後改打小牌退出鐘面」之現行實作字面有出入。
+  - **修改目標**：保留秒針 S1 避險判定邏輯，將註解與設計定義正式對齊為「進鐘面後以能力避險（分針跳格／秒針 S2），或付費發動秒針能力看牌後改打小牌退出鐘面（S1）」，仍排除免費打小牌不上鐘面與幼體被動防禦。
+  - **改動檔案**：`js/core/review_stats.js`、`docs/CHANGELOG.md`。
 - **`fix(rules)`: MP 上限兩處對齊開局齒輪數**
   - **問題原因**：已確認規則是 MP 上限在開局時以齒輪數決定，局內不再增減；但仍有三處用「當前齒輪數」當 MP 上限：(1) `js/core/penalty.js` 2.5 節時之惡單獨受罰回能以 `sinPlayer.gearCards` 為上限，齒輪被扣後回能跟著變少；(2) M3-1 `recordAbility` 記錄的 `mpMax` 取能力發動當時的 `player.gearCards`，另有 7 處呼叫點直接傳入當前齒輪數算出的 `mpMax`；(3) `js/core/game.js` `endGameRound` 時之惡飢餓懲罰後把 `sinPlayer.mana` 箝制到當前齒輪數。
   - **修改目標**：前兩處上限都改成開局齒輪數；第 3 處移除箝制，扣齒輪後 MP 維持不變。新增玩家欄位 `player.roundStartGearCards`：`GameState` 建構時預設 0，`initializeGame`（首局）與 `endGameRound` 發下一局手牌時（次局起）隨 `player.mana` 賦值一併寫入；`save_code.js` 匯出時一併保存，舊存檔讀入缺失時兩處以當前齒輪數為退路，不報錯。
