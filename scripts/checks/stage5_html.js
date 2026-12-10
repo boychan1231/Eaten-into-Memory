@@ -22,11 +22,14 @@ export function stage5HtmlLoadOrderCheck() {
         'js/ui/ui_components.js',
         'js/ui/ui_animations.js',
         'js/ui/ui_panels.js',
+        'js/ui/ui_panel_score.js',
+        'js/ui/ui_panel_discard.js',
         'js/ui/ui_panel_abilities.js',
         'js/ui/ui_hand_drag.js',
         'js/ui/ui_settlement.js',
         'js/ui/ui_hud_fx.js',
         'js/ui/tutorial_mode.js',
+        'js/ui/ui_settings.js',
         'js/ui/ui.js'
     ];
 

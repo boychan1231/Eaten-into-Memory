@@ -11,8 +11,8 @@
 | 類別 | 項目 | 狀態 | 備註 |
 | :--- | :--- | :---: | :--- |
 | **1. 程式碼結構** | `ui.js` 拆出局結算與排行榜／自動倒數 | 已完成 | 已抽離至 `js/ui/ui_settlement.js`。 |
-| | `ui.js` 再拆出 HUD 更新與設定面板 | **未完成** | HUD 更新及設定面板仍有待獨立整理的職責。 |
-| | `ui_panels.js` 拆出歷史、積分、異能、角色選擇說明 | **未完成** | 已有 `ui_panel_abilities.js`；其餘面板職責仍需盤點及拆分。 |
+| | `ui.js` 再拆出 HUD 更新與設定面板 | **已完成** | HUD 浮動效果已位於 `js/ui/ui_hud_fx.js`（並歸位 `lastSpawnOffsets`）；設定面板與自訂字型上傳已抽離至 `js/ui/ui_settings.js`。 |
+| | `ui_panels.js` 拆出歷史、積分、異能、角色選擇說明 | **已完成** | 已拆分為 `ui_panels.js`（歷史）、`ui_panel_score.js`（積分與特殊勝利）、`ui_panel_discard.js`（棄牌與 60 格矩陣）與 `ui_panel_abilities.js`（異能）。 |
 | | `game.js` 抽離處決與吞噬結算為 `penalty.js` | 已完成 | 已有 `js/core/penalty.js`，後續只需按實際新增職責維護。 |
 | | `style.css`／`modern.css` 本體拆分與 CSS 變數整理 | 已完成 | 已完成 CSS 本體拆分；未來新增樣式仍須遵守既有模組分層。 |
 | | 逐步改為 ES Module | **已定案採方案 A** | 依 `AGENTS.md` 第 8 條（`e5f0e6f`）確立「零建置、雙擊即玩（`file://`）」底線，維持傳統 `<script>` 載入並由 Stage 5／6 自動化把關，凍結 ESM 轉換。 |
@@ -68,23 +68,19 @@
    - 只有在發現統計定義錯誤或有明確規則設計問題時，才提出修正方案；不可只為追求三角色勝率相同而改動能力。
    - 任何規則調整須先提出設計理據及影響範圍，經確認後才實作。
 
-### Phase 3｜核心與 UI 模組職責整理
+### Phase 3｜核心與 UI 模組職責整理（已完成）
 
 > **目標**：降低大型檔案的多重職責，避免為拆分而拆分。
 
-6. **整理 `js/ui/ui_panels.js`**
-   - 先確認現有 `ui_panel_abilities.js` 的責任邊界。
-   - 評估將即時總分／得分歷程／特殊勝利、出牌記錄／時間線／60 格矩陣等職責分別抽離。
-   - 新模組名稱及拆分邊界以實際函式依賴為準，不預先假設所有內容都能獨立搬移。
+6. **整理 `js/ui/ui_panels.js`（已完成）**
+   - 保留 `ui_panel_abilities.js` 既有邊界，並抽離 `js/ui/ui_panel_score.js`（即時總分／得分歷程／特殊勝利 mini bar）與 `js/ui/ui_panel_discard.js`（棄牌堆／時間線／60 格矩陣）；`ui_panels.js` 精簡為專責分鐘卡出牌歷史與右側翻牌摘要。
 
-7. **整理 `js/ui/ui.js`**
-   - 評估抽離 HUD 更新／浮動效果與設定面板／自訂字型上傳。
-   - 保留 `ui.js` 作事件綁定及生命週期入口的可能性，但須先檢查全域符號、載入順序及雙入口相容性。
+7. **整理 `js/ui/ui.js`（已完成）**
+   - 確認 HUD 浮動效果已由 `js/ui/ui_hud_fx.js` 承載並將 `lastSpawnOffsets` 歸位；將設定面板全套開關與 `initCustomFontUploader()` 抽離至 `js/ui/ui_settings.js`，保留 `ui.js` 作為事件綁定、日誌佇列與生命週期入口。
 
-8. **每次模組拆分的同步驗收**
-   - 按實際改動同步檢查 `index.html`、`classic.html`、`scripts/checks/`、`AGENTS.md` 及 `docs/ARCHITECTURE.md`。
-   - 保留既有全域 API、事件委派與初始化順序；不在同一變更中混入無關 UI 改版。
-   - 驗收：`npm run verify` 通過，並完成相關模式的手動操作檢查。
+8. **每次模組拆分的同步驗收（已完成）**
+   - 已同步更新 `index.html`、`classic.html`、`scripts/checks/stage5_html.js`、`scripts/checks/stage6_ui.js`、`AGENTS.md`、`docs/ARCHITECTURE.md` 與 `docs/CHANGELOG.md`。
+   - 全部既有全域 API、事件委派與初始化順序原封保留，未混入無關 UI 改版，`npm run verify` 全 11 關通過。
 
 ### Phase 4｜防卡關、首屏效能及使用體驗
 

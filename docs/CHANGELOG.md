@@ -108,6 +108,10 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-10
+- **`refactor(ui,docs,tests)`: 完成 Phase 3 核心 UI 模組職責整理（拆出 `ui_panel_score.js`、`ui_panel_discard.js`、`ui_settings.js`）**
+  - **問題原因**：[`js/ui/ui_panels.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_panels.js)（897 行）混雜出牌歷史、即時總分／得分歷程／特殊勝利與棄牌堆／時間線／60 格矩陣三組職責；[`js/ui/ui.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui.js)（2025 行）內設定面板與自訂字型上傳佔逾 860 行，且殘留供 `ui_hud_fx.js` 使用的 `lastSpawnOffsets`。
+  - **修改目標**：依「不為拆分而拆分、零建置 `<script>` 架構、保留全部既有全域 API 與初始化順序」原則，拆出 `js/ui/ui_panel_score.js`、`js/ui/ui_panel_discard.js`、`js/ui/ui_settings.js` 並將 `lastSpawnOffsets` 歸位至 `js/ui/ui_hud_fx.js`，同步更新雙入口 HTML、Stage 5／6 驗證、[`AGENTS.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/AGENTS.md)、[`docs/ARCHITECTURE.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/ARCHITECTURE.md) 與 [`docs/IMPROVEMENT_PLAN.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/IMPROVEMENT_PLAN.md)。
+  - **改動檔案**：`js/ui/ui_panels.js`、`js/ui/ui_panel_score.js`、`js/ui/ui_panel_discard.js`、`js/ui/ui_settings.js`、`js/ui/ui_hud_fx.js`、`js/ui/ui.js`、`index.html`、`classic.html`、`scripts/checks/stage5_html.js`、`scripts/checks/stage6_ui.js`、`AGENTS.md`、`docs/ARCHITECTURE.md`、`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`。
 - **`feat(a11y,docs,tests)`: 完成 Phase 1 無障礙基礎檢查（彈窗 ARIA／Focus Trap／Reduced Motion）與 `docs/ARCHITECTURE.md` 全文核對**
   - **問題原因**：雙入口所有 `.modal-overlay` 缺少 `aria-labelledby`/`aria-label`、[`js/ui/ui_modals.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_modals.js) 缺少無子按鈕備援聚焦與巢狀彈窗焦點還原、`prefers-reduced-motion` 未即時追蹤系統變更且缺少自動化無障礙測試；同時 [`docs/ARCHITECTURE.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/ARCHITECTURE.md) 漏列 5 支腳本、`GameScheduler`、AI 策略分層、`server/` 模組與 11 關驗證腳本。
   - **修改目標**：補齊雙入口彈窗無障礙標題語意、強化 `ui_modals.js` 焦點管理與 `prefers-reduced-motion` 雙向控制、於 Stage 6 新增情境 13 無障礙回歸測試，並全面同步 [`docs/ARCHITECTURE.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/ARCHITECTURE.md) 與 [`docs/IMPROVEMENT_PLAN.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/IMPROVEMENT_PLAN.md)。

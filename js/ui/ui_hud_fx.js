@@ -5,6 +5,8 @@
 let lastPlayerStats = {};
 let lastStatsGameRound = null;
 
+const lastSpawnOffsets = new Map(); // 記錄各目標最近一次浮字時間與垂直/水平偏移，防止短時間內同一目標的文字重疊
+
 function resetPlayerStatsTracking() {
     lastPlayerStats = {};
     lastStatsGameRound = null;

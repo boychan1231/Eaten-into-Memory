@@ -78,10 +78,13 @@ export function stage6UiModulesSmokeTest() {
         'js/ui/ui_components.js',
         'js/ui/ui_animations.js',
         'js/ui/ui_panels.js',
+        'js/ui/ui_panel_score.js',
+        'js/ui/ui_panel_discard.js',
         'js/ui/ui_panel_abilities.js',
         'js/ui/ui_hand_drag.js',
         'js/ui/ui_settlement.js',
-        'js/ui/ui_hud_fx.js'
+        'js/ui/ui_hud_fx.js',
+        'js/ui/ui_settings.js'
     ];
 
     for (const rel of loadOrder) {
@@ -411,10 +414,13 @@ export function stage6UiModulesSmokeTest() {
             'js/ui/ui_components.js',
             'js/ui/ui_animations.js',
             'js/ui/ui_panels.js',
+            'js/ui/ui_panel_score.js',
+            'js/ui/ui_panel_discard.js',
             'js/ui/ui_panel_abilities.js',
             'js/ui/ui_hand_drag.js',
-        'js/ui/ui_settlement.js',
+            'js/ui/ui_settlement.js',
             'js/ui/ui_hud_fx.js',
+            'js/ui/ui_settings.js',
             'js/ui/ui.js'
         ];
         for (const rel of fullLoadOrder) {
@@ -977,6 +983,7 @@ export function stage6UiModulesSmokeTest() {
             };
             rmCtx.window = rmCtx;
             vm.createContext(rmCtx);
+            vm.runInContext(readProjectFile('js/ui/ui_settings.js'), rmCtx);
             vm.runInContext(readProjectFile('js/ui/ui.js'), rmCtx);
             try { rmCtx.document._ready(); } catch (_) {}
             assert.equal(rmCtx.UI_CONFIG.REDUCED_MOTION, true, '[情境 13] 未存偏好時應尊重系統 prefers-reduced-motion: reduce');
@@ -992,6 +999,6 @@ export function stage6UiModulesSmokeTest() {
         }
     }
 
-    return `9 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;
+    return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;
 }
 
