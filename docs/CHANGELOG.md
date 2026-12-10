@@ -5,6 +5,12 @@
 ---
 
 ### 2026-12-11
+- **`fix(rules)`: MP 上限兩處對齊開局齒輪數**
+  - **問題原因**：已確認規則是 MP 上限在開局時以齒輪數決定，局內不再增減；但仍有三處用「當前齒輪數」當 MP 上限：(1) `js/core/penalty.js` 2.5 節時之惡單獨受罰回能以 `sinPlayer.gearCards` 為上限，齒輪被扣後回能跟著變少；(2) M3-1 `recordAbility` 記錄的 `mpMax` 取能力發動當時的 `player.gearCards`，另有 7 處呼叫點直接傳入當前齒輪數算出的 `mpMax`；(3) `js/core/game.js` `endGameRound` 時之惡飢餓懲罰後把 `sinPlayer.mana` 箝制到當前齒輪數。
+  - **修改目標**：前兩處上限都改成開局齒輪數；第 3 處移除箝制，扣齒輪後 MP 維持不變。新增玩家欄位 `player.roundStartGearCards`：`GameState` 建構時預設 0，`initializeGame`（首局）與 `endGameRound` 發下一局手牌時（次局起）隨 `player.mana` 賦值一併寫入；`save_code.js` 匯出時一併保存，舊存檔讀入缺失時兩處以當前齒輪數為退路，不報錯。
+  - **改動檔案**：`js/core/game_setup.js`（建構預設值、`initializeGame` 寫入）、`js/core/game.js`（`endGameRound` 發牌寫入、秒針兩處 `recordAbility` 呼叫點改用 `ReviewStats.getMpCap`，以及 `endGameRound` 時之惡飢餓懲罰後 MP 箝制移除）、`js/core/penalty.js`（2.5 節回能上限改讀開局齒輪數，4P 不適用與齒輪 < 0 不回能條件不動）、`js/core/review_stats.js`（新增並匯出 `getMpCap`、`recordAbility` 退路改用開局齒輪數、註解同步更正）、`js/core/abilities.js`（5 處 `recordAbility` 呼叫點改用 `ReviewStats.getMpCap`）、`js/core/save_code.js`（匯出玩家欄位新增 `roundStartGearCards`）、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：只改上限取數，不動回能條件、日誌格式與 M3-1 其餘欄位；`recordAbility` 仍優先採用呼叫點傳入的 `mpMax`（stage12 測試傳入固定值不受影響）。飢餓箝制移除時只刪 `mana` 箝制到當前齒輪數那一行，`mana < 0` 下限、飢餓扣 2 齒輪與出局判定皆保留。另發現一處同類寫法本次未動，留待使用者決定：`js/core/game.js` 秒針雙牌伏擊避險回饋（約第 821 行）亦以當前齒輪數為返還上限。另 `docs/GAMEPLAY.md` 第 51、111 行與 `docs/ARCHITECTURE.md` 第 196 行仍寫「MP 上限等同當前齒輪數」，文件未同步更新，留待後續處理。
+  - **驗證狀態**：改過的 JS 檔通過 `node --check`；全文 grep 確認 `mpMax` 不再取當前齒輪數。未本地測試：未跑完整對局；`npm run verify` 執行狀態見 PR 內文。
 - **`docs(copy)`: 更正遊戲內第 3 名「絕對免傷」文案，對齊 PR #38 的規則更正**
   - **問題原因**：遊戲內文案多處寫第 3 名及以後「絕對免傷／完全免疫／不參與受罰／GP 毫髮無損」，與已由 PR #38 寫入 `docs/GAMEPLAY.md` 的正確規則不符：暗拍第 3 名只是拿不到小時卡，小時值不更新、維持上一回合的落子，階段 5 仍是受罰候選。
   - **修改目標**：把遊戲內文案改成正確規則：不拿小時卡、位置維持上一回合、仍可能受罰；打小牌只能避開落到新的高危刻度，上一回合的位置還在，並非絕對安全。中英文同步、意思一致。
