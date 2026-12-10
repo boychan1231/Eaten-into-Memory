@@ -11,10 +11,10 @@
 //   顯示名稱是 MP，程式欄位是 player.mana（js/core/game_setup.js：
 //   player.mana = isPure ? 0 : player.gearCards；開局齒輪數另記於
 //   player.roundStartGearCards，供回能與 mpMax 取用）。
-// - (1) 被時惡吞噬：人類玩家在鐘面 10/11/12 且階段 5 被扣齒輪或護盾的回合數。
+// - (1) 高刻度受罰：人類玩家在鐘面 10/11/12，且階段 5 實際被扣 GP 或護盾的回合數；不要求因此出局。
 //   「在鐘面」以階段 5 結算當下的 currentClockPosition 為準（程式裡位置會跨回合
 //   保留，不以 pickedHourThisTurn 限縮，否則會漏記上一回合留在 12 號又被罰的情況；
-//   poisonHits 內仍附 enteredThisTurn 供日後對照）。
+//   highClockPenalties 內仍附 enteredThisTurn 供日後對照）。
 // - (2) 成功避險：算進鐘面後在階段 4 用能力離開受罰位置／搶到安全小時卡（S2）／抵免傷害，
 //   以及付費發動秒針能力看牌後改打小牌退出鐘面（S1，原本會進前 2 名且場上有高危牌）。
 //   免費打小牌不上鐘面不算，幼體絕境防禦（被動自動觸發）不算。
@@ -46,7 +46,7 @@
     function createReviewStats() {
         return {
             abilityLog: [],   // 每次人類能力發動一筆（結構化，不解析 log 文字）
-            poisonHits: [],   // { gameRound, turn, position, enteredThisTurn }
+            highClockPenalties: [], // { gameRound, turn, position, enteredThisTurn }
             cardSwitches: [], // 保留欄位：秒針換牌事件另記於 abilityLog，本陣列暫未使用
             lastPenaltyTurnKey: null // 同回合只記一次階段 5 結果（防受詛者保護重入）
         };
@@ -57,7 +57,9 @@
         if (!gameState.reviewStats || !Array.isArray(gameState.reviewStats.abilityLog)) {
             gameState.reviewStats = createReviewStats();
         }
-        if (!Array.isArray(gameState.reviewStats.poisonHits)) gameState.reviewStats.poisonHits = [];
+        if (!Array.isArray(gameState.reviewStats.highClockPenalties)) {
+            gameState.reviewStats.highClockPenalties = Array.isArray(gameState.reviewStats.poisonHits) ? gameState.reviewStats.poisonHits.slice() : [];
+        }
         if (!Array.isArray(gameState.reviewStats.cardSwitches)) gameState.reviewStats.cardSwitches = [];
         return gameState.reviewStats;
     }
@@ -222,9 +224,9 @@
         const penalized = penalizedList.indexOf(human.id) !== -1;
         const pos = (typeof human.currentClockPosition === 'number') ? human.currentClockPosition : null;
 
-        // (1) 被時惡吞噬：在鐘面 10/11/12 且本回合被扣。
+        // (1) 高刻度受罰：在鐘面 10/11/12 且階段 5 實際被扣 GP 或護盾。
         if (penalized && pos !== null && pos >= 10) {
-            stats.poisonHits.push({
+            stats.highClockPenalties.push({
                 gameRound: Number(gameState.gameRound) || 0,
                 turn: Number(gameState.roundMarker) || 0,
                 position: pos,
@@ -288,15 +290,15 @@
 
     function computeSummary(stats, human, gameRound) {
         const log = (stats && Array.isArray(stats.abilityLog)) ? stats.abilityLog : [];
-        const poisonHits = (stats && Array.isArray(stats.poisonHits)) ? stats.poisonHits : [];
+        const highClockPenalties = (stats && Array.isArray(stats.highClockPenalties)) ? stats.highClockPenalties : [];
         const mpSpent = log.reduce((s, e) => s + (Number(e.mpCost) || 0), 0);
         const mpKeySpent = log.filter(e => e.isKeyTurn).reduce((s, e) => s + (Number(e.mpCost) || 0), 0);
         const evadedEntries = log.filter(e => e.evaded);
         const summary = {
             gameRound: Number(gameRound) || 0,
             playerId: human ? human.id : null,
-            devouredCount: poisonHits.length,
-            devouredDetails: poisonHits.map(h => ({ turn: h.turn, position: h.position })),
+            highClockPenaltyCount: highClockPenalties.length,
+            highClockPenaltyDetails: highClockPenalties.map(h => ({ turn: h.turn, position: h.position })),
             evadedCount: evadedEntries.length,
             evadedDetails: evadedEntries.map(e => ({
                 turn: e.turn,

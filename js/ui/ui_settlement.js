@@ -611,7 +611,7 @@ function renderPostGameReviewHtml(gs, humanId) {
         : String(v ?? '').replace(/[&<>\"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const joinList = (items) => items.join('、');
 
-    const devouredCount = Number(summary.devouredCount) || 0;
+    const highClockPenaltyCount = Number(summary.highClockPenaltyCount ?? summary.devouredCount) || 0;
     const evadedCount = Number(summary.evadedCount) || 0;
     const mpSpent = Number(summary.mpSpent) || 0;
     const mpPct = (typeof summary.mpKeyPct === 'number') ? summary.mpKeyPct : null;
@@ -619,14 +619,12 @@ function renderPostGameReviewHtml(gs, humanId) {
     const title = t('ui.round_ready.review.title', { round: summary.gameRound })
         || `本局回顧（第 ${summary.gameRound} 局）`;
 
-    // (1) 被時惡吞噬：數字＋文字，不只用顏色。
-    const devouredLabel = t('ui.round_ready.review.devoured', { count: devouredCount })
-        || `被時惡吞噬 ${devouredCount} 次`;
-    const devouredDetail = (Array.isArray(summary.devouredDetails) && summary.devouredDetails.length > 0)
-        ? joinList(summary.devouredDetails.map(d =>
-            t('ui.round_ready.review.devoured_item', { turn: d.turn, position: d.position })
-            || `第 ${d.turn} 回合 ${d.position} 號`))
-        : (t('ui.round_ready.review.devoured_none') || '本局沒有被時惡吞噬');
+    // (1) 高刻度受罰：統計階段 5 實際扣 GP 或護盾的次數，不代表被吞噬出局。
+    const highClockPenaltyLabel = t('ui.round_ready.review.high_clock_penalty', { count: highClockPenaltyCount }) || `高刻度受罰 ${highClockPenaltyCount} 次`;
+    const highClockPenaltyDetails = Array.isArray(summary.highClockPenaltyDetails) ? summary.highClockPenaltyDetails : (Array.isArray(summary.devouredDetails) ? summary.devouredDetails : []);
+    const highClockPenaltyDetail = highClockPenaltyDetails.length > 0
+        ? joinList(highClockPenaltyDetails.map(d => t('ui.round_ready.review.high_clock_penalty_item', { turn: d.turn, position: d.position }) || `第 ${d.turn} 回合 ${d.position} 號`))
+        : (t('ui.round_ready.review.high_clock_penalty_none') || '本局沒有高刻度受罰');
 
     // (2) 成功避險：分針跳格列移動前後刻度，秒針換牌列改打的數值。
     const evadedLabel = t('ui.round_ready.review.evaded', { count: evadedCount })
@@ -656,7 +654,7 @@ function renderPostGameReviewHtml(gs, humanId) {
             <div style="display:flex; flex-direction:column; gap:8px;">
                 <div style="display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border-radius:8px; border-left:4px solid #ff6b6b; background:rgba(255,107,107,0.10);">
                     <span style="font-size:1rem; line-height:1.3;">⚠</span>
-                    <span><strong>${esc(devouredLabel)}</strong><br><span style="font-size:0.86rem; color:#ccc;">${esc(devouredDetail)}</span></span>
+                    <span><strong>${esc(highClockPenaltyLabel)}</strong><br><span style="font-size:0.86rem; color:#ccc;">${esc(highClockPenaltyDetail)}</span></span>
                 </div>
                 <div style="display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border-radius:8px; border-left:4px solid #00d2d3; background:rgba(0,210,211,0.10);">
                     <span style="font-size:1rem; line-height:1.3;">🛡</span>

@@ -24,11 +24,11 @@
 | | 整理規則變更紀錄並同步 `docs/GAMEPLAY.md` | 已完成 | 近期已同步角色說明、5P 天使陣容及多項能力規則；後續規則變更仍須同步文件。 |
 | **4. 測試與驗證** | GitHub Actions CI（`npm run verify`） | 已完成 | 已建立 `.github/workflows/verify.yml`。 |
 | | 固定隨機種子（`VERIFY_SEED`） | 已完成 | 已整合至遊戲初始化及驗證流程。 |
-| | `scripts/verify.js` 拆分為 `scripts/checks/*.js` | 已完成 | 現有 11 道關卡，並支援 `--stage=N` 單獨執行。 |
+| | `scripts/verify.js` 拆分為 `scripts/checks/*.js` | 已完成 | 現有 12 道關卡，並支援 `--stage=N` 單獨執行。 |
 | **5. 使用體驗** | 行動裝置版面實測 | 已完成 | 已完成無頭 Chromium 多視口檢查；未來 UI 修改仍須重跑視口矩陣。 |
 | | 無障礙：彈窗語意、焦點管理、Esc 及減少動態 | **已完成** | 雙入口所有彈窗已補齊 `role="dialog"`、`aria-modal="true"` 及 `aria-labelledby`/`aria-label`，強化無子元素／巢狀焦點還原與 `prefers-reduced-motion` 即時同步，並由 Stage 6 情境 13 自動化回歸把關。 |
 | | 延遲載入開場動畫以縮短首屏時間 | **未完成** | 尚待評估 PixiJS／GSAP／`modern_intro.js` 的初始化依賴及載入時機。 |
-| **6. 文件與開發工具** | 更新 `docs/ARCHITECTURE.md` 載入順序與模組職責 | **已完成** | 已全面校對 HTML 載入順序、`GameScheduler`、AI 策略分層、`server/` 多人伺服器與 11 關驗證腳本索引。 |
+| **6. 文件與開發工具** | 更新 `docs/ARCHITECTURE.md` 載入順序與模組職責 | **已完成** | 已全面校對 HTML 載入順序、`GameScheduler`、AI 策略分層、`server/` 多人伺服器與 12 關驗證腳本索引。 |
 | | 將 AI Studio Context Bundle 產出納入 npm 指令 | 已完成 | `package.json` 已有 `npm run bundle:context`。 |
 
 ---
@@ -42,7 +42,7 @@
 1. **補齊動態 HTML 插入點轉義審查（已完成，`5ac15b4`）**
    - 已逐檔完成 8 支目標檔案審查：`js/ui/ui.js`、`ui_components.js`、`ui_animations.js`、`ui_hand_drag.js`、`ui_settlement.js`、`ui_panels.js`、`ui_panel_abilities.js`、`js/modern/modern_board.js`。
    - 6 支檔案之玩家名稱、角色名稱、追趕橫幅、受詛者監控列表、棄牌頂牌 `title` 屬性與預覽氣泡已改用 `textContent` 或 `window.escapeHtml()`；`ui.js` 與 `modern_board.js` 確認無動態使用者文字插入點。
-   - 驗收通過：於 `scripts/checks/stage6_ui.js` 新增情境 12 XSS 轉義回歸測試（涵蓋 6 個渲染函式），`npm run verify` 全 11 道關卡通過。（同日亦完成 PR #30 補修並關閉，`4cb7dec`）
+   - 驗收通過：於 `scripts/checks/stage6_ui.js` 新增情境 12 XSS 轉義回歸測試（涵蓋 6 個渲染函式），`npm run verify` 全 12 道關卡通過。（同日亦完成 PR #30 補修並關閉，`4cb7dec`）
 
 2. **完成無障礙基礎檢查（已完成）**
    - 雙入口 `index.html`（11 彈窗）與 `classic.html`（10 彈窗）全數具備 `role="dialog"`、`aria-modal="true"` 及 `aria-labelledby`/`aria-label`。
@@ -50,7 +50,7 @@
    - 驗收通過：Stage 6 情境 13 涵蓋彈窗 ARIA、Focus Trap、`Esc`／`data-no-esc`、焦點還原及 Reduced Motion 測試，中英文鍵值 100% 對齊。
 
 3. **架構與規則文件核對（已完成）**
-   - 已校對 `docs/ARCHITECTURE.md` 全文（HTML 雙入口載入順序、26 序模組職責、`GameScheduler`、AI 策略分層、`server/` 多人伺服器、異能與規則同步及 11 關驗證索引）。
+   - 已校對 `docs/ARCHITECTURE.md` 全文（HTML 雙入口載入順序、26 序模組職責、`GameScheduler`、AI 策略分層、`server/` 多人伺服器、異能與規則同步及 12 關驗證索引）。
    - 後續規則變更繼續採程式與文件同步方式維護。
 
 ### Phase 2｜驗證工具與遊戲平衡研究
@@ -58,7 +58,7 @@
 > **目標**：維持測試工具可維護，先釐清統計定義，再決定是否需要規則調整。
 
 4. **維護及擴充分階段驗證**
-   - 現有 `scripts/verify.js` 已拆分為 11 個檢查階段，後續按新增功能將測試放入相應的 `scripts/checks/` 模組。
+   - 現有 `scripts/verify.js` 已拆分為 12 個檢查階段，後續按新增功能將測試放入相應的 `scripts/checks/` 模組。
    - 新增測試須支援獨立執行，並避免讓單一關卡承擔不相關的測試責任。
    - 驗收：完整 `npm run verify` 及受影響的指定關卡均通過。
 
@@ -80,7 +80,7 @@
 
 8. **每次模組拆分的同步驗收（已完成）**
    - 已同步更新 `index.html`、`classic.html`、`scripts/checks/stage5_html.js`、`scripts/checks/stage6_ui.js`、`AGENTS.md`、`docs/ARCHITECTURE.md` 與 `docs/CHANGELOG.md`。
-   - 全部既有全域 API、事件委派與初始化順序原封保留，未混入無關 UI 改版，`npm run verify` 全 11 關通過。
+   - 全部既有全域 API、事件委派與初始化順序原封保留，未混入無關 UI 改版，`npm run verify` 全 12 關通過。
 
 ### Phase 4｜防卡關、首屏效能及使用體驗
 

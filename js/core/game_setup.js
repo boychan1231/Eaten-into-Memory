@@ -351,7 +351,7 @@ class GameState {
         // M3-1 每局回顧：本局收集器與上一局凍結摘要（見 js/core/review_stats.js）
         this.reviewStats = (typeof window !== 'undefined' && window.ReviewStats)
             ? window.ReviewStats.createReviewStats()
-            : { abilityLog: [], poisonHits: [], cardSwitches: [], lastPenaltyTurnKey: null };
+            : { abilityLog: [], highClockPenalties: [], cardSwitches: [], lastPenaltyTurnKey: null };
         this.lastReviewSummary = null;
         this.activePlayerIndex = 0;
         this.abilityMarker = false;

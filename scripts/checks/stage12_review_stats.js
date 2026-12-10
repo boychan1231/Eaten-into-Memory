@@ -84,7 +84,7 @@ export function stage12ReviewStatsTest() {
         ]
     };
     const stats = ReviewStats.ensureReviewStats(gs);
-    assert(Array.isArray(stats.abilityLog) && Array.isArray(stats.poisonHits), 'ensureReviewStats 應初始化陣列');
+    assert(Array.isArray(stats.abilityLog) && Array.isArray(stats.highClockPenalties), 'ensureReviewStats 應初始化陣列');
 
     // 2. recordAbility：僅記錄人類玩家，並正確計算 isKeyTurn
     const aiEntry = ReviewStats.recordAbility(gs, {
@@ -118,74 +118,56 @@ export function stage12ReviewStatsTest() {
     // 同一回合重複呼叫應被 lastPenaltyTurnKey 去重
     ReviewStats.recordPenaltyOutcome(gs, snap1, ['SM_1']);
     assert.equal(minEntry.evaded, true, '分針離開受罰位置且階段 5 未被扣應計為成功避險');
-    assert.equal(gs.reviewStats.poisonHits.length, 0, '同回合去重後不應誤記被吞噬');
+    assert.equal(gs.reviewStats.highClockPenalties.length, 0, '同回合去重後不應誤記高刻度受罰');
 
-    // 3. 回合 2：人類位於 11 號且被扣 -> 計入被時惡吞噬（對手都在低刻度 -> 非關鍵回合）
-    gs.roundMarker = 2;
-    gs.players[0].currentClockPosition = 11;
-    gs.players[1].currentClockPosition = 4;
-    gs.players[0].mana = 3;
-    ReviewStats.recordAbility(gs, {
-        playerId: 'SM_1',
-        abilityId: 'hour_hand_move',
-        mpCost: 1,
-        mpBefore: 4,
-        mpAfter: 3,
-        mpMax: 6,
-        posBefore: 5,
-        posAfter: 5,
-        wasPenaltyTargetBefore: false
-    });
-    const snap2 = ReviewStats.snapshotHumanVitals(gs);
-    ReviewStats.recordPenaltyOutcome(gs, snap2, ['SM_1']);
-    assert.equal(gs.reviewStats.poisonHits.length, 1, '鐘面 10/11/12 且階段 5 被扣應記 1 次被時惡吞噬');
-    assert.equal(gs.reviewStats.poisonHits[0].position, 11, '應記錄正確被吞噬刻度');
-
-    // 4. 回合 3：秒針 S1 換牌反事實避險（原牌前 2 名、改打第 3 名後退出鐘面，場上有 >=10 小時卡且有人被罰；對手在 11 -> 關鍵回合）
-    gs.roundMarker = 3;
-    gs.players[0].currentClockPosition = null;
-    gs.players[1].currentClockPosition = 11;
-    gs.players[0].mana = 1;
-    ReviewStats.recordAbility(gs, {
-        playerId: 'SM_1',
-        abilityId: 'second_hand_double',
-        mpCost: 2,
-        mpBefore: 3,
-        mpAfter: 1,
-        mpMax: 6,
-        posBefore: null,
-        posAfter: null,
-        secondHandPending: true
-    });
-    const updatedSecond = ReviewStats.recordCardSwitch(gs, {
-        chosenValue: 12,
-        unchosenValue: 55,
-        otherValues: [40, 30],
-        drawnHourNumbers: [11, 5]
-    });
-    assert(updatedSecond && updatedSecond.secondHandPending === false, 'recordCardSwitch 應回填秒針二選一結果');
-    const snap3 = ReviewStats.snapshotHumanVitals(gs);
-    ReviewStats.recordPenaltyOutcome(gs, snap3, ['SM_2']);
-    assert.equal(updatedSecond.evaded, true, '秒針 S1 換成小牌退出鐘面應計為成功避險');
+    // 3. 高刻度受罰統計：只計階段 5 實際受罰，刻度必須為 10／11／12。
+    gs.roundMarker = 2; gs.players[0].currentClockPosition = 9;
+    let snap = ReviewStats.snapshotHumanVitals(gs); ReviewStats.recordPenaltyOutcome(gs, snap, ['SM_1']);
+    assert.equal(gs.reviewStats.highClockPenalties.length, 0, '9 號即使受罰也不應計入高刻度受罰');
+    for (const [turn, position] of [[3,10],[4,11],[5,12]]) { gs.roundMarker = turn; gs.players[0].currentClockPosition = position; snap = ReviewStats.snapshotHumanVitals(gs); ReviewStats.recordPenaltyOutcome(gs, snap, ['SM_1']); }
+    assert.equal(gs.reviewStats.highClockPenalties.length, 3, '10／11／12 號且實際受罰應各記 1 次');
+    assert.deepEqual(gs.reviewStats.highClockPenalties.map(x => x.position), [10,11,12]);
+    gs.roundMarker = 6; gs.players[0].currentClockPosition = 12; snap = ReviewStats.snapshotHumanVitals(gs); ReviewStats.recordPenaltyOutcome(gs, snap, ['SM_2']);
+    assert.equal(gs.reviewStats.highClockPenalties.length, 3, '高刻度但未實際受罰不得記錄');
+    // 4. 秒針 S1：付費二選一後改打第 3 名，避免進入高危鐘面位置。
+    gs.roundMarker = 7; gs.players[0].currentClockPosition = null; gs.players[1].currentClockPosition = 11;
+    ReviewStats.recordAbility(gs, { playerId:'SM_1', abilityId:'second_hand_double', mpCost:2, mpBefore:6, mpAfter:4, mpMax:6, posBefore:null, posAfter:null, secondHandPending:true });
+    const s1Entry = ReviewStats.recordCardSwitch(gs, { chosenValue:12, unchosenValue:55, otherValues:[40,30], drawnHourNumbers:[11,5] });
+    snap = ReviewStats.snapshotHumanVitals(gs); ReviewStats.recordPenaltyOutcome(gs, snap, ['SM_2']);
+    assert.equal(s1Entry.evaded, true, '秒針 S1 改打小牌退出鐘面應計為成功避險');
+    // 5. 秒針 S2：第一名改選安全小時卡，讓高危卡由受罰者取得。
+    gs.roundMarker = 8; gs.players[0].currentClockPosition = 8; gs.players[0].pickedHourCardThisTurnNumber = 8; gs.players[1].currentClockPosition = 12;
+    ReviewStats.recordAbility(gs, { playerId:'SM_1', abilityId:'second_hand_double', mpCost:2, mpBefore:4, mpAfter:2, mpMax:6, posBefore:8, posAfter:8, secondHandPending:true });
+    const s2Entry = ReviewStats.recordCardSwitch(gs, { chosenValue:60, unchosenValue:55, otherValues:[50,40], drawnHourNumbers:[12,6] });
+    snap = ReviewStats.snapshotHumanVitals(gs); ReviewStats.recordPenaltyOutcome(gs, snap, ['SM_2']);
+    assert.equal(s2Entry.evaded, true, '秒針 S2 搶到安全小時卡且高危卡由受罰者取得應計為成功避險');
+    // 6. 秒針 1／60 互換：獨立驗證換牌結果可觸發 S1 反事實判定。
+    gs.roundMarker = 9; gs.players[0].currentClockPosition = null; gs.players[1].currentClockPosition = 11;
+    const swapEntry = ReviewStats.recordAbility(gs, { playerId:'SM_1', abilityId:'second_hand_swap', mpCost:1, mpBefore:2, mpAfter:1, mpMax:6, posBefore:null, posAfter:null, chosenValue:1, unchosenValue:60, otherValues:[55,40], drawnHourNumbers:[12,6] });
+    snap = ReviewStats.snapshotHumanVitals(gs); ReviewStats.recordPenaltyOutcome(gs, snap, ['SM_2']);
+    assert.equal(swapEntry.evaded, true, '秒針 1／60 互換後改打小牌退出鐘面應計為成功避險');
+    // 7. MP 上限：局內 GP 下降不改變本局 MP 上限；舊存檔缺欄位時退回 GP。
+    assert.equal(ReviewStats.getMpCap({roundStartGearCards:6,gearCards:4}), 6, 'GP 由 6 降至 4 後 MP 上限仍為開局的 6');
+    assert.equal(ReviewStats.getMpCap({gearCards:4}), 4, '舊存檔缺少 roundStartGearCards 時應退回當前 GP');
 
     // 5. freezeForRound 凍結摘要與歸零收集器
     const summary = ReviewStats.freezeForRound(gs);
     assert.equal(summary.gameRound, 2);
-    assert.equal(summary.devouredCount, 1, '被時惡吞噬次數應為 1');
-    assert.equal(summary.evadedCount, 2, '成功避險次數應為 2（分針 + 秒針 S1）');
-    assert.equal(summary.mpSpent, 5, 'MP 總消耗應為 2 + 1 + 2 = 5');
-    assert.equal(summary.mpKeySpent, 4, '關鍵回合 MP 消耗應為 2（刻度 8）+ 2（對手 SM_2 在 11）= 4');
-    assert.equal(summary.mpKeyPct, 80, '關鍵回合 MP 比例應為 80%');
+    assert.equal(summary.highClockPenaltyCount, 3, '高刻度受罰次數應為 3');
+    assert.equal(summary.evadedCount, 4, '成功避險次數應為 4（分針 + 秒針 S1 + S2 + 1／60 互換）');
+    assert.equal(summary.mpSpent, 7, 'MP 總消耗應為 2 + 2 + 2 + 1 = 7');
+    assert.equal(summary.mpKeySpent, 7, '本測試 4 次能力發動均符合關鍵回合定義，合計 7 MP');
+    assert.equal(summary.mpKeyPct, 100, '關鍵回合 MP 比例應為 100%');
     assert.deepEqual(gs.lastReviewSummary, summary, 'lastReviewSummary 應保存凍結快照');
     assert.equal(gs.reviewStats.abilityLog.length, 0, 'freezeForRound 後應重置 abilityLog');
-    assert.equal(gs.reviewStats.poisonHits.length, 0, 'freezeForRound 後應重置 poisonHits');
+    assert.equal(gs.reviewStats.highClockPenalties.length, 0, 'freezeForRound 後應重置 highClockPenalties');
 
     // 6. renderPostGameReviewHtml 渲染檢查
     assert.equal(renderPostGameReviewHtml({ lastReviewSummary: null }, 'SM_1'), '', '無摘要時應回傳空字串');
     const html = renderPostGameReviewHtml(gs, 'SM_1');
     assert(html.includes('post-game-review'), '有摘要時應輸出 post-game-review 區塊');
-    assert(html.includes('80%'), '渲染結果應包含關鍵回合 MP 比例');
-    assert(html.includes('11'), '渲染結果應包含被吞噬刻度');
+    assert(html.includes('100%'), '渲染結果應包含關鍵回合 MP 比例');
+    assert(html.includes('高刻度受罰 3 次'), '渲染結果應包含高刻度受罰標籤');
 
-    return 'ReviewStats 收集、S1/S2 避險、MP 比例計算、快照凍結與渲染檢查全數通過';
+    return '高刻度受罰統計、S1／S2／1-60 避險、MP 上限、MP 比例、快照凍結與渲染檢查全數通過';
 }
