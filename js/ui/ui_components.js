@@ -1045,7 +1045,7 @@ function renderAIPlayers(gameState, humanId) {
 
             <div class="player-stats-grid">
                 ${(typeof gameState.gameMode === 'string' && gameState.gameMode.startsWith('PURE')) ? '' : `<div class="resource-chip resource-chip--mana has-mech-gauge" title="目前法力值：${escapeHtml(player.mana)}">
-                    ${createManaGaugeHtml(player.mana, player.gearCards, true)}
+                    ${createManaGaugeHtml(player.mana, (window.ReviewStats && window.ReviewStats.getMpCap) ? window.ReviewStats.getMpCap(player) : (typeof player.roundStartGearCards === 'number' ? player.roundStartGearCards : player.gearCards), true)}
                 </div>`}
                 <div class="resource-chip resource-chip--gear has-mech-gauge ${isCriticalGp ? 'is-critical-gp' : ''}" title="齒輪生命數：${escapeHtml(gearCount)}">
                     ${createGearChainHtml(gearCount, true)}
