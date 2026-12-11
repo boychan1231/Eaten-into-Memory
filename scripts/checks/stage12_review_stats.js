@@ -169,5 +169,94 @@ export function stage12ReviewStatsTest() {
     assert(html.includes('100%'), '渲染結果應包含關鍵回合 MP 比例');
     assert(html.includes('高刻度受罰 3 次'), '渲染結果應包含高刻度受罰標籤');
 
-    return '高刻度受罰統計、S1／S2／1-60 避險、MP 上限、MP 比例、快照凍結與渲染檢查全數通過';
+    // 7. 終局回顧：多局累積、MP 比例整場重算、舊存檔無歷史陣列、純競標隱藏 MP。
+    // 第 3 局：人類發動一次非關鍵能力（落子 3 號、對手不在 11/12），花 6 MP；
+    // 同局第 1 回合在 12 號受罰，記 1 次高刻度受罰。
+    gs.gameRound = 3;
+    gs.roundMarker = 1;
+    gs.players[0].currentClockPosition = 3;
+    gs.players[1].currentClockPosition = 5;
+    const r3Entry = ReviewStats.recordAbility(gs, {
+        playerId: 'SM_1', abilityId: 'minute_hand_move', mpCost: 6,
+        mpBefore: 6, mpAfter: 0, mpMax: 6, posBefore: 3, posAfter: 2,
+        wasPenaltyTargetBefore: false, gotPrecious: false
+    });
+    assert(r3Entry && r3Entry.isKeyTurn === false, '第 3 局非關鍵回合發動不應判定為關鍵回合');
+    gs.players[0].currentClockPosition = 12;
+    snap = ReviewStats.snapshotHumanVitals(gs);
+    ReviewStats.recordPenaltyOutcome(gs, snap, ['SM_1']);
+    assert.equal(r3Entry.evaded, false, '第 3 局受罰後發動紀錄不應計為成功避險');
+    const summary3 = ReviewStats.freezeForRound(gs);
+    assert.equal(summary3.gameRound, 3, '第 3 局摘要局數應為 3');
+    assert.equal(summary3.highClockPenaltyCount, 1, '第 3 局高刻度受罰應為 1 次');
+    assert.equal(summary3.evadedCount, 0, '第 3 局無成功避險');
+    assert.equal(summary3.mpSpent, 6, '第 3 局 MP 總消耗應為 6');
+    assert.equal(summary3.mpKeySpent, 0, '第 3 局關鍵回合 MP 應為 0');
+    assert.equal(summary3.mpKeyPct, 0, '第 3 局關鍵回合 MP 比例應為 0%');
+    assert(Array.isArray(gs.reviewHistory) && gs.reviewHistory.length === 2, '凍結兩局後整場歷史應有 2 筆');
+    assert.equal(gs.reviewHistory[0].gameRound, 2, '整場歷史第一筆應為第 2 局');
+    assert.equal(gs.reviewHistory[1].gameRound, 3, '整場歷史第二筆應為第 3 局');
+    // 同一局重複凍結不重複計入，也不覆寫已記錄的摘要。
+    const summary3Again = ReviewStats.freezeForRound(gs);
+    assert.equal(gs.reviewHistory.length, 2, '同一局重複凍結不應重複累積整場歷史');
+    assert.equal(gs.reviewHistory[1].highClockPenaltyCount, 1, '重複凍結不應覆寫已記錄的第 3 局摘要');
+    assert.equal(summary3Again.gameRound, 3, '重複凍結仍回傳第 3 局摘要');
+
+    // 整場加總：三局摘要（第 1 局 100%、第 2 局 0%、第 3 局 25%）整場重算應為 25%，
+    // 不是三局百分比平均（(100 + 0 + 25) / 3 ≈ 42%）。
+    const gameHistory = [
+        { gameRound: 1, playerId: 'SM_1', highClockPenaltyCount: 2, evadedCount: 1, mpSpent: 2, mpKeySpent: 2, mpKeyPct: 100 },
+        { gameRound: 2, playerId: 'SM_1', highClockPenaltyCount: 1, evadedCount: 0, mpSpent: 6, mpKeySpent: 0, mpKeyPct: 0 },
+        { gameRound: 3, playerId: 'SM_1', highClockPenaltyCount: 0, evadedCount: 2, mpSpent: 4, mpKeySpent: 1, mpKeyPct: 25 }
+    ];
+    const gameSummary = ReviewStats.computeGameSummary(gameHistory, gs.players[0]);
+    assert(gameSummary && typeof gameSummary === 'object', '三局完整歷史應算出整場摘要');
+    assert.equal(gameSummary.highClockPenaltyCount, 3, '整場高刻度受罰應為 2 + 1 + 0 = 3');
+    assert.equal(gameSummary.evadedCount, 3, '整場成功避險應為 1 + 0 + 2 = 3');
+    assert.equal(gameSummary.mpSpent, 12, '整場 MP 總消耗應為 2 + 6 + 4 = 12');
+    assert.equal(gameSummary.mpKeySpent, 3, '整場關鍵回合 MP 應為 2 + 0 + 1 = 3');
+    assert.equal(gameSummary.mpKeyPct, 25, '整場 MP 比例應整場重算為 25%，不是三局百分比平均 42%');
+    assert.equal(gameSummary.rounds.length, 3, '整場摘要應附三局對照資料');
+    assert.equal(gameSummary.rounds[0].mpKeyPct, 100, '對照表第 1 局 MP 比例應為 100%');
+
+    // freezeGameSummary：凍結整場快照。
+    gs.reviewHistory = gameHistory;
+    const frozenGame = ReviewStats.freezeGameSummary(gs);
+    assert.deepEqual(gs.lastGameReviewSummary, frozenGame, 'lastGameReviewSummary 應保存整場凍結快照');
+    assert.equal(frozenGame.mpKeyPct, 25, '凍結的整場 MP 比例應為 25%');
+
+    // 舊存檔／不完整歷史：第一局摘要缺失時不顯示不完整加總。
+    assert.equal(ReviewStats.computeGameSummary(gameHistory.slice(1), gs.players[0]), null, '歷史缺第 1 局時應回傳 null（顯示無資料）');
+    assert.equal(ReviewStats.computeGameSummary([], gs.players[0]), null, '空歷史應回傳 null');
+    assert.equal(ReviewStats.computeGameSummary(null, gs.players[0]), null, '無歷史陣列應回傳 null');
+    gs.reviewHistory = gameHistory.slice(1);
+    assert.equal(ReviewStats.freezeGameSummary(gs), null, '不完整歷史凍結應為 null');
+    assert.equal(gs.lastGameReviewSummary, null, '不完整歷史的整場快照應為 null');
+
+    // 8. renderGameEndReviewHtml 渲染檢查
+    const renderGameEndReviewHtml = vm.runInContext('renderGameEndReviewHtml', ctx);
+    assert.equal(typeof renderGameEndReviewHtml, 'function', '缺少 renderGameEndReviewHtml 函式');
+    // 無整場快照：顯示「無資料」。
+    const noDataHtml = renderGameEndReviewHtml({ gameMode: '5P', lastGameReviewSummary: null }, 'SM_1');
+    assert(noDataHtml.includes('終局回顧'), '無資料時仍應顯示終局回顧標題');
+    assert(noDataHtml.includes('無資料'), '無整場歷史時應顯示無資料');
+    // 有整場快照：三個數字、各局對照表、MP 比例整場重算。
+    gs.reviewHistory = gameHistory;
+    ReviewStats.freezeGameSummary(gs);
+    const gameHtml = renderGameEndReviewHtml(gs, 'SM_1');
+    assert(gameHtml.includes('game-end-review'), '有摘要時應輸出 game-end-review 區塊');
+    assert(gameHtml.includes('高刻度受罰 3 次'), '終局回顧應包含整場高刻度受罰 3 次');
+    assert(gameHtml.includes('成功避險 3 次'), '終局回顧應包含整場成功避險 3 次');
+    assert(gameHtml.includes('25%'), '終局回顧 MP 比例應為整場重算的 25%');
+    assert(gameHtml.includes('各局對照表'), '終局回顧應包含各局對照表');
+    assert(gameHtml.includes('第 1 局'), '對照表應有第 1 局');
+    assert(gameHtml.includes('第 3 局'), '對照表應有第 3 局');
+    // 純競標模式：顯示回顧，MP 比例那項直接隱藏。
+    const pureHtml = renderGameEndReviewHtml({ gameMode: 'PURE_3P', lastGameReviewSummary: frozenGame }, 'SM_1');
+    assert(pureHtml.includes('終局回顧'), '純競標模式也應顯示終局回顧');
+    assert(pureHtml.includes('高刻度受罰 3 次'), '純競標模式應顯示高刻度受罰');
+    assert(!pureHtml.includes('用在關鍵回合'), '純競標模式應隱藏 MP 比例那項');
+    assert(!pureHtml.includes('MP 關鍵比例'), '純競標模式對照表應隱藏 MP 欄');
+
+    return '高刻度受罰統計、S1／S2／1-60 避險、MP 上限、MP 比例、快照凍結、終局回顧多局累積與渲染檢查全數通過';
 }

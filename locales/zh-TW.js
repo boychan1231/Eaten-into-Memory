@@ -272,6 +272,23 @@
                     mp_none: '本局沒有發動能力'
                 }
             },
+            game_over: {
+                review: {
+                    title: '終局回顧',
+                    high_clock_penalty: '高刻度受罰 {count} 次',
+                    evaded: '成功避險 {count} 次',
+                    mp: 'MP 用了 {spent} 點，{pct}% 用在關鍵回合',
+                    mp_none: '整場沒有發動能力',
+                    no_data: '無資料',
+                    table_title: '各局對照表',
+                    col_round: '局數',
+                    col_high_clock_penalty: '高刻度受罰',
+                    col_evaded: '避險',
+                    col_mp: 'MP 關鍵比例',
+                    row_round: '第 {round} 局',
+                    mp_pct: '{pct}%'
+                }
+            },
             special_victory: {
                 title: '特殊勝利達成進度',
                 demon_hunt_title: '時之惡：完全狩獵（獎勵分）',

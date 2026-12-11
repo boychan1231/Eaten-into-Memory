@@ -367,6 +367,22 @@ function renderGameOverPanel(gameState) {
         listEl.parentNode.insertBefore(reviewEl, listEl.nextSibling);
     }
 
+    // 終局回顧：最後一局回顧區下方加整場回顧區（同一抽屜、同一收合狀態）。
+    // 只讀 endGame 凍結的 lastGameReviewSummary 快照；沒有整場歷史時顯示「無資料」。
+    // 重複渲染時先移除舊的，避免重複。
+    const existingGameEndReview = document.getElementById('game-over-game-review');
+    if (existingGameEndReview) existingGameEndReview.remove();
+    const gameEndReviewHtml = renderGameEndReviewHtml(gameState, gameOverHumanId);
+    if (gameEndReviewHtml) {
+        const gameEndReviewEl = document.createElement('div');
+        gameEndReviewEl.id = 'game-over-game-review';
+        gameEndReviewEl.innerHTML = gameEndReviewHtml;
+        const gameEndAnchor = document.getElementById('game-over-review') || listEl;
+        if (gameEndAnchor && gameEndAnchor.parentNode) {
+            gameEndAnchor.parentNode.insertBefore(gameEndReviewEl, gameEndAnchor.nextSibling);
+        }
+    }
+
     // 顯示視窗
     openModal(overlay, document.getElementById('btn-restart-game') || undefined);
 }
@@ -665,6 +681,90 @@ function renderPostGameReviewHtml(gs, humanId) {
                     <span><strong>${esc(mpLabel)}</strong></span>
                 </div>
             </div>
+        </div>
+    `;
+}
+
+// --- 終局回顧：終局面板排行榜抽屜內的「終局回顧」區 ---
+// 只讀 gameState.lastGameReviewSummary（endGame 凍結的整場快照），不讀即時 gameState。
+// 沒有整場歷史（例如舊存檔）時顯示「無資料」；純競標模式也顯示回顧，MP 比例那項直接隱藏。
+function renderGameEndReviewHtml(gs, humanId) {
+    const t = (key, params) => (window.i18n ? window.i18n.t(key, params) : null);
+    const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+        ? window.escapeHtml(v)
+        : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const summary = gs && gs.lastGameReviewSummary;
+    const title = t('ui.game_over.review.title') || '終局回顧';
+    const isPure = typeof gs?.gameMode === 'string' && gs.gameMode.startsWith('PURE');
+
+    let body;
+    if (!summary || typeof summary !== 'object') {
+        const noData = t('ui.game_over.review.no_data') || '無資料';
+        body = `<div style="font-size:0.9rem; color:#ccc;">${esc(noData)}</div>`;
+    } else {
+        const highClockPenaltyCount = Number(summary.highClockPenaltyCount) || 0;
+        const evadedCount = Number(summary.evadedCount) || 0;
+        const mpSpent = Number(summary.mpSpent) || 0;
+        const mpPct = (typeof summary.mpKeyPct === 'number') ? summary.mpKeyPct : null;
+
+        const highClockPenaltyLabel = t('ui.game_over.review.high_clock_penalty', { count: highClockPenaltyCount }) || `高刻度受罰 ${highClockPenaltyCount} 次`;
+        const evadedLabel = t('ui.game_over.review.evaded', { count: evadedCount }) || `成功避險 ${evadedCount} 次`;
+        // MP：純競標模式整項隱藏；有花 MP 才顯示比例，否則顯示未發動能力。
+        const mpRow = isPure ? '' : `
+                <div style="display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border-radius:8px; border-left:4px solid #a29bfe; background:rgba(162,155,254,0.12);">
+                    <span style="font-size:0.85rem; font-weight:800; line-height:1.5; color:#a29bfe;">MP</span>
+                    <span><strong>${esc(mpSpent > 0
+                        ? (t('ui.game_over.review.mp', { spent: mpSpent, pct: mpPct }) || `MP 用了 ${mpSpent} 點，${mpPct}% 用在關鍵回合`)
+                        : (t('ui.game_over.review.mp_none') || '整場沒有發動能力'))}</strong></span>
+                </div>`;
+
+        // 各局對照表：每局一行；純競標模式不顯示 MP 欄。
+        const tableTitle = t('ui.game_over.review.table_title') || '各局對照表';
+        const colRound = t('ui.game_over.review.col_round') || '局數';
+        const colHigh = t('ui.game_over.review.col_high_clock_penalty') || '高刻度受罰';
+        const colEvaded = t('ui.game_over.review.col_evaded') || '避險';
+        const colMp = t('ui.game_over.review.col_mp') || 'MP 關鍵比例';
+        const rounds = Array.isArray(summary.rounds) ? summary.rounds : [];
+        const tableRows = rounds.map(r => {
+            const roundLabel = t('ui.game_over.review.row_round', { round: r.gameRound }) || `第 ${r.gameRound} 局`;
+            const mpCell = isPure ? '' : `<td style="text-align:center;">${(typeof r.mpKeyPct === 'number') ? esc(t('ui.game_over.review.mp_pct', { pct: r.mpKeyPct }) || `${r.mpKeyPct}%`) : '—'}</td>`;
+            return `<tr><td style="text-align:center;">${esc(roundLabel)}</td><td style="text-align:center;">${Number(r.highClockPenaltyCount) || 0}</td><td style="text-align:center;">${Number(r.evadedCount) || 0}</td>${mpCell}</tr>`;
+        }).join('');
+        const tableHtml = rounds.length > 0 ? `
+            <div style="margin-top:10px;">
+                <div style="font-weight:700; font-size:0.92rem; margin-bottom:6px;">${esc(tableTitle)}</div>
+                <table class="round-score-table">
+                    <thead>
+                        <tr>
+                            <th style="text-align:center;">${esc(colRound)}</th>
+                            <th style="text-align:center;">${esc(colHigh)}</th>
+                            <th style="text-align:center;">${esc(colEvaded)}</th>
+                            ${isPure ? '' : `<th style="text-align:center;">${esc(colMp)}</th>`}
+                        </tr>
+                    </thead>
+                    <tbody>${tableRows}</tbody>
+                </table>
+            </div>` : '';
+
+        body = `
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                <div style="display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border-radius:8px; border-left:4px solid #ff6b6b; background:rgba(255,107,107,0.10);">
+                    <span style="font-size:1rem; line-height:1.3;">⚠</span>
+                    <span><strong>${esc(highClockPenaltyLabel)}</strong></span>
+                </div>
+                <div style="display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border-radius:8px; border-left:4px solid #00d2d3; background:rgba(0,210,211,0.10);">
+                    <span style="font-size:1rem; line-height:1.3;">🛡</span>
+                    <span><strong>${esc(evadedLabel)}</strong></span>
+                </div>
+                ${mpRow}
+            </div>
+            ${tableHtml}`;
+    }
+
+    return `
+        <div class="game-end-review" style="margin-top:14px; padding:12px; border:1px solid rgba(255,210,127,0.35); border-radius:10px; background:rgba(14,20,38,0.6); text-align:left;">
+            <div style="font-weight:700; font-size:1rem; margin-bottom:8px;">📜 ${esc(title)}</div>
+            ${body}
         </div>
     `;
 }

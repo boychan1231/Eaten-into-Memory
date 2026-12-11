@@ -1720,7 +1720,13 @@ function endGame(gameState) {
     gameState.victoryRound = gameState.victoryRound || Number(gameState.gameRound) || null;
     gameState.gameEnded = true;
     gameState.endGameFinalized = true;
-	
+
+    // 終局回顧：最後一局的 freezeForRound 已在 endGameRound 執行，整場歷史
+    // 陣列已齊全，在此凍結整場摘要快照，終局面板只讀它。
+    if (typeof window !== 'undefined' && window.ReviewStats && typeof window.ReviewStats.freezeGameSummary === 'function') {
+        window.ReviewStats.freezeGameSummary(gameState);
+    }
+
 	if (window.gameAudio) {
         // 判斷人類玩家是否獲勝
         const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : 'SM_1';

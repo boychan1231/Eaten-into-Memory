@@ -272,6 +272,23 @@
                     mp_none: 'No abilities used this game'
                 }
             },
+            game_over: {
+                review: {
+                    title: 'Final Review',
+                    high_clock_penalty: 'High-position penalties {count} time(s)',
+                    evaded: 'Escaped danger {count} time(s)',
+                    mp: 'Spent {spent} MP, {pct}% on key turns',
+                    mp_none: 'No abilities used this game',
+                    no_data: 'No data',
+                    table_title: 'Round-by-round',
+                    col_round: 'Game',
+                    col_high_clock_penalty: 'High-clock penalties',
+                    col_evaded: 'Escapes',
+                    col_mp: 'Key-turn MP %',
+                    row_round: 'Game {round}',
+                    mp_pct: '{pct}%'
+                }
+            },
             special_victory: {
                 title: '★ Special Victory Progress',
                 demon_hunt_title: '◆ Time Sin: Total Hunt (Bonus)',
