@@ -757,5 +757,116 @@ export function stage10AiDecisionQualityTest() {
         scenarios++;
     }
 
-    return `${scenarios} 個固定情境通過：3P 毒牌避讓／逃生／安全巡航、4P／5P 逃生與資源保留，以及三種模式的小時卡風險選擇`;
+    // 天使專用小時卡挑選：同格守護優先於時代補齊與滿 MP 珍貴卡；MP 缺口時辨識珍貴回能；不為一般受罰站高刻度
+    {
+        ctx.GAME_CONFIG.gameMode = '5P_ANGEL';
+        const angel = {
+            id: 'ANGEL_HOUR', type: '天使', roleCard: '天使',
+            gearCards: 4, roundStartGearCards: 4, mana: 8, // MP 已滿 (8/8)
+            currentClockPosition: 3, isEjected: false,
+            hourCards: [{ number: 1, ageGroup: '少年', isPrecious: false }]
+        };
+        const sm1 = { id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', gearCards: 1, currentClockPosition: 9, isEjected: false };
+        const sin = { id: 'sin', type: '時之惡', currentClockPosition: 12, isEjected: false };
+        const gs = { gameMode: '5P_ANGEL', roundMarker: 4, players: [angel, sm1, sin] };
+
+        // MP 已滿時，有同格隊友的 9 號普通卡應優先於無隊友的 4 號珍貴卡（且不受時代補齊干擾）
+        const pick1 = ctx.chooseHourCardForAI(gs, angel, [
+            { number: 4, ageGroup: '青年', isPrecious: true },
+            { number: 9, ageGroup: '少年', isPrecious: false }
+        ]);
+        assert.equal(pick1.number, 9, '天使 MP 已滿時應優先選擇有隊友站立的同格小時卡 (9) 創造守護機會');
+
+        // 無隊友格且 MP 缺口大 (mana=2 / cap=8) 時，應選珍貴卡回能
+        sm1.currentClockPosition = 1;
+        angel.mana = 2;
+        const pick2 = ctx.chooseHourCardForAI(gs, angel, [
+            { number: 3, ageGroup: '少年', isPrecious: false },
+            { number: 6, ageGroup: '青年', isPrecious: true }
+        ]);
+        assert.equal(pick2.number, 6, '天使 MP 缺口明顯時應辨識珍貴小時卡回能價值');
+
+        // 無隊友格且無珍貴卡時，不應為一般受罰去搶高刻度 12（一般受罰只扣 MP 不得分）
+        const pick3 = ctx.chooseHourCardForAI(gs, angel, [
+            { number: 2, ageGroup: '少年', isPrecious: false },
+            { number: 12, ageGroup: '死亡', isPrecious: false }
+        ]);
+        assert.equal(pick3.number, 2, '天使不應追求一般受罰而挑選 12 號高刻度');
+        scenarios++;
+    }
+
+    // 天使專用分鐘卡出牌：無同格小時卡但可順時針飛翔貼近隊友時，應主動出最小牌爭取最後位飛翔
+    {
+        ctx.GAME_CONFIG.gameMode = '5P_ANGEL';
+        ctx.checkChance = () => true;
+        const angel = {
+            id: 'ANGEL_BID', type: '天使', roleCard: '天使',
+            gearCards: 4, roundStartGearCards: 4, mana: 8,
+            currentClockPosition: 6, angelAwakening: null, isEjected: false,
+            hand: [5, 18, 32, 47, 58].map(v => ({ value: v })), initialHandCount: 5
+        };
+        const sm1 = { id: 'SM_1', type: '時魔', gearCards: 1, currentClockPosition: 7, isEjected: false };
+        const gs = {
+            gameMode: '5P_ANGEL', roundMarker: 5, abilityMarker: false,
+            clockFace: Array.from({ length: 12 }, (_, i) => ({ position: i + 1, cards: [{ number: i + 1 }] })),
+            currentDrawnHourCards: [{ number: 2, isPrecious: false }, { number: 10, isPrecious: false }],
+            players: [angel, sm1]
+        };
+        const played = ctx.makeAIChoice(angel, gs);
+        assert.equal(played.value, 5, '天使場上無同格目標但順時針飛翔可落到隊友格 7 時，應打最小牌爭最後位飛翔');
+        scenarios++;
+    }
+
+    // 明牌資訊互動與暗標不洩漏：受詛者依天使明牌精準壓牌；時之惡見天使低明牌截斷最後位；暗標時 angelRevealedBid=null 不洩漏
+    {
+        ctx.GAME_CONFIG.gameMode = '5P_ANGEL';
+        ctx.checkChance = () => true;
+
+        // 受詛者搶珍貴卡：天使明牌 40 → 受詛者精準用 42 壓過，不必浪費 59
+        const cursed = {
+            id: 'SCZ_OPEN', type: '受詛者', roleCard: '受詛者',
+            currentClockPosition: 1, isEjected: false, mana: 3,
+            hand: [12, 25, 42, 59].map(v => ({ value: v })), initialHandCount: 4
+        };
+        const gsOpen = {
+            gameMode: '5P_ANGEL', roundMarker: 5, sinTargetingMode: 'default',
+            angelRevealedBid: { playerId: 'ANGEL', value: 40 },
+            currentDrawnHourCards: [{ number: 3, isPrecious: true }, { number: 9, isPrecious: false }],
+            players: [cursed, { id: 'ANGEL', type: '天使', currentClockPosition: 6, isEjected: false }]
+        };
+        const sczPlayed = ctx.makeAIChoice(cursed, gsOpen);
+        assert.equal(sczPlayed.value, 42, '受詛者看見天使明牌 40 時應精準出 42 壓牌而非浪費 59');
+
+        // 暗標時 angelRevealedBid 為 null：受詛者仍按原本高牌邏輯搶珍貴卡（不讀任何天使牌值）
+        const cursedSecret = {
+            id: 'SCZ_SECRET', type: '受詛者', roleCard: '受詛者',
+            currentClockPosition: 1, isEjected: false, mana: 3,
+            hand: [12, 25, 42, 59].map(v => ({ value: v })), initialHandCount: 4
+        };
+        const gsSecret = {
+            ...gsOpen,
+            angelRevealedBid: null,
+            players: [cursedSecret, { id: 'ANGEL', type: '天使', currentClockPosition: 6, isEjected: false }]
+        };
+        const sczSecretPlayed = ctx.makeAIChoice(cursedSecret, gsSecret);
+        assert.equal(sczSecretPlayed.value, 59, '天使暗標時 angelRevealedBid 為 null，受詛者不應讀到天使數值');
+
+        // 時之惡看見天使亮極低明牌 (10) 欲爭最後位飛翔，且場上有危險大牌讓時之惡不急搶時，應出更小牌 (4) 截斷最後位
+        const sin = {
+            id: 'SIN_OPEN', type: '時之惡', roleCard: '時之惡',
+            currentClockPosition: 3, isEjected: false, mana: 4,
+            hand: [4, 15, 30, 50].map(v => ({ value: v })), initialHandCount: 4
+        };
+        const gsSinOpen = {
+            gameMode: '5P_ANGEL', roundMarker: 6, sinTargetingMode: 'default',
+            angelRevealedBid: { playerId: 'ANGEL', value: 10 },
+            currentDrawnHourCards: [{ number: 9, isPrecious: false }, { number: 11, isPrecious: false }],
+            players: [sin, { id: 'SM_1', type: '時魔', currentClockPosition: 8, isEjected: false }, { id: 'ANGEL', type: '天使', currentClockPosition: 6, isEjected: false }]
+        };
+        const sinPlayed = ctx.makeAIChoice(sin, gsSinOpen);
+        assert.equal(sinPlayed.value, 4, '時之惡看見天使亮低明牌 10 時應以更小牌 4 截斷其最後位飛翔');
+        scenarios++;
+    }
+
+    return `${scenarios} 個固定情境通過：3P 毒牌避讓／逃生／安全巡航、4P／5P 逃生與資源保留、5P_ANGEL 天使策略與明牌互動，以及各模式小時卡風險選擇`;
 }

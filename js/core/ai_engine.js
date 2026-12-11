@@ -1067,8 +1067,94 @@ function makeAIChoice(player, gameState) {
                 else selectedIndex = pickIndex(1, 2, true);
             }
         }
+        else if (player.type === '天使') {
+            // 天使專用分鐘卡出牌：以「同格守護機會、珍貴回能缺口、最後位飛翔佈局、保留高牌」為核心效用
+            const allies = (gameState.players || []).filter(
+                p => p && !p.isEjected && (p.type === '時魔' || p.type === '受詛者') && typeof p.currentClockPosition === 'number'
+            );
+            const allyPositions = new Set(allies.map(a => a.currentClockPosition));
+            const highRiskAllyPositions = new Set(
+                allies
+                    .filter(a => (a.gearCards || 0) <= 1 || a.currentClockPosition >= 9)
+                    .map(a => a.currentClockPosition)
+            );
+            const hasHighRiskAllyOnBoard = drawnHours.some(c => highRiskAllyPositions.has(c.number));
+            const hasAllyMatchOnBoard = drawnHours.some(c => allyPositions.has(c.number));
+
+            const mpCap = (typeof window !== 'undefined' && window.ReviewStats && typeof window.ReviewStats.getMpCap === 'function')
+                ? window.ReviewStats.getMpCap(player)
+                : Math.max(0, Math.floor(((typeof player.roundStartGearCards === 'number' ? player.roundStartGearCards : player.gearCards) || 0) * 2));
+            const mpGap = Math.max(0, mpCap - (player.mana || 0));
+            const hasPreciousOnBoard = drawnHours.some(c => c.isPrecious);
+
+            // 評估若本回合故意拿最後一名，飛翔是否能直接落到隊友格（同時保留至少 1 MP 給下回合守護）
+            let canFlightToAlly = false;
+            if (!gameState.abilityMarker && typeof player.currentClockPosition === 'number' && (player.mana || 0) >= 2) {
+                const pos = player.currentClockPosition;
+                const deltas = player.angelAwakening === '分針'
+                    ? [{ d: 1, cost: 1 }, { d: -1, cost: 1 }, { d: 2, cost: 2 }, { d: -2, cost: 2 }]
+                    : [{ d: 1, cost: 1 }];
+                canFlightToAlly = deltas.some(({ d, cost }) => {
+                    if ((player.mana || 0) < cost + 1) return false; // 飛完須至少留 1 MP 守護
+                    const targetPos = ((pos - 1 + d + 12) % 12) + 1;
+                    if (!allyPositions.has(targetPos)) return false;
+                    const spot = (gameState.clockFace || []).find(s => s.position === targetPos);
+                    return Boolean(spot && Array.isArray(spot.cards) && spot.cards.length > 0);
+                });
+            }
+
+            if (hasHighRiskAllyOnBoard) {
+                // 場上有高危隊友同格落點：積極搶進同格創造守護機會
+                selectedIndex = pickHighPaced(1, 2, true);
+            } else if (hasAllyMatchOnBoard || (hasPreciousOnBoard && mpGap >= 2)) {
+                // 有隊友落點或 MP 缺口明顯且有珍貴卡回能
+                selectedIndex = pickHighPaced(1, 2, false);
+            } else if (canFlightToAlly) {
+                // 場上無理想落點，主動打最小牌爭取最後一名觸發飛翔貼近隊友
+                selectedIndex = 0;
+            } else if (hasPreciousOnBoard && mpGap === 1) {
+                selectedIndex = pickHighPaced(2, 3, false);
+            } else {
+                // 保留高牌，避免無謂消耗王牌
+                selectedIndex = Math.min(handSize - 1, Math.floor(handSize / 3));
+            }
+        }
         else {
             selectedIndex = pickHighPaced(1, 2, false);
+        }
+
+        // 其他角色 AI 讀取天使公開明牌（僅在 angelRevealedBid 非 null 時生效；暗標時為 null 絕不洩漏）
+        if (player.type !== '天使' && gameState.angelRevealedBid && typeof gameState.angelRevealedBid.value === 'number') {
+            const angelVal = gameState.angelRevealedBid.value;
+            const justBeatIdx = sortedHand.findIndex(c => c && c.value > angelVal);
+            const hasPreciousDrawn = drawnHours.some(c => c && c.isPrecious);
+            const minDrawnNum = drawnHours.length > 0 ? Math.min(...drawnHours.map(c => c.number)) : 12;
+
+            if (player.type === '受詛者' && hasPreciousDrawn) {
+                if (justBeatIdx !== -1 && sortedHand[selectedIndex].value > sortedHand[justBeatIdx].value) {
+                    // 精準壓過天使明牌，省下多餘王牌
+                    selectedIndex = justBeatIdx;
+                } else if (justBeatIdx === -1) {
+                    // 無法壓過天使超高明牌，改出中牌保留手牌
+                    selectedIndex = Math.min(selectedIndex, Math.floor(handSize / 2));
+                }
+            } else if (player.type === '時之惡') {
+                if (angelVal >= 45 && justBeatIdx !== -1 && (hasPreciousDrawn || minDrawnNum <= 4)) {
+                    // 天使亮大牌搶珍貴卡／低刻度：時之惡以最小代價壓牌反制
+                    selectedIndex = justBeatIdx;
+                } else if (angelVal <= 12) {
+                    // 天使亮極小牌意圖拿最後一名觸發飛翔：若時之惡不急需搶牌，嘗試出更小牌截斷最後位
+                    const undercutIdx = sortedHand.findIndex(c => c && c.value < angelVal);
+                    if (undercutIdx !== -1 && selectedIndex <= Math.floor(handSize / 2)) {
+                        selectedIndex = undercutIdx;
+                    }
+                }
+            } else if (player.type === '時魔') {
+                // 時魔欲搶牌時，若天使已公開明牌且有更省牌的壓過選項，避免浪費頂級王牌
+                if (justBeatIdx !== -1 && selectedIndex >= handSize - 2 && sortedHand[selectedIndex].value > sortedHand[justBeatIdx].value + 8) {
+                    selectedIndex = justBeatIdx;
+                }
+            }
         }
     }
 
@@ -1213,6 +1299,11 @@ function chooseHourCardForAI(gameState, player, drawnCards) {
     // ✅ 3P 與純競標模式分流至專屬挑牌演算法
     if (gameState.gameMode === '3P' || (typeof gameState.gameMode === 'string' && gameState.gameMode.startsWith('PURE'))) {
         return chooseHourCardForAI3P(gameState, player, drawnCards);
+    }
+
+    // ✅ 天使專屬小時卡挑選：同格守護價值優先於時代／不重複數字，珍貴卡依 MP 缺口評估
+    if (player && player.type === '天使') {
+        return chooseHourCardForAngelAI(gameState, player, drawnCards);
     }
 
     const isEasy = (window.GAME_CONFIG?.aiDifficulty === 'easy');
@@ -1551,32 +1642,120 @@ function chooseAngelSecretBidAI(gameState, angelPlayer, angelCard) {
     return angelCard.value >= 48 || angelCard.value <= 8;
 }
 
-// === 天使 AI 決策：階段 5 同格守護目標選擇（守護是天使唯一得分途徑）===
+// === 天使 AI 決策：專屬小時卡挑選（同格守護價值 > 珍貴卡 MP 缺口回能 > 節省 MP 站位；不看時代補齊）===
+function chooseHourCardForAngelAI(gameState, player, drawnCards) {
+    if (!Array.isArray(drawnCards) || drawnCards.length === 0) return null;
+
+    const allies = (gameState.players || []).filter(
+        p => p && !p.isEjected && (p.type === '時魔' || p.type === '受詛者') && typeof p.currentClockPosition === 'number'
+    );
+    const mpCap = (typeof window !== 'undefined' && window.ReviewStats && typeof window.ReviewStats.getMpCap === 'function')
+        ? window.ReviewStats.getMpCap(player)
+        : Math.max(0, Math.floor(((typeof player.roundStartGearCards === 'number' ? player.roundStartGearCards : player.gearCards) || 0) * 2));
+    const mpGap = Math.max(0, mpCap - (player.mana || 0));
+
+    let bestCard = drawnCards[0];
+    let bestScore = -Infinity;
+
+    drawnCards.forEach(card => {
+        if (!card) return;
+        let score = 0;
+
+        // 1. 同格守護價值（最高權重）
+        const alliesOnPos = allies.filter(a => a.currentClockPosition === card.number);
+        if (alliesOnPos.length > 0) {
+            const hasZeroDemon = alliesOnPos.some(a => a.type === '時魔' && a.gearCards === 0);
+            const hasLowDemon = alliesOnPos.some(a => a.type === '時魔' && (a.gearCards || 0) <= 1);
+            const hasAnyDemon = alliesOnPos.some(a => a.type === '時魔');
+            const hasCursed = alliesOnPos.some(a => a.type === '受詛者');
+
+            if (hasZeroDemon) score += 110;
+            else if (hasLowDemon) score += 85;
+            else if (hasAnyDemon) score += 65;
+            else if (hasCursed) score += 50;
+
+            // 隊友站在較高刻度時受罰機率較高，同格守護更容易觸發
+            if (card.number >= 8) score += 12;
+        }
+
+        // 2. 珍貴小時卡回能價值（依 MP 缺口評估；MP 已滿時不為回能犧牲守護站位）
+        if (card.isPrecious) {
+            if (mpGap >= 2) score += 45;
+            else if (mpGap === 1) score += 25;
+            else score += 5;
+        }
+
+        // 3. 一般受罰只扣 MP 不得分：MP 偏低時微幅偏好較低刻度以減少 MP 消耗
+        const mpLowFactor = (player.mana || 0) <= 2 ? 2.0 : 0.6;
+        score -= card.number * mpLowFactor;
+
+        if (score > bestScore) {
+            bestScore = score;
+            bestCard = card;
+        }
+    });
+
+    const idx = drawnCards.findIndex(c => c === bestCard);
+    if (idx !== -1) {
+        return drawnCards.splice(idx, 1)[0];
+    }
+    return drawnCards.splice(0, 1)[0];
+}
+
+// === 天使 AI 決策：階段 5 同格守護目標選擇（守護是天使唯一得分途徑，兼顧邊際價值與受詛者接手）===
 function chooseAngelProtectTargetAI(gameState, angelPlayer, targets) {
     if (!gameState || !angelPlayer || !Array.isArray(targets) || targets.length === 0) return null;
-    // 1. 優先救 0 GP 時魔（防時魔全滅讓時之惡直接獲勝，同時換分）
-    const zeroGearDemon = targets.find(t => t && t.type === '時魔' && t.gearCards === 0);
-    if (zeroGearDemon) return zeroGearDemon;
 
-    // 2. 自身 GP >= 1 時安全守護任一同格目標換分（優先救血量較低的時魔）
+    const aliveDemons = (gameState.players || []).filter(p => p && p.type === '時魔' && !p.isEjected);
+    const sczPlayer = (gameState.players || []).find(p => p && p.type === '受詛者' && !p.isEjected);
+
+    // 檢查受詛者是否可在不破盾 (d6Die >= 3) 的前提下，透過「已鎖定珍貴回憶格」接手遠距守護該 0 GP 時魔
+    const canCursedTakeOver = (t) => {
+        if (!sczPlayer || typeof sczPlayer.d6Die !== 'number' || sczPlayer.d6Die < 3) return false;
+        if (!t || t.type !== '時魔' || t.gearCards !== 0 || typeof t.currentClockPosition !== 'number') return false;
+        const spot = (gameState.clockFace || []).find(s => s.position === t.currentClockPosition);
+        return Boolean(spot && Array.isArray(spot.cards) && spot.cards.some(c => c && c.isPrecious && c.isLocked));
+    };
+
+    // 1. 天使自身 GP >= 1（安全守護不殉道）：積極守護換分，優先救「受詛者無法接手」與 0 GP 時魔
     if ((angelPlayer.gearCards || 0) >= 1) {
         const sorted = targets.slice().sort((a, b) => {
+            const aTakenOver = canCursedTakeOver(a) ? 1 : 0;
+            const bTakenOver = canCursedTakeOver(b) ? 1 : 0;
+            if (aTakenOver !== bTakenOver) return aTakenOver - bTakenOver;
+
+            const aZeroDemon = (a.type === '時魔' && a.gearCards === 0) ? 0 : 1;
+            const bZeroDemon = (b.type === '時魔' && b.gearCards === 0) ? 0 : 1;
+            if (aZeroDemon !== bZeroDemon) return aZeroDemon - bZeroDemon;
+
             const typeScoreA = a.type === '時魔' ? 0 : 1;
             const typeScoreB = b.type === '時魔' ? 0 : 1;
             if (typeScoreA !== typeScoreB) return typeScoreA - typeScoreB;
             return (a.gearCards || 0) - (b.gearCards || 0);
         });
+        // 若唯一目標是受詛者可免費接手遠距守護的 0 GP 時魔，且天使僅剩 1 GP 仍在局初 (roundMarker <= 4)，可禮讓給受詛者
+        if (sorted.length === 1 && canCursedTakeOver(sorted[0]) && (angelPlayer.gearCards || 0) <= 1 && (gameState.roundMarker || 1) <= 4) {
+            return null;
+        }
         return sorted[0];
     }
 
-    // 3. 自身 0 GP 時：若接近局末（第 10 回合以後），主動殉道守護換取最後 1 分
+    // 2. 天使自身 0 GP（發動即扣至 -1 殉道離局）：僅在防時魔全滅或局末鎖定最後 1 分時主動殉道
+    const criticalLastDemon = targets.find(
+        t => t && t.type === '時魔' && t.gearCards === 0 && aliveDemons.length <= 1 && !canCursedTakeOver(t)
+    );
+    if (criticalLastDemon) return criticalLastDemon;
+
+    // 局末（第 10 回合以後）：主動殉道守護換取當局最後 1 分
     if ((gameState.roundMarker || 1) >= 10) {
-        return targets[0];
+        const nonRedundant = targets.find(t => !canCursedTakeOver(t));
+        return nonRedundant || targets[0];
     }
+
     return null;
 }
 
-// === 天使 AI 決策：階段 5.5 最後位「飛翔」目標選擇 ===
+// === 天使 AI 決策：階段 5.5 最後位「飛翔」目標選擇（以守護佈局為主、嚴格保留守護 MP 預算）===
 function chooseAngelFlightTargetAI(gameState, angelPlayer, targets) {
     if (!gameState || !angelPlayer || !Array.isArray(targets) || targets.length === 0) return null;
 
@@ -1603,9 +1782,10 @@ function chooseAngelFlightTargetAI(gameState, angelPlayer, targets) {
         return allyTargets[0].position;
     }
 
-    // 2. 若 MP 充裕 (>=3)，移至較低刻度以減少未來一般受罰扣 MP
-    if ((angelPlayer.mana || 0) >= 3) {
-        const cheapest = targets.slice().sort((a, b) => (a.cost - b.cost) || (a.position - b.position));
+    // 2. 無隊友格時：絕不為了單純降低刻度而耗掉守護 MP；僅在飛翔後仍保留 >= 2 MP 時才考慮調整站位
+    const safeBudgetTargets = targets.filter(t => ((angelPlayer.mana || 0) - t.cost) >= 2);
+    if (safeBudgetTargets.length > 0) {
+        const cheapest = safeBudgetTargets.slice().sort((a, b) => (a.cost - b.cost) || (a.position - b.position));
         if (cheapest[0] && cheapest[0].position < (angelPlayer.currentClockPosition || 13)) {
             return cheapest[0].position;
         }
@@ -1616,6 +1796,7 @@ function chooseAngelFlightTargetAI(gameState, angelPlayer, targets) {
 
 if (typeof window !== 'undefined') {
     window.cursedPreMinuteAI = cursedPreMinuteAI;
+    window.chooseHourCardForAngelAI = chooseHourCardForAngelAI;
     window.chooseAngelSecretBidAI = chooseAngelSecretBidAI;
     window.chooseAngelProtectTargetAI = chooseAngelProtectTargetAI;
     window.chooseAngelFlightTargetAI = chooseAngelFlightTargetAI;

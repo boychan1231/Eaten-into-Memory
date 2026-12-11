@@ -498,5 +498,77 @@ export function stage9AbilityAiTest() {
         assert.equal(highResource.currentClockPosition, 4);
     }
 
-    return '5P／4P／3P 特殊能力消耗、封印限制及各角色 AI 情境判斷通過';
+    // 天使守護 AI：安全換分、局初 0 GP 不盲目殉道、唯一存活時魔防全滅殉道、局末殉道、受詛者接手禮讓
+    {
+        ctx.GAME_CONFIG.gameMode = '5P_ANGEL';
+        ctx.GAME_CONFIG.enableAbilities = true;
+        const angel = { id: 'ANGEL', type: '天使', gearCards: 2, mana: 3, currentClockPosition: 12, isEjected: false };
+        const sm1 = { id: 'SM_1', type: '時魔', roleCard: '時針', gearCards: 0, mana: 0, currentClockPosition: 12, isEjected: false };
+        const sm2 = { id: 'SM_2', type: '時魔', roleCard: '分針', gearCards: 2, mana: 2, currentClockPosition: 5, isEjected: false };
+        const scz = { id: 'SCZ', type: '受詛者', gearCards: 3, d6Die: 2, currentClockPosition: 1, isEjected: false };
+        const gsBase = {
+            gameMode: '5P_ANGEL', roundMarker: 3, abilityMarker: false,
+            clockFace: clockFace([1, 5, 12]),
+            players: [angel, sm1, sm2, scz]
+        };
+
+        // 正向：同格 0 GP 時魔受罰、天使 2 GP 足夠 → 應守護
+        assert.equal(ctx.chooseAngelProtectTargetAI(gsBase, angel, [sm1])?.id, 'SM_1', '天使 GP>=1 時應守護同格 0 GP 時魔換分');
+
+        // 反向：局初 (R3) 天使 0 GP、另一位時魔 SM_2 仍存活 → 不應無條件殉道
+        angel.gearCards = 0;
+        assert.equal(ctx.chooseAngelProtectTargetAI(gsBase, angel, [sm1]), null, '局初 0 GP 且仍有另一位存活時魔時不應盲目殉道');
+
+        // 邊界：SM_2 已離局，SM_1 為最後 1 名存活時魔且受詛者無法接手 → 天使 0 GP 應殉道防時之惡直接陣營勝
+        sm2.isEjected = true;
+        assert.equal(ctx.chooseAngelProtectTargetAI(gsBase, angel, [sm1])?.id, 'SM_1', '唯一存活 0 GP 時魔將被吞噬時，天使 0 GP 應殉道防全滅');
+
+        // 邊界：局末 (R11) 天使 0 GP → 主動殉道換最後 1 分
+        sm2.isEjected = false;
+        gsBase.roundMarker = 11;
+        assert.equal(ctx.chooseAngelProtectTargetAI(gsBase, angel, [sm1])?.id, 'SM_1', '局末第 11 回合 0 GP 應主動殉道換最後 1 分');
+
+        // 反向：局初 (R2) 受詛者於已鎖定珍貴格可免費接手 (d6Die>=3)，天使剩 1 GP 時禮讓不重複守護
+        gsBase.roundMarker = 2;
+        angel.gearCards = 1;
+        scz.d6Die = 4;
+        gsBase.clockFace.find(s => s.position === 12).cards = [{ number: 12, isPrecious: true, isLocked: true }];
+        assert.equal(ctx.chooseAngelProtectTargetAI(gsBase, angel, [sm1]), null, '受詛者可於已鎖定珍貴格接手遠距守護時，局初低 GP 天使不應重複守護');
+    }
+
+    // 天使飛翔 AI 與暗標 AI：優先隊友格、無隊友格保留守護 MP、秒針覺醒暗標門檻與封鎖
+    {
+        const angel = { id: 'ANGEL', type: '天使', gearCards: 3, mana: 2, currentClockPosition: 6, angelAwakening: '分針', isEjected: false };
+        const sm1 = { id: 'SM_1', type: '時魔', gearCards: 1, currentClockPosition: 7, isEjected: false };
+        const gsFlight = {
+            gameMode: '5P_ANGEL', abilityMarker: false,
+            players: [angel, sm1]
+        };
+        // 正向：有隊友在 7 格 → 應飛往 7 格而非低刻度 5 格
+        assert.equal(
+            ctx.chooseAngelFlightTargetAI(gsFlight, angel, [{ position: 5, cost: 1, delta: -1 }, { position: 7, cost: 1, delta: 1 }]),
+            7,
+            '飛翔應優先貼近隊友站立格而非單純低刻度格'
+        );
+
+        // 反向：無隊友格且 MP=2（花 1 MP 後剩 1 MP < 2）→ 不為降低刻度消耗守護 MP
+        sm1.currentClockPosition = 11;
+        assert.equal(
+            ctx.chooseAngelFlightTargetAI(gsFlight, angel, [{ position: 5, cost: 1, delta: -1 }]),
+            null,
+            '無隊友格且會耗損守護 MP 預算時，不應只為降低刻度飛翔'
+        );
+
+        // 秒針覺醒暗標：高牌 >=48 且 MP>=3 才暗標；MP=2 保留預算；封鎖時禁用
+        angel.angelAwakening = '秒針';
+        angel.mana = 3;
+        assert.equal(ctx.chooseAngelSecretBidAI(gsFlight, angel, { value: 55 }), true, '秒針覺醒高牌且 MP 充足應選暗標');
+        angel.mana = 2;
+        assert.equal(ctx.chooseAngelSecretBidAI(gsFlight, angel, { value: 55 }), false, 'MP 不足保留門檻時不應暗標');
+        angel.mana = 5;
+        gsFlight.abilityMarker = true;
+        assert.equal(ctx.chooseAngelSecretBidAI(gsFlight, angel, { value: 55 }), false, '能力封鎖時不得暗標');
+    }
+
+    return '5P_ANGEL／5P／4P／3P 特殊能力消耗、封印限制及各角色 AI 情境判斷通過';
 }

@@ -319,6 +319,36 @@ export function installBehaviorInstrumentation(ctx, metrics) {
         }
         return result;
     });
+
+    wrap('executeAngelProtect', (original, args, receiver) => {
+        const angel = args[1];
+        const beforeMana = Number(angel?.mana) || 0;
+        const result = original.apply(receiver, args);
+        if (result && angel) {
+            recordBehaviorAbility(metrics, 'angelGuardian', angel, Math.max(0, beforeMana - (Number(angel.mana) || 0)));
+        }
+        return result;
+    });
+
+    wrap('activateAngelFlight', (original, args, receiver) => {
+        const gameState = args[0], playerId = args[1];
+        const angel = (gameState?.players || []).find(p => p && p.id === playerId);
+        const beforeMana = Number(angel?.mana) || 0;
+        const result = original.apply(receiver, args);
+        if (result && angel) {
+            recordBehaviorAbility(metrics, 'angelFlight', angel, Math.max(0, beforeMana - (Number(angel.mana) || 0)));
+        }
+        return result;
+    });
+
+    wrap('chooseAngelSecretBidAI', (original, args, receiver) => {
+        const angel = args[1];
+        const result = original.apply(receiver, args);
+        if (result && angel) {
+            recordBehaviorAbility(metrics, 'angelSecretBid', angel, 1);
+        }
+        return result;
+    });
 }
 
 function runSingleMatch({ mode, seed, enableAbilities, aiDifficulty, humanId, threePRole }) {
@@ -424,6 +454,13 @@ function runSingleMatch({ mode, seed, enableAbilities, aiDifficulty, humanId, th
             ctx.handleHumanHourCardChoice(gs, pickIdx);
         } else if (gs.waitingMinuteHandChoice) {
             ctx.handleHumanAbilityChoice(gs, 'skip');
+        } else if (gs.waitingAngelProtectChoice) {
+            const firstTarget = Array.isArray(gs.angelProtectTargets) && gs.angelProtectTargets[0];
+            const shouldProtect = firstTarget && human && (human.gearCards || 0) >= 1 && (human.mana || 0) >= 1;
+            ctx.handleHumanAngelProtectChoice(gs, shouldProtect ? firstTarget.id : 'skip');
+        } else if (gs.waitingAngelFlightChoice) {
+            const firstTarget = Array.isArray(gs.angelFlightTargets) && gs.angelFlightTargets[0];
+            ctx.handleHumanAngelFlightChoice(gs, firstTarget ? firstTarget.position : 'skip');
         } else if (gs.waitingCursedProtectChoice) {
             const firstTarget = Array.isArray(gs.cursedProtectTargets) && gs.cursedProtectTargets[0];
             const shouldProtect = firstTarget && human && typeof human.d6Die === 'number' && human.d6Die >= 3;

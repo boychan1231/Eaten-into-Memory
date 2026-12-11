@@ -119,8 +119,8 @@ export function stage11AiBehaviorAnalysisTest() {
     }
 
 
-    // 固定 200 場 × 3 種一般模式，直接驗證實際對局可產生可觀察的 AI 行為資料。
-    for (const mode of ['3P', '4P', '5P']) {
+    // 固定 200 場 × 4 種模式（3P / 4P / 5P / 5P_ANGEL），直接驗證實際對局可產生可觀察的 AI 行為資料。
+    for (const mode of ['3P', '4P', '5P', '5P_ANGEL']) {
         const result = summarizeMode(mode, {
             games: 200,
             seed: 20261205,
@@ -133,5 +133,5 @@ export function stage11AiBehaviorAnalysisTest() {
         assert(result.roleStats.length > 0, mode + ' 應有角色結果統計');
     }
 
-    return '統計單元測試、包裝器整合測試及 3P／4P／5P 各 200 場多種子對局分析通過';
+    return '統計單元測試、包裝器整合測試及 3P／4P／5P／5P_ANGEL 各 200 場多種子對局分析通過';
 }
