@@ -311,9 +311,11 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
 
         // 時針新能力：3 MP 頂牌置換（新小時卡打出前，每回合限 1 次，全模式適用）
         const swapTopCost = window.GAME_DATA?.ABILITY_COSTS?.HOUR_HAND_SWAP_TOP || 3;
+        const isPreMinutePhase = gameState.phase === 'preMinute' ||
+            (Boolean(gameState.isOnlineMatch) && gameState.phase === 'minute' && gameState.pendingOnlineActionType === 'PLAY_MINUTE_CARD');
         const canSwapTop = !isAbilityLocked &&
             !gameState.gameEnded &&
-            gameState.phase === 'preMinute' &&
+            isPreMinutePhase &&
             typeof canUseHourHandSwapTopCard === 'function' &&
             canUseHourHandSwapTopCard(gameState, humanPlayer);
         const swapTopBtn = document.createElement('button');
@@ -332,7 +334,7 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
             if (!canSwapTop) {
                 let reason = '不可用';
                 if (gameState.gameEnded) reason = '已結束';
-                else if (gameState.phase !== 'preMinute') reason = '新小時卡打出前可用';
+                else if (!isPreMinutePhase) reason = '新小時卡打出前可用';
                 else if (humanPlayer.hourHandSwapUsed) reason = '本回合已用';
                 else if ((humanPlayer.hourHandMoveCount || 0) > 0) reason = '已用頂牌移底';
                 else if ((humanPlayer.mana || 0) < swapTopCost) reason = `MP ${humanPlayer.mana || 0}/${swapTopCost}`;

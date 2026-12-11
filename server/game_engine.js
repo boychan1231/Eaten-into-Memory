@@ -1097,6 +1097,9 @@ export class HeadlessGameEngine {
       if (!this.enableAbilities || !player || player.isEjected || player.roleCard !== '時針' || player.type !== '時魔') {
         return { ok: false, message: '目前無法發動時針頂牌置換能力' };
       }
+      if (!this.pendingMinuteSeatIds.has(seatId)) {
+        return { ok: false, message: '只能在出牌前發動時針頂牌置換' };
+      }
       if (this.gs.abilityMarker) {
         return { ok: false, message: '本回合異能已被封印' };
       }
@@ -1109,7 +1112,7 @@ export class HeadlessGameEngine {
         }
         this._flushTimers();
       });
-      return ok ? { ok: true } : { ok: false, message: '目前無法發動時針頂牌置換（MP 不足、已使用或腳下無未鎖定卡）' };
+      return ok ? { ok: true } : { ok: false, message: '目前無法發動時針頂牌置換（MP 不足、已使用、與頂牌移底互斥或腳下無未鎖定卡）' };
     }
 
     if (ability === 'HOUR_HAND_BOTTOM' && typeof this.ctx.hourHandMoveTopToBottom === 'function') {

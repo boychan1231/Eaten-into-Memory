@@ -460,14 +460,16 @@ function hourHandPreMinuteAI(gameState) {
 
     hourHandAIs.forEach(aiPlayer => {
         // 先評估時針（時魔）新能力：3 MP 頂牌置換（高危站位 >=10 且頂牌為低刻度安全卡 <=6 時觸發）
+        // 互斥：頂牌置換與頂牌移底同回合只能擇一，發動成功後直接結束本回合評估
         if (aiPlayer.type === '時魔' && aiPlayer.roleCard === '時針' && typeof canUseHourHandSwapTopCard === 'function' && canUseHourHandSwapTopCard(gameState, aiPlayer)) {
             const topCardForSwap = gameState.hourDeck[gameState.hourDeck.length - 1];
             if (topCardForSwap && aiPlayer.currentClockPosition >= 10 && topCardForSwap.number <= 6) {
-                if (typeof hourHandSwapTopCard === 'function') {
-                    hourHandSwapTopCard(gameState, aiPlayer.id);
+                if (typeof hourHandSwapTopCard === 'function' && hourHandSwapTopCard(gameState, aiPlayer.id)) {
+                    return;
                 }
             }
         }
+        if (aiPlayer.hourHandSwapUsed) return;
 
         // 先按自身鐘面位置決定下一回合策略，再以對應方向評估分鐘手牌。
         const handStrategy = getHourHandStrategy(aiPlayer);

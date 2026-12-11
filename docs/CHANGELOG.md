@@ -65,6 +65,13 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-11
+- **`fix(multiplayer,ai,ui)`: 修正時針「頂牌置換」線上階段衝突、補齊連線大廳 `5P_ANGEL` 開局按鈕與 AI 時針互斥早退**
+  - **問題原因**：交叉檢核近期合併程式後發現四處衝突與缺口：(1) 單機出牌前 `phase` 為 `'preMinute'`，但權威伺服器為 `'minute'`，導致 `ui_panel_abilities.js` 的「頂牌置換」按鈕在線上對戰永久鎖死，且伺服器端 `HOUR_HAND_SWAP_TOP` 未檢核 `pendingMinuteSeatIds`；(2) `index.html` 與 `classic.html` 的 `#online-room-panel` 缺少 `5P_ANGEL` 開局按鈕，且 `#start-mode-note-5p-angel` 仍殘留舊版「天使暫無專屬異能」文字；(3) PR #51 新增時針同回合互斥後，`ai_engine.js` 的 `hourHandPreMinuteAI` 在發動頂牌置換後未提前返回，會繼續嘗試移底並觸發警告。
+  - **修改目標**：統一時針「頂牌置換」於單機與線上的出牌前階段判定與伺服器端檢核、於雙入口連線大廳補上 `5P_ANGEL` 開局按鈕並同步天使模式說明、讓 `hourHandPreMinuteAI` 遵循同回合互斥提前返回。
+  - **改動檔案**：`js/ui/ui_panel_abilities.js`、`server/game_engine.js`、`index.html`、`classic.html`、`js/core/ai_engine.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 線上模式中出牌前階段以 `isOnlineMatch && phase === 'minute' && pendingOnlineActionType === 'PLAY_MINUTE_CARD'` 判定，且伺服器端必須同步檢核 `pendingMinuteSeatIds.has(seatId)`，防止前後端狀態錯位。
+    2. 任何開局模式與連線大廳按鈕增修一律同步維護 `index.html` 與 `classic.html` 雙入口。
 - **`feat(multiplayer)`: 同步天使完整規則、受詛者珍貴格守護改版與時針 3 MP「頂牌置換」至多人權威伺服器與連線大廳**
   - **問題原因**：單機與 AI 已完成 `5P_ANGEL` 天使完整規則（階段 1A/1B 明牌／暗標、同格守護、階段 5.5 飛翔、3 路線跨局覺醒）、受詛者已鎖定珍貴回憶格跨格守護改版與時針 3 MP 頂牌置換，但線上權威伺服器（`server/game_engine.js`）與連線客戶端（`js/ui/ui_online_lobby.js`、`js/core/game.js`、`js/core/penalty.js`）尚未支援 `5P_ANGEL` 模式、天使兩段式出牌與專屬異能指令，導致線上對戰無法同步操作與狀態。
   - **修改目標**：於 `server/game_engine.js` 補齊 `5P_ANGEL` 模式、階段 1A/1B 天使明牌／秒針覺醒暗標流程（含早出牌攔截、暗標零洩漏與斷線 AI 接管）、`ANGEL_PROTECT`／`ANGEL_FLIGHT`／`HOUR_HAND_SWAP_TOP` 異能指令與視野過濾快照欄位；同步更新 `js/ui/ui_online_lobby.js`、`js/core/game.js`、`js/core/penalty.js` 與 `docs/MULTIPLAYER_PROTOCOL.md`。
