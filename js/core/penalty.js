@@ -44,26 +44,115 @@ function handleDiceDeduction(player) {
     return gearCardDeducted;
 }
 
-// 取得受詛者可消耗護盾保護的「GP 為 0 且接鄰/同格且即將受罰」時魔列表
+// 取得受詛者可消耗護盾保護的「位於已鎖定珍貴回憶格、GP 為 0 且即將受罰」時魔列表（標準 5P 與 5P_ANGEL 同步適用）
 function getProtectableZeroGearDemons(gameState, sczPlayer, playersToDeduct) {
     if (!gameState || !sczPlayer || sczPlayer.isEjected) return [];
-    if (typeof sczPlayer.currentClockPosition !== 'number' || typeof sczPlayer.d6Die !== 'number' || sczPlayer.d6Die <= 0) {
+    if (typeof sczPlayer.d6Die !== 'number' || sczPlayer.d6Die <= 0) {
         return [];
     }
-    const alreadyProtected = new Set(Array.isArray(gameState.cursedProtectedIds) ? gameState.cursedProtectedIds : []);
+    const alreadyProtected = new Set([
+        ...(Array.isArray(gameState.cursedProtectedIds) ? gameState.cursedProtectedIds : []),
+        ...(Array.isArray(gameState.angelProtectedIds) ? gameState.angelProtectedIds : [])
+    ]);
     return (playersToDeduct || []).filter(p => {
         if (!p || p.type !== '時魔' || p.isEjected || p.gearCards !== 0) return false;
         if (typeof p.currentClockPosition !== 'number' || alreadyProtected.has(p.id)) return false;
         const isYoungAutoShield = typeof p.roleCard === 'string' && p.roleCard.includes('幼') && !p.shieldUsed && p.mana >= 3;
         if (isYoungAutoShield) return false;
-        const dist = (typeof getCircularDistance === 'function')
-            ? getCircularDistance(p.currentClockPosition, sczPlayer.currentClockPosition)
-            : Math.min(Math.abs(p.currentClockPosition - sczPlayer.currentClockPosition), 12 - Math.abs(p.currentClockPosition - sczPlayer.currentClockPosition));
-        return dist <= 1;
+        const spot = (gameState.clockFace || []).find(s => s.position === p.currentClockPosition);
+        if (!spot || !Array.isArray(spot.cards)) return false;
+        return spot.cards.some(c => c && c.isPrecious && c.isLocked);
     });
 }
 
-// 處理人類受詛者「保護 GP=0 時魔」的選擇結果
+// 取得天使可發動「守護」的同格受罰目標（時魔或受詛者，不限 0 GP，無幼體防禦）
+function getAngelProtectableTargets(gameState, angelPlayer, playersToDeduct) {
+    if (!gameState || !angelPlayer || angelPlayer.isEjected || angelPlayer.type !== '天使') return [];
+    const abilitiesEnabled = typeof GAME_CONFIG !== 'undefined'
+        ? Boolean(GAME_CONFIG.enableAbilities)
+        : Boolean(window?.GAME_CONFIG?.enableAbilities);
+    if (!abilitiesEnabled || gameState.abilityMarker) return [];
+    const cost = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.ANGEL_GUARDIAN) || 1;
+    if ((angelPlayer.mana || 0) < cost) return [];
+    if (typeof angelPlayer.currentClockPosition !== 'number') return [];
+    const alreadyProtected = new Set([
+        ...(Array.isArray(gameState.angelProtectedIds) ? gameState.angelProtectedIds : []),
+        ...(Array.isArray(gameState.cursedProtectedIds) ? gameState.cursedProtectedIds : [])
+    ]);
+    return (playersToDeduct || []).filter(p => {
+        if (!p || p.isEjected || alreadyProtected.has(p.id)) return false;
+        if (p.type !== '時魔' && p.type !== '受詛者') return false;
+        if (p.currentClockPosition !== angelPlayer.currentClockPosition) return false;
+        if (p.type === '時魔') {
+            const isYoungAutoShield = typeof p.roleCard === 'string' && p.roleCard.includes('幼') && !p.shieldUsed && p.mana >= 3;
+            if (isYoungAutoShield) return false;
+        }
+        return true;
+    });
+}
+
+// 執行天使單次守護（消耗 1 MP + 扣 1 GP，每回合最多 1 次，無額外加分）
+function executeAngelProtect(gameState, angelPlayer, target) {
+    if (!gameState || !angelPlayer || !target) return false;
+    const cost = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.ANGEL_GUARDIAN) || 1;
+    if ((angelPlayer.mana || 0) < cost) return false;
+
+    const _reviewMpBefore = angelPlayer.mana;
+    if (!Array.isArray(gameState.angelProtectedIds)) gameState.angelProtectedIds = [];
+    gameState.angelProtectedIds.push(target.id);
+
+    angelPlayer.mana -= cost;
+    angelPlayer.gearCards -= 1;
+    angelPlayer.deductedGearCount = (angelPlayer.deductedGearCount || 0) + 1;
+
+    if (typeof window !== 'undefined' && window.gameAudio && typeof window.gameAudio.playAbility === 'function') {
+        window.gameAudio.playAbility();
+    }
+    appLogger.log(`⛨【天使守護】${angelPlayer.name} 消耗 ${cost} MP 並扣除 1 齒輪（剩餘 GP: ${angelPlayer.gearCards}，本局累計被扣: ${angelPlayer.deductedGearCount}），代替同格的 ${target.name} 承受本次處決！`);
+
+    if (typeof window !== 'undefined' && window.ReviewStats) {
+        window.ReviewStats.recordAbility(gameState, {
+            playerId: angelPlayer.id, abilityId: 'angel_guardian', mpCost: cost,
+            mpBefore: _reviewMpBefore, mpAfter: angelPlayer.mana,
+            mpMax: window.ReviewStats.getMpCap(angelPlayer),
+            posBefore: (typeof angelPlayer.currentClockPosition === 'number' ? angelPlayer.currentClockPosition : null),
+            posAfter: (typeof angelPlayer.currentClockPosition === 'number' ? angelPlayer.currentClockPosition : null),
+            wasPenaltyTargetBefore: false,
+            gotPrecious: false
+        });
+    }
+    return true;
+}
+
+// 處理人類天使「守護同格時魔／受詛者」的選擇結果（每回合最多救 1 位）
+function handleHumanAngelProtectChoice(gameState, targetIdOrSkip) {
+    if (gameState && gameState.isOnlineMatch && typeof window !== 'undefined' && window.OnlineLobbyClient && typeof window.OnlineLobbyClient.sendAction === 'function') {
+        window.OnlineLobbyClient.sendAction({ type: 'USE_ABILITY', ability: 'ANGEL_PROTECT', targetId: targetIdOrSkip });
+        return;
+    }
+    if (!gameState || !gameState.waitingAngelProtectChoice) return;
+
+    const angelPlayer = (gameState.players || []).find(p => p.type === '天使' && !p.isEjected);
+    if (!Array.isArray(gameState.angelProtectedIds)) gameState.angelProtectedIds = [];
+
+    if (targetIdOrSkip && targetIdOrSkip !== 'skip' && angelPlayer) {
+        const target = (gameState.players || []).find(p => p.id === targetIdOrSkip && (p.type === '時魔' || p.type === '受詛者') && !p.isEjected);
+        if (target && !gameState.angelProtectedIds.includes(target.id)) {
+            executeAngelProtect(gameState, angelPlayer, target);
+        }
+    } else {
+        appLogger.log('【天使】選擇不發動守護。');
+    }
+
+    gameState.waitingAngelProtectChoice = false;
+    gameState.waitingAngelProtectPlayerId = null;
+    gameState.angelProtectTargets = null;
+    gameState.angelProtectResolved = true;
+    deductGearCards(gameState);
+    if (typeof updateUI === 'function') updateUI(gameState);
+}
+
+// 處理人類受詛者「保護已鎖定珍貴格 GP=0 時魔」的選擇結果
 function handleHumanCursedProtectChoice(gameState, targetIdOrSkip) {
     if (gameState && gameState.isOnlineMatch && typeof window !== 'undefined' && window.OnlineLobbyClient && typeof window.OnlineLobbyClient.sendAction === 'function') {
         window.OnlineLobbyClient.sendAction({ type: 'USE_ABILITY', ability: 'CURSED_PROTECT', targetId: targetIdOrSkip });
@@ -80,7 +169,7 @@ function handleHumanCursedProtectChoice(gameState, targetIdOrSkip) {
             gameState.cursedProtectedIds.push(target.id);
             handleDiceDeduction(sczPlayer);
             sczPlayer.score = (sczPlayer.score || 0) + 1;
-            appLogger.log(`⛨【受詛者保護】${sczPlayer.name} 消耗護盾保護 0 GP 的 ${target.name}（守護回饋 +1 積分，總分: ${sczPlayer.score}）！`);
+            appLogger.log(`⛨【受詛者保護】${sczPlayer.name} 消耗護盾遠距守護已鎖定珍貴格中 0 GP 的 ${target.name}（守護回饋 +1 積分，總分: ${sczPlayer.score}）！`);
         }
 
         // 若還有其他可保護的目標且受詛者仍有護盾，則更新清單繼續等待；否則進入結算
@@ -105,6 +194,8 @@ function handleHumanCursedProtectChoice(gameState, targetIdOrSkip) {
 if (typeof window !== 'undefined') {
     window.getProtectableZeroGearDemons = getProtectableZeroGearDemons;
     window.handleHumanCursedProtectChoice = handleHumanCursedProtectChoice;
+    window.getAngelProtectableTargets = getAngelProtectableTargets;
+    window.handleHumanAngelProtectChoice = handleHumanAngelProtectChoice;
 }
 
 // --- 5. 扣除齒局卡邏輯 (確認版) ---
@@ -187,7 +278,63 @@ function deductGearCards(gameState) {
     const isSinAloneTarget = (currentMode !== '3P' && sinPlayer && playersToDeduct.length === 1 && playersToDeduct[0] === sinPlayer);
     const isNoOneTargetedInSin = (currentMode !== '3P' && sinPlayer && targetingMode === 'sin' && playersToDeduct.length === 0);
 
-    // 1.5 受詛者保護 GP=0 鄰近/同格時魔判定（被封鎖時無法使用）
+    // 記錄本回合實際處決刻度清單（供階段 5.5 天使「飛翔」排除當回合懲罰格）
+    gameState.lastTurnPenaltyPositions = [...new Set(
+        playersToDeduct
+            .map(p => p && p.currentClockPosition)
+            .filter(pos => typeof pos === 'number')
+    )];
+
+    // 1.4 天使守護同格時魔／受詛者判定（優先於受詛者守護，每回合最多救 1 位，被封鎖時無法使用）
+    if (currentMode === '5P_ANGEL' && !gameState.angelProtectResolved && !gameState.abilityMarker) {
+        const angelPlayer = gameState.players.find(p => p.type === '天使' && !p.isEjected);
+        const angelTargets = getAngelProtectableTargets(gameState, angelPlayer, playersToDeduct);
+
+        if (angelTargets.length > 0) {
+            const humanId = (typeof getEffectiveHumanPlayerId === 'function')
+                ? getEffectiveHumanPlayerId()
+                : (typeof HUMAN_PLAYER_ID !== 'undefined' ? HUMAN_PLAYER_ID : 'SM_1');
+            const serverHumanIds = Array.isArray(gameState.__serverHumanSeatIds) ? gameState.__serverHumanSeatIds : null;
+            const isAngelHuman = Boolean(
+                angelPlayer &&
+                (angelPlayer.isHuman || (serverHumanIds ? serverHumanIds.includes(angelPlayer.id) : angelPlayer.id === humanId))
+            );
+
+            if (isAngelHuman) {
+                gameState.waitingAngelProtectChoice = true;
+                gameState.waitingAngelProtectPlayerId = angelPlayer.id;
+                gameState.angelProtectTargets = angelTargets.map(p => ({
+                    id: p.id,
+                    name: p.name,
+                    pos: p.currentClockPosition,
+                    type: p.type,
+                    gearCards: p.gearCards
+                }));
+                appLogger.log(`⛨【天使守護觸發】可消耗 1 MP 並扣除 1 齒輪守護同格受罰目標（${angelTargets.map(p => p.name).join('、')}），等待玩家決定。`);
+                if (typeof updateUI === 'function') updateUI(gameState);
+                return;
+            } else {
+                // AI 天使決策：守護是天使唯一得分途徑；優先救 0 GP 時魔（防全滅），其餘同格目標在存活安全時積極守護換分
+                let chosenTarget = null;
+                if (typeof chooseAngelProtectTargetAI === 'function') {
+                    chosenTarget = chooseAngelProtectTargetAI(gameState, angelPlayer, angelTargets);
+                } else {
+                    const zeroGearDemon = angelTargets.find(t => t.type === '時魔' && t.gearCards === 0);
+                    if (zeroGearDemon) {
+                        chosenTarget = zeroGearDemon;
+                    } else if ((angelPlayer.gearCards || 0) >= 1) {
+                        chosenTarget = angelTargets[0];
+                    }
+                }
+                if (chosenTarget) {
+                    executeAngelProtect(gameState, angelPlayer, chosenTarget);
+                }
+                gameState.angelProtectResolved = true;
+            }
+        }
+    }
+
+    // 1.5 受詛者保護「已鎖定珍貴回憶格」之 GP=0 時魔判定（被封鎖時無法使用，標準 5P 與 5P_ANGEL 同步適用）
     if (currentMode !== '3P' && !gameState.cursedProtectResolved && !gameState.abilityMarker) {
         const sczPlayer = gameState.players.find(p => p.type === '受詛者' && !p.isEjected);
         const protectableDemons = getProtectableZeroGearDemons(gameState, sczPlayer, playersToDeduct);
@@ -210,7 +357,7 @@ function deductGearCards(gameState) {
                     name: p.name,
                     pos: p.currentClockPosition
                 }));
-                appLogger.log(`⛨【受詛者觸發】可消耗護盾保護接鄰/同格的 0 GP 時魔（${protectableDemons.map(p => p.name).join('、')}），等待玩家決定。`);
+                appLogger.log(`⛨【受詛者觸發】可消耗護盾遠距守護已鎖定珍貴格中的 0 GP 時魔（${protectableDemons.map(p => p.name).join('、')}），等待玩家決定。`);
                 if (typeof updateUI === 'function') updateUI(gameState);
                 return;
             } else {
@@ -227,7 +374,7 @@ function deductGearCards(gameState) {
                         gameState.cursedProtectedIds.push(demon.id);
                         handleDiceDeduction(sczPlayer);
                         sczPlayer.score = (sczPlayer.score || 0) + 1;
-                        appLogger.log(`⛨【受詛者保護】${sczPlayer.name} 消耗護盾保護 0 GP 的 ${demon.name}（守護回饋 +1 積分，總分: ${sczPlayer.score}）！`);
+                        appLogger.log(`⛨【受詛者保護】${sczPlayer.name} 消耗護盾遠距守護已鎖定珍貴格中 0 GP 的 ${demon.name}（守護回饋 +1 積分，總分: ${sczPlayer.score}）！`);
                     }
                 }
                 gameState.cursedProtectResolved = true;
@@ -235,6 +382,7 @@ function deductGearCards(gameState) {
         }
     }
 
+    const angelProtectedSet = new Set(Array.isArray(gameState.angelProtectedIds) ? gameState.angelProtectedIds : []);
     const protectedSet = new Set(Array.isArray(gameState.cursedProtectedIds) ? gameState.cursedProtectedIds : []);
 
     // 新手教學聚光燈指引：首次觸發處決受罰時以 Spotlight 聚焦提示
@@ -244,6 +392,10 @@ function deductGearCards(gameState) {
 
     // 2. 執行扣除
     playersToDeduct.forEach(player => {
+        if (angelProtectedSet.has(player.id)) {
+            appLogger.log(`⛨【天使守護】${player.name} 受到天使守護，免於本次處決！`);
+            return;
+        }
         if (protectedSet.has(player.id)) {
             appLogger.log(`⛨【受詛者保護】${player.name} 受到受詛者護盾保護，免於本次處決！`);
             return;
@@ -271,9 +423,14 @@ function deductGearCards(gameState) {
             handleDiceDeduction(player); // 護盾或齒輪必有其一被扣（護盾 -2，或破盾扣 1 齒）
             _reviewPenalizedIds.push(player.id);
         } else if (player.type === '天使') {
-            player.gearCards--;
-            _reviewPenalizedIds.push(player.id);
-            appLogger.log(`【天使】${player.name} (${modeText}) 扣除 1 齒局 (剩餘: ${player.gearCards})。`);
+            // 天使一般受罰改為扣除 1 MP（最低至 0，永不因一般受罰扣 GP）
+            const oldMp = Math.max(0, player.mana || 0);
+            player.mana = Math.max(0, oldMp - 1);
+            if (oldMp > 0) {
+                appLogger.log(`【天使】${player.name} (${modeText}) 一般受罰改扣 1 MP (剩餘 MP: ${player.mana}，GP 不扣)。`);
+            } else {
+                appLogger.log(`【天使】${player.name} (${modeText}) 一般受罰時 MP 已為 0（不扣 GP）。`);
+            }
         }
     });
 
@@ -299,7 +456,13 @@ function deductGearCards(gameState) {
         }
     }
 	
-    // 清除受詛者保護回合暫存旗標
+    // 清除天使守護與受詛者保護回合暫存旗標
+    gameState.waitingAngelProtectChoice = false;
+    gameState.waitingAngelProtectPlayerId = null;
+    gameState.angelProtectTargets = null;
+    gameState.angelProtectedIds = null;
+    gameState.angelProtectResolved = false;
+
     gameState.waitingCursedProtectChoice = false;
     gameState.waitingCursedProtectPlayerId = null;
     gameState.cursedProtectTargets = null;
@@ -492,6 +655,86 @@ function inRoundEndActions(gameState) {
         }
     });
 
+    // 回合結束前檢核時針「頂牌置換」換上的珍貴卡（若受詛者未移離該格則於回合結束時鎖定）
+    if (typeof resolveDeferredPreciousLocks === 'function') {
+        resolveDeferredPreciousLocks(gameState);
+    }
+
+    // 階段 5.5：天使「飛翔」（本回合分鐘卡最後一名，於階段 5 處決後、回合結束前發動）
+    if (gameState.gameMode === '5P_ANGEL' && gameState.angelLastPlaceThisTurn && !gameState.angelFlightResolved) {
+        const angelPlayer = (gameState.players || []).find(p => p.type === '天使' && !p.isEjected);
+        const flightTargets = (angelPlayer && typeof getAngelFlightTargets === 'function')
+            ? getAngelFlightTargets(gameState, angelPlayer)
+            : [];
+
+        if (flightTargets.length > 0) {
+            const humanId = (typeof getEffectiveHumanPlayerId === 'function')
+                ? getEffectiveHumanPlayerId()
+                : (typeof HUMAN_PLAYER_ID !== 'undefined' ? HUMAN_PLAYER_ID : 'SM_1');
+            const serverHumanIds = Array.isArray(gameState.__serverHumanSeatIds) ? gameState.__serverHumanSeatIds : null;
+            const isAngelHuman = Boolean(
+                angelPlayer &&
+                (angelPlayer.isHuman || (serverHumanIds ? serverHumanIds.includes(angelPlayer.id) : angelPlayer.id === humanId))
+            );
+
+            if (isAngelHuman) {
+                gameState.waitingAngelFlightChoice = true;
+                gameState.waitingAngelFlightPlayerId = angelPlayer.id;
+                gameState.angelFlightTargets = flightTargets;
+                appLogger.log(`✦【天使飛翔觸發】${angelPlayer.name} 本回合為最後一名，可選擇移動目標（${flightTargets.map(t => `${t.position}號/${t.cost}MP`).join('、')}），等待玩家決定。`);
+                if (typeof updateUI === 'function') updateUI(gameState);
+                return;
+            } else {
+                let chosenPos = null;
+                if (typeof chooseAngelFlightTargetAI === 'function') {
+                    chosenPos = chooseAngelFlightTargetAI(gameState, angelPlayer, flightTargets);
+                } else {
+                    // 預設 AI 策略：優先飛向有隊友站立的格子，否則飛向較低刻度
+                    const allyPositions = new Set(
+                        (gameState.players || [])
+                            .filter(p => !p.isEjected && (p.type === '時魔' || p.type === '受詛者') && typeof p.currentClockPosition === 'number')
+                            .map(p => p.currentClockPosition)
+                    );
+                    const allyMatch = flightTargets.find(t => allyPositions.has(t.position));
+                    chosenPos = allyMatch ? allyMatch.position : flightTargets[0].position;
+                }
+                if (typeof chosenPos === 'number' && typeof activateAngelFlight === 'function') {
+                    activateAngelFlight(gameState, angelPlayer.id, chosenPos);
+                }
+            }
+        }
+    }
+
+    gameState.waitingAngelFlightChoice = false;
+    gameState.waitingAngelFlightPlayerId = null;
+    gameState.angelFlightTargets = null;
+    gameState.angelFlightResolved = false;
+    gameState.angelLastPlaceThisTurn = false;
+
     moveRoundMarker(gameState);
+}
+
+// 處理人類天使「飛翔」的目標選擇結果
+function handleHumanAngelFlightChoice(gameState, targetPosOrSkip) {
+    if (!gameState || !gameState.waitingAngelFlightChoice) return;
+    const angelPlayer = (gameState.players || []).find(p => p.type === '天使' && !p.isEjected);
+
+    if (targetPosOrSkip && targetPosOrSkip !== 'skip' && angelPlayer && typeof activateAngelFlight === 'function') {
+        activateAngelFlight(gameState, angelPlayer.id, Number(targetPosOrSkip));
+    } else {
+        appLogger.log('【天使】選擇本回合不發動飛翔。');
+    }
+
+    gameState.waitingAngelFlightChoice = false;
+    gameState.waitingAngelFlightPlayerId = null;
+    gameState.angelFlightTargets = null;
+    gameState.angelFlightResolved = true;
+    gameState.angelLastPlaceThisTurn = false;
+    moveRoundMarker(gameState);
+    if (typeof updateUI === 'function') updateUI(gameState);
+}
+
+if (typeof window !== 'undefined') {
+    window.handleHumanAngelFlightChoice = handleHumanAngelFlightChoice;
 }
 

@@ -149,6 +149,13 @@ export function stage4HeadlessStressTest() {
             } else if (gs.waitingMinuteHandChoice) {
                 const choice = (idx % 3 === 0 && human && human.mana >= 2) ? 'cw' : 'skip';
                 ctx.handleHumanAbilityChoice(gs, choice);
+            } else if (gs.waitingAngelProtectChoice) {
+                const firstTarget = Array.isArray(gs.angelProtectTargets) && gs.angelProtectTargets[0];
+                const shouldProtect = firstTarget && human && (human.gearCards || 0) >= 1 && (human.mana || 0) >= 1;
+                ctx.handleHumanAngelProtectChoice(gs, shouldProtect ? firstTarget.id : 'skip');
+            } else if (gs.waitingAngelFlightChoice) {
+                const firstTarget = Array.isArray(gs.angelFlightTargets) && gs.angelFlightTargets[0];
+                ctx.handleHumanAngelFlightChoice(gs, firstTarget ? firstTarget.position : 'skip');
             } else if (gs.waitingCursedProtectChoice) {
                 const firstTarget = Array.isArray(gs.cursedProtectTargets) && gs.cursedProtectTargets[0];
                 const shouldProtect = firstTarget && human && typeof human.d6Die === 'number' && human.d6Die >= 3;
@@ -328,21 +335,24 @@ export function stage4HeadlessStressTest() {
             '第 2 局起時之惡開局護盾亦應為 clamp(GP, 2, 6)'
         );
 
-        // 受詛者保護 GP=0 鄰近/同格時魔回歸測試
+        // 受詛者保護「已鎖定珍貴回憶格」之 GP=0 時魔回歸測試（跨格遠距守護）
         const sczProtectGs = {
             gameMode: '5P',
             gameRound: 1,
             roundMarker: 1,
             sinTargetingMode: 'default',
-            clockFace: Array.from({ length: 12 }, (_, i) => ({ position: i + 1, cards: [] })),
+            clockFace: Array.from({ length: 12 }, (_, i) => ({
+                position: i + 1,
+                cards: i + 1 === 12 ? [{ number: 12, isPrecious: true, isLocked: true }] : []
+            })),
             players: [
                 { id: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '時針', isEjected: false, gearCards: 0, mana: 0, d6Die: null, currentClockPosition: 12, hourCards: [] },
-                { id: 'SCZ', name: '受詛者', type: '受詛者', roleCard: '受詛者', isEjected: false, gearCards: 5, mana: 5, d6Die: 5, currentClockPosition: 1, hourCards: [], isHuman: true },
+                { id: 'SCZ', name: '受詛者', type: '受詛者', roleCard: '受詛者', isEjected: false, gearCards: 5, mana: 5, d6Die: 5, currentClockPosition: 4, hourCards: [], isHuman: true },
                 { id: 'sin', name: '時之惡', type: '時之惡', roleCard: '時之惡', isEjected: false, gearCards: 4, mana: 4, d6Die: 5, currentClockPosition: 6, hourCards: [] }
             ]
         };
         guardCtx.deductGearCards(sczProtectGs);
-        assert.equal(sczProtectGs.waitingCursedProtectChoice, true, 'GP=0 時魔在位置 12、受詛者在相鄰位置 1 時應觸發保護選擇');
+        assert.equal(sczProtectGs.waitingCursedProtectChoice, true, 'GP=0 時魔位於已鎖定珍貴回憶格 12 時，受詛者即使在位置 4 亦應觸發遠距保護選擇');
         guardCtx.handleHumanCursedProtectChoice(sczProtectGs, 'SM_1');
         assert.equal(sczProtectGs.waitingCursedProtectChoice, false, '選擇保護後應解除等待並完成結算');
         assert.equal(sczProtectGs.players[0].isEjected, false, '受保護的 0 GP 時魔應免於受罰不被吞噬');
@@ -428,20 +438,113 @@ export function stage4HeadlessStressTest() {
         assert.equal(guardCtx.findMinuteHandTargetPosition({ clockFace: minTargetClock }, 1, 'ccw'), 12);
         assert.equal(guardCtx.findMinuteHandTargetPosition({ clockFace: minTargetClock }, 12, 'cw'), 1);
 
-        // 5P_ANGEL 天使開局位於鐘面外，受罰應扣除 1 GP
+        // 5P_ANGEL 天使完整新規則回歸測試（MP=GP×2、一般受罰扣 1 MP 不扣 GP、珍貴卡 +1 MP、守護 1 MP + 1 GP、反轉計分、飛翔與覺醒）
         guardCtx.GAME_CONFIG.gameMode = '5P_ANGEL';
+        guardCtx.GAME_CONFIG.enableAbilities = true;
         const angelGs = guardCtx.initializeGame('5P_ANGEL');
         const angelPlayer = angelGs.players.find(p => p.type === '天使');
         assert(angelPlayer, '5P_ANGEL 應產生天使角色');
         assert.equal(angelPlayer.currentClockPosition, null, '天使開局應於鐘面外待命');
         const initAngelGp = angelPlayer.gearCards;
+        assert.equal(angelPlayer.mana, initAngelGp * 2, '天使開局 MP 應為開局 GP × 2（滿池）');
+
+        // 1) 一般受罰：扣 1 MP、永不扣 GP（含 MP=0 時仍不扣 GP）
         angelGs.players.forEach(p => {
             p.currentClockPosition = (p.id === angelPlayer.id) ? 12 : 1;
-            p.mana = 0;
         });
+        angelPlayer.mana = 2;
         angelGs.sinTargetingMode = 'default';
         guardCtx.deductGearCards(angelGs);
-        assert.equal(angelPlayer.gearCards, initAngelGp - 1, '天使成為懲罰目標時應扣除 1 GP');
+        assert.equal(angelPlayer.mana, 1, '天使一般受罰應扣 1 MP (2 -> 1)');
+        assert.equal(angelPlayer.gearCards, initAngelGp, '天使一般受罰絕不扣 GP');
+
+        angelPlayer.mana = 0;
+        angelPlayer.currentClockPosition = 12;
+        guardCtx.deductGearCards(angelGs);
+        assert.equal(angelPlayer.mana, 0, '天使 0 MP 一般受罰應維持 0 MP');
+        assert.equal(angelPlayer.gearCards, initAngelGp, '天使 0 MP 一般受罰仍絕不扣 GP');
+
+        // 2) 珍貴小時卡回能 +1 MP（不超過開局 GP×2）
+        angelPlayer.mana = initAngelGp * 2 - 1;
+        guardCtx.placeHourCardForPlayer(angelGs, angelPlayer, { number: 5, ageGroup: '青年', isPrecious: true }, angelPlayer.name);
+        assert.equal(angelPlayer.mana, initAngelGp * 2, '天使獲得珍貴小時卡應恢復 1 MP');
+        guardCtx.placeHourCardForPlayer(angelGs, angelPlayer, { number: 6, ageGroup: '青年', isPrecious: true }, angelPlayer.name);
+        assert.equal(angelPlayer.mana, initAngelGp * 2, '天使珍貴小時卡回能不得超過上限（開局 GP × 2）');
+
+        // 3) 天使守護（同格時魔或受詛者，1 MP + 扣 1 GP，計入反轉分數）
+        const sm1Angel = angelGs.players.find(p => p.id === 'SM_1');
+        sm1Angel.gearCards = 2;
+        sm1Angel.mana = 0; // 無幼體自動防禦，需由天使守護
+        sm1Angel.currentClockPosition = 12;
+        angelPlayer.currentClockPosition = 12;
+        angelPlayer.isHuman = true;
+        angelPlayer.mana = 3;
+        angelPlayer.gearCards = 2;
+        angelPlayer.deductedGearCount = 0;
+        angelGs.players.forEach(p => {
+            if (p.id !== angelPlayer.id && p.id !== sm1Angel.id) p.currentClockPosition = 1;
+        });
+        angelGs.angelProtectResolved = false;
+        angelGs.cursedProtectResolved = false;
+        guardCtx.deductGearCards(angelGs);
+        assert.equal(angelGs.waitingAngelProtectChoice, true, '天使與受罰時魔同格時應觸發天使守護選擇');
+        guardCtx.handleHumanAngelProtectChoice(angelGs, sm1Angel.id);
+        assert.equal(sm1Angel.gearCards, 2, '受天使守護的時魔應免受處決');
+        assert.equal(angelPlayer.gearCards, 1, '天使守護應扣除 1 GP');
+        assert.equal(angelPlayer.deductedGearCount, 1, '天使守護扣除的 GP 應累計至 deductedGearCount');
+        assert.equal(angelPlayer.mana, 1, '天使守護扣 1 MP (3->2) 且自身同格一般受罰再扣 1 MP (2->1)');
+
+        // 4) 天使飛翔：基礎限定順時針 +1 (1 MP)；分針覺醒解鎖逆時針 ±1 (1 MP) 與跨 1 格 ±2 (2 MP)
+        angelGs.clockFace.forEach(s => { s.cards = [{ number: s.position, isPrecious: false }]; });
+        angelGs.lastTurnPenaltyPositions = [12];
+        angelPlayer.currentClockPosition = 6;
+        angelPlayer.mana = 4;
+        angelPlayer.angelAwakening = null;
+        angelPlayer.angelFlightUsedThisTurn = false;
+        const baseFlightTargets = guardCtx.getAngelFlightTargets(angelGs, angelPlayer);
+        assert.deepEqual(Array.from(baseFlightTargets, t => [t.position, t.cost]), [[7, 1]], '基礎飛翔應限定順時針 +1 格 (1 MP)');
+
+        angelPlayer.angelAwakening = '分針';
+        const minAwakenedTargets = guardCtx.getAngelFlightTargets(angelGs, angelPlayer);
+        assert.deepEqual(
+            Array.from(minAwakenedTargets, t => [t.position, t.cost]),
+            [[7, 1], [5, 1], [8, 2], [4, 2]],
+            '分針覺醒飛翔應解鎖順／逆時針 ±1 (1 MP) 與跨 1 格 ±2 (2 MP)'
+        );
+        assert.equal(guardCtx.activateAngelFlight(angelGs, angelPlayer.id, 4), true, '分針覺醒應可跨 1 格逆時針由 6 移至 4');
+        assert.equal(angelPlayer.currentClockPosition, 4);
+        assert.equal(angelPlayer.mana, 2, '跨 1 格飛翔應消耗 2 MP (4 -> 2)');
+
+        // 5) 兩位時魔皆進化後觸發天使覺醒（繼承唯一未選指針）
+        angelPlayer.angelAwakening = null;
+        const sm2Angel = angelGs.players.find(p => p.id === 'SM_2');
+        sm1Angel.roleCard = '時針';
+        sm2Angel.roleCard = '分針';
+        assert.equal(guardCtx.checkAndTriggerAngelAwakening(angelGs), '秒針', '兩位時魔分別為時針與分針時，天使應覺醒為秒針');
+        assert.equal(angelPlayer.angelAwakening, '秒針');
+
+        // 6) 時針 3 MP「頂牌置換」與受詛者回合末延遲鎖定回歸測試
+        const swapGs = guardCtx.initializeGame('5P');
+        const hourPlayer = swapGs.players.find(p => p.id === 'SM_1');
+        const sczSwap = swapGs.players.find(p => p.type === '受詛者');
+        hourPlayer.roleCard = '時針';
+        hourPlayer.mana = 4;
+        hourPlayer.currentClockPosition = 11;
+        hourPlayer.hourHandSwapUsed = false;
+        sczSwap.currentClockPosition = 3;
+        const spot11 = swapGs.clockFace.find(s => s.position === 11);
+        const oldCard11 = { number: 11, ageGroup: '青年', isPrecious: false, isLocked: false };
+        spot11.cards = [oldCard11];
+        const preciousTop3 = { number: 3, ageGroup: '少年', isPrecious: true, isLocked: false };
+        swapGs.hourDeck.push(preciousTop3);
+        swapGs.pendingDeferredPreciousLocks = [];
+        assert.equal(guardCtx.hourHandSwapTopCard(swapGs, hourPlayer.id), true, '時針應可花 3 MP 執行頂牌置換');
+        assert.equal(hourPlayer.mana, 1, '頂牌置換應消耗 3 MP');
+        assert.equal(hourPlayer.currentClockPosition, 3, '時針應移動至新小時卡位置 3');
+        assert.equal(swapGs.hourDeck[swapGs.hourDeck.length - 1], oldCard11, '原腳下小時卡應放回牌庫頂');
+        assert.equal(preciousTop3.isLocked, false, '置換當下珍貴卡不應立即鎖定');
+        guardCtx.resolveDeferredPreciousLocks(swapGs);
+        assert.equal(preciousTop3.isLocked, true, '受詛者留在該格未移動時，回合結束應觸發珍貴卡鎖定');
 
         // 種子亂數可重現性驗證
         guardCtx.setRandomSeed(123456);

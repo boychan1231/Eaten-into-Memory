@@ -4,136 +4,6 @@
 
 ---
 
-### 2026-12-11
-- **`feat(game-end-review)`: 終局面板新增「終局回顧」整場回顧區**
-  - **問題原因**：M3-1 每局回顧只顯示單局三個數字；每局摘要在 freezeForRound 後就被下一局覆寫，整場資料是丟掉的，終局面板看不到整場加總。
-  - **修改目標**：終局面板排行榜抽屜內、最後一局回顧區下方新增「終局回顧」區：整場三個數字（高刻度受罰與避險為各局加總；MP 關鍵比例為整場 mpKeySpent / mpSpent 重算，不把各局百分比平均）加上「各局對照表」（每局一行）；純競標模式也顯示回顧，MP 比例那項直接隱藏；舊存檔無整場歷史時顯示「無資料」。
-  - **改動檔案**：`js/core/review_stats.js`（freezeForRound 累積 reviewHistory、新增 computeGameSummary／freezeGameSummary）、`js/core/game.js`（endGame 凍結整場摘要）、`js/core/save_code.js`（存檔帶 reviewHistory，讀檔續玩可繼續累積）、`js/ui/ui_settlement.js`（新增 renderGameEndReviewHtml、終局面板插入）、`locales/zh-TW.js`、`locales/en-US.js`（新增 ui.game_over.review 鍵值）、`scripts/checks/stage12_review_stats.js`（多局累積、MP 整場重算、舊存檔無資料、純競標隱藏 MP）、`docs/CHANGELOG.md`。
-  - **防踩雷決策**：
-    1. MP 比例一律整場重算，不把各局百分比平均（局與局 MP 花費不同，直接平均算錯）。
-    2. 整場歷史不完整時（例如舊存檔讀檔續玩、第一局摘要缺失）不顯示不完整加總，顯示「無資料」。
-    3. 同一局重複凍結不重複計入，保留第一次的摘要（收集器已歸零，重算只會得到空摘要）。
-    4. 每局回顧的收集邏輯（S1/S2 判定、避險定義）與結算邏輯不動；只加摘要累積與凍結。
-    5. 玩家介面用「被時惡吞噬」，不用「毒牌」；中英文鍵值同步。
-  - **驗證結果**：本機未執行 `node --check`、Stage 12 與 `npm run verify`（執行環境限制，見 PR 內文）；Stage 12 擴充內容為多局累積、MP 整場重算、舊存檔無資料、純競標隱藏 MP，請以 GitHub Actions CI 與使用者本機驗證為準。未做完整對局測試。
-- **`docs(angel)`: 產出天使角色與受詛者守護改版正式設計規格書（`docs/ANGEL_DESIGN.md`）**
-  - **問題原因**：原天使概念草案（`angel-role-concepts-2026-12-10.md` 與 `angel-role-design-final-2026-12-11.md`）歷經多輪設計迭代，包含一般受罰改扣 MP、MP 上限調整為開局 GP×2、珍貴小時卡回能、飛翔時機與範圍、守護代價調整、未選指針 3 路線覺醒，以及受詛者守護改為「已鎖定珍貴回憶格」等更新，須整合為一份零歧義的正式規格文件作為後續實作依據。
-  - **修改目標**：建立 [`docs/ANGEL_DESIGN.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/ANGEL_DESIGN.md)，完整定案天使核心規則、3 種未選指針跨局覺醒能力、受詛者跨格守護改版、單回合完整執行時序與後續實作影響清單（本次僅建置規格文件，不更動遊戲程式碼）。
-  - **改動檔案**：新增 `docs/ANGEL_DESIGN.md`；修改 `docs/CHANGELOG.md`。
-  - **防踩雷決策**：
-    1. 天使 MP 上限固定為開局 GP × 2 且滿池開局；一般受罰改扣 1 MP（最低至 0、永不因一般受罰扣 GP），「守護」（1 MP + 扣 1 GP）為天使唯一扣除 GP 與局終 1:1 換分的途徑。
-    2. 基礎「飛翔」發生於階段 5 處決之後、回合結束前，限定順時針移動 1 格（1 MP，非處決刻度且有小時卡）；分針覺醒【飛翔強化】解鎖逆時針移動與跨 1 格之不連接小時格（順／逆時針 ±1 格消耗 1 MP，跨 1 格 ±2 格多消耗 1 MP、共 2 MP）。
-    3. 天使守護（同格時魔或受詛者，不限 0 GP）與受詛者守護（已鎖定珍貴回憶格之 0 GP 時魔，標準 5P 與 5P_ANGEL 同步套用）分工獨立；同目標同時符合時，結算順序為天使優先、受詛者次之。
-    4. 時之惡「能力封鎖」同步封鎖天使的飛翔、守護與所有覺醒能力（預知失效、強制明標）。
-- **`test(stage12)`: 修正跨 VM 陣列比較，恢復完整 CI 驗證**
-  - **問題原因**：PR #46 合併後，GitHub Actions 的 Stage 12 在比較 VM 執行環境產生的陣列時，嚴格深層比較因跨 realm 原型不同而失敗；陣列元素內容本身正確。
-  - **修改目標**：只將測試結果陣列轉換為目前測試 realm 的普通陣列，再沿用既有嚴格深層比較；不更動回顧統計、遊戲規則或角色能力。
-  - **改動檔案**：`scripts/checks/stage12_review_stats.js`（將 `map()` 結果以陣列展開運算建立本 realm 陣列）。
-  - **防踩雷決策**：修正限定於測試斷言，不降低比較嚴格度、不改成字串比較，也不改動 10／11／12 刻度且階段 5 實際受罰的高刻度受罰定義。
-  - **驗證結果**：PR #47（`851bc6c`）CI 通過；合併至 `main` 的 commit `f660b55`，GitHub Actions run #296 的 Stage 1–12 全數通過，Stage 12 高刻度受罰、S1／S2／1-60 避險、MP 上限、MP 比例、快照凍結及渲染測試通過。此項不代表 Cloud Run 部署或 WebSocket 實測已完成。
-- **`fix(m3-1)`: 將回顧統計更正為「高刻度受罰」，同步 MP 上限介面與第三名規則文件**
-  - **問題原因**：每局回顧以 10／11／12 刻度且階段 5 實際扣 GP／護盾作為收集條件，卻使用「被時惡吞噬」命名，混淆受罰與出局；兩處 MP 儀表仍以當前 GP 作上限；手冊／架構仍殘留第三名絕對免疫的舊規則，Stage 12 缺少 S2 與 1／60 互換獨立情境。
-  - **修改目標**：回顧統計改名為「高刻度受罰」並保留舊狀態資料相容轉換；所有 MP 儀表及文件一致採本局開局 GP 作固定上限；第三名及以後不取得小時卡、保留上一回合位置且仍可能受罰；補足 Stage 12 情境並將驗證流程文件更新為 12 關。
-  - **改動檔案**：`js/core/review_stats.js`、`js/core/game_setup.js`、`js/ui/ui_settlement.js`、`locales/zh-TW.js`、`locales/en-US.js`、`scripts/checks/stage12_review_stats.js`、`js/ui/ui_components.js`、`js/ui/ui_hand_drag.js`、`js/ui/tutorial_mode.js`、`index.html`、`classic.html`、`docs/GAME_MANUAL.md`、`docs/ARCHITECTURE.md`、`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`。
-  - **防踩雷決策**：
-    1. 高刻度受罰只記錄階段 5 實際扣 GP 或護盾，不推論玩家因此被吞噬；10／11／12 以結算當下保留位置判斷，非高刻度、未受罰及僅有位置但未扣資源均不計。
-    2. 舊收集器 `poisonHits` 內容原本即符合高刻度實際受罰條件，遷移至新欄位；舊摘要欄位僅作顯示相容退路。
-    3. MP 儀表統一讀取 `ReviewStats.getMpCap`；舊存檔缺少 `roundStartGearCards` 時才退回當前 GP，不改動 MP 消耗、回能或 GP／護盾處罰機制。
-    4. 第三名及以後只是不取得本回合小時卡，既有鐘面位置不清除；尚未有位置者維持 `null`，不將「未取得小時卡」等同免疫。
-    5. Stage 12 只驗證既定規則與統計定義，不以勝率或模擬結果作角色能力調整依據。
-  - **驗證結果**：待執行 Stage 12、全 12 關、JavaScript 語法與雙語鍵值檢查。
-- **`docs(m3-1)`: 對齊「成功避險」註解與文件定義，正式納入秒針 S1 付費改牌退出鐘面**
-  - **問題原因**：[`js/core/review_stats.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/review_stats.js) 頂部註解原寫為「只算進鐘面後」，與秒針 S1「付費看牌後改打小牌退出鐘面」之現行實作字面有出入。
-  - **修改目標**：保留秒針 S1 避險判定邏輯，將註解與設計定義正式對齊為「進鐘面後以能力避險（分針跳格／秒針 S2），或付費發動秒針能力看牌後改打小牌退出鐘面（S1）」，仍排除免費打小牌不上鐘面與幼體被動防禦。
-  - **改動檔案**：`js/core/review_stats.js`、`docs/CHANGELOG.md`。
-- **`fix(rules)`: MP 上限兩處對齊開局齒輪數**
-  - **問題原因**：已確認規則是 MP 上限在開局時以齒輪數決定，局內不再增減；但仍有三處用「當前齒輪數」當 MP 上限：(1) `js/core/penalty.js` 2.5 節時之惡單獨受罰回能以 `sinPlayer.gearCards` 為上限，齒輪被扣後回能跟著變少；(2) M3-1 `recordAbility` 記錄的 `mpMax` 取能力發動當時的 `player.gearCards`，另有 7 處呼叫點直接傳入當前齒輪數算出的 `mpMax`；(3) `js/core/game.js` `endGameRound` 時之惡飢餓懲罰後把 `sinPlayer.mana` 箝制到當前齒輪數。
-  - **修改目標**：前兩處上限都改成開局齒輪數；第 3 處移除箝制，扣齒輪後 MP 維持不變。新增玩家欄位 `player.roundStartGearCards`：`GameState` 建構時預設 0，`initializeGame`（首局）與 `endGameRound` 發下一局手牌時（次局起）隨 `player.mana` 賦值一併寫入；`save_code.js` 匯出時一併保存，舊存檔讀入缺失時兩處以當前齒輪數為退路，不報錯。
-  - **改動檔案**：`js/core/game_setup.js`（建構預設值、`initializeGame` 寫入）、`js/core/game.js`（`endGameRound` 發牌寫入、秒針兩處 `recordAbility` 呼叫點改用 `ReviewStats.getMpCap`，以及 `endGameRound` 時之惡飢餓懲罰後 MP 箝制移除）、`js/core/penalty.js`（2.5 節回能上限改讀開局齒輪數，4P 不適用與齒輪 < 0 不回能條件不動）、`js/core/review_stats.js`（新增並匯出 `getMpCap`、`recordAbility` 退路改用開局齒輪數、註解同步更正）、`js/core/abilities.js`（5 處 `recordAbility` 呼叫點改用 `ReviewStats.getMpCap`）、`js/core/save_code.js`（匯出玩家欄位新增 `roundStartGearCards`）、`docs/CHANGELOG.md`。
-  - **防踩雷決策**：只改上限取數，不動回能條件、日誌格式與 M3-1 其餘欄位；`recordAbility` 仍優先採用呼叫點傳入的 `mpMax`（stage12 測試傳入固定值不受影響）。飢餓箝制移除時只刪 `mana` 箝制到當前齒輪數那一行，`mana < 0` 下限、飢餓扣 2 齒輪與出局判定皆保留。秒針雙牌伏擊避險回饋已由 PR #44 整個移除，不再返還 MP。另 `docs/GAMEPLAY.md` 第 51、111 行與 `docs/ARCHITECTURE.md` 第 196 行仍寫「MP 上限等同當前齒輪數」，文件未同步更新，留待後續處理。
-  - **驗證狀態**：改過的 JS 檔通過 `node --check`；全文 grep 確認 `mpMax` 不再取當前齒輪數。未本地測試：未跑完整對局；`npm run verify` 執行狀態見 PR 內文。
-- **`docs(copy)`: 更正遊戲內第 3 名「絕對免傷」文案，對齊 PR #38 的規則更正**
-  - **問題原因**：遊戲內文案多處寫第 3 名及以後「絕對免傷／完全免疫／不參與受罰／GP 毫髮無損」，與已由 PR #38 寫入 `docs/GAMEPLAY.md` 的正確規則不符：暗拍第 3 名只是拿不到小時卡，小時值不更新、維持上一回合的落子，階段 5 仍是受罰候選。
-  - **修改目標**：把遊戲內文案改成正確規則：不拿小時卡、位置維持上一回合、仍可能受罰；打小牌只能避開落到新的高危刻度，上一回合的位置還在，並非絕對安全。中英文同步、意思一致。
-  - **改動檔案**：`locales/zh-TW.js`（戰術提示、戰術提醒、純競標簡介、未進入鐘面說明、規則對照、鐘面刻度說明、翻牌流程共 7 處）、`locales/en-US.js`（對應 7 處）、`index.html` 與 `classic.html`（規則對照各 1 處）、`js/ui/tutorial_mode.js`（教學 R2 步驟、純競標簡介、戰術提醒、步驟 1 戰術思維共 4 處）、`docs/CHANGELOG.md`。
-  - **防踩雷決策**：只改文案字串，不改程式邏輯；已正確的敘述不動（秒針「雙牌伏擊」未進鐘面返還 1 MP、FAQ「GP 扣到 0 會立刻被吞噬嗎？」、時之惡庇護與飢餓規則）；`docs/GAMEPLAY.md` 已由 PR #38 改好，本次不動。
-  - **驗證狀態**：改過的 `locales/zh-TW.js`、`locales/en-US.js`、`js/ui/tutorial_mode.js` 通過 `node --check`；遊戲內文案全文 grep「絕對免傷」「完全免疫」「100% 免疫」「不參與受罰」「毫髮無損」「immune to penalties」「absolute immunity」零殘留（`docs/CHANGELOG.md` 的歷史紀錄引述舊句不在此限）。未本地測試：未跑完整對局、`npm run verify`。
-- **`fix(rules)`: 移除扣齒輪時把 MP 箝制到當前齒輪數的寫法**
-  - **問題原因**：`js/core/penalty.js` 在扣齒輪時會把 `player.mana` 箝制到當前齒輪數（`if (player.mana > player.gearCards) player.mana = Math.max(0, player.gearCards)`，註解「MP 不能超過當前齒局數」），與已確認規則不符：MP 上限在開局時以齒輪數決定，之後上限不會再增減直至開新局；扣齒輪不動 MP 上限，消耗 MP 也不扣齒輪。
-  - **修改目標**：移除四處箝制寫法，扣齒輪後 MP 維持不變。
-  - **改動檔案**：`js/core/penalty.js`（`handleDiceDeduction` 破盾與無盾兩處、階段 5 時魔扣齒輪處、天使扣齒輪處）、`docs/CHANGELOG.md`。
-  - **防踩雷決策**：只移除箝制邏輯，齒輪扣除、護盾、吞噬判定（齒輪 < 0 才被吞噬）、幼體防禦、出局後 MP 歸零皆不動；`js/core/game_setup.js` 的 `player.mana` 開局賦值不動；M3-1 PR #37 的檔案不動。
-  - **驗證狀態**：改過的 `penalty.js` 通過 `node --check`；全文 grep 箝制寫法零殘留。未本地測試：未跑完整對局；`npm run verify` 未在 VM 執行（待使用者本機跑）。
-- **`fix(rules)`: 移除秒針雙牌伏擊避險回饋（未進鐘面不再返還 1 MP）**
-  - **問題原因**：秒針發動雙牌伏擊後若最終未進入前兩名（未上鐘面），系統返還 1 MP；使用者決定整個返還機制拿掉，發動後不論是否進鐘面都不再返還。
-  - **修改目標**：移除避險回饋整段邏輯與相關文案；雙牌伏擊本身（暗蓋 2 張分鐘卡、翻牌後二選一、另一張退回手牌、消耗 3 MP／3P 2 MP）不變。
-  - **改動檔案**：`js/core/game.js`（移除返還邏輯與人類發動點的 `usedSecondHandDoubleThisTurn` 旗標設定）、`js/core/ai_engine.js`（移除 AI 發動點 3 處同名旗標設定）；`locales/zh-TW.js`、`locales/en-US.js`（雙牌伏擊說明，中英文同步）、`js/ui/tutorial_mode.js`（秒針得分指南）、`docs/GAMEPLAY.md`、`docs/GAME_MANUAL.md`（雙牌伏擊說明與階段 3 揭牌說明）；`docs/CHANGELOG.md`。
-  - **防踩雷決策**：旗標 `usedSecondHandDoubleThisTurn` 只為返還機制而存在，確認 M3-1 的秒針避險判定（`secondHandPending`／`recordCardSwitch`）不依賴它才整支移除；`stage9_ability_ai.js` 互換測試斷言該旗標為 `undefined`，移除後仍成立，不動測試；`docs/GAMEPLAY.md` 第九節歷史紀錄「秒針雙牌避險返還 MP（`f987959`）」與 `docs/CHANGELOG.md` 既有條目引述為歷史紀錄，不動。
-  - **驗證狀態**：改過的 `game.js`、`ai_engine.js`、`tutorial_mode.js`、`locales/zh-TW.js`、`locales/en-US.js` 通過 `node --check`；現行程式與文案 grep `usedSecondHandDoubleThisTurn`、`pickerIdSet`、「避險回饋」零殘留（本條紀錄與 `docs/GAMEPLAY.md` 第九節歷史紀錄引述除外）；「返還 1 MP」只剩歷史紀錄引述。未本地測試：未跑完整對局、`npm run verify` 未在 VM 執行（待使用者本機跑）。
-- **`docs(m3-1)`: 移除「成功避險」定義中的「抵免傷害」一項**
-  - **問題原因**：「抵免傷害」唯一對應的能力是幼體絕境防禦，但那是被動自動觸發、已明確排除；排除後沒有其他自我抵免主動能力，分類一直留空。
-  - **修改目標**：避險定義只剩兩種：進鐘面後離開受罰位置（分針跳格）與改變出牌（秒針 S1/S2）；S1/S2 判定與幼體絕境防禦不動。
-  - **改動檔案**：`js/core/review_stats.js`、`docs/CHANGELOG.md`。
-
-### 2026-12-10
-- **`docs(copy)`: 更正遊戲內文案「被吞噬」判定門檻為齒輪 < 0 才出局**
-  - **問題原因**：`index.html`、`classic.html` 遊戲內規則備援文案與 `locales/zh-TW.js` 註解仍寫「齒輪歸零且再次受傷」即被吞噬，`locales/en-US.js` 亦寫 "If GP drops to 0 and take damage again"；但程式 `js/core/penalty.js` 的 `checkEjectionAndWinCondition` 是齒輪 < 0（即 -1）才被吞噬，齒輪為 0 本身是安全的。文件 `docs/GAMEPLAY.md` 與 `docs/MULTIPLAYER_PROTOCOL.md` 已由 PR #39 修正，本次只修遊戲內文案。
-  - **修改目標**：文案改成程式的寫法：齒輪扣至小於 0（即 -1）才被吞噬出局；齒輪為 0 時仍在場上、尚未出局，須再受一次傷害（扣至 -1）才會被吞噬。中英文同步、意思一致。
-  - **改動檔案**：`index.html`、`classic.html`（規則備援文案，齒輪說明與 *註 各一處）；`locales/zh-TW.js`（*註 一處）；`locales/en-US.js`（GP 說明一處）；`docs/CHANGELOG.md`。
-  - **防踩雷決策**：只改文案字串，不改程式邏輯；已正確的敘述不動（`locales/zh-TW.js` GP 說明「歸零且無護盾再次受傷（扣至負數）」、FAQ「GP 扣到 0 會立刻被吞噬嗎？」及其英文對應句、`locales/en-US.js` "Dropping below 0 (negative) devours"）。第 3 名及以後的「絕對免傷」文案（`locales/zh-TW.js`／`locales/en-US.js` 規則說明內）屬於另一議題，本次不動。
-  - **驗證狀態**：改後全文 grep「歸零且再次受傷」「drops to 0 and take damage again」零殘留；改過的 `locales/zh-TW.js`、`locales/en-US.js` 通過 `node --check`。未本地測試：未跑完整對局、`npm run verify`。
-- **`test(verify)`: 擴充分階段驗證至 12 關，新增每局回顧獨立測試關卡**
-  - **問題原因**：[`scripts/checks/stage1_syntax.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage1_syntax.js) 尚未納入近期新增的 `review_stats.js`、`save_code.js` 與 `ui_online_lobby.js`，且「每局回顧」功能尚無獨立可單獨執行的 `--stage=N` 自動化測試關卡。
-  - **修改目標**：維持各關卡職責單一，補齊關卡 1 語法檢查清單並新增關卡 12（[`scripts/checks/stage12_review_stats.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage12_review_stats.js)），專門驗證 `ReviewStats` 收集、避險判定、MP 比例統計、快照凍結與 `renderPostGameReviewHtml` 渲染。
-  - **改動檔案**：新增 `scripts/checks/stage12_review_stats.js`；修改 `scripts/checks/stage1_syntax.js`、`scripts/verify.js`、`docs/CHANGELOG.md`。
-  - **防踩雷決策**：新增測試一律獨立拆為新關卡並支援 `node scripts/verify.js --stage=12` 單獨執行，避免讓既有不相關關卡膨脹或耦合。
-- **`docs(GAMEPLAY)`: 更正第 3 名及以後並非免疫受罰**
-  - **問題原因**：文件多處寫第 3 名以後「不上鐘面、免疫受罰／完全不參與階段 5 處決／齒輪 100% 毫髮無損」，與實際流程及程式不符：暗拍第 3 名只是拿不到小時卡，小時值不更新、維持上一回合的落子，階段 5 仍可能受罰。
-  - **修改目標**：把文件改成正確規則：不拿小時卡、位置不更新維持上一回合、仍是階段 5 受罰候選；同步修正流程圖、階段 3、對照表、階段 5 候選範圍說明與第八節實戰心法。
-  - **改動檔案**：`docs/GAMEPLAY.md`、`docs/CHANGELOG.md`。
-  - **防踩雷決策**：階段 5 受罰候選以程式為準——所有未出局且有數值位置（`currentClockPosition` 為數字）的玩家，不以「本回合有沒有進鐘面」劃分。
-- **`feat(m3-1)`: 每局回顧——局結算彈窗下方顯示三個數字**
-  - **問題原因**：局結算彈窗只顯示排名與得分，玩家看不到自己這局在高刻度被扣了幾次、有沒有成功避險、MP 花得值不值得，無法從每局經驗調整打法。
-  - **修改目標**：每局結束時在 `showRoundReadyModal` 排行榜下方顯示「本局回顧」區：被時惡吞噬幾次、成功避險幾次、MP 用在關鍵回合的比例。只做每局回顧，整場回顧不在本次範圍；最終局（B）：同一區回顧也在終局面板排行榜下方顯示，顯示的是最後一局的每局回顧，不是整場加總。
-  - **改動檔案**：新增 `js/core/review_stats.js`；`js/core/game_setup.js`、`js/core/abilities.js`、`js/core/game.js`、`js/core/penalty.js`、`js/ui/ui_settlement.js`、`locales/zh-TW.js`、`locales/en-US.js`、`index.html`、`classic.html`、`docs/CHANGELOG.md`。
-  - **防踩雷決策**：
-    1. 齒輪同時是生命值與局末分數，MP 上限等於當前齒輪數；消耗 MP 不扣齒輪、不扣分數；MP 取數一律讀 `player.mana`，上限讀 `player.gearCards`。
-    2. 玩家介面一律寫「被時惡吞噬」；「毒牌」只留在內部討論、程式註解與指標名稱，不出現在玩家文案與 locales 字串。
-    3. 結構化 `reviewStats.abilityLog` 是在各能力發動點旁邊額外記錄，不解析 `appLogger.log` 文字、不取代文字日誌。
-    4. 避險只計進鐘面後、階段 4 前是受罰目標、階段 4 用能力後階段 5 沒被扣的回合；打小牌不上鐘面不算，幼體絕境防禦（被動自動觸發）不算。
-    5. 最終局回顧（B，已補做）：最終局不走 `showRoundReadyModal`，改在 `renderGameOverPanel` 排行榜下方共用 `renderPostGameReviewHtml` 顯示同一區回顧；讀的是 `endGameRound` 凍結的 `lastReviewSummary`（最後一局的每局回顧），不是整場加總。終局主按鈕在面板頂部，不會被回顧區遮住。
-    6. `currentClockPosition` 在局內跨回合保留，階段 5 可能罰到本回合沒進鐘面、但仍留在舊高刻度的玩家；回顧以階段 5 實際被扣為準。
-  - **驗證狀態**：改過的 JS 檔案皆通過 `node --check`；收集器與渲染函式以 Node harness 驗證（分針避險、被時惡吞噬計數、秒針 S1/S2 換牌判定、中英 locales 鍵值 100% 同步）；另以真實 `abilities.js`／`penalty.js`／`game_setup.js` 模擬一局分針避險＋被扣回合，摘要數字正確。未本地測試：未跑完整對局、未驗證固定種子、3P/5P、手機視口、`npm run verify`。B 補做後：改過的 `ui_settlement.js` 通過 `node --check`；Node harness 以真實 `review_stats.js` 凍結最終局摘要（被時惡吞噬 1、避險 1、MP 3 點關鍵比例 67%）並呼叫真實 `renderGameOverPanel`，確認回顧區正確插入排行榜下方、重複渲染不重複、無摘要時不顯示、無「毒牌」字樣。
-- **`docs(rules)`: 更正「被吞噬」判定門檻為齒輪 `< 0` 才出局，與程式一致**
-  - **問題原因**：`docs/GAMEPLAY.md` 寫「齒輪歸零且再次受傷」與「齒輪扣至 0 再次受創」即被吞噬，但程式 `js/core/penalty.js` 的 `checkEjectionAndWinCondition` 是齒輪 `< 0`（即 `-1`）才被吞噬，齒輪為 0 本身是安全的；`docs/MULTIPLAYER_PROTOCOL.md` 的 `EATEN` 事件觸發時機亦寫成「GP 歸零」，門檻同樣不符。
-  - **修改目標**：文件改成程式的寫法：齒輪扣至小於 0（即 `-1`）才被吞噬出局，齒輪為 0 時仍在場上、尚未出局，須再受一次傷害才會被吞噬。
-  - **改動檔案**：`docs/GAMEPLAY.md`（齒輪元件說明、階段 5 處決結算兩處）、`docs/MULTIPLAYER_PROTOCOL.md`（`EATEN` 事件觸發時機）、`docs/CHANGELOG.md`。
-  - **防踩雷決策**：只改敘述門檻的部分，不改程式碼；與程式一致的敘述不動（例如時之惡飢餓懲罰「GP 低於 `0` 被吞噬」、`docs/GAME_MANUAL.md`「GP 已降至 `0` 且無護盾時再次受傷（扣至負數 `-1`）」）。`docs/GAMEPLAY.md` 另有未合併 PR #38（第 3 名受罰規則）在改同一文件，兩者段落不同，合併時依順序處理。
-- **`fix(m3-1)`: 移除局後回顧的玩家動作評論句，回顧只留三個數字**
-  - **修改內容**：不再顯示「這局打得穩，繼續保持。」等對玩家動作的評論句。刪除 `js/core/review_stats.js` 的 `computeTipKey` 與摘要 `tipKey` 欄位、`js/ui/ui_settlement.js` `renderPostGameReviewHtml` 的評論區塊（每局版與終局版共用，不留空行與佔位）、`locales/zh-TW.js` 與 `locales/en-US.js` 的 `ui.round_ready.review` 四鍵（`tip_devoured`／`tip_evaded`／`tip_mp`／`tip_default`，中英同步刪）。三個數字的收集與計算（`poisonHits`、避險、`mpKeyPct`）完全不動。
-  - **驗證狀態**：改過的 JS 檔案皆通過 `node --check`；Node harness 以真實 `review_stats.js` 與 `ui_settlement.js` 驗證每局版與終局版渲染皆只有三個數字、無評論句、無 `tipKey`／`tip_*` 殘留引用，中英 locales 鍵值仍 100% 同步。未本地測試：未跑完整對局、未驗證固定種子、3P/5P、手機視口、`npm run verify`。
-- **`docs(plan)`: 盤點後續改良計劃並新增 AI 與多人部署工作階段**
-  - **問題原因**：`docs/IMPROVEMENT_PLAN.md` 的進度摘要與項目狀態不一致；部分原定工作已完成（例如 `penalty.js`、驗證腳本拆分、CSS 本體拆分及 Context Bundle 指令），但仍列為未完成；近期 AI 策略、多人連線及 Cloud Build／Cloud Run 部署工作亦未納入原計劃。
-  - **修改目標**：按目前可查核的程式、測試及變更紀錄重新標示原有項目狀態；保留仍待處理的安全、無障礙、模組拆分及效能工作；新增 Phase 6「AI 策略與角色行為研究」及 Phase 7「多人連線整合測試與正式部署」。
-  - **改動檔案**：`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`。
-  - **防踩雷決策**：
-    1. 只將已有程式或文件證據支持的項目標示為已完成；未實際執行的 WebSocket 連線測試及 Cloud Run 部署驗收仍列為待辦。
-    2. 舊有 3P 勝率數字只保留為歷史資料，不直接當成現行基準或平衡調整目標。
-    3. AI 策略以角色設計、規則及固定情境測試作為判斷依據，多種子統計只用於診斷。
-    4. Cloud Build 部署計劃保留既定的 `server/cloudbuild.yaml`、`server/Dockerfile`、`gcr.io` 映像路徑及 `asia-east1` Cloud Run 目標；GitHub Actions 成功不等同雲端部署成功。
-    5. 本次只整理計劃文件，不修改遊戲程式、角色能力、伺服器設定或雲端權限。
-  - **驗證狀態**：已按目前可查核的檔案及近期變更紀錄完成狀態盤點；文件更新後仍須檢查禁用詞增量位置、Markdown 結構及兩份文件內容一致性。
-### 2026-12-10
-- **`feat(ai)`: 依時針鐘面風險與策略方向調整分鐘手牌評分及小時卡移牌判斷**
-  - **問題原因**：原時針 AI 只使用單一高數值分鐘牌強度分數，未先依自身鐘面位置決定下一回合應搶奪小時卡或置身事外，因而無法正確評估不同策略下的手牌競爭力。
-  - **修改目標**：先依鐘面位置分級（10–12 高度風險、7–9 中度風險、1–6 低風險）決定策略；高度風險採搶奪，低風險採置身事外，中度風險比較 50–60 與 1–49 分鐘卡數量，數量相同則沿用原有小時卡風險判斷。搶奪策略以 50–60 評分，置身事外以 1–49 評分，手牌越不符合策略，越積極移走高風險小時卡。
-  - **改動檔案**：`js/core/ai_engine.js`, `scripts/checks/stage9_ability_ai.js`, `docs/CHANGELOG.md`。
-  - **防踩雷決策**：
-    1. 珍貴卡優先保留、12 號小時卡原有最高危險判斷、3P 專屬門檻、MP 消耗與每回合最多兩次移牌限制均維持原狀。
-    2. 7–9 號位置的手牌數量相同或手牌資料不可用時，不強行指定策略分數，直接沿用原有小時卡風險機率。
-    3. 時針策略分數使用獨立函式；通用 `getMinuteHandStrengthScore` 保留原定義，避免改變分針等其他 AI 角色的資源係數。
-    4. 固定情境檢查只確認策略分級及程式判斷是否符合既定設計，不以勝率或模擬結果作為修改依據。
-
 ## 一、核心設計決策與防踩雷清單（AI 必讀）
 
 > [!IMPORTANT]
@@ -183,47 +53,184 @@
 16. **UI 改動必檢「5 組視口矩陣」與「3 類邊界」**：
     - **現行規格**：每次 UI 修改須核對寬桌機（`1920×1080`）、矮筆電（`1280×600`）、中寬視窗（`1024×680`）、手機直屏（`375×667`）、手機／極矮橫屏（`844×390`、`900×480`），並驗證頭尾與主按鈕可見、`resize`／旋轉不卡死及 WebGL 合成安全。
 17. **禁用詞增量位置檢查守則**：
-    - **原因**：過去 [`stage2LocaleAndFormatCheck()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage2_locales.js) 對固定 20 支檔案執行全文掃描，即便本次未修改該行段也會重掃全檔。
-    - **現行規格**：禁用詞檢查**僅在有新增或修改文字時，才針對該新增／修改的位置檢查**（含本機工作區 `git diff`＋未追蹤新文字檔、以及 CI 的 PR／提交 diff），純刪除或未異動文字不掃描也不改寫，無新增／修改文字時自動略過；[`.github/workflows/verify.yml`](file:///home/antigravity/boychan1231/Eaten-into-Memory/.github/workflows/verify.yml) 須維持 `fetch-depth: 0`。
+    - **原因**：過去 `stage2LocaleAndFormatCheck()` 對固定 20 支檔案執行全文掃描，即便本次未修改該行段也會重掃全檔。
+    - **現行規格**：禁用詞檢查**僅在有新增或修改文字時，才針對該新增／修改的位置檢查**（含本機工作區 `git diff`＋未追蹤新文字檔、以及 CI 的 PR／提交 diff），純刪除或未異動文字不掃描也不改寫，無新增／修改文字時自動略過；`.github/workflows/verify.yml` 須維持 `fetch-depth: 0`。
 18. **設計理據優先（不以勝率綁架設計）**：
     - **現行規格**：勝率與模擬統計僅用於診斷問題，不是強行拉齊的目標；任何規則與能力修改皆須基於玩法體驗、互動博弈與角色定位的設計理據，不得僅為了讓角色勝率相同而改規則。
 19. **零建置、雙擊即玩底線**：
-    - **現行規格**：任何新功能與修改前必檢三項：(1) `file://` 直接雙擊開啟仍可完整遊玩；(2) [`classic.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/classic.html) 經典版仍可正常執行；(3) 中英文語系鍵值（`locales/zh-TW.js`／`locales/en-US.js`）維持 100% 對齊。
+    - **現行規格**：任何新功能與修改前必檢三項：(1) `file://` 直接雙擊開啟仍可完整遊玩；(2) `classic.html` 經典版仍可正常執行；(3) 中英文語系鍵值（`locales/zh-TW.js`／`locales/en-US.js`）維持 100% 對齊。
 
 ---
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-11
+- **`feat(game-end-review)`: 終局面板新增「終局回顧」整場回顧區**
+  - **問題原因**：M3-1 每局回顧只顯示單局三個數字；每局摘要在 `freezeForRound` 後就被下一局覆寫，整場資料是丟掉的，終局面板看不到整場加總。
+  - **修改目標**：終局面板排行榜抽屜內、最後一局回顧區下方新增「終局回顧」區：整場三個數字（高刻度受罰與避險為各局加總；MP 關鍵比例為整場 `mpKeySpent / mpSpent` 重算，不把各局百分比平均）加上「各局對照表」（每局一行）；純競標模式也顯示回顧，MP 比例那項直接隱藏；舊存檔無整場歷史時顯示「無資料」。
+  - **改動檔案**：`js/core/review_stats.js`（`freezeForRound` 累積 `reviewHistory`、新增 `computeGameSummary`／`freezeGameSummary`）、`js/core/game.js`（`endGame` 凍結整場摘要）、`js/core/save_code.js`（存檔帶 `reviewHistory`，讀檔續玩可繼續累積）、`js/ui/ui_settlement.js`（新增 `renderGameEndReviewHtml`、終局面板插入）、`locales/zh-TW.js`、`locales/en-US.js`（新增 `ui.game_over.review` 鍵值）、`scripts/checks/stage12_review_stats.js`（多局累積、MP 整場重算、舊存檔無資料、純競標隱藏 MP）、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. MP 比例一律整場重算，不把各局百分比平均（局與局 MP 花費不同，直接平均算錯）。
+    2. 整場歷史不完整時（例如舊存檔讀檔續玩、第一局摘要缺失）不顯示不完整加總，顯示「無資料」。
+    3. 同一局重複凍結不重複計入，保留第一次的摘要（收集器已歸零，重算只會得到空摘要）。
+    4. 每局回顧的收集邏輯（S1/S2 判定、避險定義）與結算邏輯不動；只加摘要累積與凍結。
+    5. 玩家介面用「被時惡吞噬」，不用「毒牌」；中英文鍵值同步。
+  - **驗證結果**：本機未執行 `node --check`、Stage 12 與 `npm run verify`（執行環境限制，見 PR 內文）；Stage 12 擴充內容為多局累積、MP 整場重算、舊存檔無資料、純競標隱藏 MP，請以 GitHub Actions CI 與使用者本機驗證為準。未做完整對局測試。
+- **`feat(angel,abilities,penalty)`: 實作天使完整規則、受詛者珍貴格遠距守護改版與時針 3 MP「頂牌置換」新能力**
+  - **問題原因**：`docs/ANGEL_DESIGN.md` 已完成全數規則定案，但遊戲程式本體的天使仍為無異能基礎版、受詛者守護仍採舊版同格／相鄰條件、時針尚未具備 3 MP 頂牌置換能力。
+  - **修改目標**：依定案規格將天使核心機制（MP=開局 GP×2 滿池開局、階段 1A/1B 明牌出牌、一般受罰改扣 1 MP 不扣 GP、珍貴小時卡 +1 MP、守護 1 MP + 扣 1 GP、階段 5.5 飛翔、局終被扣 GP 1:1 反轉計分、3 路線未選指針跨局覺醒）、全模式受詛者「已鎖定珍貴回憶格」遠距守護改版，以及全模式時針 3 MP「頂牌置換」（含受詛者回合末延遲鎖定）完整實作至核心邏輯、AI、UI、手冊與自動化測試。
+  - **改動檔案**：`js/core/config.js`、`js/core/game_setup.js`、`js/core/review_stats.js`、`js/core/save_code.js`、`js/core/abilities.js`、`js/core/penalty.js`、`js/core/game.js`、`js/core/ai_engine.js`、`js/ui/ui_panel_abilities.js`、`js/ui/ui_components.js`、`js/ui/ui_settlement.js`、`scripts/checks/stage4_stress.js`、`scripts/checks/stage7_gameplay_invariants.js`、`docs/GAMEPLAY.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 天使守護（階段 5.2，優先）與受詛者守護（階段 5.3，次之）共用 `angelProtectedIds`／`cursedProtectedIds` 去重，避免同目標被重複守護；受詛者改版後不再檢查自身站位距離，只檢查目標所在格是否存在 `isPrecious && isLocked`。
+    2. 時針「頂牌置換」換上珍貴卡時不立即呼叫 `checkAndLockPreciousCards`，改寫入 `pendingDeferredPreciousLocks`，若受詛者該回合移離該格則標記 `sczMovedThisTurn = true`，回合結束前於 `inRoundEndActions` 執行 `resolveDeferredPreciousLocks`。
+    3. `stage4_stress.js` 與 `ui_settlement.js`（AutoNextRoundTimer / AFK 逾時回退）同步納管 `waitingAngelProtectChoice` 與 `waitingAngelFlightChoice`，防止人類扮演天使時狀態機卡住或誤觸自動跳回合。
+    4. 本次維持純 `<script>` 零建置架構，雙擊 `file://`、`classic.html` 與雙語鍵值 100% 相容。
+- **`docs(angel)`: 產出天使角色與受詛者守護改版正式設計規格書（`docs/ANGEL_DESIGN.md`）**
+  - **問題原因**：原天使概念草案（`angel-role-concepts-2026-12-10.md` 與 `angel-role-design-final-2026-12-11.md`）歷經多輪設計迭代，包含一般受罰改扣 MP、MP 上限調整為開局 GP×2、珍貴小時卡回能、飛翔時機與範圍、守護代價調整、未選指針 3 路線覺醒，以及受詛者守護改為「已鎖定珍貴回憶格」等更新，須整合為一份零歧義的正式規格文件作為後續實作依據。
+  - **修改目標**：建立 `docs/ANGEL_DESIGN.md`，完整定案天使核心規則、3 種未選指針跨局覺醒能力、受詛者跨格守護改版、單回合完整執行時序與後續實作影響清單（本次僅建置規格文件，不更動遊戲程式碼）。
+  - **改動檔案**：新增 `docs/ANGEL_DESIGN.md`；修改 `docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 天使 MP 上限固定為開局 GP × 2 且滿池開局；一般受罰改扣 1 MP（最低至 0、永不因一般受罰扣 GP），「守護」（1 MP + 扣 1 GP）為天使唯一扣除 GP 與局終 1:1 換分的途徑。
+    2. 基礎「飛翔」發生於階段 5 處決之後、回合結束前，限定順時針移動 1 格（1 MP，非處決刻度且有小時卡）；分針覺醒【飛翔強化】解鎖逆時針移動與跨 1 格之不連接小時格（順／逆時針 ±1 格消耗 1 MP，跨 1 格 ±2 格多消耗 1 MP、共 2 MP）。
+    3. 天使守護（同格時魔或受詛者，不限 0 GP）與受詛者守護（已鎖定珍貴回憶格之 0 GP 時魔，標準 5P 與 5P_ANGEL 同步套用）分工獨立；同目標同時符合時，結算順序為天使優先、受詛者次之。
+    4. 時之惡「能力封鎖」同步封鎖天使的飛翔、守護與所有覺醒能力（預知失效、頂牌移底失效、強制明標且無法 1/60 轉換）。
+    5. 時針（時魔）於全模式新增「頂牌置換」（新小時卡打出前、消耗 3 MP、每回合 1 次：將腳下未鎖定小時卡與牌庫頂牌交換並移至新小時卡刻度，換上珍貴卡當下不立即鎖定，但若受詛者剛好在該格且該回合未移動，回合結束時仍會鎖定），並保留原「頂牌移至底部」；同時將時針「頂牌移至底部」複製給時針覺醒天使、將秒針「1/60 分鐘卡轉換」複製給秒針覺醒天使。
+- **`test(stage12)`: 修正跨 VM 陣列比較，恢復完整 CI 驗證**
+  - **問題原因**：PR #46 合併後，GitHub Actions 的 Stage 12 在比較 VM 執行環境產生的陣列時，嚴格深層比較因跨 realm 原型不同而失敗；陣列元素內容本身正確。
+  - **修改目標**：只將測試結果陣列轉換為目前測試 realm 的普通陣列，再沿用既有嚴格深層比較；不更動回顧統計、遊戲規則或角色能力。
+  - **改動檔案**：`scripts/checks/stage12_review_stats.js`（將 `map()` 結果以陣列展開運算建立本 realm 陣列）。
+  - **防踩雷決策**：修正限定於測試斷言，不降低比較嚴格度、不改成字串比較，也不改動 10／11／12 刻度且階段 5 實際受罰的高刻度受罰定義。
+  - **驗證結果**：PR #47（`851bc6c`）CI 通過；合併至 `main` 的 commit `f660b55`，GitHub Actions run #296 的 Stage 1–12 全數通過，Stage 12 高刻度受罰、S1／S2／1-60 避險、MP 上限、MP 比例、快照凍結及渲染測試通過。此項不代表 Cloud Run 部署或 WebSocket 實測已完成。
+- **`fix(m3-1)`: 將回顧統計更正為「高刻度受罰」，同步 MP 上限介面與第三名規則文件**
+  - **問題原因**：每局回顧以 10／11／12 刻度且階段 5 實際扣 GP／護盾作為收集條件，卻使用「被時惡吞噬」命名，混淆受罰與出局；兩處 MP 儀表仍以當前 GP 作上限；手冊／架構仍殘留第三名絕對免疫的舊規則，Stage 12 缺少 S2 與 1／60 互換獨立情境。
+  - **修改目標**：回顧統計改名為「高刻度受罰」並保留舊狀態資料相容轉換；所有 MP 儀表及文件一致採本局開局 GP 作固定上限；第三名及以後不取得小時卡、保留上一回合位置且仍可能受罰；補足 Stage 12 情境並將驗證流程文件更新為 12 關。
+  - **改動檔案**：`js/core/review_stats.js`、`js/core/game_setup.js`、`js/ui/ui_settlement.js`、`locales/zh-TW.js`、`locales/en-US.js`、`scripts/checks/stage12_review_stats.js`、`js/ui/ui_components.js`、`js/ui/ui_hand_drag.js`、`js/ui/tutorial_mode.js`、`index.html`、`classic.html`、`docs/GAME_MANUAL.md`、`docs/ARCHITECTURE.md`、`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 高刻度受罰只記錄階段 5 實際扣 GP 或護盾，不推論玩家因此被吞噬；10／11／12 以結算當下保留位置判斷，非高刻度、未受罰及僅有位置但未扣資源均不計。
+    2. 舊收集器 `poisonHits` 內容原本即符合高刻度實際受罰條件，遷移至新欄位；舊摘要欄位僅作顯示相容退路。
+    3. MP 儀表統一讀取 `ReviewStats.getMpCap`；舊存檔缺少 `roundStartGearCards` 時才退回當前 GP，不改動 MP 消耗、回能或 GP／護盾處罰機制。
+    4. 第三名及以後只是不取得本回合小時卡，既有鐘面位置不清除；尚未有位置者維持 `null`，不將「未取得小時卡」等同免疫。
+    5. Stage 12 只驗證既定規則與統計定義，不以勝率或模擬結果作角色能力調整依據。
+  - **驗證結果**：待執行 Stage 12、全 12 關、JavaScript 語法與雙語鍵值檢查。
+- **`docs(m3-1)`: 對齊「成功避險」註解與文件定義，正式納入秒針 S1 付費改牌退出鐘面**
+  - **問題原因**：`js/core/review_stats.js` 頂部註解原寫為「只算進鐘面後」，與秒針 S1「付費看牌後改打小牌退出鐘面」之現行實作字面有出入。
+  - **修改目標**：保留秒針 S1 避險判定邏輯，將註解與設計定義正式對齊為「進鐘面後以能力避險（分針跳格／秒針 S2），或付費發動秒針能力看牌後改打小牌退出鐘面（S1）」，仍排除免費打小牌不上鐘面與幼體被動防禦。
+  - **改動檔案**：`js/core/review_stats.js`、`docs/CHANGELOG.md`。
+- **`fix(rules)`: MP 上限兩處對齊開局齒輪數**
+  - **問題原因**：已確認規則是 MP 上限在開局時以齒輪數決定，局內不再增減；但仍有三處用「當前齒輪數」當 MP 上限：(1) `js/core/penalty.js` 2.5 節時之惡單獨受罰回能以 `sinPlayer.gearCards` 為上限，齒輪被扣後回能跟著變少；(2) M3-1 `recordAbility` 記錄的 `mpMax` 取能力發動當時的 `player.gearCards`，另有 7 處呼叫點直接傳入當前齒輪數算出的 `mpMax`；(3) `js/core/game.js` `endGameRound` 時之惡飢餓懲罰後把 `sinPlayer.mana` 箝制到當前齒輪數。
+  - **修改目標**：前兩處上限都改成開局齒輪數；第 3 處移除箝制，扣齒輪後 MP 維持不變。新增玩家欄位 `player.roundStartGearCards`：`GameState` 建構時預設 0，`initializeGame`（首局）與 `endGameRound` 發下一局手牌時（次局起）隨 `player.mana` 賦值一併寫入；`save_code.js` 匯出時一併保存，舊存檔讀入缺失時兩處以當前齒輪數為退路，不報錯。
+  - **改動檔案**：`js/core/game_setup.js`（建構預設值、`initializeGame` 寫入）、`js/core/game.js`（`endGameRound` 發牌寫入、秒針兩處 `recordAbility` 呼叫點改用 `ReviewStats.getMpCap`，以及 `endGameRound` 時之惡飢餓懲罰後 MP 箝制移除）、`js/core/penalty.js`（2.5 節回能上限改讀開局齒輪數，4P 不適用與齒輪 < 0 不回能條件不動）、`js/core/review_stats.js`（新增並匯出 `getMpCap`、`recordAbility` 退路改用開局齒輪數、註解同步更正）、`js/core/abilities.js`（5 處 `recordAbility` 呼叫點改用 `ReviewStats.getMpCap`）、`js/core/save_code.js`（匯出玩家欄位新增 `roundStartGearCards`）、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：只改上限取數，不動回能條件、日誌格式與 M3-1 其餘欄位；`recordAbility` 仍優先採用呼叫點傳入的 `mpMax`（stage12 測試傳入固定值不受影響）。飢餓箝制移除時只刪 `mana` 箝制到當前齒輪數那一行，`mana < 0` 下限、飢餓扣 2 齒輪與出局判定皆保留。秒針雙牌伏擊避險回饋已由 PR #44 整個移除，不再返還 MP。另 `docs/GAMEPLAY.md` 第 51、111 行與 `docs/ARCHITECTURE.md` 第 196 行仍寫「MP 上限等同當前齒輪數」，文件未同步更新，留待後續處理。
+  - **驗證狀態**：改過的 JS 檔通過 `node --check`；全文 grep 確認 `mpMax` 不再取當前齒輪數。未本地測試：未跑完整對局；`npm run verify` 執行狀態見 PR 內文。
+- **`docs(copy)`: 更正遊戲內第 3 名「絕對免傷」文案，對齊 PR #38 的規則更正**
+  - **問題原因**：遊戲內文案多處寫第 3 名及以後「絕對免傷／完全免疫／不參與受罰／GP 毫髮無損」，與已由 PR #38 寫入 `docs/GAMEPLAY.md` 的正確規則不符：暗拍第 3 名只是拿不到小時卡，小時值不更新、維持上一回合的落子，階段 5 仍是受罰候選。
+  - **修改目標**：把遊戲內文案改成正確規則：不拿小時卡、位置維持上一回合、仍可能受罰；打小牌只能避開落到新的高危刻度，上一回合的位置還在，並非絕對安全。中英文同步、意思一致。
+  - **改動檔案**：`locales/zh-TW.js`（戰術提示、戰術提醒、純競標簡介、未進入鐘面說明、規則對照、鐘面刻度說明、翻牌流程共 7 處）、`locales/en-US.js`（對應 7 處）、`index.html` 與 `classic.html`（規則對照各 1 處）、`js/ui/tutorial_mode.js`（教學 R2 步驟、純競標簡介、戰術提醒、步驟 1 戰術思維共 4 處）、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：只改文案字串，不改程式邏輯；已正確的敘述不動（秒針「雙牌伏擊」未進鐘面返還 1 MP、FAQ「GP 扣到 0 會立刻被吞噬嗎？」、時之惡庇護與飢餓規則）；`docs/GAMEPLAY.md` 已由 PR #38 改好，本次不動。
+  - **驗證狀態**：改過的 `locales/zh-TW.js`、`locales/en-US.js`、`js/ui/tutorial_mode.js` 通過 `node --check`；遊戲內文案全文 grep「絕對免傷」「完全免疫」「100% 免疫」「不參與受罰」「毫髮無損」「immune to penalties」「absolute immunity」零殘留（`docs/CHANGELOG.md` 的歷史紀錄引述舊句不在此限）。未本地測試：未跑完整對局、`npm run verify`。
+- **`fix(rules)`: 移除扣齒輪時把 MP 箝制到當前齒輪數的寫法**
+  - **問題原因**：`js/core/penalty.js` 在扣齒輪時會把 `player.mana` 箝制到當前齒輪數（`if (player.mana > player.gearCards) player.mana = Math.max(0, player.gearCards)`，註解「MP 不能超過當前齒局數」），與已確認規則不符：MP 上限在開局時以齒輪數決定，之後上限不會再增減直至開新局；扣齒輪不動 MP 上限，消耗 MP 也不扣齒輪。
+  - **修改目標**：移除四處箝制寫法，扣齒輪後 MP 維持不變。
+  - **改動檔案**：`js/core/penalty.js`（`handleDiceDeduction` 破盾與無盾兩處、階段 5 時魔扣齒輪處、天使扣齒輪處）、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：只移除箝制邏輯，齒輪扣除、護盾、吞噬判定（齒輪 < 0 才被吞噬）、幼體防禦、出局後 MP 歸零皆不動；`js/core/game_setup.js` 的 `player.mana` 開局賦值不動；M3-1 PR #37 的檔案不動。
+  - **驗證狀態**：改過的 `penalty.js` 通過 `node --check`；全文 grep 箝制寫法零殘留。未本地測試：未跑完整對局；`npm run verify` 未在 VM 執行（待使用者本機跑）。
+- **`fix(rules)`: 移除秒針雙牌伏擊避險回饋（未進鐘面不再返還 1 MP）**
+  - **問題原因**：秒針發動雙牌伏擊後若最終未進入前兩名（未上鐘面），系統返還 1 MP；使用者決定整個返還機制拿掉，發動後不論是否進鐘面都不再返還。
+  - **修改目標**：移除避險回饋整段邏輯與相關文案；雙牌伏擊本身（暗蓋 2 張分鐘卡、翻牌後二選一、另一張退回手牌、消耗 3 MP／3P 2 MP）不變。
+  - **改動檔案**：`js/core/game.js`（移除返還邏輯與人類發動點的 `usedSecondHandDoubleThisTurn` 旗標設定）、`js/core/ai_engine.js`（移除 AI 發動點 3 處同名旗標設定）；`locales/zh-TW.js`、`locales/en-US.js`（雙牌伏擊說明，中英文同步）、`js/ui/tutorial_mode.js`（秒針得分指南）、`docs/GAMEPLAY.md`、`docs/GAME_MANUAL.md`（雙牌伏擊說明與階段 3 揭牌說明）；`docs/CHANGELOG.md`。
+  - **防踩雷決策**：旗標 `usedSecondHandDoubleThisTurn` 只為返還機制而存在，確認 M3-1 的秒針避險判定（`secondHandPending`／`recordCardSwitch`）不依賴它才整支移除；`stage9_ability_ai.js` 互換測試斷言該旗標為 `undefined`，移除後仍成立，不動測試；`docs/GAMEPLAY.md` 第九節歷史紀錄「秒針雙牌避險返還 MP（`f987959`）」與 `docs/CHANGELOG.md` 既有條目引述為歷史紀錄，不動。
+  - **驗證狀態**：改過的 `game.js`、`ai_engine.js`、`tutorial_mode.js`、`locales/zh-TW.js`、`locales/en-US.js` 通過 `node --check`；現行程式與文案 grep `usedSecondHandDoubleThisTurn`、`pickerIdSet`、「避險回饋」零殘留（本條紀錄與 `docs/GAMEPLAY.md` 第九節歷史紀錄引述除外）；「返還 1 MP」只剩歷史紀錄引述。未本地測試：未跑完整對局、`npm run verify` 未在 VM 執行（待使用者本機跑）。
+- **`docs(m3-1)`: 移除「成功避險」定義中的「抵免傷害」一項**
+  - **問題原因**：「抵免傷害」唯一對應的能力是幼體絕境防禦，但那是被動自動觸發、已明確排除；排除後沒有其他自我抵免主動能力，分類一直留空。
+  - **修改目標**：避險定義只剩兩種：進鐘面後離開受罰位置（分針跳格）與改變出牌（秒針 S1/S2）；S1/S2 判定與幼體絕境防禦不動。
+  - **改動檔案**：`js/core/review_stats.js`、`docs/CHANGELOG.md`。
+
 ### 2026-12-10
+- **`docs(copy)`: 更正遊戲內文案「被吞噬」判定門檻為齒輪 < 0 才出局**
+  - **問題原因**：`index.html`、`classic.html` 遊戲內規則備援文案與 `locales/zh-TW.js` 註解仍寫「齒輪歸零且再次受傷」即被吞噬，`locales/en-US.js` 亦寫 "If GP drops to 0 and take damage again"；但程式 `js/core/penalty.js` 的 `checkEjectionAndWinCondition` 是齒輪 < 0（即 -1）才被吞噬，齒輪為 0 本身是安全的。文件 `docs/GAMEPLAY.md` 與 `docs/MULTIPLAYER_PROTOCOL.md` 已由 PR #39 修正，本次只修遊戲內文案。
+  - **修改目標**：文案改成程式的寫法：齒輪扣至小於 0（即 -1）才被吞噬出局；齒輪為 0 時仍在場上、尚未出局，須再受一次傷害（扣至 -1）才會被吞噬。中英文同步、意思一致。
+  - **改動檔案**：`index.html`、`classic.html`（規則備援文案，齒輪說明與 *註 各一處）；`locales/zh-TW.js`（*註 一處）；`locales/en-US.js`（GP 說明一處）；`docs/CHANGELOG.md`。
+  - **防踩雷決策**：只改文案字串，不改程式邏輯；已正確的敘述不動（`locales/zh-TW.js` GP 說明「歸零且無護盾再次受傷（扣至負數）」、FAQ「GP 扣到 0 會立刻被吞噬嗎？」及其英文對應句、`locales/en-US.js` "Dropping below 0 (negative) devours"）。第 3 名及以後的「絕對免傷」文案（`locales/zh-TW.js`／`locales/en-US.js` 規則說明內）屬於另一議題，本次不動。
+  - **驗證狀態**：改後全文 grep「歸零且再次受傷」「drops to 0 and take damage again」零殘留；改過的 `locales/zh-TW.js`、`locales/en-US.js` 通過 `node --check`。未本地測試：未跑完整對局、`npm run verify`。
+- **`test(verify)`: 擴充分階段驗證至 12 關，新增每局回顧獨立測試關卡**
+  - **問題原因**：`scripts/checks/stage1_syntax.js` 尚未納入近期新增的 `review_stats.js`、`save_code.js` 與 `ui_online_lobby.js`，且「每局回顧」功能尚無獨立可單獨執行的 `--stage=N` 自動化測試關卡。
+  - **修改目標**：維持各關卡職責單一，補齊關卡 1 語法檢查清單並新增關卡 12（`scripts/checks/stage12_review_stats.js`），專門驗證 `ReviewStats` 收集、避險判定、MP 比例統計、快照凍結與 `renderPostGameReviewHtml` 渲染。
+  - **改動檔案**：新增 `scripts/checks/stage12_review_stats.js`；修改 `scripts/checks/stage1_syntax.js`、`scripts/verify.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：新增測試一律獨立拆為新關卡並支援 `node scripts/verify.js --stage=12` 單獨執行，避免讓既有不相關關卡膨脹或耦合。
+- **`docs(GAMEPLAY)`: 更正第 3 名及以後並非免疫受罰**
+  - **問題原因**：文件多處寫第 3 名以後「不上鐘面、免疫受罰／完全不參與階段 5 處決／齒輪 100% 毫髮無損」，與實際流程及程式不符：暗拍第 3 名只是拿不到小時卡，小時值不更新、維持上一回合的落子，階段 5 仍可能受罰。
+  - **修改目標**：把文件改成正確規則：不拿小時卡、位置不更新維持上一回合、仍是階段 5 受罰候選；同步修正流程圖、階段 3、對照表、階段 5 候選範圍說明與第八節實戰心法。
+  - **改動檔案**：`docs/GAMEPLAY.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：階段 5 受罰候選以程式為準——所有未出局且有數值位置（`currentClockPosition` 為數字）的玩家，不以「本回合有沒有進鐘面」劃分。
+- **`feat(m3-1)`: 每局回顧——局結算彈窗下方顯示三個數字**
+  - **問題原因**：局結算彈窗只顯示排名與得分，玩家看不到自己這局在高刻度被扣了幾次、有沒有成功避險、MP 花得值不值得，無法從每局經驗調整打法。
+  - **修改目標**：每局結束時在 `showRoundReadyModal` 排行榜下方顯示「本局回顧」區：被時惡吞噬幾次、成功避險幾次、MP 用在關鍵回合的比例。只做每局回顧，整場回顧不在本次範圍；最終局（B）：同一區回顧也在終局面板排行榜下方顯示，顯示的是最後一局的每局回顧，不是整場加總。
+  - **改動檔案**：新增 `js/core/review_stats.js`；`js/core/game_setup.js`、`js/core/abilities.js`、`js/core/game.js`、`js/core/penalty.js`、`js/ui/ui_settlement.js`、`locales/zh-TW.js`、`locales/en-US.js`、`index.html`、`classic.html`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 齒輪同時是生命值與局末分數，MP 上限等於當前齒輪數；消耗 MP 不扣齒輪、不扣分數；MP 取數一律讀 `player.mana`，上限讀 `player.gearCards`。
+    2. 玩家介面一律寫「被時惡吞噬」；「毒牌」只留在內部討論、程式註解與指標名稱，不出現在玩家文案與 locales 字串。
+    3. 結構化 `reviewStats.abilityLog` 是在各能力發動點旁邊額外記錄，不解析 `appLogger.log` 文字、不取代文字日誌。
+    4. 避險只計進鐘面後、階段 4 前是受罰目標、階段 4 用能力後階段 5 沒被扣的回合；打小牌不上鐘面不算，幼體絕境防禦（被動自動觸發）不算。
+    5. 最終局回顧（B，已補做）：最終局不走 `showRoundReadyModal`，改在 `renderGameOverPanel` 排行榜下方共用 `renderPostGameReviewHtml` 顯示同一區回顧；讀的是 `endGameRound` 凍結的 `lastReviewSummary`（最後一局的每局回顧），不是整場加總。終局主按鈕在面板頂部，不會被回顧區遮住。
+    6. `currentClockPosition` 在局內跨回合保留，階段 5 可能罰到本回合沒進鐘面、但仍留在舊高刻度的玩家；回顧以階段 5 實際被扣為準。
+  - **驗證狀態**：改過的 JS 檔案皆通過 `node --check`；收集器與渲染函式以 Node harness 驗證（分針避險、被時惡吞噬計數、秒針 S1/S2 換牌判定、中英 locales 鍵值 100% 同步）；另以真實 `abilities.js`／`penalty.js`／`game_setup.js` 模擬一局分針避險＋被扣回合，摘要數字正確。未本地測試：未跑完整對局、未驗證固定種子、3P/5P、手機視口、`npm run verify`。B 補做後：改過的 `ui_settlement.js` 通過 `node --check`；Node harness 以真實 `review_stats.js` 凍結最終局摘要（被時惡吞噬 1、避險 1、MP 3 點關鍵比例 67%）並呼叫真實 `renderGameOverPanel`，確認回顧區正確插入排行榜下方、重複渲染不重複、無摘要時不顯示、無「毒牌」字樣。
+- **`docs(rules)`: 更正「被吞噬」判定門檻為齒輪 `< 0` 才出局，與程式一致**
+  - **問題原因**：`docs/GAMEPLAY.md` 寫「齒輪歸零且再次受傷」與「齒輪扣至 0 再次受創」即被吞噬，但程式 `js/core/penalty.js` 的 `checkEjectionAndWinCondition` 是齒輪 `< 0`（即 `-1`）才被吞噬，齒輪為 0 本身是安全的；`docs/MULTIPLAYER_PROTOCOL.md` 的 `EATEN` 事件觸發時機亦寫成「GP 歸零」，門檻同樣不符。
+  - **修改目標**：文件改成程式的寫法：齒輪扣至小於 0（即 `-1`）才被吞噬出局，齒輪為 0 時仍在場上、尚未出局，須再受一次傷害才會被吞噬。
+  - **改動檔案**：`docs/GAMEPLAY.md`（齒輪元件說明、階段 5 處決結算兩處）、`docs/MULTIPLAYER_PROTOCOL.md`（`EATEN` 事件觸發時機）、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：只改敘述門檻的部分，不改程式碼；與程式一致的敘述不動（例如時之惡飢餓懲罰「GP 低於 `0` 被吞噬」、`docs/GAME_MANUAL.md`「GP 已降至 `0` 且無護盾時再次受傷（扣至負數 `-1`）」）。`docs/GAMEPLAY.md` 另有未合併 PR #38（第 3 名受罰規則）在改同一文件，兩者段落不同，合併時依順序處理。
+- **`fix(m3-1)`: 移除局後回顧的玩家動作評論句，回顧只留三個數字**
+  - **修改內容**：不再顯示「這局打得穩，繼續保持。」等對玩家動作的評論句。刪除 `js/core/review_stats.js` 的 `computeTipKey` 與摘要 `tipKey` 欄位、`js/ui/ui_settlement.js` `renderPostGameReviewHtml` 的評論區塊（每局版與終局版共用，不留空行與佔位）、`locales/zh-TW.js` 與 `locales/en-US.js` 的 `ui.round_ready.review` 四鍵（`tip_devoured`／`tip_evaded`／`tip_mp`／`tip_default`，中英同步刪）。三個數字的收集與計算（`poisonHits`、避險、`mpKeyPct`）完全不動。
+  - **驗證狀態**：改過的 JS 檔案皆通過 `node --check`；Node harness 以真實 `review_stats.js` 與 `ui_settlement.js` 驗證每局版與終局版渲染皆只有三個數字、無評論句、無 `tipKey`／`tip_*` 殘留引用，中英 locales 鍵值仍 100% 同步。未本地測試：未跑完整對局、未驗證固定種子、3P/5P、手機視口、`npm run verify`。
+- **`docs(plan)`: 盤點後續改良計劃並新增 AI 與多人部署工作階段**
+  - **問題原因**：`docs/IMPROVEMENT_PLAN.md` 的進度摘要與項目狀態不一致；部分原定工作已完成（例如 `penalty.js`、驗證腳本拆分、CSS 本體拆分及 Context Bundle 指令），但仍列為未完成；近期 AI 策略、多人連線及 Cloud Build／Cloud Run 部署工作亦未納入原計劃。
+  - **修改目標**：按目前可查核的程式、測試及變更紀錄重新標示原有項目狀態；保留仍待處理的安全、無障礙、模組拆分及效能工作；新增 Phase 6「AI 策略與角色行為研究」及 Phase 7「多人連線整合測試與正式部署」。
+  - **改動檔案**：`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 只將已有程式或文件證據支持的項目標示為已完成；未實際執行的 WebSocket 連線測試及 Cloud Run 部署驗收仍列為待辦。
+    2. 舊有 3P 勝率數字只保留為歷史資料，不直接當成現行基準或平衡調整目標。
+    3. AI 策略以角色設計、規則及固定情境測試作為判斷依據，多種子統計只用於診斷。
+    4. Cloud Build 部署計劃保留既定的 `server/cloudbuild.yaml`、`server/Dockerfile`、`gcr.io` 映像路徑及 `asia-east1` Cloud Run 目標；GitHub Actions 成功不等同雲端部署成功。
+    5. 本次只整理計劃文件，不修改遊戲程式、角色能力、伺服器設定或雲端權限。
+  - **驗證狀態**：已按目前可查核的檔案及近期變更紀錄完成狀態盤點；文件更新後仍須檢查禁用詞增量位置、Markdown 結構及兩份文件內容一致性。
+- **`feat(ai)`: 依時針鐘面風險與策略方向調整分鐘手牌評分及小時卡移牌判斷**
+  - **問題原因**：原時針 AI 只使用單一高數值分鐘牌強度分數，未先依自身鐘面位置決定下一回合應搶奪小時卡或置身事外，因而無法正確評估不同策略下的手牌競爭力。
+  - **修改目標**：先依鐘面位置分級（10–12 高度風險、7–9 中度風險、1–6 低風險）決定策略；高度風險採搶奪，低風險採置身事外，中度風險比較 50–60 與 1–49 分鐘卡數量，數量相同則沿用原有小時卡風險判斷。搶奪策略以 50–60 評分，置身事外以 1–49 評分，手牌越不符合策略，越積極移走高風險小時卡。
+  - **改動檔案**：`js/core/ai_engine.js`, `scripts/checks/stage9_ability_ai.js`, `docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 珍貴卡優先保留、12 號小時卡原有最高危險判斷、3P 專屬門檻、MP 消耗與每回合最多兩次移牌限制均維持原狀。
+    2. 7–9 號位置的手牌數量相同或手牌資料不可用時，不強行指定策略分數，直接沿用原有小時卡風險機率。
+    3. 時針策略分數使用獨立函式；通用 `getMinuteHandStrengthScore` 保留原定義，避免改變分針等其他 AI 角色的資源係數。
+    4. 固定情境檢查只確認策略分級及程式判斷是否符合既定設計，不以勝率或模擬結果作為修改依據。
 - **`refactor(ui,docs,tests)`: 完成 Phase 3 核心 UI 模組職責整理（拆出 `ui_panel_score.js`、`ui_panel_discard.js`、`ui_settings.js`）**
-  - **問題原因**：[`js/ui/ui_panels.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_panels.js)（897 行）混雜出牌歷史、即時總分／得分歷程／特殊勝利與棄牌堆／時間線／60 格矩陣三組職責；[`js/ui/ui.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui.js)（2025 行）內設定面板與自訂字型上傳佔逾 860 行，且殘留供 `ui_hud_fx.js` 使用的 `lastSpawnOffsets`。
-  - **修改目標**：依「不為拆分而拆分、零建置 `<script>` 架構、保留全部既有全域 API 與初始化順序」原則，拆出 `js/ui/ui_panel_score.js`、`js/ui/ui_panel_discard.js`、`js/ui/ui_settings.js` 並將 `lastSpawnOffsets` 歸位至 `js/ui/ui_hud_fx.js`，同步更新雙入口 HTML、Stage 5／6 驗證、[`AGENTS.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/AGENTS.md)、[`docs/ARCHITECTURE.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/ARCHITECTURE.md) 與 [`docs/IMPROVEMENT_PLAN.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/IMPROVEMENT_PLAN.md)。
+  - **問題原因**：`js/ui/ui_panels.js`（897 行）混雜出牌歷史、即時總分／得分歷程／特殊勝利與棄牌堆／時間線／60 格矩陣三組職責；`js/ui/ui.js`（2025 行）內設定面板與自訂字型上傳佔逾 860 行，且殘留供 `ui_hud_fx.js` 使用的 `lastSpawnOffsets`。
+  - **修改目標**：依「不為拆分而拆分、零建置 `<script>` 架構、保留全部既有全域 API 與初始化順序」原則，拆出 `js/ui/ui_panel_score.js`、`js/ui/ui_panel_discard.js`、`js/ui/ui_settings.js` 並將 `lastSpawnOffsets` 歸位至 `js/ui/ui_hud_fx.js`，同步更新雙入口 HTML、Stage 5／6 驗證、`AGENTS.md`、`docs/ARCHITECTURE.md` 與 `docs/IMPROVEMENT_PLAN.md`。
   - **改動檔案**：`js/ui/ui_panels.js`、`js/ui/ui_panel_score.js`、`js/ui/ui_panel_discard.js`、`js/ui/ui_settings.js`、`js/ui/ui_hud_fx.js`、`js/ui/ui.js`、`index.html`、`classic.html`、`scripts/checks/stage5_html.js`、`scripts/checks/stage6_ui.js`、`AGENTS.md`、`docs/ARCHITECTURE.md`、`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`。
 - **`feat(a11y,docs,tests)`: 完成 Phase 1 無障礙基礎檢查（彈窗 ARIA／Focus Trap／Reduced Motion）與 `docs/ARCHITECTURE.md` 全文核對**
-  - **問題原因**：雙入口所有 `.modal-overlay` 缺少 `aria-labelledby`/`aria-label`、[`js/ui/ui_modals.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_modals.js) 缺少無子按鈕備援聚焦與巢狀彈窗焦點還原、`prefers-reduced-motion` 未即時追蹤系統變更且缺少自動化無障礙測試；同時 [`docs/ARCHITECTURE.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/ARCHITECTURE.md) 漏列 5 支腳本、`GameScheduler`、AI 策略分層、`server/` 模組與 11 關驗證腳本。
-  - **修改目標**：補齊雙入口彈窗無障礙標題語意、強化 `ui_modals.js` 焦點管理與 `prefers-reduced-motion` 雙向控制、於 Stage 6 新增情境 13 無障礙回歸測試，並全面同步 [`docs/ARCHITECTURE.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/ARCHITECTURE.md) 與 [`docs/IMPROVEMENT_PLAN.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/IMPROVEMENT_PLAN.md)。
+  - **問題原因**：雙入口所有 `.modal-overlay` 缺少 `aria-labelledby`/`aria-label`、`js/ui/ui_modals.js` 缺少無子按鈕備援聚焦與巢狀彈窗焦點還原、`prefers-reduced-motion` 未即時追蹤系統變更且缺少自動化無障礙測試；同時 `docs/ARCHITECTURE.md` 漏列 5 支腳本、`GameScheduler`、AI 策略分層、`server/` 模組與 11 關驗證腳本。
+  - **修改目標**：補齊雙入口彈窗無障礙標題語意、強化 `ui_modals.js` 焦點管理與 `prefers-reduced-motion` 雙向控制、於 Stage 6 新增情境 13 無障礙回歸測試，並全面同步 `docs/ARCHITECTURE.md` 與 `docs/IMPROVEMENT_PLAN.md`。
   - **改動檔案**：`index.html`、`classic.html`、`js/ui/ui_modals.js`、`js/ui/ui.js`、`styles/style_extras.css`、`scripts/checks/stage6_ui.js`、`docs/ARCHITECTURE.md`、`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`。
 - **`docs(plan)`: 依最新進度更新 `docs/IMPROVEMENT_PLAN.md`（標記 XSS 轉義完成、Phase 5 定案採方案 A 與增補雙底線規則）**
-  - **問題原因**：[`docs/IMPROVEMENT_PLAN.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/IMPROVEMENT_PLAN.md) 尚未反映 `4cb7dec`、`5ac15b4`、`e5f0e6f` 的完成進度與新確立的專案底線。
+  - **問題原因**：`docs/IMPROVEMENT_PLAN.md` 尚未反映 `4cb7dec`、`5ac15b4`、`e5f0e6f` 的完成進度與新確立的專案底線。
   - **修改目標**：將 Phase 1 動態 HTML 轉義審查標記為已完成、將 Phase 5 定案為維持方案 A（守住 `file://` 免建置雙擊即玩底線），並於第三節同步納入「設計理據優先」與「零建置雙擊即玩三項必檢」規則。
   - **改動檔案**：`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`。
 - **`chore(rules)`: 增訂「設計理據優先」與「零建置雙擊即玩底線」兩項專案守則**
   - **問題原因**：為避免未來開發與平衡討論過度以勝率數字作為改規則的唯一目標，並防止新功能無意間破壞 `file://` 直接雙擊遊玩、經典版相容性或雙語鍵值一致性，需將核心開發底線明文化。
-  - **修改目標**：於 [`AGENTS.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/AGENTS.md) 第三節新增第 7、8 條守則，並同步收錄至 [`docs/CHANGELOG.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/CHANGELOG.md) 第一節防踩雷清單（第 18、19 項）。
+  - **修改目標**：於 `AGENTS.md` 第三節新增第 7、8 條守則，並同步收錄至 `docs/CHANGELOG.md` 第一節防踩雷清單（第 18、19 項）。
   - **改動檔案**：`AGENTS.md`、`docs/CHANGELOG.md`。
 - **`fix(security,ui,tests)`: 補齊 8 支 UI／看板檔案動態 HTML 插入點轉義審查與 XSS 回歸測試**
   - **問題原因**：連線對戰允許玩家自訂暱稱，經審查 8 支目標檔案發現角色狀態卡（`ui_components.js`）、比牌動畫舞台（`ui_animations.js`）、局末結算表與落後追趕橫幅（`ui_settlement.js`）、受詛者監控列表（`ui_panel_abilities.js`）、棄牌頂牌 `title` 屬性（`ui_panels.js`）與角色／預覽氣泡（`ui_hand_drag.js`）仍有未轉義動態字串直接拼入 `innerHTML`，且缺少自動化 XSS 回歸測試。
   - **修改目標**：純文字角色標題與狀態改優先使用 `textContent`，必須組裝 HTML 之處全面補齊 `window.escapeHtml()`（含屬性值轉義）；確認 `js/ui/ui.js` 與 `js/modern/modern_board.js` 無未轉義使用者文字插入點；於 Stage 6 新增涵蓋 6 個渲染函式的 XSS 回歸測試情境。
   - **改動檔案**：`js/ui/ui_components.js`、`js/ui/ui_animations.js`、`js/ui/ui_settlement.js`、`js/ui/ui_panel_abilities.js`、`js/ui/ui_panels.js`、`js/ui/ui_hand_drag.js`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
 - **`fix(ui)`: 修正 `#confirm-move-btn` 檢查秒針二選一狀態時改用 `getCurrentHumanPlayerId()`（承接 PR #30）**
-  - **問題原因**：[`js/ui/ui.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui.js#L345) 的 `#confirm-move-btn` 點擊處理器仍直接以全域 `HUMAN_PLAYER_ID` 比對 `waitingSecondHandFinalChoicePlayerId`，在連線對戰覆寫席位 ID（`window.__HUMAN_PLAYER_ID_OVERRIDE`）或未定義作用域下可能比對錯誤或拋錯；原 PR #30 指向已移除的根目錄 `ui.js` 而無法直接合併。
-  - **修改目標**：改呼叫同作用域既有的 [`getCurrentHumanPlayerId()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui.js#L560-L564)（與 `bindNextStepButton()` 一致），並關閉過時的 PR #30。
+  - **問題原因**：`js/ui/ui.js` 的 `#confirm-move-btn` 點擊處理器仍直接以全域 `HUMAN_PLAYER_ID` 比對 `waitingSecondHandFinalChoicePlayerId`，在連線對戰覆寫席位 ID（`window.__HUMAN_PLAYER_ID_OVERRIDE`）或未定義作用域下可能比對錯誤或拋錯；原 PR #30 指向已移除的根目錄 `ui.js` 而無法直接合併。
+  - **修改目標**：改呼叫同作用域既有的 `getCurrentHumanPlayerId()`（與 `bindNextStepButton()` 一致），並關閉過時的 PR #30。
   - **改動檔案**：`js/ui/ui.js`、`docs/CHANGELOG.md`。
 
 ### 2026-12-09
 - **`docs(rules)`: 同步 `GAMEPLAY.md` 規則導向角色說明並對齊 4P／5P 終局存活進化 `+3 分` 條件**
-  - **問題原因**：[`docs/GAMEPLAY.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/GAMEPLAY.md) 尚未同步 `35c6c8f` ～ `a950aaa` 的角色圖鑑改版與 5P 天使陣容說明；另查核 [`endGame()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/game.js#L1493-L1500) 確認已進化時魔 `+3 分` 適用於 4P／5P 終局且須當下仍存活（`!p.isEjected`），手冊與中英文遊戲內說明原僅記載「第 5 局結束時」。
-  - **修改目標**：將 [`docs/GAMEPLAY.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/GAMEPLAY.md) 第四～六節同步為規則導向格式並補上天使基礎條目，同時精準對齊 4P／5P 終局存活進化 `+3 分` 表述於手冊與雙語字典。
+  - **問題原因**：`docs/GAMEPLAY.md` 尚未同步 `35c6c8f` ～ `a950aaa` 的角色圖鑑改版與 5P 天使陣容說明；另查核 `endGame()` 確認已進化時魔 `+3 分` 適用於 4P／5P 終局且須當下仍存活（`!p.isEjected`），手冊與中英文遊戲內說明原僅記載「第 5 局結束時」。
+  - **修改目標**：將 `docs/GAMEPLAY.md` 第四～六節同步為規則導向格式並補上天使基礎條目，同時精準對齊 4P／5P 終局存活進化 `+3 分` 表述於手冊與雙語字典。
   - **改動檔案**：`docs/GAMEPLAY.md`、`docs/GAME_MANUAL.md`、`locales/zh-TW.js`、`locales/en-US.js`、`docs/CHANGELOG.md`。
 - **`docs(rules)`: 以規則導向文字更新角色圖鑑與遊戲內詳細說明**
   - **問題原因**：角色說明含有小說化定位描述及未同步的能力細節；時針預知能力未完整列出資訊範圍；分針舊文案仍可能使玩家誤以為目標格有人時需要額外 MP；5P 天使陣容尚未完整呈現在角色說明中。
@@ -240,7 +247,7 @@
 
 ### 2026-12-08
 - **`chore(rules,ci,verify)`: 增訂禁用詞「增量位置檢查守則」並改版 Stage 2 檢查邏輯**
-  - **問題原因**：[`AGENTS.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/AGENTS.md) 尚未明確規定禁用詞僅查「新增／修改位置」，且 [`scripts/checks/stage2_locales.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage2_locales.js) 以固定 20 檔名單執行全域掃描；同時 CI 預設 `fetch-depth: 1` 無法取用完整 diff。
+  - **問題原因**：`AGENTS.md` 尚未明確規定禁用詞僅查「新增／修改位置」，且 `scripts/checks/stage2_locales.js` 以固定 20 檔名單執行全域掃描；同時 CI 預設 `fetch-depth: 1` 無法取用完整 diff。
   - **修改目標**：確立「只在有新增或修改文字時才檢查該位置」規範，改寫 Stage 2 為只掃描 `git diff` 新增／變更行與新建文字檔（排除隔離目錄與二進位檔，無異動則略過），並補齊單元測試與 CI `fetch-depth: 0`。
   - **改動檔案**：`AGENTS.md`、`scripts/checks/stage2_locales.js`、`.github/workflows/verify.yml`、`docs/CHANGELOG.md`。
 - **`feat(abilities,mode,ui,server,tests)`: 統一分針全模式 2 MP 相鄰換格，並於 5P 模式新增 `[1 時之惡, 1 受詛者, 2 時魔, 1 天使]` 陣容選項**
@@ -298,9 +305,9 @@
     3. `getAIPlayerSituation()` 於 `critical` 狀態提早回傳空 `safeCandidateCards`；`chooseHourCardForAI()` 在 `sinTargetingMode === 'sin'` 時未針對時之惡本人反轉挑牌方向；`save_code.js` 未序列化 `initialHandCount`。
   - **修改目標**：限定進化判定僅作用於 5P 未進化幼體時魔；低強度順位收斂上限限制於手牌中位數（`Math.ceil(handSize / 2)`）；`getAIPlayerSituation()` 先完成候選卡分類再定級；時之惡於惡之牽引模式改挑最能命中時魔／受詛者之小時卡；補齊 `save_code.js` 欄位、清理冗餘變數並補齊 Stage 10 回歸測試，同時整理 `CHANGELOG.md` 日期順序。
   - **改動檔案**：`js/core/ai_engine.js`, `js/core/save_code.js`, `scripts/checks/stage10_ai_decision_quality.js`, `docs/CHANGELOG.md`。
-- **[`b165d0a`](https://github.com/boychan1231/Eaten-into-Memory/commit/b165d0a)／[`277435f`](https://github.com/boychan1231/Eaten-into-Memory/commit/277435f) `feat(ai)`: 將行動強度整合至 4P／5P 一般難度小時卡挑選**
+- **`b165d0a`／`277435f` `feat(ai)`: 將行動強度整合至 4P／5P 一般難度小時卡挑選**
   - **修改目標**：於 `chooseHourCardForAI()` 依行動強度調節非硬性目標（如時代補齊次要排序）的投入程度；均衡或更高沿用原本首選，低強度（1–2）時保留改選次佳候選之彈性，並於 `stage10_ai_decision_quality.js` 補齊測試。
-- **[`7d4f955`](https://github.com/boychan1231/Eaten-into-Memory/commit/7d4f955) `feat(ai)`: 將五級行動強度整合至 4P／5P 一般難度出牌順位**
+- **`7d4f955` `feat(ai)`: 將五級行動強度整合至 4P／5P 一般難度出牌順位**
   - **修改目標**：行動強度調節 AI 對既定策略方向的分鐘牌順位投入程度；強度越高，越傾向該策略指定方向的順位極端，強度越低則向中間順位移動。
   - **實作範圍**：`makeAIChoice()` 一般難度的共用 `pickIndex()`；時魔、時之惡、受詛者及其他角色原有策略分支均沿用原本方向與優先順序。
   - **相容性**：簡單難度維持原有順位；3P／PURE 繼續使用既有專屬策略；進化、危急逃生、珍貴卡目標及早期王牌保留規則不另行改寫。
@@ -336,7 +343,6 @@
     4. 將分數套用於 3P 的 9+ 與位置相關高牌判斷，以及 4P／5P 的 10+ 與等於自身位置判斷；3P 的 11／12 直接移牌、4P／5P 的 12 直接移牌、珍貴卡保留、MP 成本與每回合最多兩次等原有規則不變。
   - **改動檔案**：`js/core/ai_engine.js`, `scripts/checks/stage9_ability_ai.js`。
   - **驗證狀態**：新增固定測試驗證四個區間分數及弱／強手牌對移牌機率的影響；完整自動驗證待 GitHub Actions 執行。
-
 - **`feat(ai)`: 統一受罰風險判斷，並調整進化、秒針及時之惡 AI 決策**
   - **問題原因**：AI 出牌與挑選小時卡時，原本部分判斷只比較時魔或所有存活玩家，與 `penalty.js` 的實際候選角色不同；分針移動、秒針互換及雙牌二選一亦各自使用不同風險算法。時魔 AI 將「可立即進化」無條件置於逃生判斷之前，可能在存在安全小時卡時仍優先取得會令自己受罰的進化牌。時之惡 AI 評估牽引能力時只考慮時魔距離，未反映實際結算亦會把受詛者列入候選。
   - **修改目標**：
@@ -345,8 +351,7 @@
     3. 時之惡 AI 比較預設模式與牽引模式的實際受罰名單；只有牽引能達成避開自身懲罰，或能將原本不會命中時魔的結果改為命中時魔時，才考慮消耗 MP。
     4. 秒針雙牌翻牌後二選一，改以實際受罰名單判斷目前及取得候選小時卡後的風險；只有存在安全候選時才積極爭取選牌權，且珍貴卡意願不再覆蓋安全判斷。
   - **改動檔案**：`js/core/ai_engine.js`, `js/core/game.js`, `scripts/checks/stage9_ability_ai.js`, `scripts/checks/stage10_ai_decision_quality.js`。
-  - **驗證狀態**：GitHub Actions run [#177](https://github.com/boychan1231/Eaten-into-Memory/actions/runs/47657040811) 完整 11 關通過；新增固定情境覆蓋受罰候選一致性、危急時安全牌優先於不安全進化牌、安全進化仍保留優先級，以及時之惡牽引目標判斷。測試只驗證既定規則的實作，沒有以勝率或模擬結果決定策略。
-
+  - **驗證狀態**：GitHub Actions run #177 完整 11 關通過；新增固定情境覆蓋受罰候選一致性、危急時安全牌優先於不安全進化牌、安全進化仍保留優先級，以及時之惡牽引目標判斷。測試只驗證既定規則的實作，沒有以勝率或模擬結果決定策略。
 - **`fix(server)`: HTTP 路由改以 URL pathname 判斷**
   - **問題原因**：`server/index.js` 原以完整 `req.url` 比對 `/`、`/health` 與 `/rooms`；請求附帶查詢參數時（例如 `/rooms?t=...`）會錯誤回傳 404。
   - **修改目標**：先以 WHATWG `URL` 解析請求路徑，再以 `pathname` 判斷路由；保留原有回應內容與路由行為，允許查詢參數。
@@ -359,7 +364,7 @@
   - **問題原因**：公開等待房間數量增加時，清單會持續向下延伸，擠壓連線大廳其他內容。
   - **修改目標**：為 `.online-public-rooms` 設定 `240px` 最大高度、垂直捲動及 `overscroll-behavior: contain`，讓房間清單自行捲動而不連帶捲動外層。
   - **改動檔案**：`styles/style_extras.css`（共用樣式，現代版與經典版同步套用）。
-- **驗證狀態**：程式碼修改已提交；本機 `npm run verify` 全部 11 道關卡通過（`b2348c2`）。WebSocket 端對端測試尚未於本機執行；`server/package.json` 已宣告 `ws` 依賴及 `test:ws` 指令，但目前可用環境未具備已安裝的 `server/node_modules/ws`，因此不得視為測試通過。
+  - **驗證狀態**：程式碼修改已提交；本機 `npm run verify` 全部 11 道關卡通過（`b2348c2`）。WebSocket 端對端測試尚未於本機執行；`server/package.json` 已宣告 `ws` 依賴及 `test:ws` 指令，但目前可用環境未具備已安裝的 `server/node_modules/ws`，因此不得視為測試通過。
 - **`feat(ai)`: 重構秒針 1/60 互換本局範圍判定、位置情境決策與雙選能力互斥優先順序（`df8e068`～`29ed9b4`）**
   - **問題原因**：原先秒針 1/60 互換僅以 `isMinuteCardPlayedInRound` 命名與判斷，未明確限定為「當前大局（`gameRound`）內」已打出之原始數值；同時秒針 AI 在評估 1/60 互換時未依實際受罰規則判定目前位置危急度、細點數門檻未包含 15，且先評估「蓋放 2 張二選一」再評估 1/60 互換，可能與「1/60 互換優先且同回合與雙選互斥」之策略衝突。
   - **修改目標**：
@@ -368,33 +373,27 @@
     3. 於 `makeAIChoice3P()` 與 `makeAIChoice()` 將 1/60 互換判定提前至「蓋放 2 張二選一」之前，一旦發動互換即立刻回傳，確保兩種秒針能力同回合完全互斥；並於 `scripts/checks/stage9_ability_ai.js` 補齊本局範圍、位置情境、15 點邊界與互斥優先權自動化測試。
   - **改動檔案**：`js/core/abilities.js`, `js/core/ai_engine.js`, `js/ui/ui_hand_drag.js`, `server/game_engine.js`, `scripts/checks/stage9_ability_ai.js`。
 
-
 ### 2026-12-05
 - **`fix(online)`: 修復線上房間遊玩時分鐘牌比較視窗（`#minute-clash-overlay`）沒有出現的問題（`b5de65c`）**
   - **問題原因**：線上模式開牌結算於伺服器端（`server/game_engine.js`）執行並透過 `REVEAL_BIDS` 事件廣播，但前端 `js/ui/ui_online_lobby.js` 收到 `REVEAL_BIDS` 時僅寫入日誌、未呼叫 `window.playMinuteClashAnimation()`，且 `adaptServerStateToLocal()` 將 `isPlayingMinuteClash` 固定為 `false`。
   - **修改目標**：於 `js/ui/ui_online_lobby.js` 在收到 `REVEAL_BIDS` 事件時依座位順與排序後點數組裝 `preSortChoices`／`sortedChoices` 觸發三階段分鐘牌比較動畫，補齊回合去重、同步期間狀態保護、流程欄「2 比牌揭曉」顯示、退場刷新與回大廳／終局／斷線自動清場；並於 `js/ui/ui_animations.js` 放行線上表情按鈕避免誤關視窗。
   - **改動檔案**：`js/ui/ui_online_lobby.js`, `js/ui/ui_animations.js`, `docs/CHANGELOG.md`。
-
 - **`feat(multiplayer)`: 新增 Cloud Run 自動喚醒、冷啟動重試、公開房間清單與一鍵快速配對（`ff899fc`）**
   - **問題原因**：部署於 Google Cloud Run 的連線伺服器閒置休眠後首次連線會因冷啟動逾時失敗，且玩家必須手動交換房號才能組隊，進入門檻較高。
   - **修改目標**：
     1. 伺服器端（`server/index.js`）新增 CORS 支援、`GET /rooms` 公開等待房查詢、WebSocket `LIST_ROOMS` 與 `QUICK_MATCH`（自動加入現有公開房或建立新房號）指令，並同步更新 `docs/MULTIPLAYER_PROTOCOL.md` 與 `server/test_client.js`。
     2. 前端雙入口（`index.html`、`classic.html`）與 `js/ui/ui_online_lobby.js`、`js/ui/ui.js` 新增「一鍵快速配對」「整理公開房」按鈕與公開房間清單，切入連線分頁時自動呼叫 `wakeUpAndRefreshRooms()` 喚醒雲端伺服器，並於冷啟動連線失敗時自動延遲重試最多 2 次。
   - **改動檔案**：`index.html`, `classic.html`, `js/ui/ui.js`, `js/ui/ui_online_lobby.js`, `styles/style_extras.css`, `server/index.js`, `server/test_client.js`, `docs/MULTIPLAYER_PROTOCOL.md`。
-
 - **`docs(rules)`: 將 7 條 UI 與響應式開發防錯守則正式寫入 `AGENTS.md` 與 `docs/CHANGELOG.md`**
   - **問題原因**：近期多次 UI 修改陸續暴露高權重 `!important` 誤藏文案、極矮橫屏缺少替代關閉路徑、局部堆疊上下文遮擋浮層、HTML 行內固定尺寸與側欄靜默裁切等回歸問題，需沉澱為強制執行的專案守則。
   - **修改目標**：於 `AGENTS.md` 新增第四章「UI 與響應式開發防錯守則」並同步增補 `docs/CHANGELOG.md` 核心防踩雷清單第 10～16 條，供後續代理與外部 AI 共同遵循。
   - **改動檔案**：`AGENTS.md`, `docs/CHANGELOG.md`。
-
 - **`test(ai)`: 修正秒針雙選候選牌與實際出牌統計分離**
   - **問題原因**：秒針雙選的 AI 決策回傳兩張待選候選牌，原行為報告將兩張候選值納入「平均選牌」，可能被誤讀為最終實際打出的牌值。
   - **修改目標**：分開累計單張已決定出牌值與秒針雙選候選牌值；報告分別顯示實際出牌平均與候選牌平均。
   - **改動檔案**：`scripts/balance_report.js`, `scripts/checks/stage11_ai_behavior_analysis.js`, `docs/CHANGELOG.md`。
   - **防踩雷決策**：秒針雙選只記錄候選值及雙選次數，不把尚未完成最終選擇的候選牌視為已打出的牌；以固定統計測試鎖定此差異。
-  - **驗證狀態**：GitHub Actions run [#147](https://github.com/boychan1231/Eaten-into-Memory/actions/runs/47474310174) 完整 11 關通過，Stage 11 再次完成 3P／4P／5P 各 200 場（600 場）模擬；新增斷言確認秒針雙選候選牌只計入候選牌統計，不混入已決定出牌平均值。首次執行發現候選值計數器初始欄位遺漏，已補齊並於本次通過。
-
-### 2026-12-05
+  - **驗證狀態**：GitHub Actions run #147 完整 11 關通過，Stage 11 再次完成 3P／4P／5P 各 200 場（600 場）模擬；新增斷言確認秒針雙選候選牌只計入候選牌統計，不混入已決定出牌平均值。首次執行發現候選值計數器初始欄位遺漏，已補齊並於本次通過。
 - **`test(ai)`: 新增第十一關 AI 多種子行為分析**
   - **問題原因**：Stage 7、9、10 已驗證開局不變量、特殊能力限制及固定局面決策，但既有多場模擬只統計勝率、分數、被吞噬次數與勝利類型，無法觀察不同隨機種子下 AI 實際出牌、挑牌、能力發動及 MP 消耗的行為分佈；單看勝率不足以判定策略是否出錯。
   - **修改目標**：擴充平衡報告，逐場記錄 3P／4P／5P 的分鐘卡決策、小時卡挑選、危險逃生／毒牌／安全守勢等情境標籤，以及時針、分針、秒針、時之惡、受詛者能力使用次數與 MP 消耗；新增統計合併與輸出完整性測試。
@@ -405,9 +404,7 @@
     3. 危險逃生、毒牌陷阱、安全守勢等標籤只表示符合該情境的觀察樣本，不直接判定 AI 正確或錯誤；仍須依既定策略及局面證據解讀。
     4. 純競標模式不納入 Stage11 行為分析，既有純競標回歸驗證維持不變。
     5. 不以不同玩家人數或角色勝率差異推斷不公平；如發現異常，先分辨程式錯誤、AI 判斷錯誤與合理策略結果。
-  - **驗證狀態**：GitHub Actions run [#143](https://github.com/boychan1231/Eaten-into-Memory/actions/runs/47474016485) 完整 11 關通過；Stage 4 的 52 場壓力測試為 0 例外／0 死鎖。Stage 11 以固定種子 `20261205`、normal 難度、異能開啟，實際完成 3P／4P／5P 各 200 場（合計 600 場）。3P 記錄 13,806 次分鐘決策、9,682 次小時挑牌、2,570 次異能發動及 4,271 MP 消耗；4P 為 26,492／13,466／1,209／2,418 MP；5P 為 43,845／17,807／4,307／9,522 MP。情境標籤於候選牌移除前擷取，且已加入整合測試。勝利類型與角色結果仍須依各模式平手及陣營勝利語義解讀；行為分佈本身不直接判定 AI 錯誤或公平性。
-
-### 2026-12-05
+  - **驗證狀態**：GitHub Actions run #143 完整 11 關通過；Stage 4 的 52 場壓力測試為 0 例外／0 死鎖。Stage 11 以固定種子 `20261205`、normal 難度、異能開啟，實際完成 3P／4P／5P 各 200 場（合計 600 場）。3P 記錄 13,806 次分鐘決策、9,682 次小時挑牌、2,570 次異能發動及 4,271 MP 消耗；4P 為 26,492／13,466／1,209／2,418 MP；5P 為 43,845／17,807／4,307／9,522 MP。情境標籤於候選牌移除前擷取，且已加入整合測試。勝利類型與角色結果仍須依各模式平手及陣營勝利語義解讀；行為分佈本身不直接判定 AI 錯誤或公平性。
 - **`test(ai)`: 新增第十關 AI 戰術決策品質驗證**
   - **問題原因**：Stage 7 已確認 AI 能從合法手牌出牌及候選小時卡挑牌，Stage 9 已覆蓋特殊能力限制與部分 AI 情境；但仍缺少固定局面測試，尚未逐項驗證 3P／4P／5P 一般模式在毒牌避讓、危險位置逃生、安全位置資源保留及小時卡風險選擇上的決策結果。
   - **修改目標**：新增 Stage 10，以固定玩家位置、候選小時卡、分鐘卡手牌及隨機分支，驗證 3P 毒牌避讓／逃生／安全巡航、4P／5P 逃生與資源保留，以及三種模式的小時卡風險選擇；同步將驗證入口擴充至十關並修正關卡數量提示。
@@ -417,9 +414,7 @@
     2. 以固定機率回呼選取可預期的候選順位，並為每個情境建立獨立玩家與候選牌，避免隨機波動及狀態污染。
     3. 測試依現有策略明確定義的危險逃生、毒牌避讓及安全守勢目標判定，不以不同席位勝率或主觀策略偏好判定公平性。
     4. 若測試暴露核心 AI 判斷缺陷，先保留測試證據，再另行提出核心程式修正計劃。
-  - **驗證狀態**：GitHub Actions run [#137](https://github.com/boychan1231/Eaten-into-Memory/actions/runs/47472832045)（commit `a0932f9`）完整十關通過；Stage 10 的 10 個固定情境全部通過，涵蓋 3P 毒牌避讓／逃生／安全巡航、4P／5P 逃生與資源保留，以及 3P／4P／5P 小時卡風險選擇。Stage 4 同步完成 52 場壓力測試，0 例外／0 死鎖。首輪測試僅發現固定隨機分支選擇設定與測試順位預期不一致，已修正測試設定；未修改 AI 引擎或遊戲規則。
-
-### 2026-12-05
+  - **驗證狀態**：GitHub Actions run #137（commit `a0932f9`）完整十關通過；Stage 10 的 10 個固定情境全部通過，涵蓋 3P 毒牌避讓／逃生／安全巡航、4P／5P 逃生與資源保留，以及 3P／4P／5P 小時卡風險選擇。Stage 4 同步完成 52 場壓力測試，0 例外／0 死鎖。首輪測試僅發現固定隨機分支選擇設定與測試順位預期不一致，已修正測試設定；未修改 AI 引擎或遊戲規則。
 - **`test(ai)`: 新增第九關特殊能力與 AI 情境決策驗證**
   - **問題原因**：既有 Stage 7 只確認 AI 能從合法手牌出牌及候選小時卡挑牌，Stage 4 壓力測試則主要確認對局可完成；尚未逐項驗證角色能力的 MP 消耗、封印限制、能力次數，以及 AI 在不同模式與危險局勢下是否正確作出能力決策。
   - **修改目標**：新增 Stage 9，覆蓋 5P／4P／3P 的時針、分針、秒針、時之惡與受詛者能力；驗證 3P 與 5P 分針消耗差異、目標格佔位額外 MP、時針兩次移牌遞增消耗、秒針雙牌消耗、時之惡牽引／封鎖、受詛者補盾，以及純競標與能力封印隔離。
@@ -430,7 +425,6 @@
     3. 各情境使用獨立玩家及牌庫物件，避免測試互相污染狀態。
     4. 純競標維持無角色能力的既定規則，只測試能力入口不會改動牌庫。
   - **驗證狀態**：GitHub Actions run #133（commit `519361e`）完整九關通過；Stage 9 覆蓋分針 3P／5P MP 消耗與佔位成本、時針兩次移牌、秒針三種模式雙牌能力、3P 分針 AI 逃生、時之惡牽引／封鎖、受詛者補盾、能力封印及純競標隔離。完整驗證包含 52 場對局壓力測試，0 例外／0 死鎖。
-
 - **`fix(gameplay)`: 統一核心勝利判定、提早終局結算、線上結果與平衡報告統計**
   - **問題原因**：核心勝利條件只設定 `gameEnded`，沒有可靠記錄正式勝者及勝利原因；特殊勝利可能未完成當局 GP／任務／分數歷程便直接結束；平衡報告以最高總分回退推算勝者，將陣營勝利誤當個人積分勝利，且把積分平手與陣營多名勝者混為同一種勝率。
   - **修改目標**：在核心狀態保存勝者 ID、勝利類型、原因及陣營；特殊終局先完成當局結算再執行一次終局處理；純競標保留「單局只剩一名存活者」的回合結算語義；線上 `GAME_OVER` 沿用核心結果；平衡報告分列個人積分勝率、陣營勝率、勝利類型與積分平手率。
@@ -442,7 +436,6 @@
     4. 平衡報告保留舊資料的積分回退判定，但新對局必須使用核心正式勝者及勝利原因。
     5. 3P 全員被吞噬沒有存活陣營勝者，故記錄為特殊終局原因，再依累積積分決定個人勝者。
   - **驗證狀態**：GitHub Actions 第 131 次執行（`003a00d`）`npm run verify` 全部 8 道關卡通過；52 場完整對局壓力測試 0 例外／0 死鎖，Stage 8 的積分平手、時魔／時之惡陣營勝利、純競標單局提早結算、3P 全員被吞噬、線上 `GAME_OVER` 及舊資料回退判定全部通過。測試過程發現並修正模組相對路徑與跨 VM 陣列比較問題。`npm run balance` 尚未實際執行，因此本次沒有產生新的勝率數據。
-
 - **`test(gameplay)`: 擴充多模式規則不變量測試及平衡報告覆蓋**
   - **問題原因**：無頭壓力測試實際包含 52 場（5P 20、3P 20、4P 6、純競標 6），但測試註解與主驗證標籤仍標示 40 場；平衡報告預設只執行 5P／4P／3P，未涵蓋 PURE_3P／PURE_4P／PURE_5P，且純競標玩家共用「純競標」角色名稱，會被錯誤合併統計。
   - **修改目標**：統一壓力測試場次標示並加入 52 場情境數量斷言；新增第 7 道測試，驗證六種模式的開局玩家數、分鐘卡 1–60 完整性、起始手牌與 GP、MP、護盾、鐘面位置、小時卡數量及 AI 出牌／挑牌操作；將三種純競標模式加入平衡報告預設範圍，並按玩家席位分開統計。
@@ -454,6 +447,17 @@
   - **驗證狀態**：GitHub Actions `npm run verify` 第 126 次執行全部 7 道關卡通過；其中 52 場完整對局共推進 5,394 步，六種模式的開局、分鐘卡完整性、小時卡配置及 AI 出牌／挑牌不變量測試通過。首輪測試發現 GP 期望值未套用 `Math.floor()`，已修正測試並於第二輪通過。`npm run balance` 尚未實際執行，本機完整測試亦未執行。
 
 ### 2026-12-04
+- **`feat(multiplayer)`: 新增斷線席位恢復、AI 暫時接管、簡單多數決推進投票及 WebSocket 資源限制**
+  - **問題原因**：原多人伺服器在斷線時立即永久移除真人控制器，玩家重連後無法回到原席位；推進下一回合指令沒有投票授權，任何房內連線都可能直接推進；加入房間流程可能先離開舊房間才驗證新房間，造成加入失敗時失去原房間；伺服器亦缺少封包大小、訊息頻率、房間容量及心跳限制。
+  - **修改目標**：提供 60 秒斷線恢復期限與 AI 暫時接管；透過雜湊保存及成功後輪替 Resume Token 恢復原席位；房主斷線即時移交；NEXT_ROUND 採在線真人玩家簡單多數決並支援撤回；補上房號／名稱驗證、WebSocket 16 KB 封包限制、每 10 秒 40 訊息、500 連線、100 房間、每房 5 席及 Ping/Pong 心跳。
+  - **改動檔案**：`server/index.js`, `server/game_engine.js`, `js/ui/ui_online_lobby.js`, `server/test_client.js`, `docs/MULTIPLAYER_PROTOCOL.md`, `docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 恢復席位不回滾 AI 已完成的遊戲動作，只重新綁定原席位控制器，避免重複出牌或重複結算。
+    2. 斷線保留席位在 60 秒內暫不列入投票門檻；逾時後由 AI 持續控制，舊 Token 失效。
+    3. Token 僅保存 SHA-256 雜湊，恢復成功即輪替，避免舊憑證重播。
+    4. 所有投票資格、門檻與推進結果均由伺服器判定；客戶端僅顯示票數及送出投票／撤回意圖。
+    5. 房間切換先驗證目標房間及容量，再離開原房間，避免無效加入造成原房間席位流失。
+  - **驗證狀態**：GitHub Actions 的 `npm run verify` 已於本次 Commit 通過；另已擴充 `server/test_client.js`，涵蓋單人票不足、撤回投票、雙人通過、斷線 AI 接管、原席位恢復與 Token 輪替，但此 WebSocket 實戰測試尚未連接伺服器執行。
 - **`fix(ui)`: 恢復流程欄 1 至 4 號膠囊文字顯示**
   - **問題原因**：`styles/style_extras.css` 精簡 HUD 規則將 `#round-phase-tracker .step-title` 設為 `display: none !important`，導致 1 至 4 號流程膠囊僅顯示編號與圖示，且連帶覆蓋行動端顯示當前步驟名稱之規則。
   - **修改目標**：自隱藏清單移除 `#round-phase-tracker .step-title`，恢復 4 格步驟名稱顯示，並微調桌機流程欄寬度與膠囊內距避免 5 字步驟名被裁切。
@@ -476,108 +480,5 @@
   - **問題原因**：在極矮／寬橫屏模式（`max-height: 520px` 且 `width > 768px`）下，桌機 `<summary>` 被隱藏，卻遺漏啟用 `.drawer-mobile-header`（含 `✕` 關閉鈕）與 `.hud-drawer-backdrop`（點擊空白處關閉遮罩）；側邊面板又以 `100dvh` 壓蓋底部捷徑列，且視窗由桌機縮矮或旋轉進入橫屏時未自動收合預設展開的 `#evo-panel-details`。
   - **修改目標**：補齊橫屏 `.hud-drawer-backdrop` 與常駐 `sticky` `.drawer-mobile-header`（含高對比 `✕` 鈕），將側邊面板安全頂緣設為 `top: 36px` 不遮擋頂欄；於 `modern_board.js` 綁定 `resize` 裝置模式切換自動收合全部抽屜，並支援 `Esc` 鍵與向右滑動手勢關閉。
   - **改動檔案**：`styles/modern_hand_responsive.css`, `js/modern/modern_board.js`, `docs/CHANGELOG.md`。
-- **[`2c8b469`](https://github.com/boychan1231/Eaten-into-Memory/commit/2c8b469) `fix(ui)`: 修正小視窗分鐘卡比較視窗被手牌區遮擋並新增手機／極矮視窗響應式簡約模式**
-  - **問題原因**：`#minute-clash-overlay` 原嵌於 `z-index: 10` 且 `overflow: hidden` 的 `.clock-panel` 內，導致 `z-index: 60` 的手牌區（`#human-player-area`）必然壓在其上方並截斷卡片；加上硬編碼固定下移 `140px` 且缺乏小螢幕響應式樣式，手機直屏 5 張卡總寬（`428px`）會溢邊、橫屏高度（`216px`）亦過高。
-  - **修改目標**：將 `#minute-clash-overlay` 移出 `.clock-panel` 至 `#game-content` 頂層並採 `position: fixed; pointer-events: none`（卡片本體 `pointer-events: auto`）徹底脫離遮擋；於 `playMinuteClashAnimation` 動態量測頂欄與手牌區頂緣（大視窗理想下移 `130px`，小視窗自動上推避讓並於極矮視窗等比縮放，且 `resize` 即時同步）；並新增筆電／手機直屏簡約版與極矮橫屏超薄版樣式。
-  - **改動檔案**：`index.html`, `js/ui/ui_animations.js`, `styles/modern.css`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。
-- **[`b5af2c5`](https://github.com/boychan1231/Eaten-into-Memory/commit/b5af2c5) `style(ui)`: 直接精簡主遊戲介面文字，全面改為「圖示＋數值」優先顯示**
-  - **問題原因**：主遊戲介面於頂部狀態列、左側行動流程條、玩家資訊卡、底部手牌提示、鐘面「置中」按鈕與右側異能面板同時顯示大量重複說明文字，影響視覺清爽度與畫面空間利用率。
-  - **修改目標**：不額外增加切換開關，直接隱藏頂欄 `局次／回合／牌庫／開關／教學提示` 文字、將左側行動流程條精簡為純圖示步驟燈號、移除玩家卡片 `位置／小時卡:／分數:` 文字前綴、隱藏常駐 `#action-hint` 與鐘面 `置中` 文字（保留圖示與秒針／分針／4P 棄牌等特殊操作按鈕），並隱藏右側異能面板 `.evo-desc` 輔助長文，保留 `title` 懸停提示。
-  - **改動檔案**：`index.html`, `js/ui/ui_components.js`, `styles/style_extras.css`, `docs/CHANGELOG.md`。
-- **[`04fe34b`](https://github.com/boychan1231/Eaten-into-Memory/commit/04fe34b) `feat(ui)`: 加大流程欄與戰報欄文字，並融入文字膠囊進化條件燈號設計**
-  - **問題原因**：左上流程欄（`#round-phase-tracker`）與戰報欄（`#major-event-bar`）字體偏小不易遠距掃讀；同時幼體時魔的進化條件原為純文字列表，缺乏直覺的進度視覺化燈號回饋。
-  - **修改目標**：同步放大流程欄與戰報欄桌機／行動端字級並對齊寬度；完整融入文字膠囊進化條件燈號（未達成呈暗底玻璃膠囊、部分達成由左向右點亮內光條、完全達成全亮為翠綠／暖金光、整列滿足同步點亮左側圓形編號燈），並補齊雙語鍵。
-  - **改動檔案**：`js/ui/ui_panel_abilities.js`, `locales/zh-TW.js`, `locales/en-US.js`, `styles/style.css`, `styles/modern.css`, `styles/modern_components.css`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。
-- **[`6ef6cf6`](https://github.com/boychan1231/Eaten-into-Memory/commit/6ef6cf6) `refactor(ui)`: 將重要資訊訊息顯示欄（`#major-event-bar`）移至左上流程欄下方並取代原「遊戲日誌」按鈕**
-  - **問題原因**：底部手牌區上方仍多佔一條高度，且左上已有獨立「遊戲日誌」按鈕，兩者入口功能重疊。
-  - **修改目標**：將 `#major-event-bar` 移入 `.hud-drawer-left` 內流程進度條（`#round-phase-tracker`）正下方的 `#log-panel-details`，直接取代原 `#btn-open-log-modal` 按鈕（保留 `.game-log-open-btn` 委派一鍵開啟詳細日誌大視窗）；改為雙列緊湊暗金戰報卡，桌機空間不足時自動收合內文保留單列入口，行動端空間不足時自動隱藏（由底部捷徑列開啟日誌）。
-  - **改動檔案**：`index.html`, `js/ui/ui_hud_fx.js`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。
-- **[`fac34da`](https://github.com/boychan1231/Eaten-into-Memory/commit/fac34da) `feat(ui)`: 新增底部狀態列上方常駐「重要資訊訊息顯示欄」（`#major-event-bar`）**
-  - **問題原因**：完整「遊戲日誌」記錄每一筆細節操作且收合於彈窗內，玩家在對局中不易一眼掌握剛剛發生的重大戰局轉折（如角色扣除 GP、被吞噬、時之惡改寫受罰規則或封印、幼體進化、受詛者守護等）。
-  - **修改目標**：於底部狀態列（`.human-top-bar`）正上方新增常駐單行戰報條，僅顯示最新 1 條白名單高影響事件（4 色等級高光＋更新脈衝＋局／回合角標，點擊即可開啟完整遊戲日誌），並以 CSS 斷點與 JS 動態偵測在視窗空間不足時自動隱藏，開新局時自動重置回待機態。
-  - **改動檔案**：`index.html`, `js/ui/ui_hud_fx.js`, `js/ui/ui_components.js`, `js/ui/ui_panels.js`, `js/ui/ui_animations.js`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。
-
-### 2026-12-03
-- **[`85692c6`](https://github.com/boychan1231/Eaten-into-Memory/commit/85692c6) `refactor(ui)`: 精簡遊戲主頁重複與非必要元素（頂欄版本切換移入設定頁、收斂 `#action-hint`、抽屜 `↺` 條件顯示、「收集 N」整顆可點）**
-  - **問題原因**：主頁頂欄常駐低頻「版本切換」下拉選單壓縮窄螢幕空間；右下 `#action-hint` 常規階段與左上 `#phase-status-text` 提示高度重複；4 個側邊抽屜未拉動尺寸時仍常駐 `↺` 按鈕；底部「收集 N」膠囊內又多套一顆獨立放大鏡按鈕。
-  - **修改目標**：將「版本切換」移至設定分頁；`#action-hint` 僅於秒針二選一等特殊多步操作時顯示；抽屜 `↺` 改為具 `.has-custom-size` 時才於桌機顯示；將「收集 N」整顆膠囊改為直接可點按鈕（保留 `#btn-view-collection` 與 `#h-hour` ID）。（「本回合出牌」抽屜依需求暫緩調整。）
-  - **改動檔案**：`index.html`, `js/ui/ui_hand_drag.js`, `js/modern/modern_board.js`, `styles/modern.css`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。
-- **[`10b0703`](https://github.com/boychan1231/Eaten-into-Memory/commit/10b0703) `refactor(ui)`: 將「教學提示」按鈕（`#btn-replay-tutorial`）自底部狀態列移至右上「開始新遊戲」旁**
-  - **問題原因**：原「教學提示」按鈕位於底部手牌狀態列 `.human-stats-row`，既佔據行動端橫向狀態空間，也不如頂欄操作區直覺易找。
-  - **修改目標**：將 `#btn-replay-tutorial` 同步移至 `index.html` 與 `classic.html` 右上角 `.game-status` 內緊鄰「開始新遊戲」左側；統一頂欄膠囊高度與間距，於超窄手機直屏（`<= 480px`）自動收合文字保留燈泡圖示避免頂欄擠壓溢出，並於比牌點擊放行清單納入此按鈕。
-  - **改動檔案**：`index.html`, `classic.html`, `styles/modern.css`, `styles/modern_hand_responsive.css`, `js/ui/ui_animations.js`, `docs/CHANGELOG.md`。
-- **[`3fd2b95`](https://github.com/boychan1231/Eaten-into-Memory/commit/3fd2b95) `feat(board)`: 中央時鐘秒針改為逐秒跳格（帶細微機械回彈止動感）**
-  - **問題原因**：中央時鐘秒針原將毫秒直接併入角度（`now.getSeconds() + ms / 1000`），呈連續平滑掃秒，缺少實體機械鐘一格一格跳動的節奏感。
-  - **修改目標**：改為每秒於前 `110ms` 以細微機械回彈曲線跳進 6°（含 `59 → 0` 跨分無倒轉），其餘 `890ms` 靜止對準刻度；時針與分針維持平滑推進。
-  - **改動檔案**：`js/modern/modern_board.js`, `docs/CHANGELOG.md`。
-- **[`6d24154`](https://github.com/boychan1231/Eaten-into-Memory/commit/6d24154) `feat(timer)`: 單人遊戲開啟任一彈出式視窗（如出牌記錄）時暫停倒數，關閉後從剩餘秒數繼續**
-  - **問題原因**：`js/ui/ui_modals.js` 的 `isPlayerAwayFromGame()` 原僅偵測收集視窗（`#collection-overlay`）與設定／規則分頁，未涵蓋出牌記錄（`#discard-pile-overlay`）、遊戲日誌、記憶劇情、速查卡等其他 `.modal-overlay` 彈窗；且尚未區分單人與連線模式，比牌倒數期間點擊彈窗亦會誤觸跳過比牌，恢復倒數時亦會重設回完整秒數。
-  - **修改目標**：限定單人模式（`!gs.isOnlineMatch`）開啟任一彈出式視窗時，同步暫停 7 秒下一回合倒數、5 秒比牌倒數與逾時保險；關閉全部彈窗後保留剩餘秒數／原進度繼續倒數，且比牌期間操作彈窗不誤跳比牌，連線對戰完全不受影響。
-  - **改動檔案**：`js/ui/ui_modals.js`, `js/ui/ui_settlement.js`, `js/ui/ui_animations.js`, `docs/CHANGELOG.md`。
-- **[`99ed6bd`](https://github.com/boychan1231/Eaten-into-Memory/commit/99ed6bd) `feat(board)`: 鐘面齒輪改為依局數漸進轉速（第 1 局 10% 起步，每局等幅加速至最終局 60%）**
-  - **問題原因**：原鐘面 8 枚背景齒輪全程維持 100% 基礎轉速（`0.14`～`0.45` rad/s）且回合切換脈衝高達 `4.2` 倍，整體偏快且缺少隨對局推進的節奏層次感。
-  - **修改目標**：保留 8 枚齒輪彼此齒數咬合比例，改為第 1 局以 `10%` 沉穩起步，每經過一局依該模式總局數（3P=3 局、4P=4 局、5P=5 局）等幅加速，於最終局精準達到 `60%`，並以平滑插值過渡與收斂回合切換脈衝（`4.2` → `2.2`）。
-  - **改動檔案**：`js/modern/modern_board.js`, `docs/CHANGELOG.md`。
-- **[`16306ae`](https://github.com/boychan1231/Eaten-into-Memory/commit/16306ae) `refactor(ui)`: 移除左下角「出牌記錄」方框上的重複「手牌數」標籤（`#discard-hand-count-tag`）**
-  - **問題原因**：畫面同時存在上方狀態列「手牌：`#h-hand-count`」與左下角「出牌記錄」方框上的 `#discard-hand-count-tag`，資訊重複且易與出牌記錄本身的已出牌張數混淆。
-  - **修改目標**：僅保留手牌區上方狀態列的「手牌數」（`#h-hand-count`），簡化「出牌記錄」外觀並清除雙入口 HTML、JS 與 CSS 冗餘程式碼。
-  - **改動檔案**：`index.html`, `classic.html`, `js/ui/ui_panels.js`, `styles/modern_components.css`, `styles/style_extras.css`, `styles/modern_hand_responsive.css`, `docs/CHANGELOG.md`。
-- **[`8f107c8`](https://github.com/boychan1231/Eaten-into-Memory/commit/8f107c8) `style(ui)`: 重新設計遊戲模式選單（`#game-mode-overlay`）與角色選擇視窗（`#role-choice-overlay`）用色與版面**
-  - **問題原因**：原開局視窗寬度偏窄（`420px`）導致模式按鈕折行參差、`✓` 勾選符號易壓到長文案、底部 `.primary` 主按鈕未上色而與遊戲內翡翠金框風格斷裂、說明字色過暗且「匯入存檔碼」常駐展開喧賓奪主，小螢幕開啟連線大廳亦缺乏安全捲動高度。
-  - **修改目標**：對齊全站「星芒暗金 × 方案 B 一體化頂欄 × 翡翠金框推進鈕」視覺語彙，改為對稱 2 欄模式卡片（5P 滿版不加推薦標籤）與 3 欄角色陣營專屬微光卡片，並加入獨立暗金資訊卡、可摺疊存檔碼收合列及響應式三段捲動結構。
-  - **改動檔案**：`index.html`, `styles/modern_hand_responsive.css`, `js/ui/ui.js`, `docs/CHANGELOG.md`。
-
-### 2026-12-01
-- **[`89a11ba`](https://github.com/boychan1231/Eaten-into-Memory/commit/89a11ba) `feat(tutorial)`: 寬螢幕教學指南動態避讓左側選單（方案 A）**
-  - **問題原因**：寬螢幕下教學指南硬編碼固定於 `left: 20px, top: 130px+`，與停靠於左上方的 `.hud-drawer-left` 重疊並遮擋左側選單。
-  - **修改目標**：動態量測左側選單實佔底緣與右緣，預設擺放於正下方空白區，抽屜展開時即時自動往右側讓位。
-  - **改動檔案**：`js/ui/tutorial_mode.js`。
-- **[`ddc55a3`](https://github.com/boychan1231/Eaten-into-Memory/commit/ddc55a3) `style(tutorial)` / [`7683611`](https://github.com/boychan1231/Eaten-into-Memory/commit/7683611) `fix(render)`: 移除教學指南半透明背景、`backdrop-filter` 與淡入動畫**
-  - **問題原因**：在 Windows 瀏覽器硬體加速 PixiJS WebGL `<canvas>` 上方，半透明＋`backdrop-filter` 與動畫合成層導致教學指南於遊戲頁閃現即逝、切至規則／設定頁才重現。
-  - **修改目標**：改為 100% 不透明實色 `#0e1426` 靜態顯示並隔離 `#modern-board` 堆疊上下文，確保教學指南於所有裝置穩定可視。
-  - **改動檔案**：`styles/style_extras.css`, `styles/modern_hand_responsive.css`, `styles/modern.css`。
-- **[`c29aaf8`](https://github.com/boychan1231/Eaten-into-Memory/commit/c29aaf8) `fix(a11y)`: 修正關閉彈窗時 `Blocked aria-hidden` 焦點警告**
-  - **問題原因**：`closeModal()` 先設定 `aria-hidden="true"` 才移出焦點，導致焦點殘留於 `#role-choice-confirm` 等已隱藏彈窗按鈕上。
-  - **修改目標**：先移出焦點並還原至外部可視安全元素，再執行隱藏與 `aria-hidden="true"`。
-  - **改動檔案**：`js/ui/ui_modals.js`。
-- **[`1a10063`](https://github.com/boychan1231/Eaten-into-Memory/commit/1a10063) `fix(styles)`: 移除無效本地字型與過期 `gstatic` 連結**
-  - **問題原因**：`file://` 本機開啟時因引用不存在的 `fonts/Cinzel-VariableFont*.ttf` 與失效 `woff2` 連結而在 Console 產生 3 筆 404／`ERR_FILE_NOT_FOUND` 報錯。
-  - **修改目標**：清零本機 `file://` 開啟時的 Console 錯誤。
-  - **改動檔案**：`styles/style.css`, `styles/modern.css`。
-- **[`c920ab9`](https://github.com/boychan1231/Eaten-into-Memory/commit/c920ab9) `fix(tutorial)` / [`439e4ce`](https://github.com/boychan1231/Eaten-into-Memory/commit/439e4ce) `fix(tutorial)`: 修復教學指南同階段誤清空、圖層倒置、橫屏截斷與行動狀態列左溢**
-  - **問題原因**：(1) 同階段重複 `updateUI()` 觸發 `clearTutorialPointers()` 秒殺剛顯示的單次教學；(2) `.tutorial-spotlight` 層級（7010）高於 `.tutorial-tooltip`（7000）；(3) 橫屏 `max-height: 120px` 截斷長文與導覽列；(4) 行動端 `.human-stats-row` 的 `justify-content: center` 將左側按鈕推至負座標。
-  - **修改目標**：導入 `activeTutorialContext` 階段保護、校正 z-index 順序、放寬橫屏高度並改由內容區捲動、改以 `flex-start` 防止左溢。
-  - **改動檔案**：`js/ui/tutorial_mode.js`, `styles/tokens.css`, `styles/style_extras.css`, `styles/modern_hand_responsive.css`。
-- **[`abc85b7`](https://github.com/boychan1231/Eaten-into-Memory/commit/abc85b7) `fix(responsive, css)`: 修正行動裝置橫屏（844×390）操作列寬度溢出並補回比牌動畫**
-  - **問題原因**：橫屏未覆蓋 `style_extras.css` 的 `.hand-controls { width: 100% }`，使 `#human-controls` 寬達 `816px`，將手牌區壓扁至 `16px` 並把 `#next-step-btn` 推出螢幕外；另 `styles/modern.css` 遺失 `@keyframes clashFooterPulse`。
-  - **修改目標**：橫屏補上 `width: auto !important` 與隱藏 `#action-hint`，補回脈衝動畫，恢復 `npm run audit:mobile` 全數通過。
-  - **改動檔案**：`styles/modern_hand_responsive.css`, `styles/modern.css`。
-- **[`c0e1362`](https://github.com/boychan1231/Eaten-into-Memory/commit/c0e1362) ~ [`7a13047`](https://github.com/boychan1231/Eaten-into-Memory/commit/7a13047) 大規模系統重構與功能升級（21 筆 Commit）**
-  - **修改目標**：CSS 變數驅動與 `!important` 收斂、彈窗 `role="dialog"` 與 Focus Trap、日誌獨立大視窗彈窗、色盲幾何剪影模式、分鐘比牌下移露出小時卡數字、經典版受詛者數值與雙語字典對齊。
-
-### 2026-11-29
-- **[`efa744b`](https://github.com/boychan1231/Eaten-into-Memory/commit/efa744b) `feat(ui)`: 實作方案 1 按鈕職責純粹化**
-  - **問題原因**：出牌階段 `#next-step-btn` 顯示禁用態「請出牌...」，與左上角階段提示燈文案重複。
-  - **修改目標**：出牌／選卡階段隱藏 `#next-step-btn`，結算推進階段隱藏 `#confirm-move-btn`。
-  - **改動檔案**：`styles/modern.css`。
-- **[`f720fc9`](https://github.com/boychan1231/Eaten-into-Memory/commit/f720fc9) `style(modern)`: 抽屜標題列全面套用方案 B、角色狀態項目套用方案 A**
-  - **問題原因**：抽屜展開後膠囊圓角標題列右上角遭外框大圓角（`16px`）裁切遮擋。
-  - **修改目標**：全數抽屜標題列改採一體化頂欄（方案 B），角色狀態子卡片頂部採獨立卡片圓角（方案 A）。
-  - **改動檔案**：`styles/modern.css`。
-- **[`faafa7b`](https://github.com/boychan1231/Eaten-into-Memory/commit/faafa7b) `style(ui)`: 推進遊戲按鈕統一為翡翠金框強調色**
-  - **問題原因**：`modern_hand_responsive.css` 殘留舊版深緋紅 `!important` 規則，覆蓋 `style_extras.css` 導致按鈕改色在行動端回潮。
-  - **修改目標**：跨裝置將 `#confirm-move-btn` 與 `#next-step-btn` 統一為翡翠金框強調色與翡翠金光呼吸動畫。
-  - **改動檔案**：`styles/style_extras.css`, `styles/modern_hand_responsive.css`。
-
-### 2026-12-04
-- **`feat(multiplayer)`: 新增斷線席位恢復、AI 暫時接管、簡單多數決推進投票及 WebSocket 資源限制**
-  - **問題原因**：原多人伺服器在斷線時立即永久移除真人控制器，玩家重連後無法回到原席位；推進下一回合指令沒有投票授權，任何房內連線都可能直接推進；加入房間流程可能先離開舊房間才驗證新房間，造成加入失敗時失去原房間；伺服器亦缺少封包大小、訊息頻率、房間容量及心跳限制。
-  - **修改目標**：提供 60 秒斷線恢復期限與 AI 暫時接管；透過雜湊保存及成功後輪替 Resume Token 恢復原席位；房主斷線即時移交；NEXT_ROUND 採在線真人玩家簡單多數決並支援撤回；補上房號／名稱驗證、WebSocket 16 KB 封包限制、每 10 秒 40 訊息、500 連線、100 房間、每房 5 席及 Ping/Pong 心跳。
-  - **改動檔案**：`server/index.js`, `server/game_engine.js`, `js/ui/ui_online_lobby.js`, `server/test_client.js`, `docs/MULTIPLAYER_PROTOCOL.md`, `docs/CHANGELOG.md`。
-  - **防踩雷決策**：
-    1. 恢復席位不回滾 AI 已完成的遊戲動作，只重新綁定原席位控制器，避免重複出牌或重複結算。
-    2. 斷線保留席位在 60 秒內暫不列入投票門檻；逾時後由 AI 持續控制，舊 Token 失效。
-    3. Token 僅保存 SHA-256 雜湊，恢復成功即輪替，避免舊憑證重播。
-    4. 所有投票資格、門檻與推進結果均由伺服器判定；客戶端僅顯示票數及送出投票／撤回意圖。
-    5. 房間切換先驗證目標房間及容量，再離開原房間，避免無效加入造成原房間席位流失。
-  - **驗證狀態**：GitHub Actions 的 `npm run verify` 已於本次 Commit 通過；另已擴充 `server/test_client.js`，涵蓋單人票不足、撤回投票、雙人通過、斷線 AI 接管、原席位恢復與 Token 輪替，但此 WebSocket 實戰測試尚未連接伺服器執行。
+- **`2c8b469` `fix(ui)`: 修正小視窗分鐘卡比較視窗被手牌區遮擋並新增手機／極矮視窗響應式簡約模式**
+  - **問題原因**：`#minute-clash-overlay` 原嵌於 `z-index: 10` 且 `overflow: hidden` 的 `.clock-panel` 內，導致 `z-index: 60` 的手牌區（`#human-player-area`）必然壓在其上方並截斷卡片；加上硬編碼固定下移 `140px` 且缺乏小螢幕響應式樣式，手機直屏 5 張卡總

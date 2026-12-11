@@ -496,7 +496,7 @@ window.AutoNextRoundTimer = {
         this.stop();
 
         if (!gameState || gameState.gameEnded || gameState.phase !== 'idle') return;
-        if (gameState.waitingMinuteHandChoice || gameState.waitingCursedProtectChoice || gameState.currentRoundAIChoices !== null) return;
+        if (gameState.waitingMinuteHandChoice || gameState.waitingCursedProtectChoice || gameState.waitingAngelProtectChoice || gameState.waitingAngelFlightChoice || gameState.currentRoundAIChoices !== null) return;
         if (gameState.waitingHourChoice || gameState.isPlayingMinuteClash) return;
         if (gameState.roundMarker > 12) return; // 局結束進入結算，不自動推進
 
@@ -938,6 +938,8 @@ const HumanTurnTimeoutGuard = (() => {
         if (gs.currentRoundAIChoices !== null) return `minute:${gs.gameRound}:${gs.roundMarker}`;
         if (gs.waitingHourChoice) return `hour:${gs.gameRound}:${gs.roundMarker}:${gs.nextHourPickerIndex}`;
         if (gs.waitingMinuteHandChoice) return `minAbility:${gs.gameRound}:${gs.roundMarker}`;
+        if (gs.waitingAngelProtectChoice) return `angelProtect:${gs.gameRound}:${gs.roundMarker}`;
+        if (gs.waitingAngelFlightChoice) return `angelFlight:${gs.gameRound}:${gs.roundMarker}`;
         if (gs.waitingCursedProtectChoice) return `cursedProtect:${gs.gameRound}:${gs.roundMarker}`;
         return null;
     }
@@ -986,6 +988,12 @@ const HumanTurnTimeoutGuard = (() => {
         } else if (gs.waitingMinuteHandChoice && typeof handleHumanAbilityChoice === 'function') {
             appLogger.log('[System] 操作逾時，自動略過分針異能。');
             handleHumanAbilityChoice(gs, 'skip');
+        } else if (gs.waitingAngelProtectChoice && typeof handleHumanAngelProtectChoice === 'function') {
+            appLogger.log('[System] 操作逾時，自動略過天使守護。');
+            handleHumanAngelProtectChoice(gs, 'skip');
+        } else if (gs.waitingAngelFlightChoice && typeof handleHumanAngelFlightChoice === 'function') {
+            appLogger.log('[System] 操作逾時，自動略過天使飛翔。');
+            handleHumanAngelFlightChoice(gs, 'skip');
         } else if (gs.waitingCursedProtectChoice && typeof handleHumanCursedProtectChoice === 'function') {
             appLogger.log('[System] 操作逾時，自動略過受詛者保護。');
             handleHumanCursedProtectChoice(gs, 'skip');

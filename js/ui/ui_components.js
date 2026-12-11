@@ -375,9 +375,15 @@ function updateNextStepButton(gameState, flags) {
         return; // 直接返回，不執行下方的 disable 邏輯
     }
 
-    if (gameState.waitingCursedProtectChoice) {
+    if (gameState.waitingAngelProtectChoice) {
         nextStepBtn.disabled = true;
-        nextStepBtn.textContent = '請選擇是否消耗護盾保護 0 GP 時魔...';
+        nextStepBtn.textContent = '請選擇是否發動天使守護（1 MP + 扣 1 GP）...';
+    } else if (gameState.waitingAngelFlightChoice) {
+        nextStepBtn.disabled = true;
+        nextStepBtn.textContent = '請選擇天使「飛翔」目標格...';
+    } else if (gameState.waitingCursedProtectChoice) {
+        nextStepBtn.disabled = true;
+        nextStepBtn.textContent = '請選擇是否消耗護盾守護已鎖定珍貴格 0 GP 時魔...';
     } else if (gameState.waitingSinPreRoundDiscard) {
         nextStepBtn.disabled = true;
         nextStepBtn.textContent = '請選擇開局棄牌（最低或最高）...';

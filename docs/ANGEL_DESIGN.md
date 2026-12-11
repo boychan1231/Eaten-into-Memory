@@ -1,9 +1,10 @@
-# 《蝕入記憶》(Eaten into Memory) — 天使角色與受詛者守護改版正式設計規格書
+# 《蝕入記憶》(Eaten into Memory) — 天使角色、受詛者守護與時針新能力正式設計規格書
 
 > **狀態**：正式定案規格（已由設計者於 2026-12-11 完成全數規則拍板，待進入程式實作）  
 > **適用範圍**：
 > - **天使完整規則**：`5P_ANGEL` 模式（1 時之惡 + 1 受詛者 + 2 幼體時魔 + 1 天使）
 > - **受詛者守護改版**：標準 `5P` 模式與 `5P_ANGEL` 模式**同步套用**
+> - **時針（時魔）新能力**：**全模式適用**（`3P` / `4P` / `5P` / `5P_ANGEL` 只要有時針皆可使用）
 > - **尚未變更程式碼**：本文件作為後續實作（核心邏輯、AI、UI、線上協議、中英文語系、自動化驗證與 `docs/GAMEPLAY.md` 同步）之唯一權威規格基準。
 
 ---
@@ -104,9 +105,9 @@
 
 | 未被選擇的指針 | 覺醒能力名稱 | 具體效果 | 封鎖時行為 |
 | :---: | :--- | :--- | :--- |
-| **時針** | **被動【預知牌庫】** | 每回合自動查看小時卡牌庫（`hourDeck`）頂端的**下一張小時卡**，不消耗 MP。 | 預知資訊失效（隱藏／顯示已封鎖）。 |
+| **時針** | **被動【預知牌庫】＋【頂牌移底】** | 1. 每回合自動查看小時卡牌庫（`hourDeck`）頂端的**下一張小時卡**，不消耗 MP。<br>2. 複製時針「**頂牌移至底部**」能力：可將小時卡牌庫頂牌移至牌庫底，每回合限用 2 次（第 1 次消耗 **1 MP**，第 2 次消耗 **2 MP**）。 | 預知資訊失效（隱藏／顯示已封鎖），且無法發動頂牌移底。 |
 | **分針** | **【飛翔強化】** | 解鎖「飛翔」的**逆時針移動**與**跨 1 格的不連接小時格**（順／逆時針 `±1` 格消耗 **1 MP**，例如 `6 → 5 / 7`；順／逆時針跨 1 格 `±2` 多消耗 1 MP、共 **2 MP**，例如 `6 → 4 / 8`），其餘條件不變。 | 飛翔整體遭封鎖，無法發動。 |
-| **秒針** | **【明／暗標切換】** | 出牌階段可自由選擇以**明標**（0 MP，依原流程先公開）或**暗標**（消耗 **1 MP**，與其他角色一同暗拍）打出分鐘卡。 | 無法選擇暗標，強制回到明標出牌。 |
+| **秒針** | **【明／暗標切換】＋【1/60 轉換】** | 1. 出牌階段可自由選擇以**明標**（0 MP，依原流程先公開）或**暗標**（消耗 **1 MP**，與其他角色一同暗拍）打出分鐘卡。<br>2. 複製秒針「**1 / 60 分鐘卡轉換**」能力：消耗 **1 MP**，將手牌中的 `1` 當作 `60` 或將 `60` 當作 `1` 打出。 | 無法選擇暗標（強制明標），且無法發動 1/60 轉換。 |
 
 ---
 
@@ -129,14 +130,30 @@
 
 ---
 
-## 六、單回合完整執行時序總圖（`5P_ANGEL`）
+## 六、時針（時魔）新能力：頂牌置換（全模式適用）
+
+| 項目 | 規格定義 |
+| :--- | :--- |
+| **適用模式** | **全模式適用**（`3P` / `4P` / `5P` / `5P_ANGEL`，只要場上存在已進化為「時針」的時魔皆可使用）。 |
+| **既有能力保留** | 原被動「預知牌庫」與主動「頂牌移至底部」（1 MP / 2 MP，每回合限 2 次）**全數保留**。 |
+| **發動時機** | **新小時卡打出前**（每回合新小時卡尚未翻出放置至鐘面之前的出牌前決策階段）。 |
+| **每回合次數** | 每回合限用 **1 次**。 |
+| **代價** | 消耗 **3 MP**。 |
+| **發動前提** | 1. 時針未離局、已在鐘面上站立於有效刻度，且所身處的小時卡**未被鎖定**（非已鎖定珍貴卡）。<br>2. 小時卡牌庫（`hourDeck`）仍有牌可換（非空）。<br>3. 當前 `MP >= 3`，且當回合未被時之惡「能力封鎖」。 |
+| **效果** | 1. 將時針所身處的未鎖定小時卡與小時卡牌庫頂牌**直接交換**（原腳下小時卡放回牌庫頂，原牌庫頂小時卡放置至鐘面對應刻度上）。<br>2. 時針同步移動至**新的小時卡位置**上（`currentClockPosition` 更新為新小時卡刻度）。<br>3. 若換上鐘面的新小時卡為珍貴卡，**交換當下不立即觸發珍貴卡鎖定**；但若受詛者剛好位於該新小時卡的刻度上且**該回合沒有移動離開**，則於**回合結束時**該張珍貴小時卡仍會被鎖定。 |
+
+---
+
+## 七、單回合完整執行時序總圖（`5P_ANGEL`）
 
 ```text
-回合開始
-  ├─ [時針覺醒] 若未被封鎖，向天使揭露小時卡牌庫頂下一張小時卡
+回合開始（新小時卡打出前）
+  ├─ [時針時魔 / 時針覺醒天使] 若未被封鎖，自動揭露小時卡牌庫頂下一張小時卡
+  ├─ [時針時魔] 若未封鎖：可發動「頂牌移至底部」（1/2 MP，限 2 次）或「頂牌置換」（3 MP，限 1 次，換腳下未鎖定卡並移至新位置；珍貴卡當下不鎖，若受詛者留在該格未移動則回合結束時鎖定）
+  └─ [時針覺醒天使] 若未封鎖：可發動「頂牌移至底部」（1/2 MP，限 2 次）
   ▼
 階段 1A：天使出牌決策（若天使未離局）
-  ├─ [秒針覺醒且未被封鎖] 可選 0 MP 明標 或 1 MP 暗標
+  ├─ [秒針覺醒且未被封鎖] 可選 0 MP 明標 或 1 MP 暗標；手牌含 1/60 時可花 1 MP 轉換打出
   ├─ 若選明標（預設）：公開天使分鐘卡數值
   └─ 若選暗標：扣 1 MP，覆蓋不公開
   ▼
@@ -149,7 +166,7 @@
   ├─ 幼體時魔進化判定 → 若兩位時魔皆已進化，天使立即獲得未選指針覺醒能力
   └─ 受詛者珍貴卡鎖定判定
   ▼
-階段 4：放牌後異能（時針／分針／時之惡等）
+階段 4：放牌後異能（分針／時之惡等）
   ▼
 階段 5：處決與吞噬結算
   ├─ 5.1 計算本回合受罰名單（playersToDeduct）與本回合處決刻度清單
@@ -171,11 +188,11 @@
 
 ---
 
-## 七、後續實作影響檔案清單（供規劃參考）
+## 八、後續實作影響檔案清單（供規劃參考）
 
 待確認啟動實作時，須同步涵蓋以下模組並遵守「零建置雙擊即玩、`classic.html` 相容、中英文鍵值 100% 對齊」底線：
 - **核心邏輯**：[`js/core/config.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/config.js)、[`js/core/game_setup.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/game_setup.js)、[`js/core/game.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/game.js)、[`js/core/penalty.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/penalty.js)、[`js/core/abilities.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/abilities.js)、[`js/core/review_stats.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/review_stats.js)、[`js/core/save_code.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/save_code.js)
-- **AI 決策**：[`js/core/ai_engine.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/ai_engine.js)（天使明／暗標、飛翔、守護、時針預知決策；其餘角色讀取天使明牌）
+- **AI 決策**：[`js/core/ai_engine.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/ai_engine.js)（天使明／暗標、飛翔、守護、覺醒能力決策；時針 3 MP 頂牌置換決策；其餘角色讀取天使明牌）
 - **UI 與雙入口**：[`js/ui/ui.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui.js)、[`js/ui/ui_components.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_components.js)、[`js/ui/ui_panel_abilities.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_panel_abilities.js)、[`js/ui/ui_settlement.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_settlement.js)、[`js/modern/modern_board.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/modern/modern_board.js)、[`index.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/index.html)、[`classic.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/classic.html)
 - **雙語語系與說明文件**：[`locales/zh-TW.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/locales/zh-TW.js)、[`locales/en-US.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/locales/en-US.js)、[`docs/GAMEPLAY.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/GAMEPLAY.md)、[`docs/GAME_MANUAL.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/GAME_MANUAL.md)、[`docs/CHANGELOG.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/CHANGELOG.md)
-- **自動化驗證**：於 [`scripts/checks/`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks) 補齊天使規則與受詛者守護改版回歸測試。
+- **自動化驗證**：於 [`scripts/checks/`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks) 補齊天使規則、受詛者守護改版與時針頂牌置換回歸測試。

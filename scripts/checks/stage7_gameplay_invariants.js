@@ -96,7 +96,8 @@ export function stage7GameplayInvariantTest() {
                 assert.equal(player.currentClockPosition, null, `${mode} 純競標玩家開局不得預先佔據鐘面`);
                 assert.equal(player.type, 'pure', `${mode} 玩家類型必須為 pure`);
             } else {
-                assert.equal(player.mana, player.gearCards, `${mode} 玩家初始 MP 必須等於初始 GP`);
+                const expectedInitMp = player.type === '天使' ? player.gearCards * 2 : player.gearCards;
+                assert.equal(player.mana, expectedInitMp, `${mode} 玩家 ${player.id} 初始 MP 必須等於預期開局 MP 上限`);
             }
         }
 

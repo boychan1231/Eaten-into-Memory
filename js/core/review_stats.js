@@ -136,13 +136,14 @@
         return (player.hourCards || []).some(c => c.number === num && c.isPrecious);
     }
 
-    // MP 上限取開局齒輪數（roundStartGearCards；舊存檔／舊測試資料缺失時退回當時 gearCards）。
+    // MP 上限取開局齒輪數（天使為開局齒輪數 × 2；舊存檔／舊測試資料缺失時退回當時 gearCards）。
     function getMpCap(player) {
         if (!player) return 0;
 
         const base = (typeof player.roundStartGearCards === 'number') ? player.roundStartGearCards : player.gearCards;
+        const multiplier = player.type === '天使' ? 2 : 1;
 
-        return Math.max(0, Math.floor(base || 0));
+        return Math.max(0, Math.floor(base || 0) * multiplier);
     }
 
     // 在能力發動點旁邊記一筆。只記人類玩家；AI、連線代管（已提前 return）不會進到這裡。

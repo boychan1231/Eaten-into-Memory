@@ -131,6 +131,7 @@ window.GAME_DATA = {
     // 能力消耗與參數設定 (集中管理平衡數值)
     ABILITY_COSTS: {
         TIME_HAND_MOVE: 1,          // 時針：移牌到底部
+        HOUR_HAND_SWAP_TOP: 3,      // 時針：頂牌置換（腳下未鎖定小時卡與牌庫頂牌交換）
         MINUTE_HAND_MOVE: 2,        // 分針：移動至相鄰有牌小時格（全模式統一 2 MP）
         MINUTE_HAND_MOVE_3P: 2,     // 保留相容鍵名，全模式統一 2 MP
         SECOND_HAND_SELECT: 3,      // 秒針：二選一 (5P)
@@ -139,7 +140,11 @@ window.GAME_DATA = {
         SIN_PULL: 2,                // 時之惡：惡之牽引
         SIN_SEAL: 3,                // 時之惡：全場封印
         YOUNG_SHIELD: 3,            // 幼體：護盾
-        CURSED_SHIELD_UP: 3         // 受詛者：消耗 MP 補盾 (+2)
+        CURSED_SHIELD_UP: 3,        // 受詛者：消耗 MP 補盾 (+2)
+        ANGEL_GUARDIAN: 1,          // 天使：守護同格時魔或受詛者（1 MP + 扣 1 GP）
+        ANGEL_FLIGHT_BASE: 1,       // 天使：飛翔移動 1 格
+        ANGEL_FLIGHT_CROSS: 2,      // 天使：分針覺醒跨 1 格飛翔（1 + 1 MP）
+        ANGEL_SECRET_BID: 1         // 天使：秒針覺醒選擇暗標打出分鐘卡
     },
 
     // ✅ 小時卡珍貴配置 (幼年 1、少年 4、青年 4、中年 3、死亡 0；共 12 張珍貴卡，1~12 每刻度恰好 1 張)

@@ -259,13 +259,46 @@ function attemptRoleUpgrade(player, gameState) {
 	
 	// ✅ 新增：進化歸還卡片後，檢查是否有卡片落到了受詛者腳下
     checkAndLockPreciousCards(gameState);
+
+    // ✅ 新增：5P_ANGEL 兩位時魔皆進化完成時，觸發天使覺醒（繼承唯一未選指針，跨局保留）
+    checkAndTriggerAngelAwakening(gameState);
 	
     return true;
+}
+
+// 檢查 5P_ANGEL 兩位時魔是否皆已進化，若是則讓天使繼承唯一未被選擇的第 3 根指針（跨局保留）
+function checkAndTriggerAngelAwakening(gameState) {
+    if (!gameState || gameState.gameMode !== '5P_ANGEL') return null;
+    const angel = (gameState.players || []).find(p => p.type === '天使');
+    if (!angel || angel.angelAwakening) return angel ? angel.angelAwakening : null;
+
+    const demons = (gameState.players || []).filter(p => p.type === '時魔');
+    if (demons.length < 2) return null;
+
+    const allEvolved = demons.every(d => AVAILABLE_ROLES.includes(d.roleCard));
+    if (!allEvolved) return null;
+
+    const chosenRoles = new Set(demons.map(d => d.roleCard));
+    const unchosenRole = AVAILABLE_ROLES.find(r => !chosenRoles.has(r)) || null;
+    if (!unchosenRole) return null;
+
+    angel.angelAwakening = unchosenRole;
+    if (typeof window !== 'undefined' && window.gameAudio && typeof window.gameAudio.playEvolve === 'function') {
+        window.gameAudio.playEvolve();
+    }
+    const detailMap = {
+        '時針': '被動【預知牌庫】＋【頂牌移至底部】',
+        '分針': '【飛翔強化】（解鎖逆時針與跨 1 格移動）',
+        '秒針': '【明／暗標切換】＋【1/60 轉換】'
+    };
+    appLogger.log(`✦【天使覺醒】兩位時魔皆已進化，${angel.name} 繼承未選指針「${unchosenRole}」，獲得${detailMap[unchosenRole] || unchosenRole}！`);
+    return unchosenRole;
 }
 
 // 為了讓 UI 使用條件檢查函式，掛載到 window (如果是瀏覽器環境)
 if (typeof window !== 'undefined') {
     window.checkEvolutionCondition = checkEvolutionCondition;
+    window.checkAndTriggerAngelAwakening = checkAndTriggerAngelAwakening;
     window.AVAILABLE_ROLES = AVAILABLE_ROLES;
 }
 
@@ -276,12 +309,19 @@ function tryDelegateOnlineAbility(gameState, ability) {
     return Boolean(window.OnlineLobbyClient.sendAction({ type: 'USE_ABILITY', ability }));
 }
 
-// === 時針能力：頂牌放到底 (1 MP 消耗) ===
+// === 時針能力（含時針覺醒天使）：頂牌放到底 (1 MP / 第 2 次 2 MP) ===
 function hourHandMoveTopToBottom(gameState, playerId) {
     const delegated = tryDelegateOnlineAbility(gameState, 'HOUR_HAND_BOTTOM');
     if (delegated !== null) return delegated;
     const player = gameState.players.find(p => p.id === playerId);
-    if (!player) return false;
+    if (!player || player.isEjected) return false;
+
+    const canUseTopToBottom = (player.roleCard === '時針') || (player.type === '天使' && player.angelAwakening === '時針');
+    if (!canUseTopToBottom) return false;
+    if (gameState.abilityMarker) {
+        console.warn("能力遭到封鎖，無法發動頂牌移至底部。");
+        return false;
+    }
 
     // 1. 計算當前是第幾次使用 (0=尚未, 1=已用一次)
     const moveCount = player.hourHandMoveCount || 0;
@@ -327,7 +367,8 @@ function hourHandMoveTopToBottom(gameState, playerId) {
     }
 
     const logSuffix = (player.hourHandMoveCount === 1) ? " (可再消耗 2 MP 發動一次)" : " (次數已達上限)";
-    appLogger.log(`⧖【時針能力】${player.name} 消耗 ${currentCost} MP，將頂牌 (${topCard.number}${topCard.isPrecious ? '★' : ''}) 移至底部。${logSuffix}`);
+    const abilityTag = player.type === '天使' ? '天使覺醒·時針' : '時針能力';
+    appLogger.log(`⧖【${abilityTag}】${player.name} 消耗 ${currentCost} MP，將頂牌 (${topCard.number}${topCard.isPrecious ? '★' : ''}) 移至底部。${logSuffix}`);
 
     // M3-1：結構化記錄（頂牌移底不改變落子位置，避險判定上不會因此計入）。
     if (typeof window !== 'undefined' && window.ReviewStats) {
@@ -345,9 +386,105 @@ function hourHandMoveTopToBottom(gameState, playerId) {
     return true;
 }
 
+// === 時針新能力：頂牌置換（3 MP，新小時卡打出前，每回合限 1 次，全模式適用）===
+function canUseHourHandSwapTopCard(gameState, player) {
+    if (!gameState || !player || player.isEjected) return false;
+    const abilitiesEnabled = typeof GAME_CONFIG !== 'undefined'
+        ? Boolean(GAME_CONFIG.enableAbilities)
+        : Boolean(window?.GAME_CONFIG?.enableAbilities);
+    if (!abilitiesEnabled) return false;
+    if (player.roleCard !== '時針' || player.type !== '時魔') return false;
+    if (gameState.abilityMarker || player.hourHandSwapUsed) return false;
+
+    const cost = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.HOUR_HAND_SWAP_TOP) || 3;
+    if ((player.mana || 0) < cost) return false;
+    if (typeof player.currentClockPosition !== 'number') return false;
+    if (!Array.isArray(gameState.hourDeck) || gameState.hourDeck.length < 1) return false;
+
+    const currentSpot = (gameState.clockFace || []).find(s => s.position === player.currentClockPosition);
+    if (!currentSpot || !Array.isArray(currentSpot.cards) || currentSpot.cards.length === 0) return false;
+    // 所身處的小時卡須存在至少 1 張未鎖定的小時卡
+    return currentSpot.cards.some(c => c && !c.isLocked);
+}
+
+function hourHandSwapTopCard(gameState, playerId) {
+    const delegated = tryDelegateOnlineAbility(gameState, 'HOUR_HAND_SWAP_TOP');
+    if (delegated !== null) return delegated;
+    const player = (gameState?.players || []).find(p => p.id === playerId);
+    if (!canUseHourHandSwapTopCard(gameState, player)) return false;
+
+    const cost = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.HOUR_HAND_SWAP_TOP) || 3;
+    const oldPos = player.currentClockPosition;
+    const currentSpot = gameState.clockFace.find(s => s.position === oldPos);
+
+    // 找出該格最上層的未鎖定小時卡
+    let swapIdx = -1;
+    for (let i = currentSpot.cards.length - 1; i >= 0; i--) {
+        if (currentSpot.cards[i] && !currentSpot.cards[i].isLocked) {
+            swapIdx = i;
+            break;
+        }
+    }
+    if (swapIdx === -1) return false;
+
+    const _reviewMpBefore = player.mana;
+    const _reviewWasTarget = (typeof window !== 'undefined' && window.ReviewStats)
+        ? window.ReviewStats.isPenaltyTarget(gameState, player.id) : false;
+
+    const [swappedOutCard] = currentSpot.cards.splice(swapIdx, 1);
+    const newTopCard = gameState.hourDeck.pop();
+    // 原腳下小時卡放回牌庫頂
+    gameState.hourDeck.push(swappedOutCard);
+
+    // 新小時卡放置至鐘面對應刻度（珍貴卡放上層，普通放下層）
+    const targetSpot = gameState.clockFace.find(s => s.position === newTopCard.number);
+    if (targetSpot) {
+        if (newTopCard.isPrecious) targetSpot.cards.push(newTopCard);
+        else targetSpot.cards.unshift(newTopCard);
+    }
+
+    // 時針同步移動至新小時卡位置，扣除 3 MP 並標記本回合已使用
+    player.currentClockPosition = newTopCard.number;
+    player.mana -= cost;
+    player.hourHandSwapUsed = true;
+
+    // 換上珍貴卡當下不立即鎖定；若受詛者剛好在該格且本回合未移動，於回合結束時再鎖定
+    if (newTopCard.isPrecious) {
+        if (!Array.isArray(gameState.pendingDeferredPreciousLocks)) {
+            gameState.pendingDeferredPreciousLocks = [];
+        }
+        const sczPlayer = (gameState.players || []).find(p => p.type === '受詛者' && !p.isEjected);
+        gameState.pendingDeferredPreciousLocks.push({
+            position: newTopCard.number,
+            card: newTopCard,
+            sczWasOnSpot: Boolean(sczPlayer && sczPlayer.currentClockPosition === newTopCard.number),
+            sczMovedThisTurn: false
+        });
+    }
+
+    if (window.gameAudio) window.gameAudio.playAbility();
+    appLogger.log(`⧖【時針頂牌置換】${player.name} 消耗 ${cost} MP，將 ${oldPos} 號未鎖定小時卡與牌庫頂牌 (${newTopCard.number}${newTopCard.isPrecious ? '★' : ''}) 交換，並移動至位置 ${newTopCard.number}！`);
+
+    if (typeof window !== 'undefined' && window.ReviewStats) {
+        window.ReviewStats.recordAbility(gameState, {
+            playerId: player.id, abilityId: 'hour_hand_swap_top', mpCost: cost,
+            mpBefore: _reviewMpBefore, mpAfter: player.mana,
+            mpMax: window.ReviewStats.getMpCap(player),
+            posBefore: oldPos,
+            posAfter: newTopCard.number,
+            wasPenaltyTargetBefore: _reviewWasTarget,
+            gotPrecious: !!newTopCard.isPrecious
+        });
+    }
+
+    return true;
+}
+
 // 掛載至 window
 if (typeof window !== 'undefined') {
     window.hourHandMoveTopToBottom = hourHandMoveTopToBottom;
+    window.canUseHourHandSwapTopCard = canUseHourHandSwapTopCard;
+    window.hourHandSwapTopCard = hourHandSwapTopCard;
 }
 
 //時之惡能力
@@ -494,7 +631,8 @@ function canUseSecondHandSwap(gameState, player, fromValue, toValue) {
     const abilitiesEnabled = typeof GAME_CONFIG !== 'undefined'
         ? Boolean(GAME_CONFIG.enableAbilities)
         : Boolean(window?.GAME_CONFIG?.enableAbilities);
-    if (!abilitiesEnabled || player.roleCard !== '秒針') return false;
+    const isSecondHandOrAwakenedAngel = (player.roleCard === '秒針') || (player.type === '天使' && player.angelAwakening === '秒針');
+    if (!abilitiesEnabled || !isSecondHandOrAwakenedAngel) return false;
     if (gameState.abilityMarker || player.specialAbilityUsed) return false;
     const cost = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SWAP) || 1;
     if ((player.mana || 0) < cost) return false;
@@ -503,7 +641,7 @@ function canUseSecondHandSwap(gameState, player, fromValue, toValue) {
 }
 
 // ============================================================================
-// 6. 受詛者能力：出牌前消耗 3 MP 讓自身護盾 +1（每回合限一次）
+// 6. 受詛者能力：出牌前消耗 3 MP 讓自身護盾 +2（每回合限一次）
 // ============================================================================
 function activateCursedShieldAbility(gameState, playerId) {
     if (!gameState || !GAME_CONFIG.enableAbilities) return false;
@@ -554,10 +692,110 @@ function activateCursedShieldAbility(gameState, playerId) {
     return true;
 }
 
-// 掛載到 window
+// ============================================================================
+// 7. 天使能力：「飛翔」（最後位移動，階段 5 處決之後、回合結束前）
+//    基礎：順時針 +1 格 (1 MP)
+//    分針覺醒：解鎖順／逆時針 ±1 格 (1 MP) 與跨 1 格 ±2 格 (2 MP)
+// ============================================================================
+function getAngelFlightTargets(gameState, angel) {
+    if (!gameState || !angel || angel.isEjected || angel.type !== '天使') return [];
+    const abilitiesEnabled = typeof GAME_CONFIG !== 'undefined'
+        ? Boolean(GAME_CONFIG.enableAbilities)
+        : Boolean(window?.GAME_CONFIG?.enableAbilities);
+    if (!abilitiesEnabled || gameState.abilityMarker) return [];
+    if (angel.angelFlightUsedThisTurn) return [];
+    if (typeof angel.currentClockPosition !== 'number') return [];
+
+    const pos = angel.currentClockPosition;
+    const penaltySet = new Set(Array.isArray(gameState.lastTurnPenaltyPositions) ? gameState.lastTurnPenaltyPositions : []);
+    const isMinuteAwakened = angel.angelAwakening === '分針';
+    const baseCost = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.ANGEL_FLIGHT_BASE) || 1;
+    const crossCost = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.ANGEL_FLIGHT_CROSS) || 2;
+
+    const candidates = isMinuteAwakened
+        ? [
+            { delta: 1, cost: baseCost },
+            { delta: -1, cost: baseCost },
+            { delta: 2, cost: crossCost },
+            { delta: -2, cost: crossCost }
+        ]
+        : [
+            { delta: 1, cost: baseCost }
+        ];
+
+    const results = [];
+    for (const cand of candidates) {
+        if ((angel.mana || 0) < cand.cost) continue;
+        const targetPos = ((pos - 1 + cand.delta + 12) % 12) + 1;
+        if (penaltySet.has(targetPos)) continue;
+        const spot = (gameState.clockFace || []).find(s => s.position === targetPos);
+        if (!spot || !Array.isArray(spot.cards) || spot.cards.length === 0) continue;
+        results.push({
+            position: targetPos,
+            cost: cand.cost,
+            delta: cand.delta
+        });
+    }
+    return results;
+}
+
+function activateAngelFlight(gameState, playerId, targetPos) {
+    if (!gameState) return false;
+    const angel = (gameState.players || []).find(p => p.id === playerId && p.type === '天使' && !p.isEjected);
+    if (!angel) return false;
+
+    const targets = getAngelFlightTargets(gameState, angel);
+    const chosen = targets.find(t => t.position === Number(targetPos));
+    if (!chosen) return false;
+
+    const oldPos = angel.currentClockPosition;
+    const _reviewMpBefore = angel.mana;
+    angel.mana -= chosen.cost;
+    angel.currentClockPosition = chosen.position;
+    angel.angelFlightUsedThisTurn = true;
+
+    if (window.gameAudio) window.gameAudio.playAbility();
+    const dirLabel = chosen.delta > 0 ? '順時針' : '逆時針';
+    const stepLabel = Math.abs(chosen.delta) === 2 ? '跨 1 格' : '1 格';
+    appLogger.log(`✦【天使飛翔】${angel.name} 消耗 ${chosen.cost} MP，${dirLabel}移動${stepLabel}：位置 ${oldPos} ➔ ${chosen.position}（不觸發珍貴卡鎖定）。`);
+
+    if (typeof window !== 'undefined' && window.ReviewStats) {
+        window.ReviewStats.recordAbility(gameState, {
+            playerId: angel.id, abilityId: 'angel_flight', mpCost: chosen.cost,
+            mpBefore: _reviewMpBefore, mpAfter: angel.mana,
+            mpMax: window.ReviewStats.getMpCap(angel),
+            posBefore: oldPos,
+            posAfter: chosen.position,
+            wasPenaltyTargetBefore: false,
+            gotPrecious: false
+        });
+    }
+    return true;
+}
+
+// 回合結束時檢核時針「頂牌置換」換上的珍貴卡：若受詛者剛好在該格且整回合未移動，則於回合結束時鎖定
+function resolveDeferredPreciousLocks(gameState) {
+    if (!gameState || !Array.isArray(gameState.pendingDeferredPreciousLocks) || gameState.pendingDeferredPreciousLocks.length === 0) {
+        return;
+    }
+    const sczPlayer = (gameState.players || []).find(p => p.type === '受詛者' && !p.isEjected);
+    gameState.pendingDeferredPreciousLocks.forEach(item => {
+        if (!item || !item.card || item.card.isLocked) return;
+        if (sczPlayer && item.sczWasOnSpot && !item.sczMovedThisTurn && sczPlayer.currentClockPosition === item.position) {
+            item.card.isLocked = true;
+            appLogger.log(`◈【受詛者】回合結束時仍停留於置換上來的珍貴小時卡 [${item.card.number}★] 格上，觸發鎖定！`);
+        }
+    });
+    gameState.pendingDeferredPreciousLocks = [];
+}
+
+// 掛載至 window
 if (typeof window !== 'undefined') {
     window.activateSinSealAbility = activateSinSealAbility;
     window.isMinuteCardPlayedInGame = isMinuteCardPlayedInGame;
     window.canUseSecondHandSwap = canUseSecondHandSwap;
     window.activateCursedShieldAbility = activateCursedShieldAbility;
+    window.getAngelFlightTargets = getAngelFlightTargets;
+    window.activateAngelFlight = activateAngelFlight;
+    window.resolveDeferredPreciousLocks = resolveDeferredPreciousLocks;
 }
