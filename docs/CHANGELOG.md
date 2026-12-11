@@ -158,6 +158,11 @@
   - **問題原因**：「抵免傷害」唯一對應的能力是幼體絕境防禦，但那是被動自動觸發、已明確排除；排除後沒有其他自我抵免主動能力，分類一直留空。
   - **修改目標**：避險定義只剩兩種：進鐘面後離開受罰位置（分針跳格）與改變出牌（秒針 S1/S2）；S1/S2 判定與幼體絕境防禦不動。
   - **改動檔案**：`js/core/review_stats.js`、`docs/CHANGELOG.md`。
+- **`fix(hour-hand)`: 時針「頂牌置換」與「頂牌移至底部」改為每回合互斥，只能使用其中一個**
+  - **問題原因**：兩個主動能力原本獨立計數（頂牌置換用 `hourHandSwapUsed` 旗標、頂牌移至底部用 `hourHandMoveCount` 計數器），同一回合可以連續發動，AI 也會先評估頂牌置換再評估頂牌移底，單回合可連續消耗 4–6 MP，與「每回合只能選其中一個」的規則決定不符。
+  - **修改目標**：沿用既有計數做互斥、不新增欄位：`canUseHourHandSwapTopCard` 在本回合已用頂牌移至底部（`hourHandMoveCount > 0`）時回傳不可用；`hourHandMoveTopToBottom` 在本回合已用頂牌置換（`hourHandSwapUsed`）時擋下並提示。頂牌移至底部本身同回合用兩次仍允許；時針覺醒天使只有頂牌移至底部，不受影響。連線對戰伺服器載入同一份 `js/core/abilities.js`，權威判定同步生效。
+  - **改動檔案**：`js/core/abilities.js`（兩處互斥檢查）、`js/ui/ui_panel_abilities.js`（頂牌移底按鈕可用判定與兩按鈕不可用原因標籤）、`scripts/checks/stage4_stress.js`（新增互斥回歸斷言：置換後移底被擋、移底後置換被擋、移底兩次仍允許）、`docs/GAMEPLAY.md`、`docs/ANGEL_DESIGN.md`、`docs/CHANGELOG.md`。
+  - **驗證結果**：本次未在本機執行 `node --check`、Stage 4 或 `npm run verify`（執行環境限制，未授權處理 repo 複本）；改動以逐段核對 diff 為準，待 GitHub Actions CI 與本機 `npm run verify` 確認。
 
 ### 2026-12-10
 - **`docs(copy)`: 更正遊戲內文案「被吞噬」判定門檻為齒輪 < 0 才出局**

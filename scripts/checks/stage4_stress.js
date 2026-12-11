@@ -546,6 +546,47 @@ export function stage4HeadlessStressTest() {
         guardCtx.resolveDeferredPreciousLocks(swapGs);
         assert.equal(preciousTop3.isLocked, true, '受詛者留在該格未移動時，回合結束應觸發珍貴卡鎖定');
 
+        // 7) 時針「頂牌置換」與「頂牌移至底部」每回合互斥（只能使用其中一個）
+        // 7a) 先用頂牌置換後，頂牌移至底部應被擋下（不扣 MP、不計次數）
+        const mutexSwapGs = guardCtx.initializeGame('5P');
+        const mutexSwapHour = mutexSwapGs.players.find(p => p.id === 'SM_1');
+        mutexSwapHour.roleCard = '時針';
+        mutexSwapHour.mana = 6;
+        mutexSwapHour.currentClockPosition = 11;
+        mutexSwapHour.hourHandSwapUsed = false;
+        mutexSwapHour.hourHandMoveCount = 0;
+        mutexSwapGs.clockFace.find(s => s.position === 11).cards = [
+            { number: 11, ageGroup: '青年', isPrecious: false, isLocked: false }
+        ];
+        mutexSwapGs.hourDeck.push({ number: 3, ageGroup: '少年', isPrecious: false, isLocked: false });
+        assert.equal(guardCtx.hourHandSwapTopCard(mutexSwapGs, mutexSwapHour.id), true, '互斥測試：時針應可先執行頂牌置換');
+        assert.equal(mutexSwapHour.mana, 3, '互斥測試：頂牌置換應消耗 3 MP (6 -> 3)');
+        assert.equal(guardCtx.hourHandMoveTopToBottom(mutexSwapGs, mutexSwapHour.id), false, '互斥：本回合已用頂牌置換後，頂牌移至底部應被擋下');
+        assert.equal(mutexSwapHour.mana, 3, '互斥：被擋下的頂牌移至底部不應扣 MP');
+        assert.equal(mutexSwapHour.hourHandMoveCount, 0, '互斥：被擋下的頂牌移至底部不應計入次數');
+
+        // 7b) 先用頂牌移至底部後，頂牌置換應被擋下；頂牌移至底部本身同回合用兩次仍允許
+        const mutexMoveGs = guardCtx.initializeGame('5P');
+        const mutexMoveHour = mutexMoveGs.players.find(p => p.id === 'SM_1');
+        mutexMoveHour.roleCard = '時針';
+        mutexMoveHour.mana = 6;
+        mutexMoveHour.currentClockPosition = 11;
+        mutexMoveHour.hourHandSwapUsed = false;
+        mutexMoveHour.hourHandMoveCount = 0;
+        mutexMoveGs.clockFace.find(s => s.position === 11).cards = [
+            { number: 11, ageGroup: '青年', isPrecious: false, isLocked: false }
+        ];
+        mutexMoveGs.hourDeck.push({ number: 3, ageGroup: '少年', isPrecious: false, isLocked: false });
+        assert.equal(guardCtx.hourHandMoveTopToBottom(mutexMoveGs, mutexMoveHour.id), true, '互斥測試：時針應可先執行頂牌移至底部');
+        assert.equal(mutexMoveHour.mana, 5, '互斥測試：第一次頂牌移至底部應消耗 1 MP (6 -> 5)');
+        assert.equal(guardCtx.canUseHourHandSwapTopCard(mutexMoveGs, mutexMoveHour), false, '互斥：本回合已用頂牌移至底部後，頂牌置換應不可用');
+        assert.equal(guardCtx.hourHandSwapTopCard(mutexMoveGs, mutexMoveHour.id), false, '互斥：本回合已用頂牌移至底部後，頂牌置換應被擋下');
+        assert.equal(mutexMoveHour.mana, 5, '互斥：被擋下的頂牌置換不應扣 MP');
+        assert.equal(mutexMoveHour.hourHandSwapUsed, false, '互斥：被擋下的頂牌置換不應標記已使用');
+        assert.equal(guardCtx.hourHandMoveTopToBottom(mutexMoveGs, mutexMoveHour.id), true, '互斥只管兩能力之間：頂牌移至底部同回合第二次仍應允許');
+        assert.equal(mutexMoveHour.mana, 3, '互斥測試：第二次頂牌移至底部應消耗 2 MP (5 -> 3)');
+        assert.equal(mutexMoveHour.hourHandMoveCount, 2, '互斥測試：頂牌移至底部同回合應可累計 2 次');
+
         // 種子亂數可重現性驗證
         guardCtx.setRandomSeed(123456);
         const seqA = [guardCtx.getRandom(), guardCtx.getRandom(), guardCtx.getRandomInt(60)];

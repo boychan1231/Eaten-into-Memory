@@ -264,6 +264,7 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
         // 判斷是否可用 (增加 !isAbilityLocked 檢查)
         const canUse = !gameState.gameEnded &&
             !isAbilityLocked &&
+            !humanPlayer.hourHandSwapUsed &&
             humanPlayer.mana >= currentCost &&
             gameState.hourDeck.length > 0 &&
             (!humanPlayer.specialAbilityUsed && moveCount < 2);
@@ -292,6 +293,7 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
             if (!canUse) {
                 let reason = '不可用';
                 if (gameState.gameEnded) reason = '已結束';
+                else if (humanPlayer.hourHandSwapUsed) reason = '已用頂牌置換';
                 else if (humanPlayer.specialAbilityUsed || moveCount >= 2) reason = '本回合已用';
                 else if ((humanPlayer.mana || 0) < currentCost) reason = `MP ${humanPlayer.mana || 0}/${currentCost}`;
                 else if (!Array.isArray(gameState.hourDeck) || gameState.hourDeck.length === 0) reason = '牌庫已空';
@@ -332,6 +334,7 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
                 if (gameState.gameEnded) reason = '已結束';
                 else if (gameState.phase !== 'preMinute') reason = '新小時卡打出前可用';
                 else if (humanPlayer.hourHandSwapUsed) reason = '本回合已用';
+                else if ((humanPlayer.hourHandMoveCount || 0) > 0) reason = '已用頂牌移底';
                 else if ((humanPlayer.mana || 0) < swapTopCost) reason = `MP ${humanPlayer.mana || 0}/${swapTopCost}`;
                 else if (typeof humanPlayer.currentClockPosition !== 'number') reason = '尚未上鐘面';
                 else if (!Array.isArray(gameState.hourDeck) || gameState.hourDeck.length === 0) reason = '牌庫已空';

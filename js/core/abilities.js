@@ -310,6 +310,7 @@ function tryDelegateOnlineAbility(gameState, ability) {
 }
 
 // === 時針能力（含時針覺醒天使）：頂牌放到底 (1 MP / 第 2 次 2 MP) ===
+// 互斥：與「頂牌置換」每回合只能使用其中一個（沿用既有計數判定，不新增欄位）。
 function hourHandMoveTopToBottom(gameState, playerId) {
     const delegated = tryDelegateOnlineAbility(gameState, 'HOUR_HAND_BOTTOM');
     if (delegated !== null) return delegated;
@@ -320,6 +321,11 @@ function hourHandMoveTopToBottom(gameState, playerId) {
     if (!canUseTopToBottom) return false;
     if (gameState.abilityMarker) {
         console.warn("能力遭到封鎖，無法發動頂牌移至底部。");
+        return false;
+    }
+    // 互斥：本回合已用「頂牌置換」者，不得再用「頂牌移至底部」。
+    if (player.hourHandSwapUsed) {
+        console.warn("本回合已使用頂牌置換，頂牌置換與頂牌移至底部每回合只能使用其中一個。");
         return false;
     }
 
@@ -387,6 +393,7 @@ function hourHandMoveTopToBottom(gameState, playerId) {
 }
 
 // === 時針新能力：頂牌置換（3 MP，新小時卡打出前，每回合限 1 次，全模式適用）===
+// 互斥：與「頂牌移至底部」每回合只能使用其中一個（沿用既有計數判定，不新增欄位）。
 function canUseHourHandSwapTopCard(gameState, player) {
     if (!gameState || !player || player.isEjected) return false;
     const abilitiesEnabled = typeof GAME_CONFIG !== 'undefined'
@@ -395,6 +402,8 @@ function canUseHourHandSwapTopCard(gameState, player) {
     if (!abilitiesEnabled) return false;
     if (player.roleCard !== '時針' || player.type !== '時魔') return false;
     if (gameState.abilityMarker || player.hourHandSwapUsed) return false;
+    // 互斥：本回合已用「頂牌移至底部」者，不得再用「頂牌置換」。
+    if ((player.hourHandMoveCount || 0) > 0) return false;
 
     const cost = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.HOUR_HAND_SWAP_TOP) || 3;
     if ((player.mana || 0) < cost) return false;
