@@ -278,7 +278,7 @@
             game_over: {
                 review: {
                     title: 'Final Review',
-                    high_clock_penalty: 'High-position penalties {count} time(s)',
+                    high_clock_penalty: 'High-position penalties {count} time(s){positions}',
                     evaded: 'Escaped danger {count} time(s)',
                     mp: 'Spent {spent} MP, {pct}% on key turns',
                     mp_none: 'No abilities used this game',

@@ -116,6 +116,27 @@ export function stage11AiBehaviorAnalysisTest() {
         assert.equal(observed.abilities['sinSeal | 時之惡'].uses, 1);
         assert.equal(observed.abilities['sinPull | 時之惡'].uses, 1);
         assert.equal(observed.abilities['minuteHandMove | 時魔/分針'].uses, 1);
+
+        // 驗證區分：時針頂牌置換 (hourHandSwapTop)、時針頂牌移底 (hourHandMove) 與時針覺醒天使 (天使/天使)
+        const swapObserved = createBehaviorMetrics();
+        const aiHourSwap = { id: 'AI_HOUR_SWAP', type: '時魔', roleCard: '時針', currentClockPosition: 11, mana: 4, hourHandMoveCount: 0, hourHandSwapUsed: false };
+        const aiAngelHour = { id: 'AI_ANGEL_H', type: '天使', roleCard: '天使', angelAwakening: '時針', currentClockPosition: 5, mana: 3, hourHandMoveCount: 0, hourHandSwapUsed: false };
+        const swapFakeCtx = {
+            getEffectiveHumanPlayerId: () => 'HUMAN',
+            hourHandPreMinuteAI: () => {
+                aiHourSwap.hourHandSwapUsed = true;
+                aiHourSwap.mana -= 3;
+                aiAngelHour.hourHandMoveCount += 1;
+                aiAngelHour.mana -= 1;
+            }
+        };
+        installBehaviorInstrumentation(swapFakeCtx, swapObserved);
+        swapFakeCtx.hourHandPreMinuteAI({ gameMode: '5P_ANGEL', players: [aiHourSwap, aiAngelHour] });
+        assert.equal(swapObserved.abilities['hourHandSwapTop | 時魔/時針'].uses, 1, '時針頂牌置換應獨立計為 hourHandSwapTop');
+        assert.equal(swapObserved.abilities['hourHandSwapTop | 時魔/時針'].mpSpent, 3, '時針頂牌置換應記錄 3 MP');
+        assert.equal(swapObserved.abilities['hourHandMove | 時魔/時針'], undefined, '發動頂牌置換不應誤記為 hourHandMove');
+        assert.equal(swapObserved.abilities['hourHandMove | 天使/天使'].uses, 1, '時針覺醒天使發動頂牌移底應獨立計為 天使/天使');
+        assert.equal(swapObserved.abilities['hourHandMove | 天使/天使'].mpSpent, 1, '時針覺醒天使頂牌移底應記錄 1 MP');
     }
 
 

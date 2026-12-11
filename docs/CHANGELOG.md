@@ -65,6 +65,13 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-11
+- **`feat(review,tests)`: 終局回顧補上被罰數字串、補齊時針邊界斷言與 Stage 11 頂牌置換／覺醒天使口徑區分**
+  - **問題原因**：核對現行 `main` 後確認伺服器 `HOUR_HAND_SWAP_TOP` 與文件開局 GP 上限已關閉，但仍有兩處待補：(1) 時針驗收尚缺 `undefined`／非陣列／無效牌值與資源不足邊界斷言，且 Stage 11 `hourHandPreMinuteAI` 統計包裝器漏計時針覺醒天使且未區分頂牌置換（`hourHandSwapTop`）與頂牌移底（`hourHandMove`）；(2) 終局回顧的整場總計與各局對照表目前只顯示受罰次數，未像每局回顧一樣附上被罰刻度數字串。
+  - **修改目標**：於 Stage 9 補齊時針邊界與資源不足斷言、於 `scripts/balance_report.js` 與 Stage 11 區分 `hourHandSwapTop`／`hourHandMove`／時針覺醒天使統計；於 `js/core/review_stats.js`、`js/ui/ui_settlement.js`、雙語字典與 Stage 12 補齊終局回顧整場與各局被罰數字串；同步微調 `docs/GAMEPLAY.md` 與 `docs/ARCHITECTURE.md` MP 上限說明。
+  - **改動檔案**：`scripts/balance_report.js`、`scripts/checks/stage9_ability_ai.js`、`scripts/checks/stage11_ai_behavior_analysis.js`、`js/core/review_stats.js`、`js/ui/ui_settlement.js`、`locales/zh-TW.js`、`locales/en-US.js`、`scripts/checks/stage12_review_stats.js`、`docs/GAMEPLAY.md`、`docs/ARCHITECTURE.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 終局回顧被罰數字串比照每局回顧格式（` ( 7, 10, 12)`，0 次不加括號），且舊資料無明細陣列時平滑回退空陣列不報錯。
+    2. Stage 11 統計包裝器以 `!item.swapUsed && item.player.hourHandSwapUsed` 優先判別頂牌置換並跳過 `hourHandMove`，精準對應 PR #51 同回合互斥規格。
 - **`feat(ai,tests)`: 完成 Phase 6 項目 12–15（全模式勝利統計口徑核查、秒針二選一搶首選修正與秒針／分針／時針 Stage 9–10 固定情境補齊）**
   - **問題原因**：核查 Phase 6 項目 12–15 後發現：(1) `scripts/balance_report.js` 預設模式缺少 `5P_ANGEL`，且 `summarizeMode()` 對 `5P_ANGEL` 未輪替人類席位、以 `roleCard` 分組導致幼體時魔進化後出場數拆散失真，亦缺出場數欄位與多人／陣營勝率口徑說明；Stage 8 未覆蓋 `5P_ANGEL` 與 `4P`；(2) `js/core/game.js` 秒針 AI 翻牌二選一在場上僅 1 張安全小時卡時仍以第 2 名門檻省大牌，導致唯一安全卡被第 1 名挑走；(3) Stage 9／10 缺少秒針（封鎖、MP 不足、單牌與二選一）、分針（惡之牽引逃生、未挑小時卡、左右皆空）與時針（3 MP 頂牌置換正向／互斥／已鎖定卡／封鎖／空手牌）固定情境。
   - **修改目標**：統一全 7 模式勝利統計口徑與 Stage 8 驗收、修正秒針 AI 翻牌二選一僅 1 張安全卡時的第 1 名門檻判定、補齊 Stage 9／10 秒針／分針／時針固定情境並同步 `docs/IMPROVEMENT_PLAN.md`。

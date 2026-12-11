@@ -711,7 +711,12 @@ function renderGameEndReviewHtml(gs, humanId) {
         const mpSpent = Number(summary.mpSpent) || 0;
         const mpPct = (typeof summary.mpKeyPct === 'number') ? summary.mpKeyPct : null;
 
-        const highClockPenaltyLabel = t('ui.game_over.review.high_clock_penalty', { count: highClockPenaltyCount }) || `高刻度受罰 ${highClockPenaltyCount} 次`;
+        const totalPenaltyDetails = Array.isArray(summary.highClockPenaltyDetails) ? summary.highClockPenaltyDetails : [];
+        const totalPenaltyPositions = totalPenaltyDetails.length > 0
+            ? ` ( ${totalPenaltyDetails.map(d => d.position).join(', ')})`
+            : '';
+        const highClockPenaltyLabel = t('ui.game_over.review.high_clock_penalty', { count: highClockPenaltyCount, positions: totalPenaltyPositions })
+            || `高刻度受罰 ${highClockPenaltyCount} 次${totalPenaltyPositions}`;
         const evadedLabel = t('ui.game_over.review.evaded', { count: evadedCount }) || `成功避險 ${evadedCount} 次`;
         // MP：純競標模式整項隱藏；有花 MP 才顯示比例，否則顯示未發動能力。
         const mpRow = isPure ? '' : `
@@ -731,8 +736,14 @@ function renderGameEndReviewHtml(gs, humanId) {
         const rounds = Array.isArray(summary.rounds) ? summary.rounds : [];
         const tableRows = rounds.map(r => {
             const roundLabel = t('ui.game_over.review.row_round', { round: r.gameRound }) || `第 ${r.gameRound} 局`;
+            const rPenaltyCount = Number(r.highClockPenaltyCount) || 0;
+            const rPenaltyDetails = Array.isArray(r.highClockPenaltyDetails) ? r.highClockPenaltyDetails : [];
+            const rPenaltyPositions = rPenaltyDetails.length > 0
+                ? ` ( ${rPenaltyDetails.map(d => d.position).join(', ')})`
+                : '';
+            const rPenaltyCell = `${rPenaltyCount}${rPenaltyPositions}`;
             const mpCell = isPure ? '' : `<td style="text-align:center;">${(typeof r.mpKeyPct === 'number') ? esc(t('ui.game_over.review.mp_pct', { pct: r.mpKeyPct }) || `${r.mpKeyPct}%`) : '—'}</td>`;
-            return `<tr><td style="text-align:center;">${esc(roundLabel)}</td><td style="text-align:center;">${Number(r.highClockPenaltyCount) || 0}</td><td style="text-align:center;">${Number(r.evadedCount) || 0}</td>${mpCell}</tr>`;
+            return `<tr><td style="text-align:center;">${esc(roundLabel)}</td><td style="text-align:center;">${esc(rPenaltyCell)}</td><td style="text-align:center;">${Number(r.evadedCount) || 0}</td>${mpCell}</tr>`;
         }).join('');
         const tableHtml = rounds.length > 0 ? `
             <div style="margin-top:10px;">

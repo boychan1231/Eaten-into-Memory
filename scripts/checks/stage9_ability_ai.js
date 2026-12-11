@@ -725,6 +725,45 @@ export function stage9AbilityAiTest() {
         assert.equal(sealedHour.currentClockPosition, 12);
         assert.equal(sealedHour.mana, 5);
         assert.equal(sealedHour.hourHandMoveCount, 0);
+
+        // 4. 邊界斷言：undefined、null、非陣列 hand、無效牌值，以及資源不足（MP=0 移底／MP=2 置換）
+        assert.equal(ctx.getHourHandStrategy(undefined), 'balanced', 'undefined 玩家應安全回退 balanced');
+        assert.equal(ctx.getHourHandStrategy(null), 'balanced', 'null 玩家應安全回退 balanced');
+        assert.equal(ctx.getHourHandStrategy({ currentClockPosition: 8, hand: 'not-an-array' }), 'balanced', '非陣列 hand 應安全回退 balanced');
+        assert.equal(ctx.getHourHandStrategy({ currentClockPosition: 8, hand: [null, undefined, { value: NaN }, { value: 'abc' }] }), 'balanced', '僅含無效牌值時應安全回退 balanced');
+        assert.equal(ctx.getHourHandStrategyScore(undefined, 'compete'), null, 'undefined 玩家評分應回傳 null');
+        assert.equal(ctx.getHourHandStrategyScore({ hand: 'not-an-array' }, 'compete'), null, '非陣列 hand 評分應回傳 null');
+        assert.equal(ctx.getHourHandStrategyScore({ hand: [null, { value: NaN }, { value: 'bad' }] }, 'compete'), null, '無效牌值評分應回傳 null');
+
+        // 資源不足：MP=0 不得移底；MP=2 不足 3 MP 不得頂牌置換
+        const noMpHour = {
+            id: 'HOUR_NO_MP', type: '時魔', roleCard: '時針', isEjected: false,
+            currentClockPosition: 12, mana: 0, hourHandMoveCount: 0, hourHandSwapUsed: false, hand: []
+        };
+        const noMpGs = {
+            gameMode: '5P', abilityMarker: false,
+            clockFace: clockFace([3, 12]),
+            hourDeck: [{ number: 12 }],
+            players: [noMpHour, { id: 'HUMAN', type: '時魔', isEjected: false }]
+        };
+        ctx.hourHandPreMinuteAI(noMpGs);
+        assert.equal(noMpHour.hourHandMoveCount, 0, 'MP=0 時不得發動頂牌移底');
+        assert.equal(noMpHour.hourHandSwapUsed, false, 'MP=0 時不得發動頂牌置換');
+
+        const twoMpHour = {
+            id: 'HOUR_TWO_MP', type: '時魔', roleCard: '時針', isEjected: false,
+            currentClockPosition: 11, mana: 2, hourHandMoveCount: 0, hourHandSwapUsed: false, hand: []
+        };
+        const twoMpGs = {
+            gameMode: '5P', abilityMarker: false,
+            clockFace: clockFace([3, 11]),
+            hourDeck: [{ number: 3 }],
+            players: [twoMpHour, { id: 'HUMAN', type: '時魔', isEjected: false }]
+        };
+        ctx.hourHandPreMinuteAI(twoMpGs);
+        assert.equal(twoMpHour.hourHandSwapUsed, false, 'MP=2 不足 3 MP 時不得發動頂牌置換');
+        assert.equal(twoMpHour.currentClockPosition, 11);
+        assert.equal(twoMpHour.mana, 2);
     }
 
     return '5P_ANGEL／5P／4P／3P 特殊能力消耗、封印限制及各角色 AI 情境判斷通過';

@@ -265,12 +265,23 @@ export function installBehaviorInstrumentation(ctx, metrics) {
 
     wrap('hourHandPreMinuteAI', (original, args, receiver) => {
         const gameState = args[0];
-        const before = (gameState?.players || []).filter(p => p.roleCard === '時針' && !p.isEjected)
-            .map(p => ({ player: p, moves: Number(p.hourHandMoveCount) || 0, mana: Number(p.mana) || 0 }));
+        const before = (gameState?.players || [])
+            .filter(p => !p.isEjected && (p.roleCard === '時針' || (p.type === '天使' && p.angelAwakening === '時針')))
+            .map(p => ({
+                player: p,
+                moves: Number(p.hourHandMoveCount) || 0,
+                swapUsed: Boolean(p.hourHandSwapUsed),
+                mana: Number(p.mana) || 0
+            }));
         const result = original.apply(receiver, args);
         for (const item of before) {
-            const used = Math.max(0, (Number(item.player.hourHandMoveCount) || 0) - item.moves);
             const totalSpent = Math.max(0, item.mana - (Number(item.player.mana) || 0));
+            const didSwap = !item.swapUsed && Boolean(item.player.hourHandSwapUsed);
+            if (didSwap) {
+                recordBehaviorAbility(metrics, 'hourHandSwapTop', item.player, totalSpent);
+                continue;
+            }
+            const used = Math.max(0, (Number(item.player.hourHandMoveCount) || 0) - item.moves);
             for (let i = 0; i < used; i++) {
                 const useCost = used === 1 ? totalSpent : (i === 0 ? Math.min(1, totalSpent) : Math.max(0, totalSpent - 1));
                 recordBehaviorAbility(metrics, 'hourHandMove', item.player, useCost);

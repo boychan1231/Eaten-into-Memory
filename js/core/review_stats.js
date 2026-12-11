@@ -354,22 +354,38 @@
         const total = (key) => sorted.reduce((s, r) => s + (Number(r[key]) || 0), 0);
         const mpSpent = total('mpSpent');
         const mpKeySpent = total('mpKeySpent');
-        return {
-            playerId: human ? human.id : (sorted[0].playerId || null),
-            roundsPlayed: sorted.length,
-            highClockPenaltyCount: total('highClockPenaltyCount'),
-            evadedCount: total('evadedCount'),
-            mpSpent: mpSpent,
-            mpKeySpent: mpKeySpent,
-            mpKeyPct: mpSpent > 0 ? Math.round((mpKeySpent / mpSpent) * 100) : null,
-            rounds: sorted.map(r => ({
+        const normalizePenaltyDetails = (r) => {
+            const raw = Array.isArray(r.highClockPenaltyDetails)
+                ? r.highClockPenaltyDetails
+                : (Array.isArray(r.devouredDetails) ? r.devouredDetails : []);
+            return raw
+                .filter(d => d && typeof d.position === 'number')
+                .map(d => ({ gameRound: Number(r.gameRound) || 0, turn: Number(d.turn) || 0, position: d.position }));
+        };
+        const allHighClockPenaltyDetails = [];
+        const roundRows = sorted.map(r => {
+            const details = normalizePenaltyDetails(r);
+            details.forEach(d => allHighClockPenaltyDetails.push(d));
+            return {
                 gameRound: Number(r.gameRound) || 0,
                 highClockPenaltyCount: Number(r.highClockPenaltyCount) || 0,
+                highClockPenaltyDetails: details,
                 evadedCount: Number(r.evadedCount) || 0,
                 mpSpent: Number(r.mpSpent) || 0,
                 mpKeySpent: Number(r.mpKeySpent) || 0,
                 mpKeyPct: (typeof r.mpKeyPct === 'number') ? r.mpKeyPct : null
-            }))
+            };
+        });
+        return {
+            playerId: human ? human.id : (sorted[0].playerId || null),
+            roundsPlayed: sorted.length,
+            highClockPenaltyCount: total('highClockPenaltyCount'),
+            highClockPenaltyDetails: allHighClockPenaltyDetails,
+            evadedCount: total('evadedCount'),
+            mpSpent: mpSpent,
+            mpKeySpent: mpKeySpent,
+            mpKeyPct: mpSpent > 0 ? Math.round((mpKeySpent / mpSpent) * 100) : null,
+            rounds: roundRows
         };
     }
 

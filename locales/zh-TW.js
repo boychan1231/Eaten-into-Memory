@@ -278,7 +278,7 @@
             game_over: {
                 review: {
                     title: '終局回顧',
-                    high_clock_penalty: '高刻度受罰 {count} 次',
+                    high_clock_penalty: '高刻度受罰 {count} 次{positions}',
                     evaded: '成功避險 {count} 次',
                     mp: 'MP 用了 {spent} 點，{pct}% 用在關鍵回合',
                     mp_none: '整場沒有發動能力',
