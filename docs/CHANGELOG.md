@@ -70,6 +70,15 @@
   - **修改目標**：沿用既有計數做互斥、不新增欄位：`canUseHourHandSwapTopCard` 在本回合已用頂牌移至底部（`hourHandMoveCount > 0`）時回傳不可用；`hourHandMoveTopToBottom` 在本回合已用頂牌置換（`hourHandSwapUsed`）時擋下並提示。頂牌移至底部本身同回合用兩次仍允許；時針覺醒天使只有頂牌移至底部，不受影響。連線對戰伺服器載入同一份 `js/core/abilities.js`，權威判定同步生效。
   - **改動檔案**：`js/core/abilities.js`（兩處互斥檢查）、`js/ui/ui_panel_abilities.js`（頂牌移底按鈕可用判定與兩按鈕不可用原因標籤）、`scripts/checks/stage4_stress.js`（新增互斥回歸斷言：置換後移底被擋、移底後置換被擋、移底兩次仍允許）、`docs/GAMEPLAY.md`、`docs/ANGEL_DESIGN.md`、`docs/CHANGELOG.md`。
   - **驗證結果**：本次未在本機執行 `node --check`、Stage 4 或 `npm run verify`（執行環境限制，未授權處理 repo 複本）；改動以逐段核對 diff 為準，待 GitHub Actions CI 與本機 `npm run verify` 確認。
+- **`feat(ai,tests)`: 補齊天使專屬出牌／挑牌 AI、其他角色讀取明牌資訊與 Stage 9–11 天使驗證（Phase A+B+C）**
+  - **問題原因**：天使實作初版（`5f71d51`）中，天使的分鐘卡出牌與小時卡挑選仍沿用通用高牌／進化收集邏輯、其他角色 AI 尚未讀取 `gameState.angelRevealedBid` 明牌資訊、守護／飛翔門檻偏粗，且 Stage 9／10／11 尚未覆蓋 `5P_ANGEL` 天使固定情境與多種子行為診斷。
+  - **修改目標**：依「守護機會為核心效用、一般受罰只作 MP 成本、明牌互動且暗標零洩漏」原則，於 [`js/core/ai_engine.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/ai_engine.js) 實作天使專屬出牌／挑牌、精進守護／飛翔邊際判斷、讓其他角色讀取 `angelRevealedBid`；並補齊 Stage 9／10 固定情境與 Stage 11 `5P_ANGEL` 200 場多種子行為診斷。
+  - **改動檔案**：`js/core/ai_engine.js`、`scripts/balance_report.js`、`scripts/checks/stage9_ability_ai.js`、`scripts/checks/stage10_ai_decision_quality.js`、`scripts/checks/stage11_ai_behavior_analysis.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 天使專屬挑牌（`chooseHourCardForAngelAI`）以同格守護價值優先於時代補齊與滿 MP 珍貴卡；MP 缺口明顯時才提高珍貴回能權重，且絕不為了一般受罰去搶高刻度。
+    2. 守護 AI 於天使 0 GP 殉道前須核對是否為最後 1 名存活時魔（防全滅）、受詛者是否可於已鎖定珍貴格免費接手，或已近局末（`roundMarker >= 10`）；飛翔無隊友格時須確保飛後剩餘 `>= 2 MP` 才調整站位。
+    3. 其他角色僅在 `gameState.angelRevealedBid` 非 `null` 時讀取明牌數值；秒針覺醒選擇暗標時 `angelRevealedBid` 為 `null`，確保暗標零洩漏。
+    4. Stage 11 `5P_ANGEL` 多種子報表僅作行為診斷，不以勝率強行綁架角色設計。
 - **`feat(game-end-review)`: 終局面板新增「終局回顧」整場回顧區**
   - **問題原因**：M3-1 每局回顧只顯示單局三個數字；每局摘要在 `freezeForRound` 後就被下一局覆寫，整場資料是丟掉的，終局面板看不到整場加總。
   - **修改目標**：終局面板排行榜抽屜內、最後一局回顧區下方新增「終局回顧」區：整場三個數字（高刻度受罰與避險為各局加總；MP 關鍵比例為整場 `mpKeySpent / mpSpent` 重算，不把各局百分比平均）加上「各局對照表」（每局一行）；純競標模式也顯示回顧，MP 比例那項直接隱藏；舊存檔無整場歷史時顯示「無資料」。
