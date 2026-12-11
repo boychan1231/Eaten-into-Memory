@@ -13,6 +13,7 @@
 | `mode` 值 | 人數 | 說明 | 預設是否啟用異能 |
 | :--- | :---: | :--- | :---: |
 | `"5P"` | 5 人 | 5 人陣營模式（時魔 ×2、幼體時魔、時之惡、受詛者） | 可選（預設 `true`） |
+| `"5P_ANGEL"` | 5 人 | 5 人天使模式（幼體時魔 ×2、天使、時之惡、受詛者） | 可選（預設 `true`） |
 | `"3P"` | 3 人 | 3 人指針競速模式（時針、分針、秒針） | 可選（預設 `true`） |
 | `"PURE_3P"` | 3 人 | 純粹模式（無異能、無 MP、無護盾，3 人） | `false` |
 | `"PURE_4P"` | 4 人 | 純粹模式（無異能、無 MP、無護盾，4 人） | `false` |
@@ -80,7 +81,7 @@
   "seed": 20261127
 }
 ```
-* `mode`：`"5P"` | `"3P"` | `"4P"` | `"PURE_3P"` | `"PURE_4P"` | `"PURE_5P"`（預設 `"5P"`）。
+* `mode`：`"5P"` | `"5P_ANGEL"` | `"3P"` | `"4P"` | `"PURE_3P"` | `"PURE_4P"` | `"PURE_5P"`（預設 `"5P"`）。
 * `enableAbilities`：`boolean`（`PURE_*` 強制 `false`）。
 * `aiDifficulty`：`"normal"` | `"easy"`（預設 `"normal"`）。
 * `seed`：選填整數隨機種子（供測試重現）。
@@ -91,6 +92,14 @@
 {
   "type": "PLAY_MINUTE_CARD",
   "value": 45
+}
+```
+天使階段 1A 出牌（`5P_ANGEL` 且天使存活時，天使須先於其餘玩家出牌；秒針覺醒且未遭封鎖時可附帶 `angelSecretBid: true` 消耗 1 MP 改以暗標出牌，不公開點數）：
+```json
+{
+  "type": "PLAY_MINUTE_CARD",
+  "value": 45,
+  "angelSecretBid": true
 }
 ```
 秒針專屬雙牌暗拍（消耗 MP 蓋放 2 張，開牌後再二選一）：
@@ -125,9 +134,12 @@
 | :--- | :--- | :--- |
 | `"SECOND_HAND_FINAL"` | 秒針翻牌後二選一 | `value: number`（二選一的分鐘卡點數） |
 | `"MINUTE_HAND_MOVE"` | 分針取得小時卡後 | `choice: "cw" \| "ccw" \| "skip"` |
-| `"HOUR_HAND_BOTTOM"` | 時針出牌前（將牌庫頂張放底） | 無額外參數 |
+| `"HOUR_HAND_BOTTOM"` | 時針或時針覺醒天使出牌前（將牌庫頂張放底） | 無額外參數 |
+| `"HOUR_HAND_SWAP_TOP"` | 時針出牌前（消耗 3 MP 將腳下未鎖定小時卡與牌庫頂牌交換並移至新刻度，每回合限 1 次） | 無額外參數 |
 | `"SIN_SEAL"` | 時之惡出牌前（封印本回合全場異能） | 無額外參數 |
 | `"SIN_TARGETING"` | 時之惡出牌前（切換處決規則為惡之牽引） | 無額外參數 |
+| `"ANGEL_PROTECT"` | 天使階段 5.2 同格守護（`pendingAction.type === "ANGEL_PROTECT"`） | `targetId: string \| "skip"`（欲守護之同格角色 `seatId`，或 `"skip"` 放棄） |
+| `"ANGEL_FLIGHT"` | 天使階段 5.5 飛翔（`pendingAction.type === "ANGEL_FLIGHT"`） | `targetPos: number \| "skip"`（目標鐘面刻度 `1..12`，或 `"skip"` 放棄） |
 
 ### 2.8 推進下一回合 / 下一局投票 `NEXT_ROUND`
 
@@ -247,6 +259,11 @@
 1. **本人（`seatId === mySeatId`）**：收到完整的 `hand` 與 `secondHandPendingCards`。
 2. **其他玩家（`seatId !== mySeatId`）**：`hand` 與 `secondHandPendingCards` 一律為 `null`，僅提供 `handCount` 與 `hasPlayedMinute`。
 3. **暗拍期間**：已蓋牌玩家的點數不會出現在任何人的 `state` 中，直到全員完成蓋牌才透過 `REVEAL_BIDS` 事件公開。
+4. **天使明牌／暗標與預知牌庫頂牌**：
+   - `state.angelRevealedBid`：天使於階段 1A 以明牌出牌時同步給全房（`{ playerId, name, value }`）；若秒針覺醒天使選擇暗標（`angelSecretBid: true`），此欄位恆為 `null`，確保暗標零洩漏。
+   - `state.waitingAngelHumanBidFirst`：為 `true` 時代表正處於階段 1A，僅等待人類天使出牌。
+   - `state.hourDeckTop`：僅對未遭能力封鎖之時針或時針覺醒天使本人回傳牌庫頂牌物件，其餘玩家一律為 `null`。
+   - 玩家物件另同步 `roundStartGearCards`、`deductedGearCount`、`angelAwakening`、`hourHandSwapUsed`；`pendingAction.type` 新增 `"ANGEL_PROTECT"`（附 `angelProtectTargets`）與 `"ANGEL_FLIGHT"`（附 `angelFlightTargets`）。
 
 ---
 
@@ -257,6 +274,7 @@
 | `event.type` | 觸發時機 | 欄位範例 |
 | :--- | :--- | :--- |
 | `ROUND_STARTED` | 新回合開始並翻出小時卡 | `{ "type": "ROUND_STARTED", "gameRound": 1, "roundMarker": 3, "drawnHourCards": [...] }` |
+| `ANGEL_OPEN_BID` | 天使於階段 1A 完成明牌出牌（暗標時不送出） | `{ "type": "ANGEL_OPEN_BID", "seatId": "ANGEL", "name": "天使", "value": 42 }` |
 | `PLAYER_BID_LOCKED` | 某玩家完成暗拍蓋牌（隱藏點數） | `{ "type": "PLAYER_BID_LOCKED", "seatId": "SM_2", "name": "玩家B" }` |
 | `REVEAL_BIDS` | 全員蓋牌完畢，公開比牌結果 | `{ "type": "REVEAL_BIDS", "round": 3, "bids": [{ "seatId": "SM_1", "name": "玩家A", "value": 59 }, ...] }` |
 | `MOVE_TOKEN` | 玩家選取小時卡或異能移動至鐘面刻度 | `{ "type": "MOVE_TOKEN", "seatId": "SM_1", "from": 4, "to": 9, "hourCard": { "number": 9, "isPrecious": false } }` |

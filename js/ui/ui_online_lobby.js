@@ -534,6 +534,10 @@
                 roleCard: pRole,
                 isEjected: !!p.isEjected,
                 gearCards: typeof p.gearCards === 'number' ? p.gearCards : 0,
+                roundStartGearCards: typeof p.roundStartGearCards === 'number' ? p.roundStartGearCards : (typeof p.gearCards === 'number' ? p.gearCards : 0),
+                deductedGearCount: Number(p.deductedGearCount || 0),
+                angelAwakening: p.angelAwakening || null,
+                hourHandSwapUsed: Boolean(p.hourHandSwapUsed),
                 mana: typeof p.mana === 'number' ? p.mana : 0,
                 score: typeof p.score === 'number' ? p.score : 0,
                 d6Die: p.d6Die !== undefined ? p.d6Die : null,
@@ -562,6 +566,9 @@
         const hourDeck = Array.isArray(gs.hourDeck)
             ? gs.hourDeck
             : new Array(Math.max(0, Number(gs.hourDeckCount || 0))).fill({});
+        if (!Array.isArray(gs.hourDeck) && gs.hourDeckTop && hourDeck.length > 0) {
+            hourDeck[hourDeck.length - 1] = { ...gs.hourDeckTop };
+        }
 
         const gameEnded = Boolean(gs.gameEnded) || gs.status === 'ended' || gs.status === 'game_over' || pending.type === 'GAME_OVER';
         if (gameEnded) {
@@ -595,6 +602,11 @@
             minuteDiscard,
             abilityMarker: gs.abilityMarker ?? null,
             deathCardSealedThisRound: Boolean(gs.deathCardSealedThisRound),
+            angelRevealedBid: gs.angelRevealedBid || null,
+            waitingAngelHumanBidFirst: Boolean(gs.waitingAngelHumanBidFirst),
+            angelWantSecretBid: prevGs && prevGs.isOnlineMatch && pending.type === 'PLAY_MINUTE_CARD' && isMyTurn
+                ? Boolean(prevGs.angelWantSecretBid)
+                : false,
             phase: gs.phase || '',
             secondHandPendingCards: me ? me.secondHandPendingCards : [],
             secondHandRevealedChoices: isSecondHandFinal && Array.isArray(gs.secondHandRevealedChoices) ? gs.secondHandRevealedChoices : null,
@@ -607,6 +619,12 @@
             waitingHourChoicePlayerId: isMyTurn ? mySeatId : (waitingIds[0] || ''),
             hourPickOrder: pending.type === 'PICK_HOUR_CARD' ? waitingIds : [],
             waitingMinuteHandChoice: pending.type === 'MINUTE_HAND_MOVE' && isMyTurn,
+            waitingAngelProtectChoice: pending.type === 'ANGEL_PROTECT' && isMyTurn,
+            waitingAngelProtectPlayerId: (pending.type === 'ANGEL_PROTECT' && isMyTurn) ? mySeatId : '',
+            angelProtectTargets: (pending.type === 'ANGEL_PROTECT' && isMyTurn) ? (pending.angelProtectTargets || []) : [],
+            waitingAngelFlightChoice: pending.type === 'ANGEL_FLIGHT' && isMyTurn,
+            waitingAngelFlightPlayerId: (pending.type === 'ANGEL_FLIGHT' && isMyTurn) ? mySeatId : '',
+            angelFlightTargets: (pending.type === 'ANGEL_FLIGHT' && isMyTurn) ? (pending.angelFlightTargets || []) : [],
             waitingCursedProtectChoice: pending.type === 'CURSED_PROTECT' && isMyTurn,
             waitingCursedProtectPlayerId: (pending.type === 'CURSED_PROTECT' && isMyTurn) ? mySeatId : '',
             cursedProtectTargets: (pending.type === 'CURSED_PROTECT' && isMyTurn) ? (pending.cursedProtectTargets || []) : [],

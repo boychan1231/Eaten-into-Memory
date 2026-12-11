@@ -716,6 +716,10 @@ function inRoundEndActions(gameState) {
 
 // 處理人類天使「飛翔」的目標選擇結果
 function handleHumanAngelFlightChoice(gameState, targetPosOrSkip) {
+    if (gameState && gameState.isOnlineMatch && typeof window !== 'undefined' && window.OnlineLobbyClient && typeof window.OnlineLobbyClient.sendAction === 'function') {
+        window.OnlineLobbyClient.sendAction({ type: 'USE_ABILITY', ability: 'ANGEL_FLIGHT', targetPos: targetPosOrSkip });
+        return;
+    }
     if (!gameState || !gameState.waitingAngelFlightChoice) return;
     const angelPlayer = (gameState.players || []).find(p => p.type === '天使' && !p.isEjected);
 

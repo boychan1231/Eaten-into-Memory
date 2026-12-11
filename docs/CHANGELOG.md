@@ -65,6 +65,14 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-11
+- **`feat(multiplayer)`: 同步天使完整規則、受詛者珍貴格守護改版與時針 3 MP「頂牌置換」至多人權威伺服器與連線大廳**
+  - **問題原因**：單機與 AI 已完成 `5P_ANGEL` 天使完整規則（階段 1A/1B 明牌／暗標、同格守護、階段 5.5 飛翔、3 路線跨局覺醒）、受詛者已鎖定珍貴回憶格跨格守護改版與時針 3 MP 頂牌置換，但線上權威伺服器（`server/game_engine.js`）與連線客戶端（`js/ui/ui_online_lobby.js`、`js/core/game.js`、`js/core/penalty.js`）尚未支援 `5P_ANGEL` 模式、天使兩段式出牌與專屬異能指令，導致線上對戰無法同步操作與狀態。
+  - **修改目標**：於 `server/game_engine.js` 補齊 `5P_ANGEL` 模式、階段 1A/1B 天使明牌／秒針覺醒暗標流程（含早出牌攔截、暗標零洩漏與斷線 AI 接管）、`ANGEL_PROTECT`／`ANGEL_FLIGHT`／`HOUR_HAND_SWAP_TOP` 異能指令與視野過濾快照欄位；同步更新 `js/ui/ui_online_lobby.js`、`js/core/game.js`、`js/core/penalty.js` 與 `docs/MULTIPLAYER_PROTOCOL.md`。
+  - **改動檔案**：`server/game_engine.js`、`js/ui/ui_online_lobby.js`、`js/core/game.js`、`js/core/penalty.js`、`docs/MULTIPLAYER_PROTOCOL.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 階段 1A 僅允許存活人類天使出牌，其餘真人提前送出 `PLAY_MINUTE_CARD` 一律回傳 `INVALID_ACTION` 攔截；天使確認出牌後立即切入階段 1B 並依明標／暗標決定是否寫入 `angelRevealedBid` 與廣播 `ANGEL_OPEN_BID`（暗標時 `angelRevealedBid` 恆為 `null`，確保暗標零洩漏）。
+    2. 斷線 AI 接管（`convertControllerToAI`）同步涵蓋 `waitingAngelHumanBidFirst`、`waitingAngelProtectChoice` 與 `waitingAngelFlightChoice`，防止人類天使斷線造成全房卡死。
+    3. 視野過濾快照（`getStateForController`）僅對未遭能力封鎖之時針或時針覺醒天使本人下發 `hourDeckTop`，其餘玩家一律為 `null`。
 - **`feat(i18n,docs)`: 天使與時針／受詛者新 UI 接入雙語 i18n，同步 `GAME_MANUAL.md` 與 `IMPROVEMENT_PLAN.md`**
   - **問題原因**：近期新增的天使明牌提示條、天使能力面板（計分摘要、守護、飛翔、3 路線覺醒）、時針 3 MP「頂牌置換」按鈕、受詛者新版守護提示與主按鈕等待文字仍為中文硬編碼；`docs/GAME_MANUAL.md` 與 `docs/IMPROVEMENT_PLAN.md` 亦尚未同步最新角色規則與專案進度。
   - **修改目標**：於 `locales/zh-TW.js` 與 `locales/en-US.js` 成對補齊 29 組雙語鍵值（總計 411 鍵 100% 對齊），將 `ui_panel_abilities.js` 與 `ui_components.js` 全數接入 `window.i18n.t()`，並同步更新 `docs/GAME_MANUAL.md`、`docs/IMPROVEMENT_PLAN.md` 與 `docs/CHANGELOG.md`。

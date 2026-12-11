@@ -24,7 +24,7 @@ const CORE_SOURCES = CORE_FILES.map((rel) => ({
 
 export function normalizeGameMode(rawMode) {
   const m = String(rawMode || '5P').trim().toUpperCase();
-  if (['5P', '4P', '3P', 'PURE_3P', 'PURE_4P', 'PURE_5P'].includes(m)) return m;
+  if (['5P', '5P_ANGEL', '4P', '3P', 'PURE_3P', 'PURE_4P', 'PURE_5P'].includes(m)) return m;
   return '5P';
 }
 
@@ -176,16 +176,75 @@ export class HeadlessGameEngine {
       }
     };
 
-    // 2. 多人類同步暗拍：AI 立即出牌，所有存活且有手牌的真實玩家進入等待集合
+    // 2. 多人類同步暗拍（含 5P_ANGEL 階段 1A 天使先公開明牌／暗標 → 階段 1B 其餘角色暗拍）
     ctx.processMinuteCardSelection = function (gs) {
       engine.pendingMinuteSeatIds.clear();
       engine.submittedMinuteChoices.clear();
       engine.aiMinuteChoices = [];
       engine.pendingSecondHandSeatId = null;
+      gs.angelRevealedBid = null;
+      gs.angelSecretBidThisTurn = false;
+      gs.waitingAngelHumanBidFirst = false;
 
+      const angelPlayer =
+        gs.gameMode === '5P_ANGEL'
+          ? gs.players.find((p) => p && p.type === '天使' && !p.isEjected && Array.isArray(p.hand) && p.hand.length > 0)
+          : null;
+
+      // 階段 1A：若人類扮演天使，先只等天使出牌（明標或秒針覺醒暗標），待天使提交後再開放階段 1B
+      if (angelPlayer && engine.humanSeatIds.has(angelPlayer.id)) {
+        gs.waitingAngelHumanBidFirst = true;
+        engine.pendingMinuteSeatIds.add(angelPlayer.id);
+        gs.phase = 'minute';
+        gs.currentRoundAIChoices = [];
+        return;
+      }
+
+      // 階段 1A：若 AI 扮演天使，先由 AI 天使出牌並決定明標／暗標
+      if (angelPlayer && !engine.humanSeatIds.has(angelPlayer.id)) {
+        const angelCard = ctx.makeAIChoice(angelPlayer, gs);
+        if (angelCard) {
+          const secretCost = ctx.GAME_DATA?.ABILITY_COSTS?.ANGEL_SECRET_BID || 1;
+          const canSecret =
+            angelPlayer.angelAwakening === '秒針' &&
+            !gs.abilityMarker &&
+            (angelPlayer.mana || 0) >= secretCost;
+          const wantsSecret =
+            canSecret &&
+            typeof ctx.chooseAngelSecretBidAI === 'function' &&
+            ctx.chooseAngelSecretBidAI(gs, angelPlayer, angelCard);
+          if (wantsSecret) {
+            angelPlayer.mana -= secretCost;
+            gs.angelSecretBidThisTurn = true;
+            gs.angelRevealedBid = null;
+          } else {
+            gs.angelRevealedBid = {
+              playerId: angelPlayer.id,
+              playerName: angelPlayer.name,
+              value: angelCard.value,
+              card: angelCard,
+            };
+            engine.eventBuffer.push({
+              type: 'ANGEL_OPEN_BID',
+              seatId: angelPlayer.id,
+              name: angelPlayer.name,
+              value: angelCard.value,
+            });
+          }
+          engine.aiMinuteChoices.push({
+            playerId: angelPlayer.id,
+            playerName: angelPlayer.name,
+            card: angelCard,
+            roleType: angelPlayer.type,
+          });
+        }
+      }
+
+      // 階段 1B：其餘所有存活且有手牌的玩家（AI 已可讀取 gs.angelRevealedBid）
       for (const player of gs.players) {
         if (player.isEjected) continue;
         if (!Array.isArray(player.hand) || player.hand.length === 0) continue;
+        if (angelPlayer && player.id === angelPlayer.id) continue;
 
         if (engine.humanSeatIds.has(player.id)) {
           engine.pendingMinuteSeatIds.add(player.id);
@@ -468,7 +527,9 @@ export class HeadlessGameEngine {
             roleType: player.type,
           });
         }
-        if (this.pendingMinuteSeatIds.size === 0) {
+        if (this.gs.waitingAngelHumanBidFirst && player.type === '天使') {
+          this._advanceFromAngelOpenBid(player, card, false);
+        } else if (this.pendingMinuteSeatIds.size === 0) {
           this._resolveAllMinuteBids();
         }
       }
@@ -499,6 +560,24 @@ export class HeadlessGameEngine {
       if (this.gs.waitingSinPreRoundDiscard && this.gs.waitingSinPreRoundDiscardPlayerId === seatId) {
         if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
         this.ctx.handleHumanSinPreRoundDiscard(this.gs, 'max');
+      }
+
+      if (this.gs.waitingAngelProtectChoice && this.gs.waitingAngelProtectPlayerId === seatId) {
+        const angelTargets = Array.isArray(this.gs.angelProtectTargets) ? this.gs.angelProtectTargets : [];
+        const picked = typeof this.ctx.chooseAngelProtectTargetAI === 'function'
+          ? this.ctx.chooseAngelProtectTargetAI(this.gs, player, angelTargets)
+          : null;
+        if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
+        this.ctx.handleHumanAngelProtectChoice(this.gs, picked ? picked.id : 'skip');
+      }
+
+      if (this.gs.waitingAngelFlightChoice && this.gs.waitingAngelFlightPlayerId === seatId) {
+        const flightTargets = Array.isArray(this.gs.angelFlightTargets) ? this.gs.angelFlightTargets : [];
+        const pickedPos = typeof this.ctx.chooseAngelFlightTargetAI === 'function'
+          ? this.ctx.chooseAngelFlightTargetAI(this.gs, player, flightTargets)
+          : null;
+        if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
+        this.ctx.handleHumanAngelFlightChoice(this.gs, typeof pickedPos === 'number' ? pickedPos : 'skip');
       }
 
       if (this.gs.waitingCursedProtectChoice && this.gs.waitingCursedProtectPlayerId === seatId) {
@@ -612,7 +691,8 @@ export class HeadlessGameEngine {
     }
 
     if (isSwap) {
-      if (!this.enableAbilities || player.roleCard !== '秒針') {
+      const canUseSwapRole = player.roleCard === '秒針' || (player.type === '天使' && player.angelAwakening === '秒針');
+      if (!this.enableAbilities || !canUseSwapRole) {
         return { ok: false, message: '目前不能使用秒針 1/60 互換能力' };
       }
       if (this.gs.abilityMarker || player.specialAbilityUsed) {
@@ -636,6 +716,8 @@ export class HeadlessGameEngine {
     if (idx === -1) {
       return { ok: false, message: `手牌中沒有點數 ${value} 的分鐘卡` };
     }
+
+    const wantAngelSecretBid = Boolean(msg.angelSecretBid);
 
     this._runWithDiff(() => {
       const origCard = player.hand.splice(idx, 1)[0];
@@ -663,13 +745,83 @@ export class HeadlessGameEngine {
         name: player.name,
       });
 
-      if (this.pendingMinuteSeatIds.size === 0) {
+      if (this.gs.waitingAngelHumanBidFirst && player.type === '天使') {
+        this._advanceFromAngelOpenBid(player, card, wantAngelSecretBid);
+      } else if (this.pendingMinuteSeatIds.size === 0) {
         this._enterSecondHandFinalOrResolve();
       }
       this._flushTimers();
     });
 
     return { ok: true };
+  }
+
+  /**
+   * 階段 1A → 1B：真人天使完成出牌後，依明標／暗標決定是否公開 angelRevealedBid，
+   * 並開放其餘真人進入 pendingMinuteSeatIds、讓其餘 AI 看過明牌後出牌。
+   */
+  _advanceFromAngelOpenBid(angelPlayer, angelCard, wantSecretBid) {
+    const secretCost = this.ctx.GAME_DATA?.ABILITY_COSTS?.ANGEL_SECRET_BID || 1;
+    const canSecret =
+      angelPlayer &&
+      angelPlayer.angelAwakening === '秒針' &&
+      !this.gs.abilityMarker &&
+      (angelPlayer.mana || 0) >= secretCost;
+    const useSecret = Boolean(wantSecretBid && canSecret);
+
+    if (useSecret) {
+      angelPlayer.mana -= secretCost;
+      this.gs.angelSecretBidThisTurn = true;
+      this.gs.angelRevealedBid = null;
+      this.eventBuffer.push({
+        type: 'ABILITY_USED',
+        seatId: angelPlayer.id,
+        ability: 'ANGEL_SECRET_BID',
+      });
+    } else if (angelCard && typeof angelCard.value === 'number') {
+      this.gs.angelRevealedBid = {
+        playerId: angelPlayer.id,
+        playerName: angelPlayer.name,
+        value: angelCard.value,
+        card: angelCard,
+      };
+      this.eventBuffer.push({
+        type: 'ANGEL_OPEN_BID',
+        seatId: angelPlayer.id,
+        name: angelPlayer.name,
+        value: angelCard.value,
+      });
+    }
+
+    this.gs.waitingAngelHumanBidFirst = false;
+
+    for (const p of this.gs.players) {
+      if (!p || p.isEjected) continue;
+      if (angelPlayer && p.id === angelPlayer.id) continue;
+      if (!Array.isArray(p.hand) || p.hand.length === 0) continue;
+
+      if (this.humanSeatIds.has(p.id)) {
+        this.pendingMinuteSeatIds.add(p.id);
+      } else {
+        const aiCard = this.ctx.makeAIChoice(p, this.gs);
+        if (aiCard) {
+          this.aiMinuteChoices.push({
+            playerId: p.id,
+            playerName: p.name,
+            card: aiCard,
+            roleType: p.type,
+          });
+        }
+      }
+    }
+
+    if (this.pendingMinuteSeatIds.size > 0) {
+      this.gs.phase = 'minute';
+      this.gs.currentRoundAIChoices = this.aiMinuteChoices;
+      return;
+    }
+
+    this._enterSecondHandFinalOrResolve();
   }
 
   _enterSecondHandFinalOrResolve() {
@@ -807,6 +959,68 @@ export class HeadlessGameEngine {
       return { ok: true };
     }
 
+    if (ability === 'ANGEL_PROTECT') {
+      if (
+        !this.gs.waitingAngelProtectChoice ||
+        this.gs.waitingAngelProtectPlayerId !== seatId
+      ) {
+        return { ok: false, message: '目前不處於天使守護選擇階段' };
+      }
+      const targetId = msg.targetId === undefined || msg.targetId === null ? 'skip' : String(msg.targetId);
+      if (targetId !== 'skip') {
+        const valid = (this.gs.angelProtectTargets || []).some((t) => t.id === targetId);
+        if (!valid) {
+          return { ok: false, message: '無效的天使守護目標' };
+        }
+      }
+      this._runWithDiff(() => {
+        if (typeof this.ctx.setHumanPlayerId === 'function') {
+          this.ctx.setHumanPlayerId(seatId);
+        }
+        this.ctx.handleHumanAngelProtectChoice(this.gs, targetId);
+        this.eventBuffer.push({
+          type: 'ABILITY_USED',
+          seatId,
+          ability: 'ANGEL_PROTECT',
+          detail: targetId,
+        });
+        this._flushTimers();
+      });
+      return { ok: true };
+    }
+
+    if (ability === 'ANGEL_FLIGHT') {
+      if (
+        !this.gs.waitingAngelFlightChoice ||
+        this.gs.waitingAngelFlightPlayerId !== seatId
+      ) {
+        return { ok: false, message: '目前不處於天使飛翔選擇階段' };
+      }
+      const targetPos = msg.targetPos === undefined || msg.targetPos === null || msg.targetPos === 'skip'
+        ? 'skip'
+        : Number(msg.targetPos);
+      if (targetPos !== 'skip') {
+        const valid = (this.gs.angelFlightTargets || []).some((t) => t.position === targetPos);
+        if (!valid) {
+          return { ok: false, message: '無效的天使飛翔目標格' };
+        }
+      }
+      this._runWithDiff(() => {
+        if (typeof this.ctx.setHumanPlayerId === 'function') {
+          this.ctx.setHumanPlayerId(seatId);
+        }
+        this.ctx.handleHumanAngelFlightChoice(this.gs, targetPos);
+        this.eventBuffer.push({
+          type: 'ABILITY_USED',
+          seatId,
+          ability: 'ANGEL_FLIGHT',
+          detail: String(targetPos),
+        });
+        this._flushTimers();
+      });
+      return { ok: true };
+    }
+
     if (ability === 'CURSED_PROTECT') {
       if (
         !this.gs.waitingCursedProtectChoice ||
@@ -878,9 +1092,30 @@ export class HeadlessGameEngine {
       return { ok: true };
     }
 
+    if (ability === 'HOUR_HAND_SWAP_TOP' && typeof this.ctx.hourHandSwapTopCard === 'function') {
+      const player = this.gs.players.find((p) => p.id === seatId);
+      if (!this.enableAbilities || !player || player.isEjected || player.roleCard !== '時針' || player.type !== '時魔') {
+        return { ok: false, message: '目前無法發動時針頂牌置換能力' };
+      }
+      if (this.gs.abilityMarker) {
+        return { ok: false, message: '本回合異能已被封印' };
+      }
+      let ok = false;
+      this._runWithDiff(() => {
+        if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
+        ok = Boolean(this.ctx.hourHandSwapTopCard(this.gs, seatId));
+        if (ok) {
+          this.eventBuffer.push({ type: 'ABILITY_USED', seatId, ability: 'HOUR_HAND_SWAP_TOP' });
+        }
+        this._flushTimers();
+      });
+      return ok ? { ok: true } : { ok: false, message: '目前無法發動時針頂牌置換（MP 不足、已使用或腳下無未鎖定卡）' };
+    }
+
     if (ability === 'HOUR_HAND_BOTTOM' && typeof this.ctx.hourHandMoveTopToBottom === 'function') {
       const player = this.gs.players.find((p) => p.id === seatId);
-      if (!this.enableAbilities || !player || player.isEjected || player.roleCard !== '時針') {
+      const canUseBottom = player && (player.roleCard === '時針' || (player.type === '天使' && player.angelAwakening === '時針'));
+      if (!this.enableAbilities || !player || player.isEjected || !canUseBottom) {
         return { ok: false, message: '目前無法發動時針能力' };
       }
       if (this.gs.abilityMarker) {
@@ -977,11 +1212,25 @@ export class HeadlessGameEngine {
         waitingSeatIds: [this.gs.waitingMinuteHandChoicePlayerId],
       };
     }
+    if (this.gs.waitingAngelProtectChoice && this.gs.waitingAngelProtectPlayerId) {
+      return {
+        type: 'ANGEL_PROTECT',
+        waitingSeatIds: [this.gs.waitingAngelProtectPlayerId],
+        angelProtectTargets: this.gs.angelProtectTargets || [],
+      };
+    }
     if (this.gs.waitingCursedProtectChoice && this.gs.waitingCursedProtectPlayerId) {
       return {
         type: 'CURSED_PROTECT',
         waitingSeatIds: [this.gs.waitingCursedProtectPlayerId],
         cursedProtectTargets: this.gs.cursedProtectTargets || [],
+      };
+    }
+    if (this.gs.waitingAngelFlightChoice && this.gs.waitingAngelFlightPlayerId) {
+      return {
+        type: 'ANGEL_FLIGHT',
+        waitingSeatIds: [this.gs.waitingAngelFlightPlayerId],
+        angelFlightTargets: this.gs.angelFlightTargets || [],
       };
     }
     return { type: 'NEXT_ROUND', waitingSeatIds: [] };
@@ -1009,6 +1258,10 @@ export class HeadlessGameEngine {
         type: p.type,
         roleCard: p.roleCard || null,
         gearCards: p.gearCards,
+        roundStartGearCards: typeof p.roundStartGearCards === 'number' ? p.roundStartGearCards : p.gearCards,
+        deductedGearCount: Number(p.deductedGearCount || 0),
+        angelAwakening: p.angelAwakening || null,
+        hourHandSwapUsed: Boolean(p.hourHandSwapUsed),
         mana: p.mana,
         score: p.score,
         currentClockPosition: p.currentClockPosition ?? null,
@@ -1061,11 +1314,15 @@ export class HeadlessGameEngine {
       : [];
 
     const myPlayer = this.gs.players.find((p) => p.id === mySeatId);
+    const isHourPeekRole = Boolean(
+      myPlayer && (myPlayer.roleCard === '時針' || (myPlayer.type === '天使' && myPlayer.angelAwakening === '時針'))
+    );
     const canPeekTopHour =
       this.enableAbilities &&
+      !this.gs.abilityMarker &&
       myPlayer &&
       !myPlayer.isEjected &&
-      myPlayer.roleCard === '時針' &&
+      isHourPeekRole &&
       Array.isArray(this.gs.hourDeck) &&
       this.gs.hourDeck.length > 0;
     const topHourCard = canPeekTopHour
@@ -1100,7 +1357,7 @@ export class HeadlessGameEngine {
         : null;
 
     let hourDeckRemainingAges = null;
-    if (this.mode === '5P' && Array.isArray(this.gs.hourDeck)) {
+    if ((this.mode === '5P' || this.mode === '5P_ANGEL') && Array.isArray(this.gs.hourDeck)) {
       hourDeckRemainingAges = {};
       for (let pos = 1; pos <= 12; pos++) hourDeckRemainingAges[pos] = [];
       this.gs.hourDeck.forEach((c) => {
@@ -1111,6 +1368,15 @@ export class HeadlessGameEngine {
         }
       });
     }
+
+    const angelRevealedBid =
+      this.gs.angelRevealedBid && typeof this.gs.angelRevealedBid.value === 'number'
+        ? {
+            playerId: this.gs.angelRevealedBid.playerId,
+            playerName: this.gs.angelRevealedBid.playerName,
+            value: this.gs.angelRevealedBid.value,
+          }
+        : null;
 
     return {
       roomId,
@@ -1124,6 +1390,8 @@ export class HeadlessGameEngine {
       abilityMarker: Boolean(this.gs.abilityMarker),
       deathCardSealedThisRound: Boolean(this.gs.deathCardSealedThisRound),
       sinTargetingMode: this.gs.sinTargetingMode || 'default',
+      angelRevealedBid,
+      waitingAngelHumanBidFirst: Boolean(this.gs.waitingAngelHumanBidFirst),
       hourDeckRemainingAges,
       secondHandRevealedChoices,
       hourDeckCount: Array.isArray(this.gs.hourDeck) ? this.gs.hourDeck.length : 0,

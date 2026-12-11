@@ -702,8 +702,15 @@ function finalizeHumanAngelBidIfNeeded(gameState, humanPlayer, playedCard, allCh
 
 function handleHumanChoice(gameState, chosenCardValue) {
     if (gameState && gameState.isOnlineMatch && window.OnlineLobbyClient && typeof window.OnlineLobbyClient.sendAction === 'function') {
-        const ok = window.OnlineLobbyClient.sendAction({ type: 'PLAY_MINUTE_CARD', value: chosenCardValue });
-        if (ok) gameState.currentRoundAIChoices = null;
+        const ok = window.OnlineLobbyClient.sendAction({
+            type: 'PLAY_MINUTE_CARD',
+            value: chosenCardValue,
+            angelSecretBid: Boolean(gameState.angelWantSecretBid)
+        });
+        if (ok) {
+            gameState.currentRoundAIChoices = null;
+            gameState.angelWantSecretBid = false;
+        }
         return ok;
     }
     const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : HUMAN_PLAYER_ID;
