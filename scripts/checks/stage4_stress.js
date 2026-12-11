@@ -115,6 +115,10 @@ export function stage4HeadlessStressTest() {
         }
 
         const gs = ctx.initializeGame(sc.mode);
+        if (sc.mode === '4P') {
+            assert.equal(gs.hourDeck.length, 36, '4P 小時牌庫應為 36 張');
+            assert.equal(gs.hourDeck.filter(card => card.isPrecious).length, 12, '4P 小時牌庫應有 12 張珍貴卡');
+        }
         if (sc.mode.startsWith('PURE')) {
             const expectedPlayers = sc.mode === 'PURE_3P' ? 3 : (sc.mode === 'PURE_5P' ? 5 : 4);
             assert.equal(gs.players.length, expectedPlayers, `${sc.mode} 玩家人數應為 ${expectedPlayers}`);

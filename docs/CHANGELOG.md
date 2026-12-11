@@ -64,6 +64,16 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-12
+- **`fix(4p)`: 4P 狩獵模式改用與 5P 相同的 36 張時代／珍貴小時牌庫**
+  - **問題原因**：4P 原使用 24 張無時代、無珍貴卡的簡化牌庫，但四個幼體進化配方皆需要珍貴卡，導致 4P 幼體實際上無法進化；AI 進化挑牌、時代微光點與多人伺服器剩餘時代資料也只開放 5P／5P_ANGEL。
+  - **修改目標**：4P 新開局直接使用既有 36 張牌庫（五時代、12 張珍貴卡、每刻度恰 1 張珍貴卡），四個進化配方與 5P 完全相同，不另寫 4P 專用配方；3P 與純競標維持 24 張無珍貴卡。
+  - **改動檔案**：`js/core/game_setup.js`、`js/core/ai_engine.js`、`server/game_engine.js`、`index.html`、`classic.html`、`locales/zh-TW.js`、`locales/en-US.js`、`docs/GAMEPLAY.md`、`docs/GAME_MANUAL.md`、`docs/ARCHITECTURE.md`、`docs/MULTIPLAYER_PROTOCOL.md`、`scripts/checks/stage4_stress.js`、`scripts/checks/stage7_gameplay_invariants.js`、`scripts/checks/stage9_ability_ai.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 舊 4P 存檔匯入時原樣還原已序列化的牌庫，不在進行中對局偷換牌庫；只有新開局使用 36 張。
+    2. 死亡時代 12 號卡、時代微光點與故事呈現隨同一副牌庫自然適用於 4P；不另加未經確認的 4P 牌庫裁剪規則。
+    3. `classic.html` 線上 4P 按鈕更正為「狩獵模式」；classic 單機缺少 4P 入口屬既有不一致，本次未擴大處理。
+
 ### 2026-12-11
 - **`feat(review,tests)`: 終局回顧補上被罰數字串、補齊時針邊界斷言與 Stage 11 頂牌置換／覺醒天使口徑區分**
   - **問題原因**：核對現行 `main` 後確認伺服器 `HOUR_HAND_SWAP_TOP` 與文件開局 GP 上限已關閉，但仍有兩處待補：(1) 時針驗收尚缺 `undefined`／非陣列／無效牌值與資源不足邊界斷言，且 Stage 11 `hourHandPreMinuteAI` 統計包裝器漏計時針覺醒天使且未區分頂牌置換（`hourHandSwapTop`）與頂牌移底（`hourHandMove`）；(2) 終局回顧的整場總計與各局對照表目前只顯示受罰次數，未像每局回顧一樣附上被罰刻度數字串。

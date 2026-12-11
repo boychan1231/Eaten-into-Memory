@@ -9,7 +9,7 @@ export function stage7GameplayInvariantTest() {
     const modes = [
         { mode: '5P', players: 5, cardsPerPlayer: 12, hourCards: 36 },
         { mode: '5P_ANGEL', players: 5, cardsPerPlayer: 12, hourCards: 36 },
-        { mode: '4P', players: 4, cardsPerPlayer: 13, hourCards: 24 },
+        { mode: '4P', players: 4, cardsPerPlayer: 13, hourCards: 36 },
         { mode: '3P', players: 3, cardsPerPlayer: 13, hourCards: 24 },
         { mode: 'PURE_3P', players: 3, cardsPerPlayer: 13, hourCards: 24 },
         { mode: 'PURE_4P', players: 4, cardsPerPlayer: 13, hourCards: 24 },
@@ -108,11 +108,16 @@ export function stage7GameplayInvariantTest() {
             hourCounts.set(card.number, (hourCounts.get(card.number) || 0) + 1);
         }
         for (let number = 1; number <= 12; number++) {
-            assert.equal(hourCounts.get(number), (mode === '5P' || mode === '5P_ANGEL') ? 3 : 2, `${mode} 刻度 ${number} 的小時卡張數錯誤`);
+            assert.equal(hourCounts.get(number), (mode === '4P' || mode === '5P' || mode === '5P_ANGEL') ? 3 : 2, `${mode} 刻度 ${number} 的小時卡張數錯誤`);
         }
 
-        if (mode === '5P' || mode === '5P_ANGEL') {
+        if (mode === '4P' || mode === '5P' || mode === '5P_ANGEL') {
             assert.equal(gs.hourDeck.filter(card => card.isPrecious).length, 12, `${mode} 小時牌庫應有 12 張珍貴卡`);
+            for (let number = 1; number <= 12; number++) {
+                assert.equal(gs.hourDeck.filter(card => card.number === number && card.isPrecious).length, 1, `${mode} 刻度 ${number} 應恰有 1 張珍貴卡`);
+            }
+            const ageCounts = Object.fromEntries(['幼年', '少年', '青年', '中年', '死亡'].map(age => [age, gs.hourDeck.filter(card => card.ageGroup === age).length]));
+            assert.deepEqual(ageCounts, { 幼年: 5, 少年: 10, 青年: 10, 中年: 10, 死亡: 1 }, `${mode} 小時卡時代分布錯誤`);
             assert.equal(gs.hourDeck.filter(card => card.ageGroup === '死亡' && card.number === 12).length, 1, `${mode} 小時牌庫應有唯一一張 12 號死亡卡`);
         } else {
             assert.equal(gs.hourDeck.filter(card => card.isPrecious).length, 0, `${mode} 不應使用珍貴小時卡`);
@@ -131,6 +136,13 @@ export function stage7GameplayInvariantTest() {
         }
         if (mode === '4P') {
             assert(!gs.players.some(player => player.type === '受詛者'), '4P 模式不得包含受詛者');
+            assert.equal(ctx.getClockSpotEraDotsState(gs, 12).length, 3, '4P 應提供時代微光點狀態');
+            const youngDemon = gs.players.find(player => player.id === 'SM_1');
+            youngDemon.hourCards = gs.hourDeck.filter(card => card.isPrecious).slice(0, 3).map(card => ({ ...card }));
+            assert.equal(ctx.checkEvolutionCondition(youngDemon).met, true, '4P 幼體收集 3 張珍貴卡應達成銘記珍重');
+            assert.equal(ctx.attemptRoleUpgrade(youngDemon, gs), true, '4P 幼體應可依珍貴卡配方進化');
+            assert(['時針', '分針', '秒針'].includes(youngDemon.roleCard), '4P 幼體進化後應取得指針身份');
+            assert.equal(youngDemon.hourCards.length, 0, '4P 幼體進化後應交還收集的小時卡');
         }
 
         const player = gs.players[0];

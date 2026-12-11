@@ -118,12 +118,12 @@ function createHourCard(number, ageGroup, isPrecious = false) {
     return { type: 'hour', number, ageGroup, isPrecious };
 }
 
-function isFivePModeLocal(mode) {
-    return mode === '5P' || mode === '5P_ANGEL';
+function hasEraHourDeckLocal(mode) {
+    return mode === '4P' || mode === '5P' || mode === '5P_ANGEL';
 }
 
 function getClockSpotEraDotsState(gameState, position) {
-    if (!gameState || !isFivePModeLocal(gameState.gameMode)) return [];
+    if (!gameState || !hasEraHourDeckLocal(gameState.gameMode)) return [];
     const eras = HOUR_PER_NUMBER_SLOTS[position];
     if (!Array.isArray(eras)) return [];
 
@@ -518,7 +518,7 @@ function initializeGame(roles = null) {
     const minuteDeckCopy = [...DECK_MINUTE_CARDS];
 	shuffle(minuteDeckCopy);
 
-	// 生成「本局」小時牌庫（含隨機珍貴配置；3P / 4P 無受詛者，不使用珍貴小時卡）
+	// 生成「本局」小時牌庫（4P / 5P / 5P_ANGEL 使用含時代與珍貴卡的 36 張牌庫；3P 與純競標使用 24 張簡化牌庫）
 	let hourDeckCopy = [];
 	let hourConfig = null;
 	if (isInteractiveTutorial && window.INTERACTIVE_TUTORIAL_SCRIPT) {
@@ -543,7 +543,7 @@ function initializeGame(roles = null) {
 	} else {
 	    const built = isPure
 	        ? buildHourDeckForPureMode()
-	        : ((resolvedGameMode === '3P' || resolvedGameMode === '4P')
+	        : (resolvedGameMode === '3P'
 	            ? buildHourDeckForThreePlayer()
 	            : buildHourDeckWithRandomPrecious());
 	    hourDeckCopy = built.deck;

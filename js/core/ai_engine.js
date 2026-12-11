@@ -1,4 +1,4 @@
-// ai_engine.js - 3P / 5P AI 決策與異能判定引擎
+// ai_engine.js - 3P / 4P / 5P AI 決策與異能判定引擎
 // 依照 penalty.js 的實際結算規則，統一計算本回合受罰對象。
 // positionOverrides 可用於評估分針移動後的位置，不會修改玩家狀態。
 function getAIPenaltyTargets(gameState, positionOverrides = {}) {
@@ -90,12 +90,12 @@ function isTimeDemonEvolutionTargetCard(player, card) {
     return addsPreciousProgress || addsAgeProgress || addsNumberProgress || addsFiveCardProgress;
 }
 
-function isUnEvolved5PTimeDemon(player, gameState) {
+function isUnEvolvedTimeDemon(player, gameState) {
     return Boolean(
         player &&
         player.type === '時魔' &&
         !['時針', '分針', '秒針'].includes(player.roleCard) &&
-        (gameState?.gameMode === '5P' || gameState?.gameMode === '5P_ANGEL')
+        (gameState?.gameMode === '4P' || gameState?.gameMode === '5P' || gameState?.gameMode === '5P_ANGEL')
     );
 }
 
@@ -116,7 +116,7 @@ function getAIRoleGoalPredicate(player, gameState) {
         return card => card.isPrecious === true;
     }
 
-    if (isUnEvolved5PTimeDemon(player, gameState)) {
+    if (isUnEvolvedTimeDemon(player, gameState)) {
         return (card, demonPlayer) => isTimeDemonEvolutionTargetCard(demonPlayer, card);
     }
 
@@ -953,7 +953,7 @@ function makeAIChoice(player, gameState) {
             const heldPrecious = heldCards.filter(c => c.isPrecious).length;
             const hasPreciousOnBoard = drawnHours.some(c => c.isPrecious);
 
-            // 1. 僅針對 5P 尚未進化的幼體時魔評估進化候選，避免已進化時魔誤觸短路。
+            // 1. 僅針對 4P／5P 尚未進化的幼體時魔評估進化候選，避免已進化時魔誤觸短路。
             let canEvolveNow = false;
             let canEvolveSafely = false;
             const canYoungDemonBlockPenalty =
@@ -961,7 +961,7 @@ function makeAIChoice(player, gameState) {
                 typeof player.roleCard === 'string' && player.roleCard.includes('幼') &&
                 !player.shieldUsed && (player.mana || 0) >= 3;
             if (
-                isUnEvolved5PTimeDemon(player, gameState) &&
+                isUnEvolvedTimeDemon(player, gameState) &&
                 typeof checkEvolutionCondition === 'function' &&
                 !checkEvolutionCondition({ hourCards: heldCards })?.met
             ) {
@@ -1370,9 +1370,9 @@ function chooseHourCardForAI(gameState, player, drawnCards) {
     const heldNumbers = new Set(heldCards.map(c => c.number));
     const heldPreciousCount = heldCards.filter(c => c.isPrecious).length;
 
-    // 1. 進化條件立即達成檢查：僅限 5P 尚未進化的幼體時魔，避免已進化時魔或非時魔誤觸短路。
+    // 1. 進化條件立即達成檢查：僅限 4P／5P 尚未進化的幼體時魔，避免已進化時魔或非時魔誤觸短路。
     if (
-        isUnEvolved5PTimeDemon(player, gameState) &&
+        isUnEvolvedTimeDemon(player, gameState) &&
         typeof checkEvolutionCondition === 'function' &&
         !checkEvolutionCondition({ hourCards: heldCards })?.met
     ) {

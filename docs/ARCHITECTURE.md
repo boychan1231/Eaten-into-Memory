@@ -95,7 +95,7 @@ interface GameState {
 
   players: Player[];               // 3~5 人
   minuteDeck: MinuteCard[];        // 1~60 分鐘卡牌庫
-  hourDeck: HourCard[];            // 5P/5P_ANGEL: 36張小時卡；4P/3P/PURE: 24張小時卡
+  hourDeck: HourCard[];            // 4P/5P/5P_ANGEL: 36張小時卡；3P/PURE: 24張小時卡
   clockFace: Array<{               // 長度 12，對應鐘面刻度 1~12
     position: number;              // 1 ~ 12
     cards: HourCard[];             // 該刻度疊放的小時卡
@@ -156,10 +156,10 @@ interface Player {
   - `1 ~ 11` 與 `50 ~ 60`：`0 GP`
   - `12 ~ 25` 與 `36 ~ 49`：`0.5 GP`
   - `26 ~ 35`：`1 GP`
-- **小時卡 (`HourCard`)**：5P / `5P_ANGEL` 模式共 **36 張**（12 刻度 × 3 張），依 [`HOUR_PER_NUMBER_SLOTS`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/game_setup.js#L102-L115) 分配 5 種時代：
+- **小時卡 (`HourCard`)**：4P / 5P / `5P_ANGEL` 模式共 **36 張**（12 刻度 × 3 張），依 [`HOUR_PER_NUMBER_SLOTS`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/game_setup.js#L102-L115) 分配 5 種時代：
   - `幼年` (5 張：刻度 1~5)、`少年` (10 張)、`青年` (10 張)、`中年` (10 張)、`死亡` (1 張：固定於刻度 12，翻出當回合自動封印全場非時之惡異能)。
   - 每局隨機挑選一組 `GAME_DATA.HOUR_PRECIOUS_CONFIGS`，標記 **12 張** `isPrecious: true`（每個刻度恰 1 張；幼年 1 / 少年 4 / 青年 4 / 中年 3 / 死亡 0）。
-  - 4P / 3P / PURE 模式簡化為 **24 張**（刻度 1~12 各 2 張，無珍貴卡）。
+  - 3P / PURE 模式簡化為 **24 張**（刻度 1~12 各 2 張，無珍貴卡）。
 
 ---
 
@@ -205,11 +205,11 @@ stateDiagram-v2
    - 受詛者踏上珍貴卡刻度即永久鎖定該卡（`card.isLocked = true`）；第 2/3/4 局鎖滿 12 張獲 `+6/+4/+2` 分，第 5 局未滿每缺 1 張扣 2 分。
    - 時之惡 5P 完全狩獵：第 2/3/4 局讓該陣容全數時魔各被吞噬至少一次（標準 3 名、`5P_ANGEL` 2 名）獲 `+6/+4/+2` 分；局末無時魔被吞噬則飢餓扣 2 GP。
 5. **幼體時魔 4 大進化配方 ([`checkEvolutionCondition()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/abilities.js))**：
-   - 滿足任一條件即可進化為場上尚未被佔用的指針身份（`時針` / `分針` / `秒針`），同回合多人達標依「當回合分鐘卡點數較大 → 當前 GP 較低」優先；4P 配方不要求珍貴卡：
-     1. **久遠一生**：3 種不同時代（5P 至少 1 張珍貴卡）。
-     2. **命途節錄**：4 個不同數字（5P 至少 1 張珍貴卡）。
-     3. **漫長生涯**：任意 5 張小時卡（5P 至少 2 張珍貴卡）。
-     4. **銘記珍重**：3 張任意珍貴卡（僅 5P）。
+   - 滿足任一條件即可進化為場上尚未被佔用的指針身份（`時針` / `分針` / `秒針`），同回合多人達標依「當回合分鐘卡點數較大 → 當前 GP 較低」優先；4P 與 5P 使用相同配方：
+     1. **久遠一生**：3 種不同時代，至少 1 張珍貴卡。
+     2. **命途節錄**：4 個不同數字，至少 1 張珍貴卡。
+     3. **漫長生涯**：任意 5 張小時卡，至少 2 張珍貴卡。
+     4. **銘記珍重**：3 張任意珍貴卡。
 
 ---
 

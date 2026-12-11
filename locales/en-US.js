@@ -561,7 +561,7 @@
                             <tr>
                                 <td><strong>Hand / Hour Deck</strong></td>
                                 <td>12 Minute Cards | 36 Hour (12 Precious)</td>
-                                <td>13 Minute Cards | 24 Hour (No Precious)</td>
+                                <td>13 Minute Cards | 36 Hour (12 Precious)</td>
                                 <td>13 Minute Cards | 24 Hour (No Precious)</td>
                                 <td>12 (5P) / 13 (3P/4P) | 24 Hour</td>
                             </tr>
@@ -591,10 +591,10 @@
                         <p><strong>Passive — Last-Resort Defense:</strong> Once per match. When about to be penalized, if MP is at least 3, automatically spend all MP to negate that penalty. This cannot trigger while abilities are sealed.</p>
                         <p><strong>Evolution Recipes:</strong></p>
                         <ul>
-                            <li>Long Life: 3 different ages; requires at least 1 Precious Card in 5P, but not in 4P.</li>
-                            <li>Fate Excerpt: 4 different numbers; requires at least 1 Precious Card in 5P, but not in 4P.</li>
-                            <li>Grand Career: 5 Hour Cards; requires at least 2 Precious Cards in 5P, but not in 4P.</li>
-                            <li>Cherished Memory: 3 Precious Cards (5P only).</li>
+                            <li>Long Life: 3 different ages and at least 1 Precious Card.</li>
+                            <li>Fate Excerpt: 4 different numbers and at least 1 Precious Card.</li>
+                            <li>Grand Career: 5 Hour Cards and at least 2 Precious Cards.</li>
+                            <li>Cherished Memory: 3 Precious Cards.</li>
                         </ul>
                         <p><strong>Faction Victory:</strong> The Time Demon faction wins when Time Sin's GP drops below zero and Time Sin is devoured.</p>
                         <p><strong>Bonus:</strong> At the end of 4P/5P, each surviving evolved Time Demon earns +3 points.</p>
