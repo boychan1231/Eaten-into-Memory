@@ -635,9 +635,13 @@ function renderPostGameReviewHtml(gs, humanId) {
     const title = t('ui.round_ready.review.title', { round: summary.gameRound })
         || `本局回顧（第 ${summary.gameRound} 局）`;
 
-    // (1) 高刻度受罰：統計階段 5 實際扣 GP 或護盾的次數，不代表被吞噬出局。
-    const highClockPenaltyLabel = t('ui.round_ready.review.high_clock_penalty', { count: highClockPenaltyCount }) || `高刻度受罰 ${highClockPenaltyCount} 次`;
+    // (1) 高刻度受罰：統計因高小時在階段 5 實際扣 GP 或護盾的次數（不限位置），不代表被吞噬出局。
+    // 次數後附被罰數字串（按回合順序），例如「3 次 ( 7, 10, 11)」；0 次不加括號。
     const highClockPenaltyDetails = Array.isArray(summary.highClockPenaltyDetails) ? summary.highClockPenaltyDetails : (Array.isArray(summary.devouredDetails) ? summary.devouredDetails : []);
+    const highClockPenaltyPositions = highClockPenaltyDetails.length > 0
+        ? ` ( ${highClockPenaltyDetails.map(d => d.position).join(', ')})`
+        : '';
+    const highClockPenaltyLabel = t('ui.round_ready.review.high_clock_penalty', { count: highClockPenaltyCount, positions: highClockPenaltyPositions }) || `高刻度受罰 ${highClockPenaltyCount} 次${highClockPenaltyPositions}`;
     const highClockPenaltyDetail = highClockPenaltyDetails.length > 0
         ? joinList(highClockPenaltyDetails.map(d => t('ui.round_ready.review.high_clock_penalty_item', { turn: d.turn, position: d.position }) || `第 ${d.turn} 回合 ${d.position} 號`))
         : (t('ui.round_ready.review.high_clock_penalty_none') || '本局沒有高刻度受罰');

@@ -262,7 +262,7 @@
                 ejected: '(Devoured)',
                 review: {
                     title: 'Round Review (Game {round})',
-                    high_clock_penalty: 'High-position penalties {count} time(s)',
+                    high_clock_penalty: 'High-position penalties {count} time(s){positions}',
                     high_clock_penalty_item: 'Turn {turn} · position {position}',
                     high_clock_penalty_none: 'No high-position penalties this game',
                     evaded: 'Escaped danger {count} time(s)',

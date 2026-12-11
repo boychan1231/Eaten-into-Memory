@@ -16,7 +16,8 @@
 //   顯示名稱是 MP，程式欄位是 player.mana（js/core/game_setup.js：
 //   player.mana = isPure ? 0 : player.gearCards；開局齒輪數另記於
 //   player.roundStartGearCards，供回能與 mpMax 取用）。
-// - (1) 高刻度受罰：人類玩家在鐘面 10/11/12，且階段 5 實際被扣 GP 或護盾的回合數；不要求因此出局。
+// - (1) 高刻度受罰：人類玩家因高小時在階段 5 實際被扣 GP 或護盾的回合數，不限位置
+//   （只要被罰就算，位置 7 被罰也算）；不要求因此出局。
 //   「在鐘面」以階段 5 結算當下的 currentClockPosition 為準（程式裡位置會跨回合
 //   保留，不以 pickedHourThisTurn 限縮，否則會漏記上一回合留在 12 號又被罰的情況；
 //   highClockPenalties 內仍附 enteredThisTurn 供日後對照）。
@@ -229,8 +230,8 @@
         const penalized = penalizedList.indexOf(human.id) !== -1;
         const pos = (typeof human.currentClockPosition === 'number') ? human.currentClockPosition : null;
 
-        // (1) 高刻度受罰：在鐘面 10/11/12 且階段 5 實際被扣 GP 或護盾。
-        if (penalized && pos !== null && pos >= 10) {
+        // (1) 高刻度受罰：因高小時在階段 5 實際被扣 GP 或護盾，不限位置（位置 7 被罰也算）。
+        if (penalized && pos !== null) {
             stats.highClockPenalties.push({
                 gameRound: Number(gameState.gameRound) || 0,
                 turn: Number(gameState.roundMarker) || 0,
