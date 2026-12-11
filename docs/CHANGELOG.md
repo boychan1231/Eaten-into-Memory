@@ -5,6 +5,17 @@
 ---
 
 ### 2026-12-11
+- **`feat(game-end-review)`: 終局面板新增「終局回顧」整場回顧區**
+  - **問題原因**：M3-1 每局回顧只顯示單局三個數字；每局摘要在 freezeForRound 後就被下一局覆寫，整場資料是丟掉的，終局面板看不到整場加總。
+  - **修改目標**：終局面板排行榜抽屜內、最後一局回顧區下方新增「終局回顧」區：整場三個數字（高刻度受罰與避險為各局加總；MP 關鍵比例為整場 mpKeySpent / mpSpent 重算，不把各局百分比平均）加上「各局對照表」（每局一行）；純競標模式也顯示回顧，MP 比例那項直接隱藏；舊存檔無整場歷史時顯示「無資料」。
+  - **改動檔案**：`js/core/review_stats.js`（freezeForRound 累積 reviewHistory、新增 computeGameSummary／freezeGameSummary）、`js/core/game.js`（endGame 凍結整場摘要）、`js/core/save_code.js`（存檔帶 reviewHistory，讀檔續玩可繼續累積）、`js/ui/ui_settlement.js`（新增 renderGameEndReviewHtml、終局面板插入）、`locales/zh-TW.js`、`locales/en-US.js`（新增 ui.game_over.review 鍵值）、`scripts/checks/stage12_review_stats.js`（多局累積、MP 整場重算、舊存檔無資料、純競標隱藏 MP）、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. MP 比例一律整場重算，不把各局百分比平均（局與局 MP 花費不同，直接平均算錯）。
+    2. 整場歷史不完整時（例如舊存檔讀檔續玩、第一局摘要缺失）不顯示不完整加總，顯示「無資料」。
+    3. 同一局重複凍結不重複計入，保留第一次的摘要（收集器已歸零，重算只會得到空摘要）。
+    4. 每局回顧的收集邏輯（S1/S2 判定、避險定義）與結算邏輯不動；只加摘要累積與凍結。
+    5. 玩家介面用「被時惡吞噬」，不用「毒牌」；中英文鍵值同步。
+  - **驗證結果**：本機未執行 `node --check`、Stage 12 與 `npm run verify`（執行環境限制，見 PR 內文）；Stage 12 擴充內容為多局累積、MP 整場重算、舊存檔無資料、純競標隱藏 MP，請以 GitHub Actions CI 與使用者本機驗證為準。未做完整對局測試。
 - **`docs(angel)`: 產出天使角色與受詛者守護改版正式設計規格書（`docs/ANGEL_DESIGN.md`）**
   - **問題原因**：原天使概念草案（`angel-role-concepts-2026-12-10.md` 與 `angel-role-design-final-2026-12-11.md`）歷經多輪設計迭代，包含一般受罰改扣 MP、MP 上限調整為開局 GP×2、珍貴小時卡回能、飛翔時機與範圍、守護代價調整、未選指針 3 路線覺醒，以及受詛者守護改為「已鎖定珍貴回憶格」等更新，須整合為一份零歧義的正式規格文件作為後續實作依據。
   - **修改目標**：建立 [`docs/ANGEL_DESIGN.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/ANGEL_DESIGN.md)，完整定案天使核心規則、3 種未選指針跨局覺醒能力、受詛者跨格守護改版、單回合完整執行時序與後續實作影響清單（本次僅建置規格文件，不更動遊戲程式碼）。

@@ -1,9 +1,14 @@
 // js/core/review_stats.js
-// M3-1 每局回顧：輕量收集器（只做每局回顧，不做整場回顧）。
+// M3-1 每局回顧與終局回顧：輕量收集器（每局摘要＋整場加總）。
 //
 // 選擇理由：收集與計算放 js/core（與 penalty.js / abilities.js 同層、不碰 DOM），
 // 渲染放 js/ui/ui_settlement.js；不解析 appLogger.log 文字，結構化記錄只在發動點
 // 旁邊用現成變數（cost / oldPos / newPos / topCard）另外記一筆。
+//
+// 終局回顧：freezeForRound 凍結每局摘要後，把摘要追加進整場歷史陣列
+// （gameState.reviewHistory）；endGame 時 freezeGameSummary 用歷史陣列算出整場
+// 三個數字並凍結成快照，終局面板只讀該快照。MP 比例是整場重算（整場
+// mpKeySpent / mpSpent），不把各局百分比平均。
 //
 // 已確認的定義（2026-12-10）：
 // - 齒輪同時是生命值與局末分數；MP 上限在開局時以齒輪數決定，之後上限不會再增減
@@ -315,13 +320,65 @@
 
     // 在 endGameRound 建立 lastRoundSummary 的同一位置呼叫：先凍結本局摘要，
     // 再把收集器歸零，下一局重新累計。摘要是純資料快照，結算彈窗只讀它。
+    // 終局回顧：凍結後把本局摘要追加進整場歷史陣列（reviewHistory），供
+    // freezeGameSummary 加總；舊存檔／舊測試資料沒有此陣列時就地建立。
+    // 同一局重複凍結時保留第一次的摘要（收集器已歸零，重算只會得到空摘要），不重複計入。
     function freezeForRound(gameState) {
         if (!gameState) return null;
         const stats = ensureReviewStats(gameState);
         const human = getHumanPlayer(gameState);
         const summary = computeSummary(stats, human, gameState.gameRound);
         gameState.lastReviewSummary = summary;
+        if (!Array.isArray(gameState.reviewHistory)) gameState.reviewHistory = [];
+        const alreadyRecorded = gameState.reviewHistory.some(s => s && Number(s.gameRound) === summary.gameRound);
+        if (!alreadyRecorded) gameState.reviewHistory.push(summary);
         gameState.reviewStats = createReviewStats();
+        return summary;
+    }
+
+    // 終局回顧：把整場各局摘要加總。高刻度受罰與避險是各局次數相加；
+    // MP 比例是整場 mpKeySpent / mpSpent 重算，絕對不把各局百分比平均
+    // （局與局的 MP 花費不同，直接平均會算錯）。
+    // 歷史不完整時（例如舊存檔讀檔續玩、第一局摘要缺失）回傳 null，
+    // 終局面板顯示「無資料」，不顯示不完整的加總。
+    function computeGameSummary(history, human) {
+        if (!Array.isArray(history) || history.length === 0) return null;
+        const rounds = history.filter(s => s && typeof s === 'object');
+        if (rounds.length === 0) return null;
+        const sorted = rounds.slice().sort((a, b) => (Number(a.gameRound) || 0) - (Number(b.gameRound) || 0));
+        // 完整對局的歷史一定從第 1 局開始；舊存檔讀檔續玩只累積讀檔後的局數，
+        // 加總會漏算，不如顯示「無資料」。
+        if (Number(sorted[0].gameRound) !== 1) return null;
+        const total = (key) => sorted.reduce((s, r) => s + (Number(r[key]) || 0), 0);
+        const mpSpent = total('mpSpent');
+        const mpKeySpent = total('mpKeySpent');
+        return {
+            playerId: human ? human.id : (sorted[0].playerId || null),
+            roundsPlayed: sorted.length,
+            highClockPenaltyCount: total('highClockPenaltyCount'),
+            evadedCount: total('evadedCount'),
+            mpSpent: mpSpent,
+            mpKeySpent: mpKeySpent,
+            mpKeyPct: mpSpent > 0 ? Math.round((mpKeySpent / mpSpent) * 100) : null,
+            rounds: sorted.map(r => ({
+                gameRound: Number(r.gameRound) || 0,
+                highClockPenaltyCount: Number(r.highClockPenaltyCount) || 0,
+                evadedCount: Number(r.evadedCount) || 0,
+                mpSpent: Number(r.mpSpent) || 0,
+                mpKeySpent: Number(r.mpKeySpent) || 0,
+                mpKeyPct: (typeof r.mpKeyPct === 'number') ? r.mpKeyPct : null
+            }))
+        };
+    }
+
+    // 在 endGame、最後一局 freezeForRound 之後呼叫：用整場歷史陣列算出整場
+    // 三個數字，凍結成快照（gameState.lastGameReviewSummary），終局面板只讀它。
+    // 沒有整場歷史時凍結為 null，面板顯示「無資料」。
+    function freezeGameSummary(gameState) {
+        if (!gameState) return null;
+        const human = getHumanPlayer(gameState);
+        const summary = computeGameSummary(gameState.reviewHistory, human);
+        gameState.lastGameReviewSummary = summary;
         return summary;
     }
 
@@ -339,7 +396,9 @@
             snapshotHumanVitals: snapshotHumanVitals,
             recordPenaltyOutcome: recordPenaltyOutcome,
             computeSummary: computeSummary,
-            freezeForRound: freezeForRound
+            freezeForRound: freezeForRound,
+            computeGameSummary: computeGameSummary,
+            freezeGameSummary: freezeGameSummary
         };
     }
 })();

@@ -108,6 +108,9 @@
                 originalGearSets: clonePlain(gameState.originalGearSets || []),
                 scoreHistory: clonePlain(gameState.scoreHistory || []),
                 lastRoundSummary: clonePlain(gameState.lastRoundSummary ?? null),
+                // 終局回顧整場歷史：讀檔續玩後繼續累積，否則整場加總會漏掉讀檔前的局數；
+                // 舊存檔缺此欄位時為空陣列，freezeGameSummary 會因歷史不完整顯示「無資料」。
+                reviewHistory: clonePlain(gameState.reviewHistory || []),
                 lastPlayedCard: clonePlain(gameState.lastPlayedCard ?? null),
                 players: gameState.players.map(p => ({
                     id: p.id,
