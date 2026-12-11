@@ -65,6 +65,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-11
+- **`fix(hour-hand)`: 時針「頂牌置換」與「頂牌移至底部」改為每回合互斥，只能使用其中一個**
+  - **問題原因**：兩個主動能力原本獨立計數（頂牌置換用 `hourHandSwapUsed` 旗標、頂牌移至底部用 `hourHandMoveCount` 計數器），同一回合可以連續發動，AI 也會先評估頂牌置換再評估頂牌移底，單回合可連續消耗 4–6 MP，與「每回合只能選其中一個」的規則決定不符。
+  - **修改目標**：沿用既有計數做互斥、不新增欄位：`canUseHourHandSwapTopCard` 在本回合已用頂牌移至底部（`hourHandMoveCount > 0`）時回傳不可用；`hourHandMoveTopToBottom` 在本回合已用頂牌置換（`hourHandSwapUsed`）時擋下並提示。頂牌移至底部本身同回合用兩次仍允許；時針覺醒天使只有頂牌移至底部，不受影響。連線對戰伺服器載入同一份 `js/core/abilities.js`，權威判定同步生效。
+  - **改動檔案**：`js/core/abilities.js`（兩處互斥檢查）、`js/ui/ui_panel_abilities.js`（頂牌移底按鈕可用判定與兩按鈕不可用原因標籤）、`scripts/checks/stage4_stress.js`（新增互斥回歸斷言：置換後移底被擋、移底後置換被擋、移底兩次仍允許）、`docs/GAMEPLAY.md`、`docs/ANGEL_DESIGN.md`、`docs/CHANGELOG.md`。
+  - **驗證結果**：本次未在本機執行 `node --check`、Stage 4 或 `npm run verify`（執行環境限制，未授權處理 repo 複本）；改動以逐段核對 diff 為準，待 GitHub Actions CI 與本機 `npm run verify` 確認。
 - **`feat(game-end-review)`: 終局面板新增「終局回顧」整場回顧區**
   - **問題原因**：M3-1 每局回顧只顯示單局三個數字；每局摘要在 `freezeForRound` 後就被下一局覆寫，整場資料是丟掉的，終局面板看不到整場加總。
   - **修改目標**：終局面板排行榜抽屜內、最後一局回顧區下方新增「終局回顧」區：整場三個數字（高刻度受罰與避險為各局加總；MP 關鍵比例為整場 `mpKeySpent / mpSpent` 重算，不把各局百分比平均）加上「各局對照表」（每局一行）；純競標模式也顯示回顧，MP 比例那項直接隱藏；舊存檔無整場歷史時顯示「無資料」。
