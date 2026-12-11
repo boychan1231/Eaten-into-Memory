@@ -328,8 +328,11 @@ class GameState {
             hasEverBeenEjected: false,// 永久記錄是否曾被吞噬 (用於時之惡勝利判定)
             ejectionCount: 0,
             bestRoundGear: 0,
-			shieldUsed: false,
+            shieldUsed: false,
             specialAbilityUsed: false,
+            deductedGearCount: 0,
+            angelAwakening: null,
+            hourHandSwapUsed: false,
             giftCards: [],
             score: 0,
             currentClockPosition: null 
@@ -636,9 +639,11 @@ function initializeGame(roles = null) {
         player.initialHandCount = player.hand.length;
         const initialGear = gameState.originalGearSets[index];
         player.gearCards = initialGear; 
-        player.mana = isPure ? 0 : player.gearCards;
-        // MP 上限即本局開局齒輪數（局內不隨扣齒輪增減），供回能與 M3-1 mpMax 取用。
+        player.mana = isPure ? 0 : (player.type === '天使' ? player.gearCards * 2 : player.gearCards);
+        // MP 上限即本局開局齒輪數（天使為開局齒輪數 × 2，局內不隨扣齒輪增減），供回能與 M3-1 mpMax 取用。
         player.roundStartGearCards = player.gearCards;
+        player.deductedGearCount = 0;
+        player.hourHandSwapUsed = false;
         
         if (player.type === '時之惡') {
             player.d6Die = Math.max(2, Math.min(player.gearCards, 6)); 

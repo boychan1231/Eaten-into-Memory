@@ -5,6 +5,15 @@
 ---
 
 ### 2026-12-11
+- **`feat(angel,abilities,penalty)`: 實作天使完整規則、受詛者珍貴格遠距守護改版與時針 3 MP「頂牌置換」新能力**
+  - **問題原因**：[`docs/ANGEL_DESIGN.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/ANGEL_DESIGN.md) 已完成全數規則定案，但遊戲程式本體的天使仍為無異能基礎版、受詛者守護仍採舊版同格／相鄰條件、時針尚未具備 3 MP 頂牌置換能力。
+  - **修改目標**：依定案規格將天使核心機制（MP=開局 GP×2 滿池開局、階段 1A/1B 明牌出牌、一般受罰改扣 1 MP 不扣 GP、珍貴小時卡 +1 MP、守護 1 MP + 扣 1 GP、階段 5.5 飛翔、局終被扣 GP 1:1 反轉計分、3 路線未選指針跨局覺醒）、全模式受詛者「已鎖定珍貴回憶格」遠距守護改版，以及全模式時針 3 MP「頂牌置換」（含受詛者回合末延遲鎖定）完整實作至核心邏輯、AI、UI、手冊與自動化測試。
+  - **改動檔案**：`js/core/config.js`、`js/core/game_setup.js`、`js/core/review_stats.js`、`js/core/save_code.js`、`js/core/abilities.js`、`js/core/penalty.js`、`js/core/game.js`、`js/core/ai_engine.js`、`js/ui/ui_panel_abilities.js`、`js/ui/ui_components.js`、`js/ui/ui_settlement.js`、`scripts/checks/stage4_stress.js`、`scripts/checks/stage7_gameplay_invariants.js`、`docs/GAMEPLAY.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 天使守護（階段 5.2，優先）與受詛者守護（階段 5.3，次之）共用 `angelProtectedIds`／`cursedProtectedIds` 去重，避免同目標被重複守護；受詛者改版後不再檢查自身站位距離，只檢查目標所在格是否存在 `isPrecious && isLocked`。
+    2. 時針「頂牌置換」換上珍貴卡時不立即呼叫 `checkAndLockPreciousCards`，改寫入 `pendingDeferredPreciousLocks`，若受詛者該回合移離該格則標記 `sczMovedThisTurn = true`，回合結束前於 `inRoundEndActions` 執行 `resolveDeferredPreciousLocks`。
+    3. `stage4_stress.js` 與 `ui_settlement.js`（AutoNextRoundTimer / AFK 逾時回退）同步納管 `waitingAngelProtectChoice` 與 `waitingAngelFlightChoice`，防止人類扮演天使時狀態機卡住或誤觸自動跳回合。
+    4. 本次維持純 `<script>` 零建置架構，雙擊 `file://`、`classic.html` 與雙語鍵值 100% 相容。
 - **`docs(angel)`: 產出天使角色與受詛者守護改版正式設計規格書（`docs/ANGEL_DESIGN.md`）**
   - **問題原因**：原天使概念草案（`angel-role-concepts-2026-12-10.md` 與 `angel-role-design-final-2026-12-11.md`）歷經多輪設計迭代，包含一般受罰改扣 MP、MP 上限調整為開局 GP×2、珍貴小時卡回能、飛翔時機與範圍、守護代價調整、未選指針 3 路線覺醒，以及受詛者守護改為「已鎖定珍貴回憶格」等更新，須整合為一份零歧義的正式規格文件作為後續實作依據。
   - **修改目標**：建立 [`docs/ANGEL_DESIGN.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/ANGEL_DESIGN.md)，完整定案天使核心規則、3 種未選指針跨局覺醒能力、受詛者跨格守護改版、單回合完整執行時序與後續實作影響清單（本次僅建置規格文件，不更動遊戲程式碼）。

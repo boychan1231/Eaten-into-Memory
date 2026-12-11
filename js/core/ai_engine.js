@@ -449,16 +449,26 @@ function hourHandPreMinuteAI(gameState) {
     if (!GAME_CONFIG.enableAbilities || gameState.abilityMarker) return;
     const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : HUMAN_PLAYER_ID;
 
-    // 找出所有非人類、存活且身分為時針的玩家
+    // 找出所有非人類、存活且身分為時針（或時針覺醒天使）的玩家
     const hourHandAIs = gameState.players.filter(p =>
         p.id !== humanId &&
         !p.isEjected &&
-        p.roleCard === '時針'
+        (p.roleCard === '時針' || (p.type === '天使' && p.angelAwakening === '時針'))
     );
 
     if (hourHandAIs.length === 0) return;
 
     hourHandAIs.forEach(aiPlayer => {
+        // 先評估時針（時魔）新能力：3 MP 頂牌置換（高危站位 >=10 且頂牌為低刻度安全卡 <=6 時觸發）
+        if (aiPlayer.type === '時魔' && aiPlayer.roleCard === '時針' && typeof canUseHourHandSwapTopCard === 'function' && canUseHourHandSwapTopCard(gameState, aiPlayer)) {
+            const topCardForSwap = gameState.hourDeck[gameState.hourDeck.length - 1];
+            if (topCardForSwap && aiPlayer.currentClockPosition >= 10 && topCardForSwap.number <= 6) {
+                if (typeof hourHandSwapTopCard === 'function') {
+                    hourHandSwapTopCard(gameState, aiPlayer.id);
+                }
+            }
+        }
+
         // 先按自身鐘面位置決定下一回合策略，再以對應方向評估分鐘手牌。
         const handStrategy = getHourHandStrategy(aiPlayer);
         const handStrengthScore = getHourHandStrategyScore(aiPlayer, handStrategy);
@@ -527,7 +537,8 @@ if (typeof window !== 'undefined') {
 
 function tryApplySecondHandSwapAI(player, gameState, chosenCard) {
     if (!chosenCard || typeof chosenCard.value !== 'number') return chosenCard;
-    if (!GAME_CONFIG.enableAbilities || !player || player.roleCard !== '秒針') return chosenCard;
+    const isSecondHandOrAwakenedAngel = Boolean(player && (player.roleCard === '秒針' || (player.type === '天使' && player.angelAwakening === '秒針')));
+    if (!GAME_CONFIG.enableAbilities || !isSecondHandOrAwakenedAngel) return chosenCard;
     if (!gameState || gameState.abilityMarker || player.specialAbilityUsed) return chosenCard;
 
     const SWAP_COST = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SWAP) || 1;
@@ -1530,6 +1541,82 @@ function cursedPreMinuteAI(gameState) {
     }
 }
 
+// === 天使 AI 決策：秒針覺醒是否花 1 MP 選擇暗標 ===
+function chooseAngelSecretBidAI(gameState, angelPlayer, angelCard) {
+    if (!gameState || !angelPlayer || !angelCard) return false;
+    if (angelPlayer.angelAwakening !== '秒針' || gameState.abilityMarker) return false;
+    const cost = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.ANGEL_SECRET_BID) || 1;
+    if ((angelPlayer.mana || 0) < cost + 2) return false; // 保留至少 2 MP 給守護與飛翔
+    // 準備出極大牌搶珍貴卡，或極小牌爭取最後位飛翔時，選擇暗標避免被針對
+    return angelCard.value >= 48 || angelCard.value <= 8;
+}
+
+// === 天使 AI 決策：階段 5 同格守護目標選擇（守護是天使唯一得分途徑）===
+function chooseAngelProtectTargetAI(gameState, angelPlayer, targets) {
+    if (!gameState || !angelPlayer || !Array.isArray(targets) || targets.length === 0) return null;
+    // 1. 優先救 0 GP 時魔（防時魔全滅讓時之惡直接獲勝，同時換分）
+    const zeroGearDemon = targets.find(t => t && t.type === '時魔' && t.gearCards === 0);
+    if (zeroGearDemon) return zeroGearDemon;
+
+    // 2. 自身 GP >= 1 時安全守護任一同格目標換分（優先救血量較低的時魔）
+    if ((angelPlayer.gearCards || 0) >= 1) {
+        const sorted = targets.slice().sort((a, b) => {
+            const typeScoreA = a.type === '時魔' ? 0 : 1;
+            const typeScoreB = b.type === '時魔' ? 0 : 1;
+            if (typeScoreA !== typeScoreB) return typeScoreA - typeScoreB;
+            return (a.gearCards || 0) - (b.gearCards || 0);
+        });
+        return sorted[0];
+    }
+
+    // 3. 自身 0 GP 時：若接近局末（第 10 回合以後），主動殉道守護換取最後 1 分
+    if ((gameState.roundMarker || 1) >= 10) {
+        return targets[0];
+    }
+    return null;
+}
+
+// === 天使 AI 決策：階段 5.5 最後位「飛翔」目標選擇 ===
+function chooseAngelFlightTargetAI(gameState, angelPlayer, targets) {
+    if (!gameState || !angelPlayer || !Array.isArray(targets) || targets.length === 0) return null;
+
+    const allies = (gameState.players || []).filter(
+        p => p && !p.isEjected && (p.type === '時魔' || p.type === '受詛者') && typeof p.currentClockPosition === 'number'
+    );
+    const allyPosMap = new Map();
+    allies.forEach(a => {
+        const cur = allyPosMap.get(a.currentClockPosition) || [];
+        cur.push(a);
+        allyPosMap.set(a.currentClockPosition, cur);
+    });
+
+    // 1. 優先飛到「有隊友站立」的格子，為下回合創造同格守護換分機會（優先 0 GP 時魔所在格，其次低消耗 1 MP）
+    const allyTargets = targets.filter(t => allyPosMap.has(t.position));
+    if (allyTargets.length > 0) {
+        allyTargets.sort((a, b) => {
+            const aHasZeroDemon = (allyPosMap.get(a.position) || []).some(p => p.type === '時魔' && p.gearCards === 0) ? 0 : 1;
+            const bHasZeroDemon = (allyPosMap.get(b.position) || []).some(p => p.type === '時魔' && p.gearCards === 0) ? 0 : 1;
+            if (aHasZeroDemon !== bHasZeroDemon) return aHasZeroDemon - bHasZeroDemon;
+            if (a.cost !== b.cost) return a.cost - b.cost;
+            return b.position - a.position;
+        });
+        return allyTargets[0].position;
+    }
+
+    // 2. 若 MP 充裕 (>=3)，移至較低刻度以減少未來一般受罰扣 MP
+    if ((angelPlayer.mana || 0) >= 3) {
+        const cheapest = targets.slice().sort((a, b) => (a.cost - b.cost) || (a.position - b.position));
+        if (cheapest[0] && cheapest[0].position < (angelPlayer.currentClockPosition || 13)) {
+            return cheapest[0].position;
+        }
+    }
+
+    return null;
+}
+
 if (typeof window !== 'undefined') {
     window.cursedPreMinuteAI = cursedPreMinuteAI;
+    window.chooseAngelSecretBidAI = chooseAngelSecretBidAI;
+    window.chooseAngelProtectTargetAI = chooseAngelProtectTargetAI;
+    window.chooseAngelFlightTargetAI = chooseAngelFlightTargetAI;
 }

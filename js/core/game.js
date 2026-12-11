@@ -57,7 +57,9 @@ function startRound(gameState) {
     const waitingAbility = gameState && (
         (!!gameState.waitingAbilityChoice && gameState.waitingAbilityChoicePlayerId === humanId) ||
         !!gameState.waitingMinuteHandChoice ||
-        !!gameState.waitingCursedProtectChoice
+        !!gameState.waitingCursedProtectChoice ||
+        !!gameState.waitingAngelProtectChoice ||
+        !!gameState.waitingAngelFlightChoice
     );
     const waitingSecondFinal = gameState && !!gameState.waitingSecondHandFinalChoice && gameState.waitingSecondHandFinalChoicePlayerId === humanId;
     const playingClash = gameState && !!gameState.isPlayingMinuteClash;
@@ -67,6 +69,19 @@ function startRound(gameState) {
         appLogger.log("[Game] 仍在等待操作（出牌/比牌動畫/小時卡挑選/能力/秒針最終選擇），不能開始下一回合。");
         return;
     }
+
+    // 重置本回合天使與時針頂牌置換暫存旗標
+    gameState.angelRevealedBid = null;
+    gameState.angelSecretBidThisTurn = false;
+    gameState.angelLastPlaceThisTurn = false;
+    gameState.waitingAngelHumanBidFirst = false;
+    gameState.angelWantSecretBid = false;
+    gameState.pendingDeferredPreciousLocks = [];
+    (gameState.players || []).forEach(p => {
+        if (!p) return;
+        p.hourHandSwapUsed = false;
+        p.angelFlightUsedThisTurn = false;
+    });
 	
 	const isPure = typeof gameState?.gameMode === 'string' && gameState.gameMode.startsWith('PURE');
 
@@ -298,15 +313,53 @@ function processMinuteCardSelection(gameState) {
     const choices = [];
     const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : HUMAN_PLAYER_ID;
     const humanPlayer = gameState.players.find(p => p.id === humanId);
+    const isAngelMode = gameState.gameMode === '5P_ANGEL';
+    const angelPlayer = isAngelMode ? gameState.players.find(p => p.type === '天使' && !p.isEjected) : null;
 
-    // 1. 讓所有 AI 決定出牌
-    gameState.players.filter(p => p.id !== humanId && !p.isEjected).forEach(player => {
-        const card = makeAIChoice(player, gameState);
-        if (card) {
-            choices.push({ playerId: player.id, playerName: player.name, card, roleType: player.type });
-            // 刪除了原本這裡的 appLogger.log(`${player.name} (AI) 已蓋牌。`);
+    // 階段 1A：若為 5P_ANGEL 且人類扮演天使（仍有手牌），由人類天使先出牌（其餘 AI 看過明牌後於 handleHumanChoice 階段 1B 出牌）
+    if (angelPlayer && angelPlayer.id === humanId && Array.isArray(angelPlayer.hand) && angelPlayer.hand.length > 0) {
+        gameState.waitingAngelHumanBidFirst = true;
+        gameState.currentRoundAIChoices = [];
+        appLogger.log(`\n▶ ${humanPlayer.name}（階段 1A：天使先出牌）！請選擇您的分鐘卡。`);
+        const nextStepBtn = document.getElementById('next-step-btn');
+        if (nextStepBtn) nextStepBtn.disabled = true;
+        return;
+    }
+
+    // 階段 1A：若為 5P_ANGEL 且天使為 AI，天使率先公開出牌（秒針覺醒且未封鎖時可選 1 MP 暗標）
+    if (angelPlayer && angelPlayer.id !== humanId && Array.isArray(angelPlayer.hand) && angelPlayer.hand.length > 0) {
+        const angelCard = makeAIChoice(angelPlayer, gameState);
+        if (angelCard) {
+            const secretCost = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.ANGEL_SECRET_BID) || 1;
+            const canSecret = angelPlayer.angelAwakening === '秒針' && !gameState.abilityMarker && (angelPlayer.mana || 0) >= secretCost;
+            const wantsSecret = canSecret && (typeof chooseAngelSecretBidAI === 'function' ? chooseAngelSecretBidAI(gameState, angelPlayer, angelCard) : false);
+            if (wantsSecret) {
+                angelPlayer.mana -= secretCost;
+                gameState.angelSecretBidThisTurn = true;
+                gameState.angelRevealedBid = null;
+                appLogger.log(`✦【天使暗標】${angelPlayer.name} 消耗 ${secretCost} MP 選擇暗標覆蓋出牌。`);
+            } else {
+                gameState.angelRevealedBid = {
+                    playerId: angelPlayer.id,
+                    playerName: angelPlayer.name,
+                    value: angelCard.value,
+                    card: angelCard
+                };
+                appLogger.log(`✦【天使明牌】${angelPlayer.name} 率先公開打出分鐘卡：[ ${angelCard.value} ]！`);
+            }
+            choices.push({ playerId: angelPlayer.id, playerName: angelPlayer.name, card: angelCard, roleType: angelPlayer.type });
         }
-    });
+    }
+
+    // 階段 1B：讓其餘 AI 決定出牌（已可參考 gameState.angelRevealedBid）
+    gameState.players
+        .filter(p => p.id !== humanId && !p.isEjected && (!angelPlayer || p.id !== angelPlayer.id))
+        .forEach(player => {
+            const card = makeAIChoice(player, gameState);
+            if (card) {
+                choices.push({ playerId: player.id, playerName: player.name, card, roleType: player.type });
+            }
+        });
 
     // 新增：如果 AI 有出牌，統一在這裡顯示一行精簡的訊息
     if (choices.length > 0) {
@@ -580,7 +633,11 @@ function handleHumanSecondHandSwap(gameState, fromValue, toValue) {
         roleType: humanPlayer.type
     });
 
-    appLogger.log(`⧖【秒針】您耗用 ${COST} MP，將手中的 [${fromVal}] 當成 [${toVal}] 打出！`);
+    const swapTag = humanPlayer.type === '天使' ? '天使覺醒·秒針' : '秒針';
+    appLogger.log(`⧖【${swapTag}】您耗用 ${COST} MP，將手中的 [${fromVal}] 當成 [${toVal}] 打出！`);
+
+    // 若人類扮演天使（階段 1A 先出牌），於此處理明／暗標並讓其餘 AI 進行階段 1B 出牌
+    finalizeHumanAngelBidIfNeeded(gameState, humanPlayer, swappedCard, allChoices);
 
     // M3-1：結構化記錄（含換牌前後數值，階段 5 判定「改變出牌」是否避險）。
     if (typeof window !== 'undefined' && window.ReviewStats) {
@@ -594,7 +651,7 @@ function handleHumanSecondHandSwap(gameState, fromValue, toValue) {
             gotPrecious: false,
             chosenValue: toVal,
             unchosenValue: fromVal,
-            otherValues: (gameState.currentRoundAIChoices || []).filter(c => c && c.playerId !== humanPlayer.id && c.card && typeof c.card.value === 'number').map(c => c.card.value),
+            otherValues: allChoices.filter(c => c && c.playerId !== humanPlayer.id && c.card && typeof c.card.value === 'number').map(c => c.card.value),
             drawnHourNumbers: (gameState.currentDrawnHourCards || []).map(c => c.number).filter(n => typeof n === 'number')
         });
     }
@@ -602,6 +659,45 @@ function handleHumanSecondHandSwap(gameState, fromValue, toValue) {
     gameState.currentRoundAIChoices = null;
     resolveMinuteCardSelection(gameState, allChoices);
     return true;
+}
+
+// 階段 1A→1B：當人類扮演天使先出牌時，處理明／暗標揭露並讓其餘 AI 依明牌進行階段 1B 暗拍
+function finalizeHumanAngelBidIfNeeded(gameState, humanPlayer, playedCard, allChoices) {
+    if (!gameState || !gameState.waitingAngelHumanBidFirst || !humanPlayer || humanPlayer.type !== '天使') {
+        return;
+    }
+    const secretCost = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.ANGEL_SECRET_BID) || 1;
+    const canSecret = humanPlayer.angelAwakening === '秒針' && !gameState.abilityMarker && (humanPlayer.mana || 0) >= secretCost;
+    const useSecret = Boolean(gameState.angelWantSecretBid && canSecret);
+
+    if (useSecret) {
+        humanPlayer.mana -= secretCost;
+        gameState.angelSecretBidThisTurn = true;
+        gameState.angelRevealedBid = null;
+        appLogger.log(`✦【天使暗標】您消耗 ${secretCost} MP 選擇暗標覆蓋出牌。`);
+    } else {
+        gameState.angelRevealedBid = {
+            playerId: humanPlayer.id,
+            playerName: humanPlayer.name,
+            value: playedCard.value,
+            card: playedCard
+        };
+        appLogger.log(`✦【天使明牌】您率先公開打出分鐘卡：[ ${playedCard.value} ]！`);
+    }
+
+    gameState.waitingAngelHumanBidFirst = false;
+    gameState.angelWantSecretBid = false;
+
+    // 階段 1B：其餘 AI 看過天使明牌（或暗標）後出牌
+    (gameState.players || [])
+        .filter(p => p.id !== humanPlayer.id && !p.isEjected)
+        .forEach(player => {
+            const card = makeAIChoice(player, gameState);
+            if (card) {
+                allChoices.push({ playerId: player.id, playerName: player.name, card, roleType: player.type });
+            }
+        });
+    appLogger.log("其他玩家 (AI) 已完成暗拍。");
 }
 
 function handleHumanChoice(gameState, chosenCardValue) {
@@ -644,6 +740,9 @@ function handleHumanChoice(gameState, chosenCardValue) {
         roleType: humanPlayer.type 
     });
     appLogger.log(`你打出了 ${chosenCard.value} 號分鐘卡。`);
+
+    // 若人類扮演天使（階段 1A 先出牌），於此處理明／暗標並讓其餘 AI 進行階段 1B 出牌
+    finalizeHumanAngelBidIfNeeded(gameState, humanPlayer, chosenCard, allChoices);
 
     gameState.currentRoundAIChoices = null;
     resolveMinuteCardSelection(gameState, allChoices);
@@ -783,6 +882,10 @@ function resolveMinuteCardSelection(gameState, choices, options = {}) {
 
     choices.sort((a, b) => b.card.value - a.card.value);
 
+    // 記錄本回合天使是否為分鐘卡最後一名（最小），供階段 5.5「飛翔」判定
+    const lastBidChoice = choices.length >= 2 ? choices[choices.length - 1] : null;
+    gameState.angelLastPlaceThisTurn = Boolean(lastBidChoice && lastBidChoice.roleType === '天使');
+
     const drawnCards = gameState.currentDrawnHourCards || [];
 
     const _roundHourNums = (drawnCards || [])
@@ -914,8 +1017,19 @@ function checkAndLockPreciousCards(gameState) {
 function placeHourCardForPlayer(gameState, player, cardToPlace, playerNameForLog) {
     if (!gameState || !player || !cardToPlace) return;
 
+    const prevPos = player.currentClockPosition;
+
     // 1) 更新玩家位置
     player.currentClockPosition = cardToPlace.number;
+
+    // 若受詛者本回合移動至其他格子，標記延遲鎖定檢核中受詛者已離格
+    if (player.type === '受詛者' && prevPos !== cardToPlace.number && Array.isArray(gameState.pendingDeferredPreciousLocks)) {
+        gameState.pendingDeferredPreciousLocks.forEach(item => {
+            if (item && item.position === prevPos) {
+                item.sczMovedThisTurn = true;
+            }
+        });
+    }
 
     // 記錄本回合資訊
     player.pickedHourThisTurn = true;
@@ -927,6 +1041,20 @@ function placeHourCardForPlayer(gameState, player, cardToPlace, playerNameForLog
 
     const label = playerNameForLog || player.name;
     appLogger.log(`${label} 挑選小時卡 [${cardToPlace.number}${cardToPlace.isPrecious ? '★' : ''}]，移動到 ${cardToPlace.number} 格。`);
+
+    // 天使獲得珍貴小時卡時恢復 1 MP（不超過開局固定上限＝開局齒輪數 × 2）
+    if (player.type === '天使' && cardToPlace.isPrecious) {
+        const mpCap = (typeof window !== 'undefined' && window.ReviewStats && typeof window.ReviewStats.getMpCap === 'function')
+            ? window.ReviewStats.getMpCap(player)
+            : Math.max(0, Math.floor(((typeof player.roundStartGearCards === 'number' ? player.roundStartGearCards : player.gearCards) || 0) * 2));
+        const oldMp = player.mana || 0;
+        if (oldMp < mpCap) {
+            player.mana = oldMp + 1;
+            appLogger.log(`✦【天使回能】${label} 獲得珍貴小時卡 [${cardToPlace.number}★]，恢復 1 MP（目前: ${player.mana}/${mpCap}）。`);
+        } else {
+            appLogger.log(`✦【天使回能】${label} 獲得珍貴小時卡 [${cardToPlace.number}★]，MP 已達上限（${player.mana}/${mpCap}）。`);
+        }
+    }
 
     // 2) 幼體時魔：持有卡片
     const isTimeDemon = player.type === '時魔' && !player.isEjected;
@@ -1224,19 +1352,27 @@ function endGameRound(gameState) {
     // 重置本局時魔被吞噬標記
     gameState.roundHadTimeDemonEjection = false;
 
-    // 2. 計算分數（以本局結束時的齒輪數為準，出局/被吞噬者為 0 分）
+    // 2. 計算分數（一般角色以本局結束時剩餘齒輪數為準，出局/被吞噬者為 0 分；天使採計分反轉：被扣除齒輪 1:1 換分，出局亦照算）
     const roundSummary = gameState.players.map(player => {
         const wasEjected = !!player.isEjected;
-        const roundEarned = wasEjected ? 0 : Math.max(0, player.gearCards);
+        const roundEarned = (player.type === '天使')
+            ? Math.max(0, player.deductedGearCount || 0)
+            : (wasEjected ? 0 : Math.max(0, player.gearCards));
         player.score += roundEarned;
         player.bestRoundGear = Math.max(player.bestRoundGear || 0, roundEarned);
-        appLogger.log(`【${player.name}】得分: ${roundEarned}. 總分: ${player.score}`);
+        if (player.type === '天使') {
+            appLogger.log(`【${player.name}】本局被扣齒輪 ${roundEarned} ➔ 得分: ${roundEarned}. 總分: ${player.score}`);
+        } else {
+            appLogger.log(`【${player.name}】得分: ${roundEarned}. 總分: ${player.score}`);
+        }
         return {
             id: player.id,
             name: player.name,
             roleCard: player.roleCard,
             type: player.type,
             wasEjected: wasEjected,
+            deductedGearCount: player.type === '天使' ? Math.max(0, player.deductedGearCount || 0) : undefined,
+            angelAwakening: player.type === '天使' ? (player.angelAwakening || null) : undefined,
             roundScore: roundEarned,
             totalScore: player.score
         };
@@ -1388,9 +1524,12 @@ function endGameRound(gameState) {
 
         const initialGear = gameState.originalGearSets[handSetIndex];
         player.gearCards = initialGear; 
-        player.mana = isPure ? 0 : player.gearCards;
-        // MP 上限即本局開局齒輪數（局內不隨扣齒輪增減），供回能與 M3-1 mpMax 取用。
+        player.mana = isPure ? 0 : (player.type === '天使' ? player.gearCards * 2 : player.gearCards);
+        // MP 上限即本局開局齒輪數（天使為開局齒輪數 × 2，局內不隨扣齒輪增減），供回能與 M3-1 mpMax 取用。
         player.roundStartGearCards = player.gearCards;
+        player.deductedGearCount = 0;
+        player.hourHandSwapUsed = false;
+        player.angelFlightUsedThisTurn = false;
         player.hand = gameState.originalHandSets[handSetIndex].map(c => ({ ...c }));
         player.initialHandCount = player.hand.length;
 

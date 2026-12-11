@@ -127,6 +127,8 @@
                     bestRoundGear: Number(p.bestRoundGear || 0),
                     shieldUsed: Boolean(p.shieldUsed),
                     specialAbilityUsed: Boolean(p.specialAbilityUsed),
+                    deductedGearCount: Number(p.deductedGearCount || 0),
+                    angelAwakening: p.angelAwakening || null,
                     hourHandMoveCount: Number(p.hourHandMoveCount || 0),
                     targetRoleName: p.targetRoleName || '時針',
                     currentClockPosition: p.currentClockPosition !== undefined ? p.currentClockPosition : null,
