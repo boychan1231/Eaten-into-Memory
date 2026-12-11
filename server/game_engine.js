@@ -1360,7 +1360,7 @@ export class HeadlessGameEngine {
         : null;
 
     let hourDeckRemainingAges = null;
-    if ((this.mode === '5P' || this.mode === '5P_ANGEL') && Array.isArray(this.gs.hourDeck)) {
+    if ((this.mode === '4P' || this.mode === '5P' || this.mode === '5P_ANGEL') && Array.isArray(this.gs.hourDeck)) {
       hourDeckRemainingAges = {};
       for (let pos = 1; pos <= 12; pos++) hourDeckRemainingAges[pos] = [];
       this.gs.hourDeck.forEach((c) => {
@@ -1387,7 +1387,7 @@ export class HeadlessGameEngine {
       gameMode: this.mode,
       enableAbilities: this.enableAbilities,
       gameRound: this.gs.gameRound,
-      totalGameRounds: this.gs.totalGameRounds || (this.mode === '3P' ? 3 : 5),
+      totalGameRounds: this.gs.totalGameRounds || (this.mode === '3P' || this.mode === 'PURE_3P' ? 3 : (this.mode === '4P' || this.mode === 'PURE_4P' ? 4 : 5)),
       roundMarker: this.gs.roundMarker,
       phase: this.gs.phase,
       abilityMarker: Boolean(this.gs.abilityMarker),

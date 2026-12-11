@@ -186,6 +186,28 @@ export function stage9AbilityAiTest() {
         assert.equal(gs.hourDeck.at(-1), precious);
     }
 
+    // 4P young-demon AI prioritizes an evolution-completing precious card.
+    {
+        ctx.GAME_CONFIG.gameMode = '4P';
+        const ai = {
+            id: 'YOUNG4', type: '時魔', roleCard: '時魔幼體 1', isEjected: false,
+            currentClockPosition: null, mana: 0, shieldUsed: true,
+            hourCards: [
+                { type: 'hour', number: 2, ageGroup: '少年', isPrecious: true },
+                { type: 'hour', number: 4, ageGroup: '少年', isPrecious: true }
+            ]
+        };
+        const safeAgeCard = { type: 'hour', number: 5, ageGroup: '青年', isPrecious: false };
+        const evolutionCard = { type: 'hour', number: 3, ageGroup: '少年', isPrecious: true };
+        const gs = {
+            gameMode: '4P', abilityMarker: false, sinTargetingMode: 'default', roundMarker: 6,
+            players: [ai, { id: 'SIN4', type: '時之惡', currentClockPosition: 12, isEjected: false }],
+            clockFace: clockFace([12])
+        };
+        const drawn = [safeAgeCard, evolutionCard];
+        assert.equal(ctx.chooseHourCardForAI(gs, ai, drawn), evolutionCard, '4P 幼體 AI 應優先挑選可完成進化的珍貴卡');
+    }
+
     // Seconds AI: 3P spends 2 MP; 4P and 5P spend 3 MP.
     {
         ctx.GAME_CONFIG.gameMode = '3P';
