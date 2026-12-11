@@ -65,6 +65,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-11
+- **`feat(i18n,docs)`: 天使與時針／受詛者新 UI 接入雙語 i18n，同步 `GAME_MANUAL.md` 與 `IMPROVEMENT_PLAN.md`**
+  - **問題原因**：近期新增的天使明牌提示條、天使能力面板（計分摘要、守護、飛翔、3 路線覺醒）、時針 3 MP「頂牌置換」按鈕、受詛者新版守護提示與主按鈕等待文字仍為中文硬編碼；`docs/GAME_MANUAL.md` 與 `docs/IMPROVEMENT_PLAN.md` 亦尚未同步最新角色規則與專案進度。
+  - **修改目標**：於 `locales/zh-TW.js` 與 `locales/en-US.js` 成對補齊 29 組雙語鍵值（總計 411 鍵 100% 對齊），將 `ui_panel_abilities.js` 與 `ui_components.js` 全數接入 `window.i18n.t()`，並同步更新 `docs/GAME_MANUAL.md`、`docs/IMPROVEMENT_PLAN.md` 與 `docs/CHANGELOG.md`。
+  - **改動檔案**：`locales/zh-TW.js`、`locales/en-US.js`、`js/ui/ui_panel_abilities.js`、`js/ui/ui_components.js`、`docs/GAME_MANUAL.md`、`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：所有動態組裝的 i18n 文案與數值皆維持 `textContent` 或 `window.escapeHtml()` 轉義，且字典零 Emoji、中英文鍵值 100% 對齊。
 - **`feat(ai,tests)`: 補齊天使專屬出牌／挑牌 AI、其他角色讀取明牌資訊與 Stage 9–11 天使驗證（Phase A+B+C）**
   - **問題原因**：天使實作初版（`5f71d51`）中，天使的分鐘卡出牌與小時卡挑選仍沿用通用高牌／進化收集邏輯、其他角色 AI 尚未讀取 `gameState.angelRevealedBid` 明牌資訊、守護／飛翔門檻偏粗，且 Stage 9／10／11 尚未覆蓋 `5P_ANGEL` 天使固定情境與多種子行為診斷。
   - **修改目標**：依「守護機會為核心效用、一般受罰只作 MP 成本、明牌互動且暗標零洩漏」原則，於 [`js/core/ai_engine.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/ai_engine.js) 實作天使專屬出牌／挑牌、精進守護／飛翔邊際判斷、讓其他角色讀取 `angelRevealedBid`；並補齊 Stage 9／10 固定情境與 Stage 11 `5P_ANGEL` 200 場多種子行為診斷。

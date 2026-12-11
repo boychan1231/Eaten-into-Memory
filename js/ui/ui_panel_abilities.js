@@ -18,7 +18,8 @@ function renderEvolutionPanel(gameState, humanPlayer) {
         const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
             ? window.escapeHtml(v)
             : String(v ?? '');
-        bidBanner.innerHTML = `✦ 天使已公開明牌：<span style="color:#ffd27f; font-size:1rem;">[ ${esc(gameState.angelRevealedBid.value)} ]</span>`;
+        const bannerLabel = window.i18n ? window.i18n.t('abilities.angel_open_bid_banner') : '✦ 天使已公開明牌：';
+        bidBanner.innerHTML = `${esc(bannerLabel)}<span style="color:#ffd27f; font-size:1rem;">[ ${esc(gameState.angelRevealedBid.value)} ]</span>`;
         progressArea.appendChild(bidBanner);
     }
 
@@ -323,7 +324,9 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
             swapTopBtn.disabled = true;
         } else {
             swapTopBtn.style.backgroundColor = '#c56cf0';
-            swapTopBtn.innerHTML = `${swapTopCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">頂牌置換（腳下未鎖定卡 ⇄ 頂牌並移位）</span>`;
+            swapTopBtn.innerHTML = window.i18n
+                ? window.i18n.t('abilities.hour_swap_top_btn', { cost: swapTopCost })
+                : `${swapTopCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">頂牌置換（腳下未鎖定卡 ⇄ 頂牌並移位）</span>`;
             if (!canSwapTop) {
                 let reason = '不可用';
                 if (gameState.gameEnded) reason = '已結束';
@@ -746,7 +749,9 @@ function renderSczMissionPanel(gameState, humanPlayer, parent) {
     if (gameState.waitingCursedProtectChoice && Array.isArray(gameState.cursedProtectTargets) && gameState.cursedProtectTargets.length > 0) {
         const protectBox = document.createElement('div');
         protectBox.style.cssText = 'background:rgba(0, 210, 211, 0.12); border:1px solid #00d2d3; border-radius:6px; padding:8px; margin-bottom:8px;';
-        protectBox.innerHTML = `<div style="color:#00d2d3; font-weight:bold; font-size:0.9rem; margin-bottom:6px;">⛨ 可消耗護盾遠距守護已鎖定珍貴格中 0 GP 時魔（-2 護盾）：</div>`;
+        const sczPrompt = window.i18n ? window.i18n.t('abilities.cursed_protect_prompt') : '⛨ 可消耗護盾遠距守護已鎖定珍貴格中 0 GP 時魔（-2 護盾）：';
+        const escScz = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function') ? window.escapeHtml(v) : String(v ?? '');
+        protectBox.innerHTML = `<div style="color:#00d2d3; font-weight:bold; font-size:0.9rem; margin-bottom:6px;">${escScz(sczPrompt)}</div>`;
         const btnWrap = document.createElement('div');
         btnWrap.style.cssText = 'display:flex; flex-direction:column; gap:5px;';
         gameState.cursedProtectTargets.forEach(t => {
@@ -883,21 +888,33 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
     const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
         ? window.escapeHtml(v)
         : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const tr = (key, params, fallback) => (window.i18n && typeof window.i18n.t === 'function')
+        ? window.i18n.t(key, params)
+        : fallback;
 
     // 標題與計分／資源摘要
     const header = document.createElement('div');
     header.className = 'evo-role-title';
     header.style.color = '#d6f5ff';
-    header.textContent = awakening ? `天使（覺醒：${awakening}）` : '天使';
+    header.textContent = awakening
+        ? tr('abilities.angel_title_awakened', { role: awakening }, `天使（覺醒：${awakening}）`)
+        : tr('abilities.angel_title', null, '天使');
     container.appendChild(header);
 
     const summary = document.createElement('div');
     summary.className = 'evo-desc';
     summary.style.cssText = 'font-size:0.82rem; color:#d8e6ff; margin-bottom:8px; line-height:1.45;';
+    const deductedLabel = tr('abilities.angel_summary_deducted', null, '本局被扣 GP：');
+    const scoreHint = tr('abilities.angel_summary_score_hint', null, '（局終 1:1 換分）');
+    const mpHint = tr('abilities.angel_summary_mp_hint', null, '（一般受罰 -1 MP，珍貴小時卡 +1 MP）');
+    const wakeLabel = tr('abilities.angel_summary_awakening_label', null, '覺醒狀態：');
+    const wakeVal = awakening
+        ? tr('abilities.angel_summary_awakened_val', { role: awakening }, `已繼承「${awakening}」`)
+        : tr('abilities.angel_summary_unawakened', null, '待兩位時魔進化後覺醒');
     summary.innerHTML =
-        `本局被扣 GP：<b style="color:#ffd27f;">${esc(deductedCount)}</b>（局終 1:1 換分）<br>` +
-        `MP：<b>${esc(humanPlayer.mana || 0)}/${esc(mpCap)}</b>（一般受罰 -1 MP，珍貴小時卡 +1 MP）<br>` +
-        `覺醒狀態：<b style="color:${awakening ? '#7ee7ff' : '#9aa8c7'};">${esc(awakening ? `已繼承「${awakening}」` : '待兩位時魔進化後覺醒')}</b>`;
+        `${esc(deductedLabel)}<b style="color:#ffd27f;">${esc(deductedCount)}</b>${esc(scoreHint)}<br>` +
+        `MP：<b>${esc(humanPlayer.mana || 0)}/${esc(mpCap)}</b>${esc(mpHint)}<br>` +
+        `${esc(wakeLabel)}<b style="color:${awakening ? '#7ee7ff' : '#9aa8c7'};">${esc(wakeVal)}</b>`;
     container.appendChild(summary);
 
     // 1. 階段 5：天使守護目標選單（同格時魔或受詛者，1 MP + 扣 1 GP，每回合限 1 位）
@@ -906,7 +923,7 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
         protectBox.style.cssText = 'background:rgba(126, 231, 255, 0.14); border:1px solid #7ee7ff; border-radius:6px; padding:8px; margin-bottom:8px;';
         const title = document.createElement('div');
         title.style.cssText = 'color:#7ee7ff; font-weight:bold; font-size:0.88rem; margin-bottom:6px;';
-        title.textContent = '⛨ 天使守護（1 MP + 扣 1 GP，最多救 1 位）：';
+        title.textContent = tr('abilities.angel_protect_prompt', null, '⛨ 天使守護（1 MP + 扣 1 GP，最多救 1 位）：');
         protectBox.appendChild(title);
 
         const btnWrap = document.createElement('div');
@@ -916,7 +933,7 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
             b.className = 'evo-btn';
             b.style.background = '#7ee7ff';
             b.style.color = '#000';
-            b.textContent = `⛨ 守護 ${t.name} (${t.pos} 格 / ${t.gearCards} GP)`;
+            b.textContent = tr('abilities.angel_protect_btn', { name: t.name, pos: t.pos, gp: t.gearCards }, `⛨ 守護 ${t.name} (${t.pos} 格 / ${t.gearCards} GP)`);
             b.onclick = () => {
                 if (typeof handleHumanAngelProtectChoice === 'function') {
                     handleHumanAngelProtectChoice(globalGameState, t.id);
@@ -927,7 +944,7 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
         const skipB = document.createElement('button');
         skipB.className = 'evo-btn';
         skipB.style.background = '#777';
-        skipB.textContent = window.i18n ? window.i18n.t('abilities.min_btn_skip') : '略過';
+        skipB.textContent = tr('abilities.min_btn_skip', null, '略過');
         skipB.onclick = () => {
             if (typeof handleHumanAngelProtectChoice === 'function') {
                 handleHumanAngelProtectChoice(globalGameState, 'skip');
@@ -944,7 +961,7 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
         flightBox.style.cssText = 'background:rgba(162, 155, 254, 0.16); border:1px solid #a29bfe; border-radius:6px; padding:8px; margin-bottom:8px;';
         const title = document.createElement('div');
         title.style.cssText = 'color:#c7c2ff; font-weight:bold; font-size:0.88rem; margin-bottom:6px;';
-        title.textContent = '✦ 天使「飛翔」（選擇下一回合落子刻度）：';
+        title.textContent = tr('abilities.angel_flight_prompt', null, '✦ 天使「飛翔」（選擇下一回合落子刻度）：');
         flightBox.appendChild(title);
 
         const btnWrap = document.createElement('div');
@@ -954,9 +971,17 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
             b.className = 'evo-btn';
             b.style.background = t.cost > 1 ? '#a29bfe' : '#74b9ff';
             b.style.color = '#000';
-            const dirText = t.delta > 0 ? '順時針' : '逆時針';
-            const stepText = Math.abs(t.delta) === 2 ? '跨1格' : '1格';
-            b.textContent = `✦ 飛往 ${t.position} 格（${dirText}${stepText}・${t.cost} MP）`;
+            const dirText = t.delta > 0
+                ? tr('abilities.angel_dir_cw', null, '順時針')
+                : tr('abilities.angel_dir_ccw', null, '逆時針');
+            const stepText = Math.abs(t.delta) === 2
+                ? tr('abilities.angel_step_2', null, '跨1格')
+                : tr('abilities.angel_step_1', null, '1格');
+            b.textContent = tr(
+                'abilities.angel_flight_btn',
+                { pos: t.position, dir: dirText, step: stepText, cost: t.cost },
+                `✦ 飛往 ${t.position} 格（${dirText}${stepText}・${t.cost} MP）`
+            );
             b.onclick = () => {
                 if (typeof handleHumanAngelFlightChoice === 'function') {
                     handleHumanAngelFlightChoice(globalGameState, t.position);
@@ -967,7 +992,7 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
         const skipF = document.createElement('button');
         skipF.className = 'evo-btn';
         skipF.style.background = '#777';
-        skipF.textContent = window.i18n ? window.i18n.t('abilities.min_btn_skip') : '略過';
+        skipF.textContent = tr('abilities.min_btn_skip', null, '略過');
         skipF.onclick = () => {
             if (typeof handleHumanAngelFlightChoice === 'function') {
                 handleHumanAngelFlightChoice(globalGameState, 'skip');
@@ -984,14 +1009,18 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
         peekBox.style.cssText = 'background:rgba(255, 159, 243, 0.12); border:1px solid #ff9ff3; border-radius:6px; padding:6px 8px; margin-bottom:8px; font-size:0.84rem;';
         if (isAbilityLocked) {
             peekBox.style.color = '#ff7675';
-            peekBox.textContent = '⧖【預知牌庫】能力遭封鎖，預知資訊失效。';
+            peekBox.textContent = tr('abilities.angel_peek_locked', null, '⧖【預知牌庫】能力遭封鎖，預知資訊失效。');
         } else if (Array.isArray(gameState.hourDeck) && gameState.hourDeck.length > 0) {
             const topCard = gameState.hourDeck[gameState.hourDeck.length - 1];
             peekBox.style.color = '#ffd2fa';
-            peekBox.textContent = `⧖【預知牌庫】下一張頂牌：[ ${topCard.number}${topCard.isPrecious ? '★' : ''} ]（${topCard.ageGroup || ''}）`;
+            peekBox.textContent = tr(
+                'abilities.angel_peek_top',
+                { num: topCard.number, star: topCard.isPrecious ? '★' : '', age: topCard.ageGroup || '' },
+                `⧖【預知牌庫】下一張頂牌：[ ${topCard.number}${topCard.isPrecious ? '★' : ''} ]（${topCard.ageGroup || ''}）`
+            );
         } else {
             peekBox.style.color = '#999';
-            peekBox.textContent = '⧖【預知牌庫】小時卡牌庫已空。';
+            peekBox.textContent = tr('abilities.angel_peek_empty', null, '⧖【預知牌庫】小時卡牌庫已空。');
         }
         container.appendChild(peekBox);
 
@@ -1005,9 +1034,10 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
         moveBtn.className = 'evo-btn';
         moveBtn.style.backgroundColor = isAbilityLocked ? '#555' : '#ff9ff3';
         moveBtn.style.color = isAbilityLocked ? '#999' : '#000';
+        const leftCount = Math.max(0, 2 - moveCount);
         moveBtn.textContent = isAbilityLocked
-            ? '能力被封鎖'
-            : `${currentCost} MP：將頂牌移至底部（剩 ${Math.max(0, 2 - moveCount)} 次）`;
+            ? tr('abilities.locked_btn', null, '✕ 能力被封鎖')
+            : tr('abilities.angel_hour_move_btn', { cost: currentCost, left: leftCount }, `${currentCost} MP：將頂牌移至底部（剩 ${leftCount} 次）`);
         moveBtn.disabled = !canMove;
         moveBtn.onclick = () => {
             if (typeof hourHandMoveTopToBottom === 'function') {
@@ -1029,8 +1059,10 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
         secretBtn.style.backgroundColor = isSecretOn ? '#ffd27f' : '#00d2d3';
         secretBtn.style.color = '#000';
         secretBtn.textContent = isAbilityLocked
-            ? '能力被封鎖（強制明標）'
-            : (isSecretOn ? `✓ 本回合改採暗標（出牌時扣 ${secretCost} MP）` : `切換為暗標出牌（消耗 ${secretCost} MP）`);
+            ? tr('abilities.angel_secret_locked', null, '能力被封鎖（強制明標）')
+            : (isSecretOn
+                ? tr('abilities.angel_secret_on', { cost: secretCost }, `✓ 本回合改採暗標（出牌時扣 ${secretCost} MP）`)
+                : tr('abilities.angel_secret_off', { cost: secretCost }, `切換為暗標出牌（消耗 ${secretCost} MP）`));
         secretBtn.disabled = !canSecret;
         secretBtn.onclick = () => {
             globalGameState.angelWantSecretBid = !globalGameState.angelWantSecretBid;
@@ -1049,7 +1081,7 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
                 const sBtn = document.createElement('button');
                 sBtn.className = 'evo-btn';
                 sBtn.style.cssText = 'background-color:#00a8a8; font-size:0.82rem; margin-top:4px;';
-                sBtn.textContent = `${swapCost} MP：將 [${from}] 當成 [${to}] 打出`;
+                sBtn.textContent = tr('abilities.sec_btn_swap', { cost: swapCost, from, to }, `${swapCost} MP：將 [${from}] 當成 [${to}] 打出`);
                 sBtn.disabled = !enabled;
                 sBtn.onclick = () => {
                     if (typeof handleHumanSecondHandSwap === 'function') {

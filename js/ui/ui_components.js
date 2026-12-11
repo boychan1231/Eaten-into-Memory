@@ -377,13 +377,13 @@ function updateNextStepButton(gameState, flags) {
 
     if (gameState.waitingAngelProtectChoice) {
         nextStepBtn.disabled = true;
-        nextStepBtn.textContent = '請選擇是否發動天使守護（1 MP + 扣 1 GP）...';
+        nextStepBtn.textContent = window.i18n ? window.i18n.t('ui.buttons.wait_angel_protect') : '請選擇是否發動天使守護（1 MP + 扣 1 GP）...';
     } else if (gameState.waitingAngelFlightChoice) {
         nextStepBtn.disabled = true;
-        nextStepBtn.textContent = '請選擇天使「飛翔」目標格...';
+        nextStepBtn.textContent = window.i18n ? window.i18n.t('ui.buttons.wait_angel_flight') : '請選擇天使「飛翔」目標格...';
     } else if (gameState.waitingCursedProtectChoice) {
         nextStepBtn.disabled = true;
-        nextStepBtn.textContent = '請選擇是否消耗護盾守護已鎖定珍貴格 0 GP 時魔...';
+        nextStepBtn.textContent = window.i18n ? window.i18n.t('ui.buttons.wait_cursed_protect') : '請選擇是否消耗護盾守護已鎖定珍貴格 0 GP 時魔...';
     } else if (gameState.waitingSinPreRoundDiscard) {
         nextStepBtn.disabled = true;
         nextStepBtn.textContent = '請選擇開局棄牌（最低或最高）...';
