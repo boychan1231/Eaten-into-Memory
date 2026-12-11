@@ -65,6 +65,13 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-11
+- **`feat(ai,tests)`: 完成 Phase 6 項目 12–15（全模式勝利統計口徑核查、秒針二選一搶首選修正與秒針／分針／時針 Stage 9–10 固定情境補齊）**
+  - **問題原因**：核查 Phase 6 項目 12–15 後發現：(1) `scripts/balance_report.js` 預設模式缺少 `5P_ANGEL`，且 `summarizeMode()` 對 `5P_ANGEL` 未輪替人類席位、以 `roleCard` 分組導致幼體時魔進化後出場數拆散失真，亦缺出場數欄位與多人／陣營勝率口徑說明；Stage 8 未覆蓋 `5P_ANGEL` 與 `4P`；(2) `js/core/game.js` 秒針 AI 翻牌二選一在場上僅 1 張安全小時卡時仍以第 2 名門檻省大牌，導致唯一安全卡被第 1 名挑走；(3) Stage 9／10 缺少秒針（封鎖、MP 不足、單牌與二選一）、分針（惡之牽引逃生、未挑小時卡、左右皆空）與時針（3 MP 頂牌置換正向／互斥／已鎖定卡／封鎖／空手牌）固定情境。
+  - **修改目標**：統一全 7 模式勝利統計口徑與 Stage 8 驗收、修正秒針 AI 翻牌二選一僅 1 張安全卡時的第 1 名門檻判定、補齊 Stage 9／10 秒針／分針／時針固定情境並同步 `docs/IMPROVEMENT_PLAN.md`。
+  - **改動檔案**：`scripts/balance_report.js`、`js/core/game.js`、`scripts/checks/stage8_victory_accounting.js`、`scripts/checks/stage9_ability_ai.js`、`scripts/checks/stage10_ai_decision_quality.js`、`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 所有 AI 調整均依角色設計理據（秒針翻牌二選一避免吞危險卡），不以模擬勝率強行拉齊角色數值。
+    2. `balance_report.js` 之 `5P`／`5P_ANGEL`／`4P` 一律以席位 `${p.id} (${p.type})` 統計並明示樣本數與多人勝者口徑，避免進化變換 `roleCard` 造成出場數分母失真。
 - **`fix(multiplayer,ai,ui)`: 修正時針「頂牌置換」線上階段衝突、補齊連線大廳 `5P_ANGEL` 開局按鈕與 AI 時針互斥早退**
   - **問題原因**：交叉檢核近期合併程式後發現四處衝突與缺口：(1) 單機出牌前 `phase` 為 `'preMinute'`，但權威伺服器為 `'minute'`，導致 `ui_panel_abilities.js` 的「頂牌置換」按鈕在線上對戰永久鎖死，且伺服器端 `HOUR_HAND_SWAP_TOP` 未檢核 `pendingMinuteSeatIds`；(2) `index.html` 與 `classic.html` 的 `#online-room-panel` 缺少 `5P_ANGEL` 開局按鈕，且 `#start-mode-note-5p-angel` 仍殘留舊版「天使暫無專屬異能」文字；(3) PR #51 新增時針同回合互斥後，`ai_engine.js` 的 `hourHandPreMinuteAI` 在發動頂牌置換後未提前返回，會繼續嘗試移底並觸發警告。
   - **修改目標**：統一時針「頂牌置換」於單機與線上的出牌前階段判定與伺服器端檢核、於雙入口連線大廳補上 `5P_ANGEL` 開局按鈕並同步天使模式說明、讓 `hourHandPreMinuteAI` 遵循同回合互斥提前返回。

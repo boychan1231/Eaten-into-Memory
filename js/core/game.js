@@ -850,14 +850,23 @@ function resolveMinuteCardSelection(gameState, choices, options = {}) {
                     .map(c => c.card.value)
                     .sort((x, y) => y - x);
 
+                const safeDrawnCount = (typeof getAIPenaltyTargets === 'function' && drawnHours.length > 0)
+                    ? drawnHours.filter(card => !getAIPenaltyTargets(gameState, { [player.id]: card.number }).some(p => p.id === player.id)).length
+                    : drawnHours.length;
+                const needsFirstPick = wantsHourCard && drawnHours.length >= 2 && safeDrawnCount === 1;
+
                 if (wantsHourCard) {
                     // 場上前 2 名有選牌權 (5P/3P 模式每回合 2 張小時卡)
+                    // 若場上僅 1 張安全小時卡、另 1 張會令自己受罰，須以第 1 名門檻判定避免被迫吞下危險卡
+                    const highestOther = otherValues.length >= 1 ? otherValues[0] : 0;
                     const secondHighestOther = otherValues.length >= 2 ? otherValues[1] : (otherValues[0] ?? 0);
-                    if (lowerCard.value > secondHighestOther) {
-                        // 小牌就足以擠進前 2 名，保送出線並省下大牌！
+                    const targetThreshold = needsFirstPick ? highestOther : secondHighestOther;
+
+                    if (lowerCard.value > targetThreshold) {
+                        // 小牌就足以達成目標名次，保送出線並省下大牌！
                         chosen = lowerCard;
-                    } else if (higherCard.value <= secondHighestOther && otherValues.length >= 2) {
-                        // 即使出大牌也擠不進前 2 名，認賠保留大牌給下一輪
+                    } else if (higherCard.value <= targetThreshold && (needsFirstPick ? otherValues.length >= 1 : otherValues.length >= 2)) {
+                        // 即使出大牌也無法達成目標名次，認賠保留大牌給下一輪
                         chosen = lowerCard;
                     } else {
                         chosen = higherCard;

@@ -167,5 +167,42 @@ export async function stage8VictoryAccountingTest() {
     });
     assert.equal(legacyOutcome.isTie, true, '舊版無勝者欄位的積分平手資料仍須正確識別');
 
-    return '積分平手、兩種陣營勝利、純競標單局提早結算、3P 全員被吞噬、線上 GAME_OVER 及舊資料回退判定通過';
+    // 8. 5P_ANGEL 勝利口徑：時魔全滅時之惡陣營勝、時之惡被吞噬時魔陣營勝（不含天使），以及天使被扣 GP 1:1 終局積分勝。
+    const angelSinWin = createGame('5P_ANGEL', 20261211);
+    angelSinWin.players.filter(p => p.type === '時魔').forEach(p => {
+        p.isEjected = true;
+        p.hasEverBeenEjected = true;
+        p.gearCards = 0;
+    });
+    angelSinWin.roundHadTimeDemonEjection = true;
+    ctx.checkEjectionAndWinCondition(angelSinWin);
+    assert.equal(angelSinWin.victoryType, 'faction', '5P_ANGEL 時魔全滅後應記錄陣營勝利');
+    assert.equal(angelSinWin.victoryTeam, '時之惡', '5P_ANGEL 時魔全滅後應由時之惡陣營獲勝');
+    assert.equal(resolveMatchOutcome(angelSinWin).winTag, '時之惡陣營勝利', '5P_ANGEL 時之惡陣營勝必須正確分類');
+
+    const angelScoreWin = createGame('5P_ANGEL', 20261212);
+    const angelPlayer = angelScoreWin.players.find(p => p.type === '天使');
+    angelScoreWin.players.forEach(p => { p.score = 2; p.gearCards = 1; p.deductedGearCount = 0; });
+    angelPlayer.score = 0;
+    angelPlayer.gearCards = 0;
+    angelPlayer.deductedGearCount = 8; // 局終以被扣 GP 1:1 換分 → 8 分獨佔最高
+    angelScoreWin.roundHadTimeDemonEjection = true;
+    angelScoreWin.gameRound = 5;
+    ctx.endGameRound(angelScoreWin);
+    assert.equal(angelScoreWin.gameEnded, true, '5P_ANGEL 第 5 局結算後必須結束遊戲');
+    assert.equal(angelPlayer.score, 8, '天使局終必須以被扣 GP 1:1 計分');
+    assertSameIds(angelScoreWin.winners, [angelPlayer.id], '5P_ANGEL 天使最高分時必須列入積分勝者');
+
+    // 9. 4P 模式時之惡被吞噬時，3 位時魔皆須列入時魔陣營勝者。
+    const fourPDemonWin = createGame('4P', 20261213);
+    const fourPSin = fourPDemonWin.players.find(p => p.type === '時之惡');
+    fourPSin.isEjected = true;
+    fourPSin.gearCards = 0;
+    ctx.checkEjectionAndWinCondition(fourPDemonWin);
+    const fourPDemonIds = fourPDemonWin.players.filter(p => p.type === '時魔').map(p => p.id);
+    assert.equal(fourPDemonWin.victoryType, 'faction', '4P 時之惡被吞噬後應記錄陣營勝利');
+    assert.equal(fourPDemonWin.victoryTeam, '時魔', '4P 時之惡被吞噬後應由時魔陣營獲勝');
+    assertSameIds(fourPDemonWin.winners, fourPDemonIds, '4P 時魔陣營勝者應包含全體 3 名時魔');
+
+    return '積分平手、4P／5P／5P_ANGEL 陣營與天使積分結算、純競標單局提早結算、3P 全員被吞噬、線上 GAME_OVER 及舊資料回退判定通過';
 }

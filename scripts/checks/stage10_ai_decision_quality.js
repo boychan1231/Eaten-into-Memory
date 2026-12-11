@@ -868,5 +868,85 @@ export function stage10AiDecisionQualityTest() {
         scenarios++;
     }
 
-    return `${scenarios} 個固定情境通過：3P 毒牌避讓／逃生／安全巡航、4P／5P 逃生與資源保留、5P_ANGEL 天使策略與明牌互動，以及各模式小時卡風險選擇`;
+    // 項目 13｜秒針 AI 翻牌二選一：僅 1 張安全小時卡時須搶第 1 名；2 張皆安全時小牌保送第 2 名省大牌；必輸時認賠保大牌
+    {
+        const gameCtx = {
+            window: {
+                appLogger: { log: () => {}, warn: () => {}, error: () => {} },
+                AutoNextRoundTimer: { start: () => {}, stop: () => {}, pause: () => {}, resume: () => {} },
+                updateUI: () => {},
+                renderGameOverPanel: () => {}
+            },
+            document: {
+                getElementById: () => ({ disabled: false, textContent: '', classList: { add: () => {}, remove: () => {} }, style: {} }),
+                querySelector: () => null,
+                querySelectorAll: () => []
+            },
+            console: { log: () => {}, warn: () => {}, error: console.error },
+            setTimeout: () => 1,
+            clearTimeout: () => {},
+            appLogger: { log: () => {}, warn: () => {}, error: () => {} },
+            updateUI: () => {},
+            renderGameOverPanel: () => {}
+        };
+        gameCtx.window.window = gameCtx.window;
+        vm.createContext(gameCtx);
+        for (const rel of ['js/core/config.js', 'js/core/logger.js', 'js/core/abilities.js', 'js/core/game_setup.js', 'js/core/ai_engine.js', 'js/core/penalty.js', 'js/core/game.js']) {
+            vm.runInContext(readProjectFile(rel), gameCtx);
+        }
+        gameCtx.GAME_CONFIG.aiDifficulty = 'normal';
+        gameCtx.GAME_CONFIG.enableAbilities = true;
+        gameCtx.setHumanPlayerId('HUMAN');
+
+        const runSecondHandFinal = ({ drawnCards, otherBids, secOptions }) => {
+            const sec = { id: 'SEC_AI', name: '秒針', type: '時魔', roleCard: '秒針', currentClockPosition: 10, gearCards: 3, mana: 2, isEjected: false, hand: [], hourCards: [] };
+            const p1 = { id: 'P1', name: '對手1', type: '時魔', roleCard: '時針', currentClockPosition: 8, gearCards: 3, mana: 2, isEjected: false, hand: [], hourCards: [] };
+            const p2 = { id: 'P2', name: '對手2', type: '受詛者', roleCard: '受詛者', currentClockPosition: 5, gearCards: 3, mana: 2, isEjected: false, hand: [], hourCards: [] };
+            const sin = { id: 'SIN', name: '時之惡', type: '時之惡', roleCard: '時之惡', currentClockPosition: 4, gearCards: 3, mana: 2, isEjected: false, hand: [], hourCards: [] };
+            const gs = {
+                gameMode: '5P', gameRound: 1, roundMarker: 4, abilityMarker: false, sinTargetingMode: 'default',
+                currentDrawnHourCards: drawnCards,
+                clockFace: Array.from({ length: 12 }, (_, i) => ({ position: i + 1, cards: [] })),
+                minuteDiscard: [],
+                playedMinuteCardsHistory: [],
+                players: [sec, p1, p2, sin]
+            };
+            const choices = [
+                { playerId: 'SEC_AI', playerName: '秒針', card: { type: 'seconds_pending', options: secOptions.map(v => ({ value: v, gear: 0 })) }, roleType: '時魔' },
+                { playerId: 'P1', playerName: '對手1', card: { value: otherBids[0], gear: 0 }, roleType: '時魔' },
+                { playerId: 'P2', playerName: '對手2', card: { value: otherBids[1], gear: 0 }, roleType: '受詛者' },
+                { playerId: 'SIN', playerName: '時之惡', card: { value: otherBids[2], gear: 0 }, roleType: '時之惡' }
+            ];
+            gameCtx.resolveMinuteCardSelection(gs, choices);
+            return choices.find(c => c.playerId === 'SEC_AI')?.card?.value;
+        };
+
+        // 情境 A：場上僅 1 張安全卡 (3)，另 1 張為受罰危險卡 (11)；對手最高 45、次高 20，秒針手握 [30, 52]
+        // 30 雖可拿第 2 名，但唯一安全卡會被第 1 名挑走，必須出 52 搶第 1 名！
+        const pickedFirst = runSecondHandFinal({
+            drawnCards: [{ number: 3, isPrecious: false }, { number: 11, isPrecious: false }],
+            otherBids: [45, 20, 10],
+            secOptions: [30, 52]
+        });
+        assert.equal(pickedFirst, 52, '場上僅 1 張安全小時卡時，秒針應出大牌 52 搶第 1 名，而非出 30 只拿第 2 名');
+
+        // 情境 B：場上 2 張皆安全 (2, 4)；對手最高 45、次高 20，秒針手握 [30, 52] → 出 30 保送第 2 名並省下 52
+        const pickedSave = runSecondHandFinal({
+            drawnCards: [{ number: 2, isPrecious: false }, { number: 4, isPrecious: false }],
+            otherBids: [45, 20, 10],
+            secOptions: [30, 52]
+        });
+        assert.equal(pickedSave, 30, '場上兩張皆安全且小牌 30 已能保送第 2 名時，應省下大牌 52');
+
+        // 情境 C：場上兩張皆安全，但對手前兩高為 [58, 55]，秒針手握 [15, 50] 連大牌也進不了前 2 名 → 認賠出 15 保留 50
+        const pickedFold = runSecondHandFinal({
+            drawnCards: [{ number: 2, isPrecious: false }, { number: 4, isPrecious: false }],
+            otherBids: [58, 55, 10],
+            secOptions: [15, 50]
+        });
+        assert.equal(pickedFold, 15, '即使出大牌 50 也進不了前 2 名時，秒針應出 15 認賠保留大牌');
+        scenarios++;
+    }
+
+    return `${scenarios} 個固定情境通過：3P 毒牌避讓／逃生／安全巡航、4P／5P 逃生與資源保留、秒針翻牌二選一、5P_ANGEL 天使策略與明牌互動，以及各模式小時卡風險選擇`;
 }

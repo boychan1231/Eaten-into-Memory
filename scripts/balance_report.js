@@ -15,7 +15,7 @@ function parseArgs(argv) {
     const opts = {
         games: 50,
         seed: 20261121,
-        modes: ['5P', '4P', '3P', 'PURE_3P', 'PURE_4P', 'PURE_5P'],
+        modes: ['5P', '5P_ANGEL', '4P', '3P', 'PURE_3P', 'PURE_4P', 'PURE_5P'],
         abilities: true,
         difficulty: 'normal'
     };
@@ -497,6 +497,7 @@ export function summarizeMode(mode, opts) {
     let tieCount = 0;
     const behaviorTotals = createBehaviorMetrics();
     const rolePool5P = ['SM_1', 'SM_2', 'SM_3', 'sin', 'SCZ'];
+    const rolePool5PAngel = ['SM_1', 'SM_2', 'ANGEL', 'sin', 'SCZ'];
     const rolePool4P = ['SM_1', 'SM_2', 'SM_3', 'sin'];
     const threePRoles = ['時針', '分針', '秒針'];
 
@@ -504,7 +505,9 @@ export function summarizeMode(mode, opts) {
         const matchSeed = (opts.seed + i * 7919 + mode.charCodeAt(0) * 131) >>> 0;
         const humanId = mode === '5P'
             ? rolePool5P[i % rolePool5P.length]
-            : (mode === '4P' ? rolePool4P[i % rolePool4P.length] : 'SM_1');
+            : (mode === '5P_ANGEL'
+                ? rolePool5PAngel[i % rolePool5PAngel.length]
+                : (mode === '4P' ? rolePool4P[i % rolePool4P.length] : 'SM_1'));
         const threePRole = threePRoles[i % threePRoles.length];
         const match = runSingleMatch({
             mode,
@@ -539,7 +542,7 @@ export function summarizeMode(mode, opts) {
         for (const p of gs.players) {
             const key = mode.startsWith('PURE')
                 ? `${p.id} (${p.name})`
-                : ((mode === '5P' || mode === '4P') ? `${p.id} (${p.type})` : (p.roleCard || p.id));
+                : ((mode === '5P' || mode === '5P_ANGEL' || mode === '4P') ? `${p.id} (${p.type})` : (p.roleCard || p.id));
             if (!stats.has(key)) {
                 stats.set(key, { key, games: 0, personalWins: 0, factionWins: 0, totalScore: 0, totalEjections: 0 });
             }
@@ -555,8 +558,8 @@ export function summarizeMode(mode, opts) {
     }
 
     console.log(`\n=== 模式：${mode}｜場次：${opts.games}｜異能：${opts.abilities ? '開' : '關'}｜難度：${opts.difficulty}｜種子：${opts.seed} ===`);
-    console.log('角色 / 席位'.padEnd(22) + '個人勝率'.padStart(10) + '陣營勝率'.padStart(10) + '平均總分'.padStart(12) + '場均被吞噬'.padStart(12));
-    console.log('-'.repeat(66));
+    console.log('角色 / 席位'.padEnd(22) + '出場數'.padStart(8) + '個人勝率'.padStart(10) + '陣營勝率'.padStart(10) + '平均總分'.padStart(12) + '場均被吞噬'.padStart(12));
+    console.log('-'.repeat(74));
     for (const rec of [...stats.values()].sort((a, b) => (b.personalWins + b.factionWins) - (a.personalWins + a.factionWins))) {
         const personalRate = ((rec.personalWins / rec.games) * 100).toFixed(1) + '%';
         const factionRate = mode.startsWith('PURE') || mode === '3P'
@@ -564,7 +567,7 @@ export function summarizeMode(mode, opts) {
             : ((rec.factionWins / rec.games) * 100).toFixed(1) + '%';
         const avgScore = (rec.totalScore / rec.games).toFixed(2);
         const avgEject = (rec.totalEjections / rec.games).toFixed(2);
-        console.log(rec.key.padEnd(22) + personalRate.padStart(10) + factionRate.padStart(10) + avgScore.padStart(12) + avgEject.padStart(12));
+        console.log(rec.key.padEnd(22) + String(rec.games).padStart(8) + personalRate.padStart(10) + factionRate.padStart(10) + avgScore.padStart(12) + avgEject.padStart(12));
     }
 
     const winSummary = [...victoryCounts.entries()]
@@ -578,6 +581,7 @@ export function summarizeMode(mode, opts) {
         console.log(`陣營勝率：${factionSummary}`);
     }
     console.log(`積分平手：${tieCount} 場 (${((tieCount / opts.games) * 100).toFixed(1)}%)`);
+    console.log(`口徑備註：積分平手與陣營勝利會產生多名勝者，各席位勝率總和可能大於 100%（樣本數 N=${opts.games}）。`);
     if (!mode.startsWith('PURE')) console.log(formatBehaviorReport(mode, behaviorTotals));
     return { mode, games: opts.games, behaviorMetrics: behaviorTotals, roleStats: [...stats.values()] };
 }

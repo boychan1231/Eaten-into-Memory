@@ -570,5 +570,162 @@ export function stage9AbilityAiTest() {
         assert.equal(ctx.chooseAngelSecretBidAI(gsFlight, angel, { value: 55 }), false, '能力封鎖時不得暗標');
     }
 
+    // 項目 13｜秒針 AI 邊界：能力封鎖、MP 不足、僅剩 1 張手牌皆不得發動雙牌或 1/60 互換
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        ctx.checkChance = () => true;
+        const makeSec = (overrides = {}) => ({
+            id: 'SEC_EDGE', name: 'AI 秒針邊界', type: '時魔', roleCard: '秒針', isEjected: false,
+            currentClockPosition: 11, mana: 5, specialAbilityUsed: false,
+            hand: [{ value: 1 }, { value: 30 }, { value: 55 }], hourCards: [],
+            ...overrides
+        });
+        const baseGs = (ai, overrides = {}) => ({
+            gameMode: '5P', gameRound: 2, roundMarker: 6, abilityMarker: false,
+            currentDrawnHourCards: [{ number: 3 }, { number: 11 }],
+            minuteDiscard: [{ value: 60, originalValue: 60, gameRound: 2, roundMarker: 1 }],
+            players: [ai, { id: 'OPP', type: '時魔', currentClockPosition: 8, isEjected: false }, { id: 'SIN', type: '時之惡', currentClockPosition: 4, isEjected: false }],
+            ...overrides
+        });
+
+        // 1. 能力封鎖時不得互換亦不得雙牌
+        const sealedSec = makeSec();
+        const sealedChoice = ctx.makeAIChoice(sealedSec, baseGs(sealedSec, { abilityMarker: true }));
+        assert.notEqual(sealedChoice.type, 'seconds_pending', '能力封鎖時秒針不得發動雙牌');
+        assert.notEqual(sealedChoice.isSecondHandSwapped, true, '能力封鎖時秒針不得發動 1/60 互換');
+        assert.equal(sealedSec.mana, 5);
+
+        // 2. 5P MP=2 不足 3 MP 不得發動雙牌；MP=0 不得發動 1/60 互換
+        const lowMpSec = makeSec({ mana: 2, hand: [{ value: 12 }, { value: 30 }, { value: 55 }] });
+        const lowMpChoice = ctx.makeAIChoice(lowMpSec, baseGs(lowMpSec));
+        assert.notEqual(lowMpChoice.type, 'seconds_pending', '5P 秒針僅 2 MP 不足 3 MP 時不得發動雙牌');
+        assert.equal(lowMpSec.mana, 2);
+
+        const zeroMpSec = makeSec({ mana: 0 });
+        const zeroMpSwap = ctx.tryApplySecondHandSwapAI(zeroMpSec, baseGs(zeroMpSec), { value: 1 });
+        assert.equal(zeroMpSwap.value, 1, 'MP=0 時秒針不得發動 1/60 互換');
+        assert.equal(zeroMpSec.mana, 0);
+
+        // 3. 僅剩 1 張手牌時不得發動雙牌
+        const oneCardSec = makeSec({ hand: [{ value: 35 }] });
+        const oneCardChoice = ctx.makeAIChoice(oneCardSec, baseGs(oneCardSec));
+        assert.notEqual(oneCardChoice.type, 'seconds_pending', '僅剩 1 張手牌時秒針不得發動雙牌');
+        assert.equal(oneCardSec.mana, 5);
+    }
+
+    // 項目 14｜分針 AI 邊界：惡之牽引模式往遠離時之惡方向逃生、未拿小時卡禁用、無合法相鄰格不浪費 MP
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        ctx.checkChance = () => true;
+
+        // 1. 惡之牽引：時之惡在 6 格、分針在 7 格（距離 1 受罰）、對手 D2 在 5 格（距離 1）
+        // 順時針 8 格距離時之惡 2（大於 D2 距離 1 → 安全，雖數字較大），逆時針 6 格距離 0（仍受罰）→ 應往 8 格逃生
+        const pullMin = {
+            id: 'MIN_PULL', type: '時魔', roleCard: '分針', isEjected: false,
+            currentClockPosition: 7, mana: 2, specialAbilityUsed: false, pickedHourThisTurn: true
+        };
+        const pullGs = {
+            gameMode: '5P', abilityMarker: false, sinTargetingMode: 'sin',
+            players: [
+                pullMin,
+                { id: 'SIN', type: '時之惡', currentClockPosition: 6, isEjected: false },
+                { id: 'D2', type: '時魔', currentClockPosition: 5, isEjected: false },
+                { id: 'HUMAN', type: '受詛者', currentClockPosition: 2, isEjected: false }
+            ],
+            clockFace: clockFace([5, 6, 7, 8])
+        };
+        ctx.minuteHandPostHourAI(pullGs);
+        assert.equal(pullMin.currentClockPosition, 8, '惡之牽引模式下分針應往遠離時之惡的相鄰安全格 (8) 逃生');
+        assert.equal(pullMin.mana, 0);
+
+        // 2. 本回合未取得小時卡 (pickedHourThisTurn = false) 不得發動移動
+        const noPickMin = {
+            id: 'MIN_NOPICK', type: '時魔', roleCard: '分針', isEjected: false,
+            currentClockPosition: 12, mana: 4, specialAbilityUsed: false, pickedHourThisTurn: false
+        };
+        ctx.minuteHandPostHourAI({
+            gameMode: '5P', abilityMarker: false, sinTargetingMode: 'default',
+            players: [noPickMin, { id: 'D2', type: '時魔', currentClockPosition: 5, isEjected: false }, { id: 'SIN', type: '時之惡', currentClockPosition: 3, isEjected: false }],
+            clockFace: clockFace([1, 5, 11, 12])
+        });
+        assert.equal(noPickMin.currentClockPosition, 12, '未取得小時卡時分針不得發動移動');
+        assert.equal(noPickMin.mana, 4);
+
+        // 3. 左右緊鄰格皆無小時卡（跨空格不可跳）時不浪費 MP
+        const isolatedMin = {
+            id: 'MIN_ISO', type: '時魔', roleCard: '分針', isEjected: false,
+            currentClockPosition: 11, mana: 4, specialAbilityUsed: false, pickedHourThisTurn: true
+        };
+        ctx.minuteHandPostHourAI({
+            gameMode: '5P', abilityMarker: false, sinTargetingMode: 'default',
+            players: [isolatedMin, { id: 'D2', type: '時魔', currentClockPosition: 5, isEjected: false }, { id: 'SIN', type: '時之惡', currentClockPosition: 3, isEjected: false }],
+            clockFace: clockFace([2, 5, 9, 11])
+        });
+        assert.equal(isolatedMin.currentClockPosition, 11, '左右相鄰格皆空時不可跨空格且不得消耗 MP');
+        assert.equal(isolatedMin.mana, 4);
+    }
+
+    // 項目 15｜時針 AI 邊界：3 MP 頂牌置換正向＋同回合互斥不移底、已鎖定珍貴卡反向、封鎖與空手牌邊界
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        ctx.checkChance = () => true;
+
+        // 1. 正向＋互斥：站位 11（未鎖定卡）、頂牌為 3 號安全卡、MP=5 → 發動頂牌置換至 3 號並扣 3 MP，且不繼續發動移底
+        const swapHour = {
+            id: 'HOUR_SWAP_OK', type: '時魔', roleCard: '時針', isEjected: false,
+            currentClockPosition: 11, mana: 5, hourHandMoveCount: 0, hourHandSwapUsed: false,
+            hand: [{ value: 10 }, { value: 20 }]
+        };
+        const swapClock = clockFace([3, 11]);
+        const swapGs = {
+            gameMode: '5P', abilityMarker: false,
+            clockFace: swapClock,
+            hourDeck: [{ number: 12 }, { number: 3 }],
+            players: [swapHour, { id: 'HUMAN', type: '時魔', isEjected: false }]
+        };
+        ctx.hourHandPreMinuteAI(swapGs);
+        assert.equal(swapHour.currentClockPosition, 3, '時針站位 11 且頂牌為 3 時應發動頂牌置換移至 3 號');
+        assert.equal(swapHour.mana, 2, '頂牌置換應扣除 3 MP（不應再扣移底 MP）');
+        assert.equal(swapHour.hourHandSwapUsed, true);
+        assert.equal(swapHour.hourHandMoveCount, 0, '發動頂牌置換後同回合互斥不得再執行頂牌移底');
+
+        // 2. 反向：腳下僅有已鎖定珍貴卡 → 不得發動頂牌置換
+        const lockedHour = {
+            id: 'HOUR_SWAP_LOCKED', type: '時魔', roleCard: '時針', isEjected: false,
+            currentClockPosition: 11, mana: 4, hourHandMoveCount: 0, hourHandSwapUsed: false,
+            hand: []
+        };
+        const lockedClock = clockFace([3]);
+        lockedClock.find(s => s.position === 11).cards = [{ type: 'hour', number: 11, isPrecious: true, isLocked: true }];
+        const lockedGs = {
+            gameMode: '5P', abilityMarker: false,
+            clockFace: lockedClock,
+            hourDeck: [{ number: 3 }],
+            players: [lockedHour, { id: 'HUMAN', type: '時魔', isEjected: false }]
+        };
+        ctx.hourHandPreMinuteAI(lockedGs);
+        assert.equal(lockedHour.currentClockPosition, 11, '腳下僅有已鎖定珍貴卡時不得發動頂牌置換');
+        assert.equal(lockedHour.hourHandSwapUsed, false);
+        assert.equal(lockedHour.mana, 4);
+
+        // 3. 能力封鎖時不改牌庫、不扣 MP；空手牌呼叫 getHourHandStrategy 不拋錯
+        const sealedHour = {
+            id: 'HOUR_SEALED', type: '時魔', roleCard: '時針', isEjected: false,
+            currentClockPosition: 12, mana: 5, hourHandMoveCount: 0, hourHandSwapUsed: false,
+            hand: []
+        };
+        assert.equal(ctx.getHourHandStrategy(sealedHour), 'compete');
+        const sealedGs = {
+            gameMode: '5P', abilityMarker: true,
+            clockFace: clockFace([2, 12]),
+            hourDeck: [{ number: 12 }, { number: 2 }],
+            players: [sealedHour, { id: 'HUMAN', type: '時魔', isEjected: false }]
+        };
+        ctx.hourHandPreMinuteAI(sealedGs);
+        assert.equal(sealedHour.currentClockPosition, 12);
+        assert.equal(sealedHour.mana, 5);
+        assert.equal(sealedHour.hourHandMoveCount, 0);
+    }
+
     return '5P_ANGEL／5P／4P／3P 特殊能力消耗、封印限制及各角色 AI 情境判斷通過';
 }
