@@ -262,7 +262,7 @@
                 ejected: '(被吞噬)',
                 review: {
                     title: '本局回顧（第 {round} 局）',
-                    high_clock_penalty: '高刻度受罰 {count} 次',
+                    high_clock_penalty: '高刻度受罰 {count} 次{positions}',
                     high_clock_penalty_item: '第 {turn} 回合 {position} 號',
                     high_clock_penalty_none: '本局沒有高刻度受罰',
                     evaded: '成功避險 {count} 次',

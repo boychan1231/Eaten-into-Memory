@@ -178,6 +178,12 @@
   - **修改目標**：沿用既有計數做互斥、不新增欄位：`canUseHourHandSwapTopCard` 在本回合已用頂牌移至底部（`hourHandMoveCount > 0`）時回傳不可用；`hourHandMoveTopToBottom` 在本回合已用頂牌置換（`hourHandSwapUsed`）時擋下並提示。頂牌移至底部本身同回合用兩次仍允許；時針覺醒天使只有頂牌移至底部，不受影響。連線對戰伺服器載入同一份 `js/core/abilities.js`，權威判定同步生效。
   - **改動檔案**：`js/core/abilities.js`（兩處互斥檢查）、`js/ui/ui_panel_abilities.js`（頂牌移底按鈕可用判定與兩按鈕不可用原因標籤）、`scripts/checks/stage4_stress.js`（新增互斥回歸斷言：置換後移底被擋、移底後置換被擋、移底兩次仍允許）、`docs/GAMEPLAY.md`、`docs/ANGEL_DESIGN.md`、`docs/CHANGELOG.md`。
   - **驗證結果**：本次未在本機執行 `node --check`、Stage 4 或 `npm run verify`（執行環境限制，未授權處理 repo 複本）；改動以逐段核對 diff 為準，待 GitHub Actions CI 與本機 `npm run verify` 確認。
+- **`fix(m3-1)`: 高刻度受罰改為不限位置，被罰即計入，每局回顧顯示被罰數字串**
+  - **問題原因**：M3-1 每局回顧第一個數字「高刻度受罰」原本只計階段 5 結算當下站在 10／11／12 且實際被扣 GP 或護盾的回合；使用者 2026-12-11 決定改定義：不再限於 10／11／12，只要因高小時在階段 5 被罰便計入統計（位置 7 被罰也算），名稱維持「高刻度受罰」。
+  - **修改目標**：`recordPenaltyOutcome` 拿掉位置至少 10 的條件，階段 5 實際被扣且有站位數字即記入；每局回顧標籤改為次數後附被罰數字串（按回合順序），例如「3 次 ( 7, 10, 11)」，0 次不加括號；下方「第 X 回合 Y 號」明細維持不動。終局回顧的整場總計與各局對照表維持只顯示次數，不加數字串。
+  - **改動檔案**：`js/core/review_stats.js`（判定條件與頂部定義註解）、`js/ui/ui_settlement.js`（每局回顧標籤組被罰數字串）、`locales/zh-TW.js`、`locales/en-US.js`（僅 `ui.round_ready.review.high_clock_penalty` 加 `{positions}` 佔位，中英文同步；`ui.game_over.review` 不動）、`scripts/checks/stage12_review_stats.js`（第 3 節改寫為新定義：7／9 號受罰計入、10／11／12 照計、未受罰不計；S1／S2／1-60 回合號順延避開去重鍵重複；凍結斷言 5 次與位置列表 `[7,9,10,11,12]`；渲染斷言含數字串與 0 次不加括號）、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：幼體絕境防禦擋下的扣減不進 `penalizedIds`，定義上仍不算，不改；`pos !== null` 條件保留，只作資料完整性檢查（被罰者必有站位數字）；成功避險（S1／S2）與 MP 關鍵比例定義不動；`docs/GAMEPLAY.md`、`docs/GAME_MANUAL.md` 只講戰略上的高危刻度、未寫回顧統計定義，無須同步。
+  - **驗證結果**：本次未在本機執行 `node --check`、Stage 12 或 `npm run verify`（執行環境限制，未授權處理 repo 複本）；改動以逐段核對 diff 為準，待 GitHub Actions CI 與本機 `npm run verify` 確認。
 
 ### 2026-12-10
 - **`docs(copy)`: 更正遊戲內文案「被吞噬」判定門檻為齒輪 < 0 才出局**
