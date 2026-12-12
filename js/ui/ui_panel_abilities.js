@@ -41,7 +41,7 @@ function renderEvolutionPanel(gameState, humanPlayer) {
         const angelBidSig = (gameState.gameMode === '5P_ANGEL' && gameState.angelRevealedBid && gameState.currentRoundAIChoices !== null)
             ? String(gameState.angelRevealedBid.value)
             : '';
-        const youngSig = `${gameState.gameMode || ''}|${humanPlayer.id}|${humanPlayer.roleCard || ''}|${humanPlayer.targetRoleName || ''}|${takenRoles}|${cardsSig}|${angelBidSig}`;
+        const youngSig = `${gameState.gameMode || ''}|${humanPlayer.id}|${humanPlayer.roleCard || ''}|${takenRoles}|${cardsSig}|${angelBidSig}`;
         const activeEl = (typeof document !== 'undefined') ? document.activeElement : null;
         const isSelectFocused = Boolean(
             activeEl &&
