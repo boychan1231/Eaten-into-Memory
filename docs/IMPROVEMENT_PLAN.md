@@ -144,7 +144,7 @@
 
 > **目標**：將已實作的多人伺服器功能完成實際 WebSocket 驗證，並確認 Cloud Build 至 Cloud Run 的部署鏈路。
 
-> **最新驗證紀錄（2026-12-12）**：`main` 的 `npm run verify` 12 關通過；本分支新增 5P_ANGEL 真人天使 WebSocket E2E 與天使階段 1A 斷線接管測試，並將實際伺服器測試納入 PR CI。須待本分支 GitHub Actions 實際通過後，才可記錄整合測試完成；Cloud Build／Cloud Run 新部署及 `/health` 回應仍須另行驗收，不得以 CI 代替。
+> **最新驗證紀錄（2026-12-12）**：PR #54 的 GitHub Actions run #325（commit `f5443e0`）已通過：`npm run verify` 12/12 關、臨時 WebSocket 伺服器 `/health`，以及 `server/test_client.js` 的 QUICK_MATCH、RESUME、5P_ANGEL（三真人完整對局 220 步；守護 3 次、飛翔 2 次；天使階段 1A 斷線 AI 接管）、5P、4P、3P 完整對局。Phase 7 的 WebSocket 自動化整合測試已有 CI 證據；Cloud Build／Cloud Run 新部署及正式服務多人冒煙測試仍須另行驗收，不得以 CI 代替。
 
 18. **WebSocket 多人對局整合測試**
     - 使用 `server/test_client.js` 連接實際伺服器，執行完整多人對局及各模式測試。
