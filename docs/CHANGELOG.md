@@ -80,7 +80,7 @@
     3. 5P_ANGEL E2E 使用三個真人連線確保第三席是天使，並保留 AI 補位；守護／飛翔只在真實對局進入相應待決階段時透過 WebSocket 執行，測試輸出記錄實際觸發次數，不把未觸發情境宣稱為已驗證。
     4. CI 只透過 `MAX_MESSAGES_PER_WINDOW=1000` 放寬測試伺服器節流；正式預設仍為 40 則／10 秒。
     5. `file://`、`classic.html`、雙語字典及遊戲規則均未修改；Cloud Run 部署仍獨立待驗收。
-  - **驗證結果**：待本分支 GitHub Actions 執行 `npm run verify` 及 `npm --prefix server run test:ws`；未通過前不標示完成。
+  - **驗證結果**：PR CI run #325 全部通過：`npm run verify` 12/12 關；`npm ci --prefix server` 安裝成功；臨時伺服器 `/health` 回應正常；`npm --prefix server run test:ws` 的 QUICK_MATCH、RESUME、5P_ANGEL、5P、4P、3P 全部通過。5P_ANGEL 三真人完整對局 220 步，實際執行守護 3 次、飛翔 2 次；人類天使階段 1A 斷線 AI 接管通過。Cloud Run 部署未納入本次驗證。
 
 - **`chore(core,ui,docs,server): 第三批架構收斂、重複邏輯清理與線上端到端測試驗證`**
   - **問題原因**：多處模組仍以顯示名稱片段（如 `.includes('幼')`／`.includes('幼體')`）判定角色型態、`game.js` 與 `save_code.js` 對阻擋中提示旗標／暫態欄位各自重複列舉、`ui_panel_abilities.js` 內重複定義 5 次 HTML 轉義且進化面板未保護 `<select id="target-role-select">` 焦點、`audio.js` 靜音／零音量時仍建立 Web Audio 節點、`docs/ARCHITECTURE.md` 載入表漏列 `review_stats.js` 與天使異能條目；此外 `server/test_client.js` 於多局 `NEXT_ROUND` 連續反覆測試撤回投票並與 `MAX_MESSAGES_PER_WINDOW=40` 節流撞限而逾時。
