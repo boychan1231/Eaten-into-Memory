@@ -65,6 +65,23 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-12
+- **`fix(ui,server,ci)`: 修正進化目標選單焦點流失並補齊 5P_ANGEL WebSocket 整合測試**
+  - **問題原因**：
+    1. `renderEvolutionPanel()` 將 `targetRoleName` 納入 `youngRenderSig`；使用者更改下拉選項後簽章立即改變，焦點保護失效，整個進化面板被清空重建，導致鍵盤焦點流失。
+    2. `server/game_engine.js` 已支援 `5P_ANGEL`，但既有 `server/test_client.js` 只測試 5P／4P／3P，沒有真人天使先出牌及天使先出牌階段斷線接管的 WebSocket 整合驗證。
+  - **修改目標**：
+    1. 讓單純更改目標身份不觸發結構重繪；在既有 DOM 節點上更新身份說明，保留原生 select 與鍵盤焦點。
+    2. 新增三名真人（第三席天使）參與的 5P_ANGEL 完整對局，以及真人天使在階段 1A 斷線後由 AI 接管並推進至階段 1B 的測試。
+    3. 將 WebSocket 整合測試納入 GitHub Actions，並維持正式伺服器預設訊息節流上限。
+  - **改動檔案**：`js/ui/ui_panel_abilities.js`、`scripts/checks/stage6_ui.js`、`server/test_client.js`、`.github/workflows/verify.yml`、`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. `youngRenderSig` 仍追蹤遊戲模式、玩家身份、角色、其他玩家佔用身份、小時卡集合及天使明牌狀態；只排除玩家可即時更改的 `targetRoleName`，持卡或佔用身份變動仍會重繪。
+    2. 角色說明只在 `change` 事件中更新，不替換 select DOM；若遊戲結構狀態同時改變，原有簽章差異仍允許正常重繪。
+    3. 5P_ANGEL E2E 使用三個真人連線確保第三席是天使，並保留 AI 補位；守護／飛翔只在真實對局進入相應待決階段時透過 WebSocket 執行，測試輸出記錄實際觸發次數，不把未觸發情境宣稱為已驗證。
+    4. CI 只透過 `MAX_MESSAGES_PER_WINDOW=1000` 放寬測試伺服器節流；正式預設仍為 40 則／10 秒。
+    5. `file://`、`classic.html`、雙語字典及遊戲規則均未修改；Cloud Run 部署仍獨立待驗收。
+  - **驗證結果**：PR CI run #325 全部通過：`npm run verify` 12/12 關；`npm ci --prefix server` 安裝成功；臨時伺服器 `/health` 回應正常；`npm --prefix server run test:ws` 的 QUICK_MATCH、RESUME、5P_ANGEL、5P、4P、3P 全部通過。5P_ANGEL 三真人完整對局 220 步，實際執行守護 3 次、飛翔 2 次；人類天使階段 1A 斷線 AI 接管通過。Cloud Run 部署未納入本次驗證。
+
 - **`chore(core,ui,docs,server): 第三批架構收斂、重複邏輯清理與線上端到端測試驗證`**
   - **問題原因**：多處模組仍以顯示名稱片段（如 `.includes('幼')`／`.includes('幼體')`）判定角色型態、`game.js` 與 `save_code.js` 對阻擋中提示旗標／暫態欄位各自重複列舉、`ui_panel_abilities.js` 內重複定義 5 次 HTML 轉義且進化面板未保護 `<select id="target-role-select">` 焦點、`audio.js` 靜音／零音量時仍建立 Web Audio 節點、`docs/ARCHITECTURE.md` 載入表漏列 `review_stats.js` 與天使異能條目；此外 `server/test_client.js` 於多局 `NEXT_ROUND` 連續反覆測試撤回投票並與 `MAX_MESSAGES_PER_WINDOW=40` 節流撞限而逾時。
   - **修改目標**：集中提供語系無關角色型態與單一待決提示／暫態欄位輔助函式、去重 HTML 轉義與保護下拉焦點、靜音短路節省音訊節點建立、同步架構文件，並讓 WebSocket 端到端測試兼顧生產環境防濫用節流與穩定通關。

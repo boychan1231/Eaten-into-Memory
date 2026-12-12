@@ -22,3 +22,31 @@ jobs:
 
       - name: Run automated verification suite
         run: npm run verify
+
+      - name: Install multiplayer server dependencies
+        run: npm ci --prefix server
+
+      - name: Start multiplayer test server
+        run: |
+          PORT=8080 MAX_MESSAGES_PER_WINDOW=1000 node server/index.js > /tmp/eaten-into-memory-server.log 2>&1 &
+          echo $! > /tmp/eaten-into-memory-server.pid
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8080/health; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/eaten-into-memory-server.log
+          exit 1
+
+      - name: Run WebSocket end-to-end tests
+        env:
+          WS_URL: ws://127.0.0.1:8080
+        run: npm --prefix server run test:ws
+
+      - name: Stop multiplayer test server
+        if: always()
+        run: |
+          if [ -f /tmp/eaten-into-memory-server.pid ]; then
+            kill "$(cat /tmp/eaten-into-memory-server.pid)" || true
+          fi

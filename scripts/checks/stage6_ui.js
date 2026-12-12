@@ -1298,7 +1298,9 @@ export function stage6UiModulesSmokeTest() {
             assert.equal(discardCalledWith, 'max', '[情境 15] 逾時代打應自動執行 4P 時之惡開局棄牌');
 
             // 5) renderEvolutionPanel 聚焦 #target-role-select 且狀態未變時不清空重建 DOM
-            const selectMock = { id: 'target-role-select', value: '時針', addEventListener() {} };
+            const selectListeners = {};
+            const selectMock = { id: 'target-role-select', value: '時針', addEventListener(type, fn) { selectListeners[type] = fn; } };
+            const descriptionMock = { innerHTML: '' };
             const evoFocusArea = {
                 dataset: {},
                 _html: '',
@@ -1319,8 +1321,10 @@ export function stage6UiModulesSmokeTest() {
             const origCreate15 = uiDoc.createElement;
             const origActive15 = uiDoc.activeElement;
             const origCheckEvo15 = uiWin.checkEvolutionCondition;
+            const origUpdateUI15 = uiCtx.updateUI;
+            const origGlobalGameState15 = uiCtx.globalGameState;
             uiWin.checkEvolutionCondition = () => ({ met: false, type: null });
-            uiDoc.getElementById = (id) => (id === 'evolution-progress-area' ? evoFocusArea : (id === 'target-role-select' ? selectMock : null));
+            uiDoc.getElementById = (id) => (id === 'evolution-progress-area' ? evoFocusArea : (id === 'target-role-select' ? selectMock : (id === 'target-role-description' ? descriptionMock : null)));
             uiDoc.createElement = () => ({ className: '', style: {}, innerHTML: '', textContent: '', children: [], appendChild() {} });
             try {
                 const focusPlayer = {
@@ -1328,12 +1332,22 @@ export function stage6UiModulesSmokeTest() {
                     hourCards: [{ number: 3, ageGroup: '少年', isPrecious: false }]
                 };
                 const focusGs = { gameMode: '5P', players: [focusPlayer] };
+                uiCtx.globalGameState = focusGs;
+                uiCtx.updateUI = () => uiCtx.renderEvolutionPanel(focusGs, focusPlayer);
                 uiCtx.renderEvolutionPanel(focusGs, focusPlayer);
                 assert.equal(evoFocusArea.clearCount, 1, '[情境 15] 初次渲染應清空並繪製一次');
                 uiDoc.activeElement = selectMock;
                 uiCtx.renderEvolutionPanel(focusGs, focusPlayer);
                 assert.equal(evoFocusArea.clearCount, 1, '[情境 15] 聚焦 target-role-select 且狀態未變時不應清空重繪');
                 assert(evoFocusArea._html.includes('target-role-select'), '[情境 15] 未重繪時應保留原本下拉選單 DOM');
+                const initialDescription = descriptionMock.innerHTML;
+                selectMock.value = '分針';
+                assert.equal(typeof selectListeners.change, 'function', '[情境 15] 目標選單應綁定 change 事件');
+                selectListeners.change({ target: selectMock });
+                assert.equal(focusPlayer.targetRoleName, '分針', '[情境 15] 更改選項後應更新玩家目標身份');
+                assert.equal(evoFocusArea.clearCount, 1, '[情境 15] 更改選項後不得清空並重建選單');
+                assert.notEqual(descriptionMock.innerHTML, initialDescription, '[情境 15] 更改選項後應即時更新身份說明');
+                assert.equal(uiDoc.getElementById('target-role-select'), selectMock, '[情境 15] 更改選項後應保留原 select 節點');
 
                 focusPlayer.hourCards.push({ number: 5, ageGroup: '幼年', isPrecious: true });
                 uiCtx.renderEvolutionPanel(focusGs, focusPlayer);
@@ -1343,6 +1357,9 @@ export function stage6UiModulesSmokeTest() {
                 uiDoc.getElementById = origGetId15;
                 uiDoc.createElement = origCreate15;
                 uiDoc.activeElement = origActive15;
+                uiCtx.updateUI = origUpdateUI15;
+                if (origGlobalGameState15 === undefined) delete uiCtx.globalGameState;
+                else uiCtx.globalGameState = origGlobalGameState15;
                 if (origCheckEvo15 === undefined) delete uiWin.checkEvolutionCondition;
                 else uiWin.checkEvolutionCondition = origCheckEvo15;
             }

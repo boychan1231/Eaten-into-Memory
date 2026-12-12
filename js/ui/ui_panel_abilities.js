@@ -41,7 +41,7 @@ function renderEvolutionPanel(gameState, humanPlayer) {
         const angelBidSig = (gameState.gameMode === '5P_ANGEL' && gameState.angelRevealedBid && gameState.currentRoundAIChoices !== null)
             ? String(gameState.angelRevealedBid.value)
             : '';
-        const youngSig = `${gameState.gameMode || ''}|${humanPlayer.id}|${humanPlayer.roleCard || ''}|${humanPlayer.targetRoleName || ''}|${takenRoles}|${cardsSig}|${angelBidSig}`;
+        const youngSig = `${gameState.gameMode || ''}|${humanPlayer.id}|${humanPlayer.roleCard || ''}|${takenRoles}|${cardsSig}|${angelBidSig}`;
         const activeEl = (typeof document !== 'undefined') ? document.activeElement : null;
         const isSelectFocused = Boolean(
             activeEl &&
@@ -176,7 +176,7 @@ function renderYoungTimeDemonProgress(gameState, humanPlayer, container) {
                 <select id="target-role-select" class="target-role-select">
                     ${optionsHtml}
                 </select>
-                <div style="font-size:0.8rem; line-height:1.4; color:#ddd;">${roleDescriptions[currentTarget] || ''}</div>
+                <div id="target-role-description" style="font-size:0.8rem; line-height:1.4; color:#ddd;">${roleDescriptions[currentTarget] || ''}</div>
             </div>
             <div style="margin-top:10px;">
                 ${renderConditionRow(cond1, cond1Text, [
@@ -205,6 +205,8 @@ function renderYoungTimeDemonProgress(gameState, humanPlayer, container) {
         if (selectEl && typeof selectEl.addEventListener === 'function') {
             selectEl.addEventListener('change', (e) => {
                 humanPlayer.targetRoleName = e.target.value;
+                const descriptionEl = document.getElementById('target-role-description');
+                if (descriptionEl) descriptionEl.innerHTML = roleDescriptions[e.target.value] || '';
                 if (globalGameState && globalGameState.isOnlineMatch && window.OnlineLobbyClient && typeof window.OnlineLobbyClient.sendAction === 'function') {
                     window.OnlineLobbyClient.sendAction({ type: 'USE_ABILITY', ability: 'SET_TARGET_ROLE', role: e.target.value });
                 }
