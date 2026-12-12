@@ -167,6 +167,186 @@ async function runFullGameTest(mode, roomId, seed) {
   p2.ws.close();
 }
 
+
+async function runAngelModeTest() {
+  const roomId = 'ANGEL5P1';
+  const clients = await Promise.all([
+    connectPlayer('天使模式A'),
+    connectPlayer('天使模式B'),
+    connectPlayer('天使模式C'),
+  ]);
+  const [p1, p2, angel] = clients;
+
+  try {
+    for (let i = 0; i < clients.length; i++) {
+      send(clients[i], { type: 'JOIN_ROOM', roomId, name: clients[i].name });
+      await waitFor(() => clients[i].latestState?.status === 'lobby' && clients[i].latestState.players.length === i + 1);
+    }
+
+    send(p1, { type: 'START_GAME', mode: '5P_ANGEL', seed: 20261212 });
+    await waitFor(() => clients.every((c) => c.latestState?.status === 'playing'));
+
+    const angelSeatId = angel.latestState.mySeatId;
+    const angelSeat = angel.latestState.players.find((p) => p.seatId === angelSeatId);
+    assert.equal(angelSeat?.type, '天使', '5P_ANGEL 第三個真人席位應為天使');
+    assert.equal(p1.latestState.pendingAction?.type, 'PLAY_MINUTE_CARD', '開局應進入天使先出牌階段');
+    assert(p1.latestState.pendingAction.waitingSeatIds.includes(angelSeatId), '階段 1A 只能等待人類天使出牌');
+    assert.equal(p1.latestState.waitingAngelHumanBidFirst, true, '階段 1A 應標記等待人類天使先出牌');
+
+    const p1SeatId = p1.latestState.mySeatId;
+    const p1Hand = p1.latestState.players.find((p) => p.seatId === p1SeatId)?.hand;
+    assert(Array.isArray(p1Hand) && p1Hand.length > 0, '玩家A應持有分鐘卡');
+    send(p1, { type: 'PLAY_MINUTE_CARD', value: p1Hand[0].value });
+    await waitFor(() => p1.errors.some((e) => e.code === 'INVALID_ACTION'));
+    p1.errors.length = 0;
+
+    const angelHand = angel.latestState.players.find((p) => p.seatId === angelSeatId)?.hand;
+    assert(Array.isArray(angelHand) && angelHand.length > 0, '人類天使應持有分鐘卡');
+    send(angel, { type: 'PLAY_MINUTE_CARD', value: angelHand[0].value });
+    await waitFor(() =>
+      p1.latestState?.waitingAngelHumanBidFirst === false &&
+      p1.latestState?.pendingAction?.waitingSeatIds?.includes(p1SeatId)
+    );
+    assert(p1.latestState.angelRevealedBid, '未覺醒天使明標後應向全房公開出牌資訊');
+    assert(
+      p1.allEvents.some((e) => e.type === 'ANGEL_OPEN_BID'),
+      '人類天使明標應產生 ANGEL_OPEN_BID 事件'
+    );
+
+    let steps = 0;
+    let testedVoteWithdraw = false;
+    let angelProtectActions = 0;
+    let angelFlightActions = 0;
+    const maxSteps = 700;
+
+    while (!p1.latestState?.gameEnded && steps < maxSteps) {
+      steps++;
+      const action = p1.latestState.pendingAction;
+
+      if (action.type === 'PLAY_MINUTE_CARD') {
+        for (const client of clients) {
+          const seatId = client.latestState?.mySeatId;
+          if (!action.waitingSeatIds.includes(seatId)) continue;
+          const me = client.latestState.players.find((p) => p.seatId === seatId);
+          if (Array.isArray(me?.hand) && me.hand.length > 0) {
+            send(client, { type: 'PLAY_MINUTE_CARD', value: me.hand[0].value });
+          }
+        }
+      } else if (action.type === 'PICK_HOUR_CARD') {
+        const actor = clients.find((c) => c.latestState?.mySeatId === action.waitingSeatIds[0]);
+        assert(actor, '小時卡選擇階段必須對應真人等待席位');
+        send(actor, { type: 'PICK_HOUR_CARD', cardIndex: 0 });
+      } else if (action.type === 'MINUTE_HAND_MOVE') {
+        const actor = clients.find((c) => c.latestState?.mySeatId === action.waitingSeatIds[0]);
+        assert(actor, '分針跳格階段必須對應真人等待席位');
+        send(actor, { type: 'USE_ABILITY', ability: 'MINUTE_HAND_MOVE', choice: 'skip' });
+      } else if (action.type === 'SECOND_HAND_FINAL') {
+        const actor = clients.find((c) => c.latestState?.mySeatId === action.waitingSeatIds[0]);
+        assert(actor, '秒針二選一階段必須對應真人等待席位');
+        const me = actor.latestState.players.find((p) => p.seatId === actor.latestState.mySeatId);
+        const value = me?.secondHandPendingCards?.[0]?.value;
+        send(actor, { type: 'USE_ABILITY', ability: 'SECOND_HAND_FINAL', value });
+      } else if (action.type === 'ANGEL_PROTECT') {
+        const actor = clients.find((c) => c.latestState?.mySeatId === action.waitingSeatIds[0]);
+        assert(actor, '天使守護階段必須對應真人等待席位');
+        const targetId = action.angelProtectTargets?.[0]?.id || 'skip';
+        send(actor, { type: 'USE_ABILITY', ability: 'ANGEL_PROTECT', targetId });
+        angelProtectActions++;
+      } else if (action.type === 'ANGEL_FLIGHT') {
+        const actor = clients.find((c) => c.latestState?.mySeatId === action.waitingSeatIds[0]);
+        assert(actor, '天使飛翔階段必須對應真人等待席位');
+        const targetPos = action.angelFlightTargets?.[0]?.position ?? 'skip';
+        send(actor, { type: 'USE_ABILITY', ability: 'ANGEL_FLIGHT', targetPos });
+        angelFlightActions++;
+      } else if (action.type === 'CURSED_PROTECT') {
+        const actor = clients.find((c) => c.latestState?.mySeatId === action.waitingSeatIds[0]);
+        assert(actor, '受詛者守護階段必須對應真人等待席位');
+        const targetId = action.cursedProtectTargets?.[0]?.id || 'skip';
+        send(actor, { type: 'USE_ABILITY', ability: 'CURSED_PROTECT', targetId });
+      } else if (action.type === 'SIN_PRE_ROUND_DISCARD') {
+        const actor = clients.find((c) => c.latestState?.mySeatId === action.waitingSeatIds[0]);
+        send(actor, { type: 'USE_ABILITY', ability: 'SIN_PRE_ROUND_DISCARD', choice: 'max' });
+      } else if (action.type === 'NEXT_ROUND') {
+        const completedRound = p1.latestState.gameRound;
+        if (!testedVoteWithdraw) {
+          send(p1, { type: 'NEXT_ROUND' });
+          await waitFor(() => p1.latestState?.nextRoundVote?.votes === 1);
+          assert.equal(p1.latestState.gameRound, completedRound, '單一玩家投票不得推進 5P_ANGEL');
+          send(p1, { type: 'NEXT_ROUND', withdraw: true });
+          await waitFor(() => p1.latestState?.nextRoundVote?.votes === 0);
+          testedVoteWithdraw = true;
+        }
+        send(p1, { type: 'NEXT_ROUND' });
+        send(p2, { type: 'NEXT_ROUND' });
+        await waitFor(() =>
+          p1.latestState?.pendingAction?.type !== 'NEXT_ROUND' ||
+          p1.latestState?.gameRound !== completedRound ||
+          p1.latestState?.gameEnded
+        );
+      }
+
+      await wait(12);
+    }
+
+    assert.equal(p1.latestState?.gameEnded, true, `5P_ANGEL 超過 ${maxSteps} 步仍未完成整場對局`);
+    for (const client of clients) {
+      assert.equal(client.errors.length, 0, `5P_ANGEL ${client.name} 不應收到錯誤封包：${JSON.stringify(client.errors)}`);
+    }
+
+    const eventTypes = new Set(p1.allEvents.map((e) => e.type));
+    for (const type of ['ANGEL_OPEN_BID', 'REVEAL_BIDS', 'MOVE_TOKEN', 'UPDATE_GP_MP', 'GAME_OVER']) {
+      assert(eventTypes.has(type), `5P_ANGEL 應產生 ${type} 事件`);
+    }
+
+    console.log(
+      `✅ [5P_ANGEL] 三名真人（含人類天使）+ 補AI 完整對局通過！（${steps} 步；守護操作 ${angelProtectActions} 次、飛翔操作 ${angelFlightActions} 次；事件：${Array.from(eventTypes).join(', ')}）`
+    );
+  } finally {
+    for (const client of clients) {
+      try { client.ws.close(); } catch (_) {}
+    }
+  }
+}
+
+async function runAngelDisconnectTest() {
+  const roomId = 'ANGELDC1';
+  const [p1, p2, angel] = await Promise.all([
+    connectPlayer('斷線測試A'),
+    connectPlayer('斷線測試B'),
+    connectPlayer('斷線天使'),
+  ]);
+
+  try {
+    for (const [i, client] of [p1, p2, angel].entries()) {
+      send(client, { type: 'JOIN_ROOM', roomId, name: client.name });
+      await waitFor(() => client.latestState?.status === 'lobby' && client.latestState.players.length === i + 1);
+    }
+    send(p1, { type: 'START_GAME', mode: '5P_ANGEL', seed: 20261213 });
+    await waitFor(() => [p1, p2, angel].every((c) => c.latestState?.status === 'playing'));
+
+    const angelSeatId = angel.latestState.mySeatId;
+    assert.equal(angel.latestState.players.find((p) => p.seatId === angelSeatId)?.type, '天使', '斷線測試第三席必須是天使');
+    assert(p1.latestState.pendingAction.waitingSeatIds.includes(angelSeatId), '斷線前應正在等待人類天使先出牌');
+
+    angel.ws.close();
+    await waitFor(() => {
+      const angelState = p1.latestState?.players?.find((p) => p.seatId === angelSeatId);
+      return angelState?.isAI === true &&
+        p1.latestState?.pendingAction?.type === 'PLAY_MINUTE_CARD' &&
+        !p1.latestState.pendingAction.waitingSeatIds.includes(angelSeatId);
+    });
+    assert.equal(p1.latestState.waitingAngelHumanBidFirst, false, '天使斷線後應由 AI 完成階段 1A');
+    assert(p1.latestState.angelRevealedBid, '天使斷線後 AI 明標應公開資訊');
+    assert(p1.allEvents.some((e) => e.type === 'ANGEL_OPEN_BID'), '天使斷線後 AI 應產生明標事件');
+
+    console.log('✅ [5P_ANGEL disconnect] 人類天使階段 1A 斷線後 AI 接管並推進階段 1B 通過');
+  } finally {
+    p1.ws.close();
+    p2.ws.close();
+    try { angel.ws.close(); } catch (_) {}
+  }
+}
+
 async function runResumeTest() {
   const roomId = 'RESUME01';
   const p1 = await connectPlayer('恢復測試A');
@@ -226,6 +406,8 @@ async function runQuickMatchAndRoomsTest() {
 async function run() {
   await runQuickMatchAndRoomsTest();
   await runResumeTest();
+  await runAngelModeTest();
+  await runAngelDisconnectTest();
   await runFullGameTest('5P', 'FULL5P', 20261127);
   await runFullGameTest('4P', 'FULL4P', 20261128);
   await runFullGameTest('3P', 'FULL3P', 20261129);
