@@ -90,6 +90,7 @@ async function runFullGameTest(mode, roomId, seed) {
 
   // 3. 自動推進跑完完整一場對局（含暗拍、選小時卡、異能、GP/MP 變化與跨局結算）
   let steps = 0;
+  let testedVoteWithdraw = false;
   const maxSteps = 500;
   while (!p1.latestState.gameEnded && steps < maxSteps) {
     steps++;
@@ -122,18 +123,27 @@ async function runFullGameTest(mode, roomId, seed) {
       send(actor, { type: 'USE_ABILITY', ability: 'SECOND_HAND_FINAL', value: val });
     } else if (action.type === 'NEXT_ROUND') {
       const completedRound = st.gameRound;
-      send(p1, { type: 'NEXT_ROUND' });
-      await waitFor(() => p1.latestState?.nextRoundVote?.votes === 1);
-      assert.equal(p1.latestState.gameRound, completedRound, `${mode} 單一玩家投票不得推進`);
+      if (!testedVoteWithdraw) {
+        send(p1, { type: 'NEXT_ROUND' });
+        await waitFor(() => p1.latestState?.nextRoundVote?.votes === 1);
+        assert.equal(p1.latestState.gameRound, completedRound, `${mode} 單一玩家投票不得推進`);
+        assert.equal(p1.latestState.pendingAction?.type, 'NEXT_ROUND', `${mode} 單一玩家投票不得離開 NEXT_ROUND 階段`);
 
-      send(p1, { type: 'NEXT_ROUND', withdraw: true });
-      await waitFor(() => p1.latestState?.nextRoundVote?.votes === 0);
-      assert.equal(p1.latestState.gameRound, completedRound, `${mode} 撤回投票後不得推進`);
+        send(p1, { type: 'NEXT_ROUND', withdraw: true });
+        await waitFor(() => p1.latestState?.nextRoundVote?.votes === 0);
+        assert.equal(p1.latestState.gameRound, completedRound, `${mode} 撤回投票後不得推進`);
+        assert.equal(p1.latestState.pendingAction?.type, 'NEXT_ROUND', `${mode} 撤回投票後應維持 NEXT_ROUND 階段`);
+        testedVoteWithdraw = true;
+      }
 
       send(p1, { type: 'NEXT_ROUND' });
-      await waitFor(() => p1.latestState?.nextRoundVote?.votes === 1);
+      await waitFor(() => p1.latestState?.nextRoundVote?.votes >= 1);
       send(p2, { type: 'NEXT_ROUND' });
-      await waitFor(() => p1.latestState?.gameRound !== completedRound || p1.latestState?.gameEnded);
+      await waitFor(() =>
+        p1.latestState?.pendingAction?.type !== 'NEXT_ROUND' ||
+        p1.latestState?.gameRound !== completedRound ||
+        p1.latestState?.gameEnded
+      );
     }
 
     await wait(12);

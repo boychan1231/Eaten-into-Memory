@@ -46,19 +46,24 @@
         if (gameState.gameEnded) {
             return { ok: false, reason: '遊戲已結束，無法匯出未完成存檔碼' };
         }
-        const isMidTurn =
-            gameState.currentRoundAIChoices !== null ||
-            Boolean(gameState.waitingHourChoice) ||
-            (Array.isArray(gameState.hourPickOrder) && gameState.hourPickOrder.length > 0) ||
-            Boolean(gameState.waitingMinuteHandChoice) ||
-            Boolean(gameState.waitingAbilityChoice) ||
-            Boolean(gameState.waitingSecondHandFinalChoice) ||
-            Boolean(gameState.waitingSinPreRoundDiscard) ||
-            Boolean(gameState.waitingCursedProtectChoice) ||
-            Boolean(gameState.waitingAngelProtectChoice) ||
-            Boolean(gameState.waitingAngelFlightChoice) ||
-            Boolean(gameState.waitingAngelHumanBidFirst) ||
-            Boolean(gameState.isPlayingMinuteClash);
+        const isMidTurn = (typeof window !== 'undefined' && typeof window.hasActivePendingPrompt === 'function')
+            ? window.hasActivePendingPrompt(gameState)
+            : ((typeof hasActivePendingPrompt === 'function')
+                ? hasActivePendingPrompt(gameState)
+                : Boolean(
+                    gameState.currentRoundAIChoices !== null ||
+                    gameState.waitingHourChoice ||
+                    (Array.isArray(gameState.hourPickOrder) && gameState.hourPickOrder.length > 0) ||
+                    gameState.waitingMinuteHandChoice ||
+                    gameState.waitingAbilityChoice ||
+                    gameState.waitingSecondHandFinalChoice ||
+                    gameState.waitingSinPreRoundDiscard ||
+                    gameState.waitingCursedProtectChoice ||
+                    gameState.waitingAngelProtectChoice ||
+                    gameState.waitingAngelFlightChoice ||
+                    gameState.waitingAngelHumanBidFirst ||
+                    gameState.isPlayingMinuteClash
+                ));
 
         if (isMidTurn) {
             return { ok: false, reason: '請於本回合結算完成後（每回合開始前／結束後）再匯出存檔碼' };
@@ -259,51 +264,59 @@
                 ? window.ReviewStats.createReviewStats()
                 : { abilityLog: [], highClockPenalties: [], cardSwitches: [], lastPenaltyTurnKey: null });
 
+        const idleFlags = (typeof window !== 'undefined' && typeof window.createIdleTransientFlags === 'function')
+            ? window.createIdleTransientFlags()
+            : ((typeof createIdleTransientFlags === 'function')
+                ? createIdleTransientFlags()
+                : {
+                    currentRoundAIChoices: null,
+                    currentMinuteChoices: null,
+                    currentDrawnHourCards: [],
+                    hourPickOrder: null,
+                    nextHourPickerIndex: 0,
+                    waitingHourChoice: false,
+                    waitingHourChoicePlayerId: null,
+                    waitingMinuteHandChoice: false,
+                    waitingAbilityChoice: false,
+                    waitingAbilityChoicePlayerId: null,
+                    waitingSecondHandFinalChoice: false,
+                    waitingSecondHandFinalChoicePlayerId: null,
+                    secondHandPendingCards: null,
+                    secondHandRevealedChoices: null,
+                    waitingSinPreRoundDiscard: false,
+                    waitingSinPreRoundDiscardPlayerId: null,
+                    sinPreRoundDiscardOptions: null,
+                    waitingCursedProtectChoice: false,
+                    waitingCursedProtectPlayerId: null,
+                    cursedProtectTargets: null,
+                    cursedProtectedIds: null,
+                    cursedProtectResolved: false,
+                    waitingAngelProtectChoice: false,
+                    waitingAngelProtectPlayerId: null,
+                    angelProtectTargets: null,
+                    angelProtectedIds: null,
+                    angelProtectResolved: false,
+                    waitingAngelFlightChoice: false,
+                    waitingAngelFlightPlayerId: null,
+                    angelFlightTargets: null,
+                    angelFlightResolved: false,
+                    waitingAngelHumanBidFirst: false,
+                    angelRevealedBid: null,
+                    angelSecretBidThisTurn: false,
+                    angelLastPlaceThisTurn: false,
+                    angelWantSecretBid: false,
+                    pendingDeferredPreciousLocks: [],
+                    isPlayingMinuteClash: false
+                });
+
         const restored = {
             ...rawState,
+            ...idleFlags,
             reviewStats: restoredReviewStats,
             isOnlineMatch: false,
             gameEnded: false,
             hasShownGameOverPanel: false,
             activePlayerIndex: 0,
-            currentRoundAIChoices: null,
-            currentMinuteChoices: null,
-            currentDrawnHourCards: [],
-            hourPickOrder: null,
-            nextHourPickerIndex: 0,
-            waitingHourChoice: false,
-            waitingHourChoicePlayerId: null,
-            waitingMinuteHandChoice: false,
-            waitingAbilityChoice: false,
-            waitingAbilityChoicePlayerId: null,
-            waitingSecondHandFinalChoice: false,
-            waitingSecondHandFinalChoicePlayerId: null,
-            secondHandPendingCards: null,
-            secondHandRevealedChoices: null,
-            waitingSinPreRoundDiscard: false,
-            waitingSinPreRoundDiscardPlayerId: null,
-            sinPreRoundDiscardOptions: null,
-            waitingCursedProtectChoice: false,
-            waitingCursedProtectPlayerId: null,
-            cursedProtectTargets: null,
-            cursedProtectedIds: null,
-            cursedProtectResolved: false,
-            waitingAngelProtectChoice: false,
-            waitingAngelProtectPlayerId: null,
-            angelProtectTargets: null,
-            angelProtectedIds: null,
-            angelProtectResolved: false,
-            waitingAngelFlightChoice: false,
-            waitingAngelFlightPlayerId: null,
-            angelFlightTargets: null,
-            angelFlightResolved: false,
-            waitingAngelHumanBidFirst: false,
-            angelRevealedBid: null,
-            angelSecretBidThisTurn: false,
-            angelLastPlaceThisTurn: false,
-            angelWantSecretBid: false,
-            pendingDeferredPreciousLocks: [],
-            isPlayingMinuteClash: false,
             needsHandDealAnimation: true
         };
 

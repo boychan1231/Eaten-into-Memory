@@ -189,9 +189,11 @@ function attemptRoleUpgrade(player, gameState) {
     if (!player || !gameState) return false;
 
     // 1. 基本資格檢查
-    if (player.type !== '時魔' || player.isEjected) return false;
-    const roleText = String(player.roleCard || '');
-    if (!roleText.includes('幼體')) return false;
+    if (!player || player.isEjected) return false;
+    const isYoung = (typeof isYoungTimeDemon === 'function')
+        ? isYoungTimeDemon(player)
+        : (player.type === '時魔' && String(player.roleCard || '').includes('幼'));
+    if (!isYoung) return false;
     if (!Array.isArray(player.hourCards) || player.hourCards.length === 0) return false;
 
     // 2. 檢查是否滿足 3 種條件之一

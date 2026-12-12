@@ -48,24 +48,28 @@ function startRound(gameState) {
 	}
 	const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : HUMAN_PLAYER_ID;
 	// 當仍在等待人類輸入或小時卡挑選尚未結束時，不允許進入下一回合（避免「未選牌也能按下一回合」）
-    const waitingMinute = gameState && gameState.currentRoundAIChoices !== null;
-    const isHourSelectionActive = gameState && (
-        !!gameState.waitingHourChoice ||
-        (gameState.currentDrawnHourCards && gameState.currentDrawnHourCards.length > 0) ||
-        (Array.isArray(gameState.hourPickOrder) && gameState.hourPickOrder.length > 0)
-    );
-    const waitingAbility = gameState && (
-        (!!gameState.waitingAbilityChoice && gameState.waitingAbilityChoicePlayerId === humanId) ||
-        !!gameState.waitingMinuteHandChoice ||
-        !!gameState.waitingCursedProtectChoice ||
-        !!gameState.waitingAngelProtectChoice ||
-        !!gameState.waitingAngelFlightChoice
-    );
-    const waitingSecondFinal = gameState && !!gameState.waitingSecondHandFinalChoice && gameState.waitingSecondHandFinalChoicePlayerId === humanId;
-    const playingClash = gameState && !!gameState.isPlayingMinuteClash;
+    const hasPending = (typeof hasActivePendingPrompt === 'function')
+        ? hasActivePendingPrompt(gameState, humanId)
+        : Boolean(
+            gameState && (
+                gameState.currentRoundAIChoices !== null ||
+                gameState.waitingHourChoice ||
+                (gameState.currentDrawnHourCards && gameState.currentDrawnHourCards.length > 0) ||
+                (Array.isArray(gameState.hourPickOrder) && gameState.hourPickOrder.length > 0) ||
+                (gameState.waitingAbilityChoice && gameState.waitingAbilityChoicePlayerId === humanId) ||
+                gameState.waitingMinuteHandChoice ||
+                gameState.waitingCursedProtectChoice ||
+                gameState.waitingAngelProtectChoice ||
+                gameState.waitingAngelFlightChoice ||
+                (gameState.waitingSecondHandFinalChoice && gameState.waitingSecondHandFinalChoicePlayerId === humanId) ||
+                gameState.waitingSinPreRoundDiscard ||
+                gameState.waitingAngelHumanBidFirst ||
+                gameState.isPlayingMinuteClash
+            )
+        );
 
     //防呆：若仍在等待操作（出牌/比牌動畫/小時卡挑選/能力/秒針最終選擇），禁止直接進入下一回合
-    if (waitingMinute || isHourSelectionActive || waitingAbility || waitingSecondFinal || playingClash) {
+    if (hasPending) {
         appLogger.log("[Game] 仍在等待操作（出牌/比牌動畫/小時卡挑選/能力/秒針最終選擇），不能開始下一回合。");
         return;
     }
@@ -1070,13 +1074,15 @@ function placeHourCardForPlayer(gameState, player, cardToPlace, playerNameForLog
     }
 
     // 2) 幼體時魔：持有卡片
-    const isTimeDemon = player.type === '時魔' && !player.isEjected;
-    const roleText = String(player.roleCard || '');
-    const isYoungTimeDemon = isTimeDemon && roleText.includes('幼');
+    const isYoungDemonFlag = !player.isEjected && (
+        (typeof isYoungTimeDemon === 'function')
+            ? isYoungTimeDemon(player)
+            : (player.type === '時魔' && String(player.roleCard || '').includes('幼'))
+    );
 
     if (!Array.isArray(player.hourCards)) player.hourCards = [];
 
-    if (isYoungTimeDemon) {
+    if (isYoungDemonFlag) {
         player.hourCards.push(cardToPlace);
         appLogger.log(`${label} 取得小時卡 ${cardToPlace.number}${cardToPlace.isPrecious ? '★' : ''}`);
         return;
@@ -1483,7 +1489,10 @@ function endGameRound(gameState) {
 	// 2.5 幼體時魔交還小時卡
 	let returnedFromYoungDemons = [];
 	gameState.players.forEach(player => {
-	  const shouldReturnHourCards = (gameState.gameMode === '3P') || (typeof player.roleCard === 'string' && player.roleCard.includes('幼'));
+	  const isYoungDemonFlag = (typeof isYoungTimeDemon === 'function')
+	      ? isYoungTimeDemon(player)
+	      : (player.type === '時魔' && typeof player.roleCard === 'string' && player.roleCard.includes('幼'));
+	  const shouldReturnHourCards = (gameState.gameMode === '3P') || isYoungDemonFlag;
 	  if (player.type === '時魔' && shouldReturnHourCards && Array.isArray(player.hourCards) && player.hourCards.length > 0) {
 		returnedFromYoungDemons.push(...player.hourCards);
 		player.hourCards = [];
@@ -1694,7 +1703,11 @@ function endGame(gameState) {
     if (gameState.gameMode !== '3P' && !isPure) {
         applySinFullHuntBonus(gameState);
         gameState.players
-            .filter(p => p.type === '時魔' && !p.isEjected && ['時針', '分針', '秒針'].includes(p.roleCard))
+            .filter(p => !p.isEjected && (
+                (typeof isEvolvedTimeDemon === 'function')
+                    ? isEvolvedTimeDemon(p)
+                    : (p.type === '時魔' && ['時針', '分針', '秒針'].includes(p.roleCard))
+            ))
             .forEach(player => {
 			    player.score += 3;
             });

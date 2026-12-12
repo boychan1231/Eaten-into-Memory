@@ -117,7 +117,12 @@ function assessHourCardTactics(gameState, card, humanPlayer) {
     // 檢查進化配方或珍貴回憶
     let isRecipe = false;
     let isPrecious = !!card.isPrecious;
-    if (humanPlayer && humanPlayer.type === '時魔' && typeof humanPlayer.roleCard === 'string' && humanPlayer.roleCard.includes('幼')) {
+    const isYoungHuman = humanPlayer && (
+        (typeof window !== 'undefined' && typeof window.isYoungTimeDemon === 'function')
+            ? window.isYoungTimeDemon(humanPlayer)
+            : (humanPlayer.type === '時魔' && typeof humanPlayer.roleCard === 'string' && humanPlayer.roleCard.includes('幼'))
+    );
+    if (isYoungHuman) {
         const mem = Array.isArray(humanPlayer.hourCards) ? humanPlayer.hourCards : [];
         const alreadyMet = typeof window.checkEvolutionCondition === 'function'
             ? window.checkEvolutionCondition({ hourCards: mem }).met

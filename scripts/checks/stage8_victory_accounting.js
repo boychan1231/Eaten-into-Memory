@@ -326,5 +326,32 @@ export async function stage8VictoryAccountingTest() {
         assert.equal(gs.waitingCursedProtectPlayerId, null, '受詛者斷線後等待玩家 ID 應清空');
     }
 
+    // 12. 語言無關角色純函式（isYoungTimeDemon / isEvolvedTimeDemon）與單一待命狀態（hasActivePendingPrompt / startRound）測試
+    {
+        assert.equal(ctx.isYoungTimeDemon({ type: '時魔', roleCard: '時魔幼體 1' }), true, '時魔幼體 1 應判為幼體時魔');
+        assert.equal(ctx.isYoungTimeDemon({ type: '時魔', roleCard: '幼體 2' }), true, '幼體 2 應判為幼體時魔');
+        assert.equal(ctx.isYoungTimeDemon({ type: '時魔', roleCard: 'Young Demon' }), true, 'Young Demon 應判為幼體時魔');
+        assert.equal(ctx.isYoungTimeDemon({ type: '時魔', roleCard: '時針' }), false, '已進化時針不得判為幼體時魔');
+        assert.equal(ctx.isEvolvedTimeDemon({ type: '時魔', roleCard: '時針' }), true, '時針應判為已進化時魔');
+        assert.equal(ctx.isEvolvedTimeDemon({ type: '時魔', roleCard: 'Second Hand' }), true, 'Second Hand 應判為已進化時魔');
+
+        assert.equal(ctx.hasActivePendingPrompt({ waitingSinPreRoundDiscard: true }), true, '4P 時之惡開局棄牌應判為待命狀態');
+        assert.equal(ctx.hasActivePendingPrompt({ waitingAngelHumanBidFirst: true }), true, '5P_ANGEL 階段 1A 天使先出牌應判為待命狀態');
+        assert.equal(ctx.hasActivePendingPrompt({ currentRoundAIChoices: null }), false, '空閒回合不應判為待命狀態');
+
+        const blockedByDiscard = createGame('4P', 20261218);
+        const beforeDeckLen = blockedByDiscard.hourDeck.length;
+        blockedByDiscard.waitingSinPreRoundDiscard = true;
+        blockedByDiscard.waitingSinPreRoundDiscardPlayerId = 'sin';
+        ctx.startRound(blockedByDiscard);
+        assert.equal(blockedByDiscard.hourDeck.length, beforeDeckLen, 'waitingSinPreRoundDiscard=true 時 startRound 不得抽牌推進');
+
+        const blockedByAngelFirst = createGame('5P_ANGEL', 20261219);
+        const beforeAngelDeckLen = blockedByAngelFirst.hourDeck.length;
+        blockedByAngelFirst.waitingAngelHumanBidFirst = true;
+        ctx.startRound(blockedByAngelFirst);
+        assert.equal(blockedByAngelFirst.hourDeck.length, beforeAngelDeckLen, 'waitingAngelHumanBidFirst=true 時 startRound 不得抽牌推進');
+    }
+
     return '積分平手、4P／5P／5P_ANGEL 陣營與天使積分結算、純競標單局提早結算、3P 全員被吞噬、線上視野快照／異能階段／斷線防死鎖與 GAME_OVER 判定通過';
 }

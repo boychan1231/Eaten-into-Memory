@@ -44,6 +44,133 @@ window.getNormalizedType = function (type) {
     return type;
 };
 
+function isTimeDemon(player) {
+    return Boolean(player && window.getNormalizedType(player.type) === window.GAME_IDS.TYPES.TIME_DEMON);
+}
+
+function isEvolvedTimeDemon(player) {
+    if (!isTimeDemon(player)) return false;
+    const role = window.getNormalizedRole(player.roleCard);
+    return role === window.GAME_IDS.ROLES.HOUR || role === window.GAME_IDS.ROLES.MINUTE || role === window.GAME_IDS.ROLES.SECOND;
+}
+
+function isYoungTimeDemon(player) {
+    if (!isTimeDemon(player) || isEvolvedTimeDemon(player)) return false;
+    const roleText = String(player.roleCard || '');
+    return roleText.includes('幼') || window.getNormalizedType(roleText) === window.GAME_IDS.TYPES.YOUNG_DEMON;
+}
+
+function isTimeSin(player) {
+    return Boolean(player && window.getNormalizedType(player.type) === window.GAME_IDS.TYPES.TIME_SIN);
+}
+
+function isCursedOne(player) {
+    return Boolean(player && window.getNormalizedType(player.type) === window.GAME_IDS.TYPES.CURSED_ONE);
+}
+
+function isAngel(player) {
+    return Boolean(player && window.getNormalizedType(player.type) === window.GAME_IDS.TYPES.ANGEL);
+}
+
+function getActivePendingPrompt(gameState, humanId = null) {
+    if (!gameState) return null;
+    if (gameState.waitingSinPreRoundDiscard) {
+        return { type: 'sin_pre_round_discard', playerId: gameState.waitingSinPreRoundDiscardPlayerId || null };
+    }
+    if (gameState.waitingSecondHandFinalChoice && (!humanId || !gameState.waitingSecondHandFinalChoicePlayerId || gameState.waitingSecondHandFinalChoicePlayerId === humanId)) {
+        return { type: 'second_hand_final', playerId: gameState.waitingSecondHandFinalChoicePlayerId || null };
+    }
+    if (gameState.waitingAngelHumanBidFirst) {
+        return { type: 'angel_bid_first', playerId: null };
+    }
+    if (gameState.currentRoundAIChoices !== null && gameState.currentRoundAIChoices !== undefined) {
+        return { type: 'minute_bid', playerId: humanId || null };
+    }
+    if (gameState.isPlayingMinuteClash) {
+        return { type: 'minute_clash', playerId: null };
+    }
+    if (
+        gameState.waitingHourChoice ||
+        (Array.isArray(gameState.currentDrawnHourCards) && gameState.currentDrawnHourCards.length > 0) ||
+        (Array.isArray(gameState.hourPickOrder) && gameState.hourPickOrder.length > 0)
+    ) {
+        return { type: 'hour_selection', playerId: gameState.waitingHourChoicePlayerId || null };
+    }
+    if (gameState.waitingMinuteHandChoice) {
+        return { type: 'minute_hand_move', playerId: gameState.waitingMinuteHandChoicePlayerId || null };
+    }
+    if (gameState.waitingAbilityChoice && (!humanId || !gameState.waitingAbilityChoicePlayerId || gameState.waitingAbilityChoicePlayerId === humanId)) {
+        return { type: 'ability_choice', playerId: gameState.waitingAbilityChoicePlayerId || null };
+    }
+    if (gameState.waitingAngelProtectChoice) {
+        return { type: 'angel_protect', playerId: gameState.waitingAngelProtectPlayerId || null };
+    }
+    if (gameState.waitingCursedProtectChoice) {
+        return { type: 'cursed_protect', playerId: gameState.waitingCursedProtectPlayerId || null };
+    }
+    if (gameState.waitingAngelFlightChoice) {
+        return { type: 'angel_flight', playerId: gameState.waitingAngelFlightPlayerId || null };
+    }
+    return null;
+}
+
+function hasActivePendingPrompt(gameState, humanId = null) {
+    return getActivePendingPrompt(gameState, humanId) !== null;
+}
+
+function createIdleTransientFlags() {
+    return {
+        currentRoundAIChoices: null,
+        currentMinuteChoices: null,
+        currentDrawnHourCards: [],
+        hourPickOrder: null,
+        nextHourPickerIndex: 0,
+        waitingHourChoice: false,
+        waitingHourChoicePlayerId: null,
+        waitingMinuteHandChoice: false,
+        waitingAbilityChoice: false,
+        waitingAbilityChoicePlayerId: null,
+        waitingSecondHandFinalChoice: false,
+        waitingSecondHandFinalChoicePlayerId: null,
+        secondHandPendingCards: null,
+        secondHandRevealedChoices: null,
+        waitingSinPreRoundDiscard: false,
+        waitingSinPreRoundDiscardPlayerId: null,
+        sinPreRoundDiscardOptions: null,
+        waitingCursedProtectChoice: false,
+        waitingCursedProtectPlayerId: null,
+        cursedProtectTargets: null,
+        cursedProtectedIds: null,
+        cursedProtectResolved: false,
+        waitingAngelProtectChoice: false,
+        waitingAngelProtectPlayerId: null,
+        angelProtectTargets: null,
+        angelProtectedIds: null,
+        angelProtectResolved: false,
+        waitingAngelFlightChoice: false,
+        waitingAngelFlightPlayerId: null,
+        angelFlightTargets: null,
+        angelFlightResolved: false,
+        waitingAngelHumanBidFirst: false,
+        angelRevealedBid: null,
+        angelSecretBidThisTurn: false,
+        angelLastPlaceThisTurn: false,
+        angelWantSecretBid: false,
+        pendingDeferredPreciousLocks: [],
+        isPlayingMinuteClash: false
+    };
+}
+
+window.isTimeDemon = isTimeDemon;
+window.isEvolvedTimeDemon = isEvolvedTimeDemon;
+window.isYoungTimeDemon = isYoungTimeDemon;
+window.isTimeSin = isTimeSin;
+window.isCursedOne = isCursedOne;
+window.isAngel = isAngel;
+window.getActivePendingPrompt = getActivePendingPrompt;
+window.hasActivePendingPrompt = hasActivePendingPrompt;
+window.createIdleTransientFlags = createIdleTransientFlags;
+
 window.isPureMode = function (mode) {
     return typeof mode === 'string' && mode.startsWith('PURE');
 };

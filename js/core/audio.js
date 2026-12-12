@@ -241,6 +241,7 @@ class AudioManager {
 
     // 播放點擊音效
     playClick() {
+        if (this.isSFXMuted || this.sfxVolume <= 0) return;
         // 為了支援快速連點，重置播放時間
         if (this.sfxClick.paused || this.sfxClick.currentTime > 0) {
             this.sfxClick.currentTime = 0;
@@ -249,6 +250,7 @@ class AudioManager {
     }
 
     playConfirm() {
+        if (this.isSFXMuted || this.sfxVolume <= 0) return;
         this.sfxConfirm.currentTime = 0;
         this.sfxConfirm.play().catch(() => {});
     }
@@ -305,7 +307,7 @@ class AudioManager {
 	
 	// 播放通用音效的輔助函式
     _playSfx(audioObj) {
-        if (!audioObj) return;
+        if (!audioObj || this.isSFXMuted || this.sfxVolume <= 0) return;
         // 如果音效還沒載入好，可能 readyState 不夠，加個 catch 防止報錯
         try {
             audioObj.currentTime = 0;

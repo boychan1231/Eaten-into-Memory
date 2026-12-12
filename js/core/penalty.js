@@ -57,7 +57,11 @@ function getProtectableZeroGearDemons(gameState, sczPlayer, playersToDeduct) {
     return (playersToDeduct || []).filter(p => {
         if (!p || p.type !== '時魔' || p.isEjected || p.gearCards !== 0) return false;
         if (typeof p.currentClockPosition !== 'number' || alreadyProtected.has(p.id)) return false;
-        const isYoungAutoShield = typeof p.roleCard === 'string' && p.roleCard.includes('幼') && !p.shieldUsed && p.mana >= 3;
+        const isYoungAutoShield = (
+            (typeof isYoungTimeDemon === 'function')
+                ? isYoungTimeDemon(p)
+                : (p.type === '時魔' && typeof p.roleCard === 'string' && p.roleCard.includes('幼'))
+        ) && !p.shieldUsed && p.mana >= 3;
         if (isYoungAutoShield) return false;
         const spot = (gameState.clockFace || []).find(s => s.position === p.currentClockPosition);
         if (!spot || !Array.isArray(spot.cards)) return false;
@@ -84,7 +88,11 @@ function getAngelProtectableTargets(gameState, angelPlayer, playersToDeduct) {
         if (p.type !== '時魔' && p.type !== '受詛者') return false;
         if (p.currentClockPosition !== angelPlayer.currentClockPosition) return false;
         if (p.type === '時魔') {
-            const isYoungAutoShield = typeof p.roleCard === 'string' && p.roleCard.includes('幼') && !p.shieldUsed && p.mana >= 3;
+            const isYoungAutoShield = (
+            (typeof isYoungTimeDemon === 'function')
+                ? isYoungTimeDemon(p)
+                : (p.type === '時魔' && typeof p.roleCard === 'string' && p.roleCard.includes('幼'))
+        ) && !p.shieldUsed && p.mana >= 3;
             if (isYoungAutoShield) return false;
         }
         return true;
@@ -402,10 +410,12 @@ function deductGearCards(gameState) {
         }
         if (player.type === '時魔') {
             // 檢查是否為「幼體」 (只有幼體有護盾)
-            const isYoungTimeDemon = typeof player.roleCard === 'string' && player.roleCard.includes('幼');
+            const isYoungDemonFlag = (typeof isYoungTimeDemon === 'function')
+                ? isYoungTimeDemon(player)
+                : (typeof player.roleCard === 'string' && player.roleCard.includes('幼'));
 
             // 【幼體防禦】：若是幼體、未用過盾、且 MP 足夠且未被封鎖，則擋下傷害
-            if (!gameState.abilityMarker && isYoungTimeDemon && !player.shieldUsed && player.mana >= 3) {
+            if (!gameState.abilityMarker && isYoungDemonFlag && !player.shieldUsed && player.mana >= 3) {
                 const spent = player.mana;
                 player.shieldUsed = true;
                 player.mana = 0;
@@ -571,7 +581,9 @@ function inRoundEndActions(gameState) {
 		p.type === '時魔' &&
 		!p.isEjected &&
 		p.currentClockPosition &&
-		(shouldCollectHourCards || (typeof p.roleCard === 'string' && p.roleCard.includes('幼')))
+		(shouldCollectHourCards || ((typeof isYoungTimeDemon === 'function')
+		    ? isYoungTimeDemon(p)
+		    : (typeof p.roleCard === 'string' && p.roleCard.includes('幼'))))
 	  )
 	  .forEach(player => {
 		const currentSpot = gameState.clockFace.find(s => s.position === player.currentClockPosition);

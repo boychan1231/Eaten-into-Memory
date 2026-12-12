@@ -2,24 +2,71 @@
 // 幼體進化進度、高階指針異能、時之惡異能與受詛者任務面板（由 ui_panels.js 拆出）
 
 
+function escAbilityHtml(v) {
+    if (typeof window !== 'undefined' && typeof window.escapeHtml === 'function') {
+        return window.escapeHtml(v);
+    }
+    return String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
 // --- F. 進化 / 能力 / 任務面板 ---
 function renderEvolutionPanel(gameState, humanPlayer) {
     const progressArea = document.getElementById('evolution-progress-area');
     if (!progressArea) return;
-    progressArea.innerHTML = '';
 
-    if (!humanPlayer || humanPlayer.isEjected) return;
+    if (!humanPlayer || humanPlayer.isEjected) {
+        if (progressArea.dataset && progressArea.dataset.youngRenderSig) {
+            delete progressArea.dataset.youngRenderSig;
+        }
+        progressArea.innerHTML = '';
+        return;
+    }
+
+    const isYoungHuman = (typeof window !== 'undefined' && typeof window.isYoungTimeDemon === 'function')
+        ? window.isYoungTimeDemon(humanPlayer)
+        : (humanPlayer.type === '時魔' && String(humanPlayer.roleCard || '').includes('幼'));
+    const isEvolvedHuman = (typeof window !== 'undefined' && typeof window.isEvolvedTimeDemon === 'function')
+        ? window.isEvolvedTimeDemon(humanPlayer)
+        : ['時針', '分針', '秒針'].includes(humanPlayer.roleCard);
+
+    if (isYoungHuman) {
+        const takenRoles = (gameState.players || [])
+            .filter(p => p.id !== humanPlayer.id && !p.isEjected)
+            .map(p => p.roleCard)
+            .sort()
+            .join(',');
+        const cardsSig = (humanPlayer.hourCards || [])
+            .map(c => `${c.number}:${c.ageGroup || ''}:${c.isPrecious ? 1 : 0}`)
+            .join('|');
+        const angelBidSig = (gameState.gameMode === '5P_ANGEL' && gameState.angelRevealedBid && gameState.currentRoundAIChoices !== null)
+            ? String(gameState.angelRevealedBid.value)
+            : '';
+        const youngSig = `${gameState.gameMode || ''}|${humanPlayer.id}|${humanPlayer.roleCard || ''}|${humanPlayer.targetRoleName || ''}|${takenRoles}|${cardsSig}|${angelBidSig}`;
+        const activeEl = (typeof document !== 'undefined') ? document.activeElement : null;
+        const isSelectFocused = Boolean(
+            activeEl &&
+            activeEl.id === 'target-role-select' &&
+            (typeof progressArea.contains !== 'function' || progressArea.contains(activeEl))
+        );
+        if (isSelectFocused && progressArea.dataset && progressArea.dataset.youngRenderSig === youngSig) {
+            return;
+        }
+        if (progressArea.dataset) {
+            progressArea.dataset.youngRenderSig = youngSig;
+        }
+    } else if (progressArea.dataset && progressArea.dataset.youngRenderSig) {
+        delete progressArea.dataset.youngRenderSig;
+    }
+
+    progressArea.innerHTML = '';
 
     // 階段 1A→1B：若天使已公開本回合明牌且正在等待出牌，向所有玩家顯示天使明牌提示
     if (gameState.gameMode === '5P_ANGEL' && gameState.angelRevealedBid && gameState.currentRoundAIChoices !== null && humanPlayer.type !== '天使') {
         const bidBanner = document.createElement('div');
         bidBanner.className = 'angel-open-bid-banner';
         bidBanner.style.cssText = 'background:rgba(126, 231, 255, 0.14); border:1px solid #7ee7ff; border-radius:6px; padding:6px 8px; margin-bottom:8px; color:#d6f5ff; font-size:0.86rem; font-weight:bold;';
-        const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
-            ? window.escapeHtml(v)
-            : String(v ?? '');
         const bannerLabel = window.i18n ? window.i18n.t('abilities.angel_open_bid_banner') : '✦ 天使已公開明牌：';
-        bidBanner.innerHTML = `${esc(bannerLabel)}<span style="color:#ffd27f; font-size:1rem;">[ ${esc(gameState.angelRevealedBid.value)} ]</span>`;
+        bidBanner.innerHTML = `${escAbilityHtml(bannerLabel)}<span style="color:#ffd27f; font-size:1rem;">[ ${escAbilityHtml(gameState.angelRevealedBid.value)} ]</span>`;
         progressArea.appendChild(bidBanner);
     }
 
@@ -30,11 +77,11 @@ function renderEvolutionPanel(gameState, humanPlayer) {
     }
 
     // 1. 幼體時魔：顯示進化進度
-    if (humanPlayer.type === '時魔' && humanPlayer.roleCard.includes('幼')) {
+    if (isYoungHuman) {
         renderYoungTimeDemonProgress(gameState, humanPlayer, progressArea);
     }
     // 2. 已進化時魔：顯示能力按鈕
-    else if (['時針', '分針', '秒針'].includes(humanPlayer.roleCard)) {
+    else if (isEvolvedHuman) {
         renderEvolvedAbilityPanel(gameState, humanPlayer, progressArea);
     }
     // 3. 時之惡：顯示抓人能力
@@ -235,17 +282,14 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
             ? gameState.hourDeck[gameState.hourDeck.length - 1] : null;
 
         let contentHtml = '';
-        const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
-            ? window.escapeHtml(v)
-            : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
         if (isAbilityLocked) {
-            contentHtml = `<div style="color:#ff6b6b; font-weight:bold;"><span class="material-symbols-outlined icon-inline">block</span> ${esc(window.i18n ? window.i18n.t('abilities.hour_predict_disabled') : '預知能力失效')}</div>`;
+            contentHtml = `<div style="color:#ff6b6b; font-weight:bold;"><span class="material-symbols-outlined icon-inline">block</span> ${escAbilityHtml(window.i18n ? window.i18n.t('abilities.hour_predict_disabled') : '預知能力失效')}</div>`;
         } else if (!topCard) {
-            contentHtml = `<div style="color:#aaa;">${esc(window.i18n ? window.i18n.t('abilities.hour_deck_empty') : '(牌庫已空)')}</div>`;
+            contentHtml = `<div style="color:#aaa;">${escAbilityHtml(window.i18n ? window.i18n.t('abilities.hour_deck_empty') : '(牌庫已空)')}</div>`;
         } else {
             const star = topCard.isPrecious ? '<span style="color:#ffd27f; font-size:1.2rem;">★</span>' : '';
-            const localizedAge = esc(window.i18n ? window.i18n.getAgeGroupName(topCard.ageGroup || '') : (topCard.ageGroup || ''));
-            const safeNum = esc(topCard.number);
+            const localizedAge = escAbilityHtml(window.i18n ? window.i18n.getAgeGroupName(topCard.ageGroup || '') : (topCard.ageGroup || ''));
+            const safeNum = escAbilityHtml(topCard.number);
             const topCardText = window.i18n
                 ? window.i18n.t('abilities.hour_top_card', { number: safeNum, age: localizedAge, star })
                 : `⧖ 牌庫頂：<strong>${safeNum}</strong> <span style="font-size:0.8rem; color:#ccc;">${localizedAge}</span> ${star}`;
@@ -790,8 +834,7 @@ function renderSczMissionPanel(gameState, humanPlayer, parent) {
         const protectBox = document.createElement('div');
         protectBox.style.cssText = 'background:rgba(0, 210, 211, 0.12); border:1px solid #00d2d3; border-radius:6px; padding:8px; margin-bottom:8px;';
         const sczPrompt = window.i18n ? window.i18n.t('abilities.cursed_protect_prompt') : '⛨ 可消耗護盾遠距守護已鎖定珍貴格中 0 GP 時魔（-2 護盾）：';
-        const escScz = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function') ? window.escapeHtml(v) : String(v ?? '');
-        protectBox.innerHTML = `<div style="color:#00d2d3; font-weight:bold; font-size:0.9rem; margin-bottom:6px;">${escScz(sczPrompt)}</div>`;
+        protectBox.innerHTML = `<div style="color:#00d2d3; font-weight:bold; font-size:0.9rem; margin-bottom:6px;">${escAbilityHtml(sczPrompt)}</div>`;
         const btnWrap = document.createElement('div');
         btnWrap.style.cssText = 'display:flex; flex-direction:column; gap:5px;';
         gameState.cursedProtectTargets.forEach(t => {
@@ -887,14 +930,11 @@ function renderSczMissionPanel(gameState, humanPlayer, parent) {
     if (enemyHoldings.length === 0) {
         enemyHtml += `<div style="color:#888; font-size:0.85rem;">目前無威脅 (或是持有卡皆非珍貴)</div>`;
     } else {
-        const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
-            ? window.escapeHtml(v)
-            : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
         enemyHoldings.forEach(item => {
             enemyHtml += `<div style="margin-top:4px; font-size:0.85rem; color:#ccc;">`;
-            enemyHtml += `<span style="color:#fff;">${esc(item.name)}</span>: `;
+            enemyHtml += `<span style="color:#fff;">${escAbilityHtml(item.name)}</span>: `;
             item.cards.forEach(num => {
-                enemyHtml += `<span style="color:#ff6b6b; border:1px solid #ff6b6b; padding:0 3px; border-radius:3px; margin-left:3px;">${esc(num)}★</span>`;
+                enemyHtml += `<span style="color:#ff6b6b; border:1px solid #ff6b6b; padding:0 3px; border-radius:3px; margin-left:3px;">${escAbilityHtml(num)}★</span>`;
             });
             enemyHtml += `</div>`;
         });
@@ -925,9 +965,6 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
         ? window.ReviewStats.getMpCap(humanPlayer)
         : Math.max(0, Math.floor(((typeof humanPlayer.roundStartGearCards === 'number' ? humanPlayer.roundStartGearCards : humanPlayer.gearCards) || 0) * 2));
 
-    const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
-        ? window.escapeHtml(v)
-        : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const tr = (key, params, fallback) => (window.i18n && typeof window.i18n.t === 'function')
         ? window.i18n.t(key, params)
         : fallback;
@@ -952,9 +989,9 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
         ? tr('abilities.angel_summary_awakened_val', { role: awakening }, `已繼承「${awakening}」`)
         : tr('abilities.angel_summary_unawakened', null, '待兩位時魔進化後覺醒');
     summary.innerHTML =
-        `${esc(deductedLabel)}<b style="color:#ffd27f;">${esc(deductedCount)}</b>${esc(scoreHint)}<br>` +
-        `MP：<b>${esc(humanPlayer.mana || 0)}/${esc(mpCap)}</b>${esc(mpHint)}<br>` +
-        `${esc(wakeLabel)}<b style="color:${awakening ? '#7ee7ff' : '#9aa8c7'};">${esc(wakeVal)}</b>`;
+        `${escAbilityHtml(deductedLabel)}<b style="color:#ffd27f;">${escAbilityHtml(deductedCount)}</b>${escAbilityHtml(scoreHint)}<br>` +
+        `MP：<b>${escAbilityHtml(humanPlayer.mana || 0)}/${escAbilityHtml(mpCap)}</b>${escAbilityHtml(mpHint)}<br>` +
+        `${escAbilityHtml(wakeLabel)}<b style="color:${awakening ? '#7ee7ff' : '#9aa8c7'};">${escAbilityHtml(wakeVal)}</b>`;
     container.appendChild(summary);
 
     // 1. 階段 5：天使守護目標選單（同格時魔或受詛者，1 MP + 扣 1 GP，每回合限 1 位）

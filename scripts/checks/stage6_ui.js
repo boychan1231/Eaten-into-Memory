@@ -1296,6 +1296,89 @@ export function stage6UiModulesSmokeTest() {
                 players: [{ id: 'sin', type: '時之惡', isEjected: false }]
             });
             assert.equal(discardCalledWith, 'max', '[情境 15] 逾時代打應自動執行 4P 時之惡開局棄牌');
+
+            // 5) renderEvolutionPanel 聚焦 #target-role-select 且狀態未變時不清空重建 DOM
+            const selectMock = { id: 'target-role-select', value: '時針', addEventListener() {} };
+            const evoFocusArea = {
+                dataset: {},
+                _html: '',
+                clearCount: 0,
+                children: [],
+                set innerHTML(val) {
+                    this._html = val;
+                    if (val === '') {
+                        this.clearCount++;
+                        this.children = [];
+                    }
+                },
+                get innerHTML() { return this._html; },
+                appendChild(ch) { this.children.push(ch); return ch; },
+                contains(el) { return el === selectMock; }
+            };
+            const origGetId15 = uiDoc.getElementById;
+            const origCreate15 = uiDoc.createElement;
+            const origActive15 = uiDoc.activeElement;
+            const origCheckEvo15 = uiWin.checkEvolutionCondition;
+            uiWin.checkEvolutionCondition = () => ({ met: false, type: null });
+            uiDoc.getElementById = (id) => (id === 'evolution-progress-area' ? evoFocusArea : (id === 'target-role-select' ? selectMock : null));
+            uiDoc.createElement = () => ({ className: '', style: {}, innerHTML: '', textContent: '', children: [], appendChild() {} });
+            try {
+                const focusPlayer = {
+                    id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', targetRoleName: '時針', isEjected: false,
+                    hourCards: [{ number: 3, ageGroup: '少年', isPrecious: false }]
+                };
+                const focusGs = { gameMode: '5P', players: [focusPlayer] };
+                uiCtx.renderEvolutionPanel(focusGs, focusPlayer);
+                assert.equal(evoFocusArea.clearCount, 1, '[情境 15] 初次渲染應清空並繪製一次');
+                uiDoc.activeElement = selectMock;
+                uiCtx.renderEvolutionPanel(focusGs, focusPlayer);
+                assert.equal(evoFocusArea.clearCount, 1, '[情境 15] 聚焦 target-role-select 且狀態未變時不應清空重繪');
+                assert(evoFocusArea._html.includes('target-role-select'), '[情境 15] 未重繪時應保留原本下拉選單 DOM');
+
+                focusPlayer.hourCards.push({ number: 5, ageGroup: '幼年', isPrecious: true });
+                uiCtx.renderEvolutionPanel(focusGs, focusPlayer);
+                assert.equal(evoFocusArea.clearCount, 2, '[情境 15] 持卡變更時應重新繪製進度面板');
+                assert.equal(evoFocusArea._html.includes('2/4') || evoFocusArea._html.includes('1/3'), true, '[情境 15] 持卡變更時應正常更新進度面板');
+            } finally {
+                uiDoc.getElementById = origGetId15;
+                uiDoc.createElement = origCreate15;
+                uiDoc.activeElement = origActive15;
+                if (origCheckEvo15 === undefined) delete uiWin.checkEvolutionCondition;
+                else uiWin.checkEvolutionCondition = origCheckEvo15;
+            }
+
+            // 6) audio.js 靜音或音量 0 時應直接短路，不呼叫 Audio.play()
+            let audioPlayCount = 0;
+            class MockAudio {
+                constructor() {
+                    this.paused = true;
+                    this.currentTime = 0;
+                    this.volume = 1;
+                    this.loop = false;
+                }
+                play() {
+                    audioPlayCount++;
+                    return Promise.resolve();
+                }
+                pause() {}
+            }
+            const audioWin = { Audio: MockAudio };
+            audioWin.window = audioWin;
+            const audioCtx = { window: audioWin, Audio: MockAudio, console, setTimeout, clearTimeout, setInterval, clearInterval };
+            vm.createContext(audioCtx);
+            vm.runInContext(readProjectFile('js/core/audio.js'), audioCtx);
+            audioWin.gameAudio.setSFXMuted(true);
+            audioWin.gameAudio.playClick();
+            audioWin.gameAudio.playConfirm();
+            audioWin.gameAudio.playAbility();
+            assert.equal(audioPlayCount, 0, '[情境 15] 靜音時不應呼叫 Audio.play()');
+            audioWin.gameAudio.setSFXMuted(false);
+            audioWin.gameAudio.setSFXVolume(0);
+            audioWin.gameAudio.playClick();
+            assert.equal(audioPlayCount, 0, '[情境 15] 音量為 0 時不應呼叫 Audio.play()');
+            audioWin.gameAudio.setSFXVolume(0.5);
+            audioWin.gameAudio.playClick();
+            assert.equal(audioPlayCount, 1, '[情境 15] 解除靜音且音量 > 0 時應正常播放音效');
         }
     }
 

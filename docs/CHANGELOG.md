@@ -65,6 +65,13 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-12
+- **`chore(core,ui,docs,server): 第三批架構收斂、重複邏輯清理與線上端到端測試驗證`**
+  - **問題原因**：多處模組仍以顯示名稱片段（如 `.includes('幼')`／`.includes('幼體')`）判定角色型態、`game.js` 與 `save_code.js` 對阻擋中提示旗標／暫態欄位各自重複列舉、`ui_panel_abilities.js` 內重複定義 5 次 HTML 轉義且進化面板未保護 `<select id="target-role-select">` 焦點、`audio.js` 靜音／零音量時仍建立 Web Audio 節點、`docs/ARCHITECTURE.md` 載入表漏列 `review_stats.js` 與天使異能條目；此外 `server/test_client.js` 於多局 `NEXT_ROUND` 連續反覆測試撤回投票並與 `MAX_MESSAGES_PER_WINDOW=40` 節流撞限而逾時。
+  - **修改目標**：集中提供語系無關角色型態與單一待決提示／暫態欄位輔助函式、去重 HTML 轉義與保護下拉焦點、靜音短路節省音訊節點建立、同步架構文件，並讓 WebSocket 端到端測試兼顧生產環境防濫用節流與穩定通關。
+  - **改動檔案**：`js/core/config.js`、`js/core/game.js`、`js/core/save_code.js`、`js/core/abilities.js`、`js/core/penalty.js`、`js/ui/ui_components.js`、`js/ui/ui_panel_abilities.js`、`js/core/audio.js`、`docs/ARCHITECTURE.md`、`scripts/checks/stage6_ui.js`、`scripts/checks/stage8_victory_accounting.js`、`server/index.js`、`server/test_client.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. Node `vm` 沙盒環境中頂層 `ctx` 與 `ctx.window` 為不同物件，共用於 `config.js` 的跨模組函式須同時宣告為頂層 `function` 並指派至 `window.*`。
+    2. `server/index.js` 維持預設 `40` 則/10 秒的線上防濫用節流，僅允許透過環境變數 `MAX_MESSAGES_PER_WINDOW` 供測試環境覆寫。
 - **`chore(core,server,ui): 第二批品質與架構精進（存檔碼欄位、逾時代打、幼體戰術對齊、i18n 天使映射與伺服器效能強化）`**
   - **問題原因**：(1) `save_code.js` 未攔截受詛者／天使等待旗標，漏存本局 `reviewStats` 及 `hourHandSwapUsed`／`angelFlightUsedThisTurn`／`hasEvolvedThisGame`，還原時亦未重置天使／受詛者暫態；(2) `HumanTurnTimeoutGuard` 未涵蓋 4P 時之惡開局棄牌 `waitingSinPreRoundDiscard`；(3) `ui_components.js` `assessHourCardTactics()` 仍使用已廢止的同時代／總和 `>= 14` 舊配方，`ai_engine.js` `isTimeDemonEvolutionTargetCard()` 漏掉 `'幼年'` 時代；(4) `locales` 與 `i18n.js` 缺少天使與純競標角色對照、`ui_online_lobby.js` 誤用 `getLang()` 且殘留未使用的 `renderActiveMatch()`、`ui.js` `getFivePRoleMechanicsHtml('ANGEL')` 文案過期、`game.js` 重複重置 `specialAbilityUsed`；(5) `server/game_engine.js` 每次開房重編譯核心腳本，且 `server/index.js` 房號使用 `Math.random()` 並缺閒置房間回收機制。
   - **修改目標**：補齊存檔碼欄位與等待攔截、納入 4P 開局棄牌逾時代打、對齊幼體戰術預警與 AI 幼年時代判定、補齊雙語天使映射與清除過期文案／死碼／重複邏輯、強化伺服器 `vm.Script` 預編譯、加密隨機房號與閒置大廳／已結束房間 TTL 回收，並補齊 Stage 6、10、12 回歸測試。
