@@ -52,7 +52,7 @@
 
     function getEmoteLabel(emote) {
         if (!emote) return '';
-        const lang = window.i18n && typeof window.i18n.getLang === 'function' ? window.i18n.getLang() : 'zh-TW';
+        const lang = window.i18n && typeof window.i18n.getLanguage === 'function' ? window.i18n.getLanguage() : 'zh-TW';
         return lang === 'en-US' ? emote.en : emote.zh;
     }
 
@@ -714,135 +714,6 @@
             item.textContent = tags.length > 0 ? `${p.name} [${tags.join(' / ')}]` : p.name;
             listEl.appendChild(item);
         });
-    }
-
-    function renderActiveMatch(gs) {
-        const summaryEl = $('online-match-summary');
-        const playersEl = $('online-match-players');
-        const actionsEl = $('online-match-actions');
-        const handEl = $('online-match-hand');
-        const logEl = $('online-match-logs');
-
-        const mySeatId = gs.mySeatId;
-        const pending = gs.pendingAction || { type: '', waitingSeatIds: [] };
-        const isMyTurn = Array.isArray(pending.waitingSeatIds) && pending.waitingSeatIds.includes(mySeatId);
-
-        if (summaryEl) {
-            summaryEl.textContent = `房間 ${gs.roomId} | ${gs.gameMode} | 第 ${gs.gameRound}/${gs.totalGameRounds} 局 回合 ${gs.roundMarker}`;
-        }
-
-        if (playersEl) {
-            playersEl.innerHTML = '';
-            (gs.players || []).forEach((p) => {
-                const card = document.createElement('div');
-                card.className = 'online-player-row';
-                if (p.seatId === mySeatId) card.classList.add('is-me');
-                if (p.isEjected) card.classList.add('is-ejected');
-
-                const role = p.roleCard || p.type || '';
-                const aiMark = p.isAI ? ' [AI]' : (p.seatId === mySeatId ? ' (你)' : '');
-                const posText = p.currentClockPosition == null ? '-' : String(p.currentClockPosition);
-                const statusText = p.isEjected
-                    ? `已被吞噬 | 總分:${p.score}`
-                    : `GP:${p.gearCards} MP:${p.mana} 格:${posText} 分:${p.score}${p.hasPlayedMinute ? ' [已蓋牌]' : ''}`;
-
-                card.textContent = `${p.name}${aiMark} (${role}) — ${statusText}`;
-                playersEl.appendChild(card);
-            });
-        }
-
-        if (actionsEl) {
-            actionsEl.innerHTML = '';
-            const drawn = Array.isArray(gs.currentDrawnHourCards) ? gs.currentDrawnHourCards : [];
-            if (drawn.length > 0) {
-                const heading = document.createElement('div');
-                heading.className = 'online-sub-label';
-                heading.textContent = (pending.type === 'PICK_HOUR_CARD' && isMyTurn)
-                    ? '輪到你挑選小時卡（請點擊）：'
-                    : '本回合翻出小時卡：';
-                actionsEl.appendChild(heading);
-
-                const row = document.createElement('div');
-                row.className = 'online-btn-row';
-                drawn.forEach((c, idx) => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'selection-btn';
-                    btn.textContent = `刻度 [${c.number}] ${c.ageGroup || ''}${c.isPrecious ? ' ★' : ''}`;
-                    btn.disabled = !(pending.type === 'PICK_HOUR_CARD' && isMyTurn);
-                    btn.addEventListener('click', () => {
-                        sendJson({ type: 'PICK_HOUR_CARD', cardIndex: idx });
-                    });
-                    row.appendChild(btn);
-                });
-                actionsEl.appendChild(row);
-            }
-
-            if (pending.type === 'MINUTE_HAND_MOVE' && isMyTurn) {
-                const row = document.createElement('div');
-                row.className = 'online-btn-row';
-                [['順時針 +1 格', 'cw'], ['逆時針 -1 格', 'ccw'], ['跳過', 'skip']].forEach(([label, dir]) => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'selection-btn';
-                    btn.textContent = label;
-                    btn.addEventListener('click', () => {
-                        sendJson({ type: 'USE_ABILITY', ability: 'MINUTE_HAND_MOVE', choice: dir });
-                    });
-                    row.appendChild(btn);
-                });
-                actionsEl.appendChild(row);
-            } else if (pending.type === 'NEXT_ROUND') {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'primary';
-                btn.textContent = '推進下一回合';
-                btn.addEventListener('click', () => sendJson({ type: 'NEXT_ROUND' }));
-                actionsEl.appendChild(btn);
-            } else if (pending.type === 'GAME_OVER') {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'primary';
-                btn.textContent = '再來一局';
-                btn.addEventListener('click', () => {
-                    sendJson({ type: 'START_GAME', mode: gs.gameMode || '5P', enableAbilities: Boolean(gs.enableAbilities) });
-                });
-                actionsEl.appendChild(btn);
-            }
-        }
-
-        if (handEl) {
-            handEl.innerHTML = '';
-            const me = (gs.players || []).find((p) => p.seatId === mySeatId);
-            const myHand = me && Array.isArray(me.hand) ? me.hand.slice().sort((a, b) => a.value - b.value) : [];
-            const canPlayMinute = pending.type === 'PLAY_MINUTE_CARD' && isMyTurn;
-
-            const title = document.createElement('div');
-            title.className = 'online-sub-label';
-            title.textContent = canPlayMinute
-                ? '你的分鐘卡手牌（點擊出牌進行暗拍）：'
-                : `你的分鐘卡手牌（共 ${myHand.length} 張，目前等待其他步驟）：`;
-            handEl.appendChild(title);
-
-            const cardsRow = document.createElement('div');
-            cardsRow.className = 'online-hand-grid';
-            myHand.forEach((c) => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'online-minute-btn';
-                btn.textContent = String(c.value);
-                btn.disabled = !canPlayMinute;
-                btn.addEventListener('click', () => {
-                    sendJson({ type: 'PLAY_MINUTE_CARD', value: c.value });
-                });
-                cardsRow.appendChild(btn);
-            });
-            handEl.appendChild(cardsRow);
-        }
-
-        if (logEl) {
-            logEl.textContent = state.recentLogs.join('  |  ');
-        }
     }
 
     function ensureEmoteStage() {

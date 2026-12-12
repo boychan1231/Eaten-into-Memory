@@ -118,11 +118,21 @@ function assessHourCardTactics(gameState, card, humanPlayer) {
     let isRecipe = false;
     let isPrecious = !!card.isPrecious;
     if (humanPlayer && humanPlayer.type === '時魔' && typeof humanPlayer.roleCard === 'string' && humanPlayer.roleCard.includes('幼')) {
-        const mem = humanPlayer.hourCards || [];
-        const sameAgeCount = mem.filter(c => c.ageGroup === card.ageGroup).length;
-        const currentSum = mem.reduce((sum, c) => sum + (c.number || 0), 0);
-        if (sameAgeCount >= 1 || (currentSum + targetSpot >= 14)) {
-            isRecipe = true;
+        const mem = Array.isArray(humanPlayer.hourCards) ? humanPlayer.hourCards : [];
+        const alreadyMet = typeof window.checkEvolutionCondition === 'function'
+            ? window.checkEvolutionCondition({ hourCards: mem }).met
+            : false;
+        if (!alreadyMet) {
+            const preciousCount = mem.filter(c => c && c.isPrecious).length;
+            const ageGroups = new Set(mem.map(c => c && c.ageGroup).filter(Boolean));
+            const uniqueNumbers = new Set(mem.map(c => c && c.number).filter(n => typeof n === 'number'));
+            const addsPrecious = Boolean(card.isPrecious) && preciousCount < 3;
+            const addsAge = ['幼年', '少年', '青年', '中年'].includes(card.ageGroup) && !ageGroups.has(card.ageGroup) && ageGroups.size < 3;
+            const addsNumber = typeof targetSpot === 'number' && !uniqueNumbers.has(targetSpot) && uniqueNumbers.size < 4;
+            const addsTotal = mem.length < 5 && preciousCount >= 2;
+            if (addsPrecious || addsAge || addsNumber || addsTotal) {
+                isRecipe = true;
+            }
         }
     }
 

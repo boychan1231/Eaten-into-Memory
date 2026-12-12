@@ -78,7 +78,7 @@ function isTimeDemonEvolutionTargetCard(player, card) {
 
     const addsPreciousProgress = card.isPrecious === true && preciousCount < 3;
     const addsAgeProgress =
-        ['少年', '青年', '中年'].includes(card.ageGroup) &&
+        ['幼年', '少年', '青年', '中年'].includes(card.ageGroup) &&
         !ageGroups.has(card.ageGroup) &&
         ageGroups.size < 3;
     const addsNumberProgress =

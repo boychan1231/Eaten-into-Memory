@@ -146,9 +146,6 @@ function startRound(gameState) {
     }
 	
     gameState.currentMinuteChoices = null;
-	
-	// 每回合開始：重置「每回合一次」能力使用狀態（含時針頂牌放底）
-	gameState.players.forEach(p => { p.specialAbilityUsed = false; });
 
     appLogger.log(`--- 開始第 ${gameState.gameRound} 局 第 ${gameState.roundMarker} 回合 ---`);
 

@@ -11,6 +11,7 @@
             min: '分針',
             sec: '秒針',
             young_demon: '時魔幼體',
+            angel: '天使',
             pure: '純競標'
         },
         age_groups: {

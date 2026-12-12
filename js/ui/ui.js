@@ -299,7 +299,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const getFivePRoleMechanicsHtml = (roleValue) => {
         if (roleValue === 'ANGEL') {
-            return '<b>【天使 · 新角色基礎骨架】</b>目前為 5P 天使陣容的基礎佔位角色（無常駐護盾、暫無專屬主動異能），保留下來的 GP 1:1 轉為總分；後續將加入天使專屬技能。';
+            return '<b>【天使 · 反轉計分與守護覺醒】</b>每回合階段 1A 率先公開出牌（MP 上限為開局 GP×2）。計分採反轉規則：局終依<b>被扣除 GP 數量 1:1 換分</b>（即使被吞噬仍照算）。一般受罰改扣 1 MP 不扣 GP；同格隊友受罰時可耗 1 MP＋扣 1 GP 守護，當回合分鐘卡最小可觸發「飛翔」移動；兩位時魔皆進化後跨局覺醒繼承未選指針。';
         }
         if (roleValue === 'sin') {
             return '<b>【時之惡 · GP 與護盾機制】</b>開局護盾為 <code>clamp(GP, 2, 6)</code>，破盾後補充為 <code>clamp(GP, 1, 6)</code>。受罰先扣 2 點護盾；扣減後低於 0 才扣 1 GP 並補盾（剛好為 0 則下次受罰才扣 GP）。若全場僅自己受罰，5P 模式結算扣盾／GP 後回復 1 MP（4P 不回復），局末若無時魔被吞噬則扣 2 GP。';

@@ -47,6 +47,10 @@ export function stage12ReviewStatsTest() {
         clearTimeout,
         setInterval,
         clearInterval,
+        TextEncoder,
+        TextDecoder,
+        btoa,
+        atob,
         appLogger: windowMock.appLogger,
         getEffectiveHumanPlayerId: () => 'SM_1',
         getCurrentHumanPlayerId: () => 'SM_1',
@@ -61,6 +65,7 @@ export function stage12ReviewStatsTest() {
         'js/core/config.js',
         'js/core/logger.js',
         'js/core/review_stats.js',
+        'js/core/save_code.js',
         'js/ui/ui_settlement.js'
     ]) {
         vm.runInContext(readProjectFile(rel), ctx);
@@ -283,5 +288,64 @@ export function stage12ReviewStatsTest() {
     assert(!pureHtml.includes('用在關鍵回合'), '純競標模式應隱藏 MP 比例那項');
     assert(!pureHtml.includes('MP 關鍵比例'), '純競標模式對照表應隱藏 MP 欄');
 
-    return '高刻度受罰統計、S1／S2／1-60 避險、MP 上限、MP 比例、快照凍結、終局回顧多局累積與渲染檢查全數通過';
+    // 9. save_code.js 攔截新版等待旗標與保留進行中 reviewStats／玩家旗標測試
+    const SaveCodeManager = windowMock.SaveCodeManager;
+    assert(SaveCodeManager && typeof SaveCodeManager.exportSaveCode === 'function', '缺少 window.SaveCodeManager 導出');
+    const makeSaveableState = () => ({
+        gameMode: '5P_ANGEL',
+        gameRound: 2,
+        roundMarker: 4,
+        abilityMarker: false,
+        sinTargetingMode: 'default',
+        currentRoundAIChoices: null,
+        waitingHourChoice: false,
+        hourPickOrder: null,
+        waitingMinuteHandChoice: false,
+        waitingAbilityChoice: false,
+        waitingSecondHandFinalChoice: false,
+        waitingSinPreRoundDiscard: false,
+        waitingCursedProtectChoice: false,
+        waitingAngelProtectChoice: false,
+        waitingAngelFlightChoice: false,
+        waitingAngelHumanBidFirst: false,
+        isPlayingMinuteClash: false,
+        clockFace: Array.from({ length: 12 }, (_, i) => ({ position: i + 1, cards: [] })),
+        minuteDeck: [{ value: 10, gear: 0 }],
+        hourDeck: [{ number: 3, ageGroup: '少年', isPrecious: false }],
+        minuteDiscard: [],
+        originalHandSets: [[], [], [], [], []],
+        originalGearSets: [4, 4, 4, 4, 4],
+        scoreHistory: [],
+        reviewHistory: gameHistory,
+        reviewStats: {
+            abilityLog: [{ gameRound: 2, turn: 1, abilityId: 'hour_hand_move', mpCost: 1 }],
+            highClockPenalties: [{ gameRound: 2, turn: 2, position: 11, enteredThisTurn: true }],
+            cardSwitches: [],
+            lastPenaltyTurnKey: '2-2'
+        },
+        players: [
+            { id: 'SM_1', name: 'SM1', type: '時魔', roleCard: '時針', gearCards: 4, roundStartGearCards: 4, mana: 3, score: 5, d6Die: null, hourHandSwapUsed: true, hasEvolvedThisGame: true, hand: [{ value: 15, gear: 0.5 }], hourCards: [] },
+            { id: 'SM_2', name: 'SM2', type: '時魔', roleCard: '幼體 2', gearCards: 4, roundStartGearCards: 4, mana: 4, score: 4, d6Die: null, hand: [], hourCards: [] },
+            { id: 'ANGEL', name: '天使', type: '天使', roleCard: '天使', gearCards: 4, roundStartGearCards: 4, mana: 8, score: 2, d6Die: null, angelFlightUsedThisTurn: true, hand: [], hourCards: [] }
+        ]
+    });
+    for (const flag of ['waitingCursedProtectChoice', 'waitingAngelProtectChoice', 'waitingAngelFlightChoice', 'waitingAngelHumanBidFirst']) {
+        const blocked = makeSaveableState();
+        blocked[flag] = true;
+        assert.equal(SaveCodeManager.canExportSaveCode(blocked).ok, false, `等待狀態 ${flag} 時不得匯出存檔碼`);
+    }
+    const exported = SaveCodeManager.exportSaveCode(makeSaveableState());
+    assert.equal(exported.ok, true, '回合間應可成功匯出存檔碼');
+    const imported = SaveCodeManager.importSaveCode(exported.code);
+    assert.equal(imported.ok, true, '匯入剛匯出的存檔碼應成功');
+    assert.equal(imported.gameState.reviewStats.abilityLog.length, 1, '讀檔後應保留當局進行中 reviewStats.abilityLog');
+    assert.equal(imported.gameState.reviewStats.highClockPenalties.length, 1, '讀檔後應保留當局進行中 reviewStats.highClockPenalties');
+    assert.equal(imported.gameState.players[0].hourHandSwapUsed, true, '讀檔後應保留 hourHandSwapUsed');
+    assert.equal(imported.gameState.players[0].hasEvolvedThisGame, true, '讀檔後應保留 hasEvolvedThisGame');
+    assert.equal(imported.gameState.players[2].angelFlightUsedThisTurn, true, '讀檔後應保留 angelFlightUsedThisTurn');
+    assert.equal(imported.gameState.waitingAngelProtectChoice, false, '讀檔後應重置天使守護等待旗標');
+    assert.equal(imported.gameState.waitingAngelFlightChoice, false, '讀檔後應重置天使飛翔等待旗標');
+    assert.equal(imported.gameState.waitingCursedProtectChoice, false, '讀檔後應重置受詛者守護等待旗標');
+
+    return '高刻度受罰統計、S1／S2／1-60 避險、MP 上限、MP 比例、快照凍結、終局回顧多局累積、存檔碼欄位與渲染檢查全數通過';
 }

@@ -65,6 +65,14 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-12
+- **`chore(core,server,ui): 第二批品質與架構精進（存檔碼欄位、逾時代打、幼體戰術對齊、i18n 天使映射與伺服器效能強化）`**
+  - **問題原因**：(1) `save_code.js` 未攔截受詛者／天使等待旗標，漏存本局 `reviewStats` 及 `hourHandSwapUsed`／`angelFlightUsedThisTurn`／`hasEvolvedThisGame`，還原時亦未重置天使／受詛者暫態；(2) `HumanTurnTimeoutGuard` 未涵蓋 4P 時之惡開局棄牌 `waitingSinPreRoundDiscard`；(3) `ui_components.js` `assessHourCardTactics()` 仍使用已廢止的同時代／總和 `>= 14` 舊配方，`ai_engine.js` `isTimeDemonEvolutionTargetCard()` 漏掉 `'幼年'` 時代；(4) `locales` 與 `i18n.js` 缺少天使與純競標角色對照、`ui_online_lobby.js` 誤用 `getLang()` 且殘留未使用的 `renderActiveMatch()`、`ui.js` `getFivePRoleMechanicsHtml('ANGEL')` 文案過期、`game.js` 重複重置 `specialAbilityUsed`；(5) `server/game_engine.js` 每次開房重編譯核心腳本，且 `server/index.js` 房號使用 `Math.random()` 並缺閒置房間回收機制。
+  - **修改目標**：補齊存檔碼欄位與等待攔截、納入 4P 開局棄牌逾時代打、對齊幼體戰術預警與 AI 幼年時代判定、補齊雙語天使映射與清除過期文案／死碼／重複邏輯、強化伺服器 `vm.Script` 預編譯、加密隨機房號與閒置大廳／已結束房間 TTL 回收，並補齊 Stage 6、10、12 回歸測試。
+  - **改動檔案**：`js/core/save_code.js`、`js/ui/ui_settlement.js`、`js/ui/ui_components.js`、`js/core/ai_engine.js`、`locales/zh-TW.js`、`locales/en-US.js`、`js/core/i18n.js`、`js/ui/ui_online_lobby.js`、`js/ui/ui.js`、`js/core/game.js`、`server/game_engine.js`、`server/index.js`、`scripts/checks/stage6_ui.js`、`scripts/checks/stage10_ai_decision_quality.js`、`scripts/checks/stage12_review_stats.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. `save_code.js` 匯入舊存檔若缺少 `reviewStats`，自動以空收集器結構補齊而不報錯；新增暫態旗標於讀檔時一律顯式歸零。
+    2. `server/index.js` 僅對大廳中或已結束（`!room.engine || room.engine.gs.gameEnded`）且超過 `ROOM_IDLE_TTL_MS` 的房間執行自動回收，不中斷進行中對局。
+    3. `assessHourCardTactics()` 與 `isTimeDemonEvolutionTargetCard()` 皆須與 `abilities.js` `checkEvolutionCondition()` 的 4 大進化條件與全部 4 個時代（`幼年`、`少年`、`青年`、`中年`）保持單一事實來源對齊。
 - **`fix(multiplayer,ui,settlement)`: 修補線上時之惡階段錯位、受詛者斷線死鎖、視野快照缺漏、結算分歧、雙重 Esc 與特殊勝利 XSS**
   - **問題原因**：(1) 線上伺服器等待出牌時 `gs.phase` 為 `'minute'`，但 `abilities.js` 的時之惡「惡之牽引」與「封鎖」硬性檢查 `phase === 'preMinute'` 導致線上無法發動，且伺服器 `HOUR_HAND_BOTTOM`／`SIN_SEAL`／`SIN_TARGETING` 缺少 `pendingMinuteSeatIds` 階段檢核；(2) `server/game_engine.js` 的 `convertControllerToAI()` 僅處理一次 `waitingCursedProtectChoice`，面對 2 名以上可守護 `0 GP` 時魔時會導致房間死鎖；(3) `getStateForController()` 與 `adaptServerStateToLocal()` 漏傳 `d6Die`、`shieldUsed`、`hasEverBeenEjected` 及終局權威結果欄位；(4) `ui_settlement.js` 局末表把被吞噬天使得分顯示為 `+0`、終局標題自行重算導致 3P 全滅／同時歸零／受詛者獎勵分顯示分歧，且 `renderSpecialVictoryProgress` 未轉義部分動態文案；(5) `ui_modals.js` 與 `ui.js` 重複註冊 `Escape` 監聽器導致一次連關兩層彈窗，且按 `Esc` 關閉 `#story-overlay` 未切回主 BGM。
   - **修改目標**：打通線上時之惡與時針出牌前異能階段判定、修復受詛者多目標斷線接管迴圈、補齊線上視野快照與轉接器欄位、統一結算面板天使出局得分與終局權威判定並補齊 XSS 轉義、收斂單一 `Escape` 處理與故事 BGM 切回，並補齊 Stage 6 與 Stage 8 回歸測試。

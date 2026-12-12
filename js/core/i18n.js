@@ -123,15 +123,19 @@
                 '時魔': 'demon',
                 '時之惡': 'sin',
                 '受詛者': 'scz',
+                '天使': 'angel',
                 '幼體時魔': 'young_demon',
                 '時魔幼體': 'young_demon',
+                '純競標': 'pure',
                 'hour': 'hour',
                 'min': 'min',
                 'sec': 'sec',
                 'demon': 'demon',
                 'sin': 'sin',
                 'scz': 'scz',
-                'young_demon': 'young_demon'
+                'angel': 'angel',
+                'young_demon': 'young_demon',
+                'pure': 'pure'
             };
             const mappedKey = keyMap[roleOrType] || keyMap[normalized] || normalized;
             const fullKey = `roles.${mappedKey}`;

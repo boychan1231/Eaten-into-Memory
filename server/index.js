@@ -5,6 +5,7 @@ import { HeadlessGameEngine, normalizeGameMode } from './game_engine.js';
 
 const PORT = Number(process.env.PORT || 8080);
 const RESUME_GRACE_MS = Math.max(1000, Number(process.env.RESUME_GRACE_MS || 60000));
+const ROOM_IDLE_TTL_MS = Math.max(60000, Number(process.env.ROOM_IDLE_TTL_MS || 30 * 60 * 1000));
 const MAX_PAYLOAD_BYTES = 16 * 1024;
 const MAX_MESSAGES_PER_WINDOW = 40;
 const RATE_WINDOW_MS = 10000;
@@ -23,7 +24,13 @@ function createRoom(roomId, hostId) {
     disconnected: new Map(), // tokenHash -> { seatId, oldPlayerId, name, expiresAt, timer }
     votes: new Set(),
     engine: null,       // HeadlessGameEngine | null
+    lastActivityAt: Date.now(),
+    isClosed: false,
   };
+}
+
+function touchRoom(room) {
+  if (room) room.lastActivityAt = Date.now();
 }
 
 function createResumeToken() {
@@ -119,7 +126,7 @@ function generateRoomCode() {
   for (let attempt = 0; attempt < 20; attempt++) {
     let code = '';
     for (let i = 0; i < 4; i++) {
-      code += chars[Math.floor(Math.random() * chars.length)];
+      code += chars[crypto.randomInt(chars.length)];
     }
     if (!rooms.has(code)) return code;
   }
@@ -316,6 +323,7 @@ wss.on('connection', (ws) => {
         currentRoom.members.set(playerId, {
           id: playerId, name: playerName, ws, resumeTokenHash: resume.hash,
         });
+        touchRoom(currentRoom);
         sendJson(ws, {
           type: 'JOINED',
           roomId,
@@ -364,6 +372,7 @@ wss.on('connection', (ws) => {
         });
         if (!room.hostId) room.hostId = playerId;
         currentRoom = room;
+        touchRoom(currentRoom);
         sendJson(ws, {
           type: 'RESUMED',
           roomId,
@@ -430,6 +439,7 @@ wss.on('connection', (ws) => {
             humanPlayers,
           });
           const events = currentRoom.engine.consumeEvents();
+          touchRoom(currentRoom);
           console.log(`[Room ${currentRoom.id}] 開始對局 mode=${mode} 人類=${humanPlayers.length} 補AI=${currentRoom.engine.gs.players.length - humanPlayers.length}`);
           broadcastGameState(currentRoom, events);
         } catch (err) {
@@ -450,6 +460,7 @@ wss.on('connection', (ws) => {
           return;
         }
         const events = currentRoom.engine.consumeEvents();
+        touchRoom(currentRoom);
         broadcastGameState(currentRoom, events);
         break;
       }
@@ -465,6 +476,7 @@ wss.on('connection', (ws) => {
           return;
         }
         const events = currentRoom.engine.consumeEvents();
+        touchRoom(currentRoom);
         broadcastGameState(currentRoom, events);
         break;
       }
@@ -480,6 +492,7 @@ wss.on('connection', (ws) => {
           return;
         }
         const events = currentRoom.engine.consumeEvents();
+        touchRoom(currentRoom);
         broadcastGameState(currentRoom, events);
         break;
       }
@@ -499,6 +512,7 @@ wss.on('connection', (ws) => {
         }
         if (msg.withdraw === true) currentRoom.votes.delete(playerId);
         else currentRoom.votes.add(playerId);
+        touchRoom(currentRoom);
 
         const snapshot = getVoteSnapshot(currentRoom, playerId);
         if (!tryAdvanceVote(currentRoom)) broadcastGameState(currentRoom);
@@ -521,6 +535,7 @@ wss.on('connection', (ws) => {
           return;
         }
         lastEmoteAt = now;
+        touchRoom(currentRoom);
 
         const member = currentRoom.members.get(playerId);
         let senderName = member?.name || playerId;
@@ -555,7 +570,10 @@ wss.on('connection', (ws) => {
   ws.on('close', () => {
     activeConnections = Math.max(0, activeConnections - 1);
     console.log(`[WS] 玩家離線: ${playerId}`);
-    if (!currentRoom) return;
+    if (!currentRoom || currentRoom.isClosed) {
+      currentRoom = null;
+      return;
+    }
 
     const room = currentRoom;
     const member = room.members.get(playerId);
@@ -597,6 +615,7 @@ wss.on('connection', (ws) => {
 });
 
 const heartbeat = setInterval(() => {
+  const now = Date.now();
   for (const ws of wss.clients) {
     if (ws.isAlive === false) {
       ws.terminate();
@@ -604,6 +623,24 @@ const heartbeat = setInterval(() => {
     }
     ws.isAlive = false;
     ws.ping();
+  }
+  for (const [roomId, room] of rooms.entries()) {
+    const isIdleReclaimable = !room.engine || Boolean(room.engine.gs && room.engine.gs.gameEnded);
+    if (!isIdleReclaimable) continue;
+    if (now - (room.lastActivityAt || 0) <= ROOM_IDLE_TTL_MS) continue;
+    room.isClosed = true;
+    for (const reservation of room.disconnected.values()) {
+      clearTimeout(reservation.timer);
+    }
+    room.disconnected.clear();
+    const members = Array.from(room.members.values());
+    room.members.clear();
+    room.votes.clear();
+    rooms.delete(roomId);
+    for (const m of members) {
+      sendJson(m.ws, { type: 'ERROR', code: 'ROOM_EXPIRED', message: '房間閒置過久已自動關閉' });
+      try { m.ws.close(1000, 'Room expired'); } catch (_) {}
+    }
   }
 }, 30000);
 heartbeat.unref();

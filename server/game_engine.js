@@ -17,9 +17,9 @@ const CORE_FILES = [
   'js/core/game.js',
 ];
 
-const CORE_SOURCES = CORE_FILES.map((rel) => ({
+const CORE_SCRIPTS = CORE_FILES.map((rel) => ({
   rel,
-  code: fs.readFileSync(path.join(ROOT_DIR, rel), 'utf-8'),
+  script: new vm.Script(fs.readFileSync(path.join(ROOT_DIR, rel), 'utf-8'), { filename: rel }),
 }));
 
 export function normalizeGameMode(rawMode) {
@@ -143,8 +143,8 @@ export class HeadlessGameEngine {
     };
 
     vm.createContext(ctx);
-    for (const src of CORE_SOURCES) {
-      vm.runInContext(src.code, ctx, { filename: src.rel });
+    for (const src of CORE_SCRIPTS) {
+      src.script.runInContext(ctx);
     }
     return ctx;
   }

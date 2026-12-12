@@ -1191,6 +1191,112 @@ export function stage6UiModulesSmokeTest() {
             assert.equal(rmStorage.get('eaten_reduced_motion'), 'false', '[情境 13] 手動切換應持久化至 localStorage');
             assert.equal(bodyClasses.has('reduced-motion-disabled'), true, '[情境 13] 明確關閉時應加上 body.reduced-motion-disabled 覆寫系統預設');
         }
+
+        // 情境 15：i18n 天使映射、幼體戰術配方對齊、天使機制文案與 4P 開局棄牌逾時代打回歸測試
+        {
+            // 1) i18n 天使角色名稱英文翻譯
+            windowMock.i18n.setLanguage('en-US');
+            assert.equal(windowMock.i18n.getRoleName('天使'), 'Angel', '[情境 15] 英文語系 getRoleName("天使") 應回傳 Angel');
+            windowMock.i18n.setLanguage('zh-TW');
+
+            // 2) assessHourCardTactics 幼體配方預警與現行 4 大進化規則對齊
+            const youngDemon = {
+                id: 'SM_1',
+                type: '時魔',
+                roleCard: '時魔幼體 1',
+                hourCards: [{ number: 3, ageGroup: '少年', isPrecious: false }]
+            };
+            const tacticBaseGs = { gameMode: '5P', sinTargetingMode: 'default', players: [youngDemon] };
+            const dupNonPrecious = ctx.assessHourCardTactics(tacticBaseGs, { number: 3, ageGroup: '少年', isPrecious: false }, youngDemon);
+            assert.equal(dupNonPrecious.isRecipe, false, '[情境 15] 同時代同數字非珍貴卡不應誤標為契合配方');
+            const newChildAge = ctx.assessHourCardTactics(tacticBaseGs, { number: 2, ageGroup: '幼年', isPrecious: false }, youngDemon);
+            assert.equal(newChildAge.isRecipe, true, '[情境 15] 新增幼年時代或新數字應標記契合配方');
+
+            windowMock.checkEvolutionCondition = (p) => ({
+                met: (p.hourCards || []).filter(c => c && c.isPrecious).length >= 3
+            });
+            const evolvedReadyDemon = {
+                id: 'SM_1',
+                type: '時魔',
+                roleCard: '時魔幼體 1',
+                hourCards: [
+                    { number: 1, ageGroup: '幼年', isPrecious: true },
+                    { number: 2, ageGroup: '幼年', isPrecious: true },
+                    { number: 6, ageGroup: '少年', isPrecious: true }
+                ]
+            };
+            const afterReady = ctx.assessHourCardTactics({ gameMode: '5P', sinTargetingMode: 'default', players: [evolvedReadyDemon] }, { number: 8, ageGroup: '青年', isPrecious: false }, evolvedReadyDemon);
+            assert.equal(afterReady.isRecipe, false, '[情境 15] 已達進化條件後不應再標記契合配方');
+            delete windowMock.checkEvolutionCondition;
+
+            // 3) getFivePRoleMechanicsHtml('ANGEL') 必須反映現行天使機制
+            const angelDoc = {
+                addEventListener(ev, fn) { if (ev === 'DOMContentLoaded') this._ready = fn; },
+                getElementById: () => null,
+                querySelector: () => null,
+                querySelectorAll: () => [],
+                body: { classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {} }
+            };
+            const angelWin = {
+                document: angelDoc,
+                GAME_CONFIG: { gameMode: '5P', enableAbilities: true },
+                UI_CONFIG: {},
+                appLogger: { log() {}, warn() {}, error() {}, setUiSink() {}, logToConsole() {} },
+                setupTabNavigation() {},
+                bindNextStepButton() {},
+                bindSelectionButtons() {}
+            };
+            angelWin.window = angelWin;
+            const angelCtx = {
+                console, setTimeout, clearTimeout, setInterval, clearInterval,
+                document: angelDoc,
+                window: angelWin,
+                localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+                appLogger: angelWin.appLogger,
+                uiState: {},
+                GAME_CONFIG: angelWin.GAME_CONFIG,
+                UI_CONFIG: angelWin.UI_CONFIG,
+                setupTabNavigation() {},
+                bindNextStepButton() {},
+                bindSelectionButtons() {}
+            };
+            vm.createContext(angelCtx);
+            vm.runInContext(readProjectFile('js/ui/ui.js'), angelCtx);
+            try { angelDoc._ready(); } catch (_) {}
+            assert.equal(typeof angelWin.getFivePRoleMechanicsHtml, 'function', '[情境 15] 應存在 getFivePRoleMechanicsHtml');
+            const angelCopy = angelWin.getFivePRoleMechanicsHtml('ANGEL');
+            assert(!angelCopy.includes('基礎骨架') && !angelCopy.includes('暫無專屬主動異能'), '[情境 15] 天使角色說明不得殘留過期佔位文案');
+            assert(angelCopy.includes('1:1') && angelCopy.includes('守護'), '[情境 15] 天使角色說明應包含反轉計分與守護機制');
+
+            // 4) HumanTurnTimeoutGuard 支援 4P 時之惡開局棄牌逾時代打
+            let discardCalledWith = null;
+            const guardWin = {
+                UI_CONFIG: { AUTO_PLAY_TIMEOUT: true },
+                GAME_CONFIG: { tutorialMode: false },
+                getEffectiveHumanPlayerId: () => 'sin',
+                isPlayerAwayFromGame: () => false
+            };
+            guardWin.window = guardWin;
+            const guardCtx = {
+                window: guardWin,
+                document: { addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] },
+                setTimeout: (fn) => { fn(); return 1; },
+                clearTimeout() {},
+                appLogger: { log() {}, warn() {}, error() {} },
+                handleHumanSinPreRoundDiscard: (gs, choice) => { discardCalledWith = choice; }
+            };
+            vm.createContext(guardCtx);
+            vm.runInContext(readProjectFile('js/ui/ui_settlement.js'), guardCtx);
+            guardWin.HumanTurnTimeoutGuard.sync({
+                gameEnded: false,
+                gameRound: 1,
+                roundMarker: 1,
+                waitingSinPreRoundDiscard: true,
+                waitingSinPreRoundDiscardPlayerId: 'sin',
+                players: [{ id: 'sin', type: '時之惡', isEjected: false }]
+            });
+            assert.equal(discardCalledWith, 'max', '[情境 15] 逾時代打應自動執行 4P 時之惡開局棄牌');
+        }
     }
 
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;

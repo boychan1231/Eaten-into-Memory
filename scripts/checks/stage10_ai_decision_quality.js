@@ -948,5 +948,37 @@ export function stage10AiDecisionQualityTest() {
         scenarios++;
     }
 
+    // 幼體時魔 AI 進化條件判定必須包含「幼年」時代（1~5 號卡）
+    {
+        const young = {
+            id: 'SM_YOUNG_CHILD_AGE',
+            type: '時魔',
+            roleCard: '時魔幼體 1',
+            hourCards: [
+                { number: 6, ageGroup: '少年', isPrecious: true },
+                { number: 7, ageGroup: '青年', isPrecious: false }
+            ]
+        };
+        assert.equal(
+            ctx.isTimeDemonEvolutionTargetCard(young, { number: 6, ageGroup: '幼年', isPrecious: false }),
+            true,
+            '幼體持有少年／青年時代時，幼年時代小時卡必須視為可推進 3 時代進化條件'
+        );
+        const youngHasChild = {
+            id: 'SM_YOUNG_HAS_CHILD',
+            type: '時魔',
+            roleCard: '時魔幼體 1',
+            hourCards: [
+                { number: 2, ageGroup: '幼年', isPrecious: false }
+            ]
+        };
+        assert.equal(
+            ctx.isTimeDemonEvolutionTargetCard(youngHasChild, { number: 2, ageGroup: '幼年', isPrecious: false }),
+            false,
+            '重複幼年時代與重複數字且非珍貴卡不應誤判為推進進化'
+        );
+        scenarios++;
+    }
+
     return `${scenarios} 個固定情境通過：3P 毒牌避讓／逃生／安全巡航、4P／5P 逃生與資源保留、秒針翻牌二選一、5P_ANGEL 天使策略與明牌互動，以及各模式小時卡風險選擇`;
 }

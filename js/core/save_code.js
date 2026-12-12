@@ -54,6 +54,10 @@
             Boolean(gameState.waitingAbilityChoice) ||
             Boolean(gameState.waitingSecondHandFinalChoice) ||
             Boolean(gameState.waitingSinPreRoundDiscard) ||
+            Boolean(gameState.waitingCursedProtectChoice) ||
+            Boolean(gameState.waitingAngelProtectChoice) ||
+            Boolean(gameState.waitingAngelFlightChoice) ||
+            Boolean(gameState.waitingAngelHumanBidFirst) ||
             Boolean(gameState.isPlayingMinuteClash);
 
         if (isMidTurn) {
@@ -111,6 +115,7 @@
                 // 終局回顧整場歷史：讀檔續玩後繼續累積，否則整場加總會漏掉讀檔前的局數；
                 // 舊存檔缺此欄位時為空陣列，freezeGameSummary 會因歷史不完整顯示「無資料」。
                 reviewHistory: clonePlain(gameState.reviewHistory || []),
+                reviewStats: clonePlain(gameState.reviewStats ?? null),
                 lastPlayedCard: clonePlain(gameState.lastPlayedCard ?? null),
                 players: gameState.players.map(p => ({
                     id: p.id,
@@ -132,6 +137,9 @@
                     specialAbilityUsed: Boolean(p.specialAbilityUsed),
                     deductedGearCount: Number(p.deductedGearCount || 0),
                     angelAwakening: p.angelAwakening || null,
+                    hourHandSwapUsed: Boolean(p.hourHandSwapUsed),
+                    angelFlightUsedThisTurn: Boolean(p.angelFlightUsedThisTurn),
+                    hasEvolvedThisGame: Boolean(p.hasEvolvedThisGame),
                     hourHandMoveCount: Number(p.hourHandMoveCount || 0),
                     targetRoleName: p.targetRoleName || '時針',
                     currentClockPosition: p.currentClockPosition !== undefined ? p.currentClockPosition : null,
@@ -239,8 +247,21 @@
             setHumanPlayerId(config.humanId || 'SM_1');
         }
 
+        const rawState = clonePlain(state);
+        const restoredReviewStats = (rawState.reviewStats && typeof rawState.reviewStats === 'object')
+            ? {
+                abilityLog: Array.isArray(rawState.reviewStats.abilityLog) ? rawState.reviewStats.abilityLog : [],
+                highClockPenalties: Array.isArray(rawState.reviewStats.highClockPenalties) ? rawState.reviewStats.highClockPenalties : [],
+                cardSwitches: Array.isArray(rawState.reviewStats.cardSwitches) ? rawState.reviewStats.cardSwitches : [],
+                lastPenaltyTurnKey: rawState.reviewStats.lastPenaltyTurnKey ?? null
+            }
+            : ((typeof window !== 'undefined' && window.ReviewStats && typeof window.ReviewStats.createReviewStats === 'function')
+                ? window.ReviewStats.createReviewStats()
+                : { abilityLog: [], highClockPenalties: [], cardSwitches: [], lastPenaltyTurnKey: null });
+
         const restored = {
-            ...clonePlain(state),
+            ...rawState,
+            reviewStats: restoredReviewStats,
             isOnlineMatch: false,
             gameEnded: false,
             hasShownGameOverPanel: false,
@@ -262,6 +283,26 @@
             waitingSinPreRoundDiscard: false,
             waitingSinPreRoundDiscardPlayerId: null,
             sinPreRoundDiscardOptions: null,
+            waitingCursedProtectChoice: false,
+            waitingCursedProtectPlayerId: null,
+            cursedProtectTargets: null,
+            cursedProtectedIds: null,
+            cursedProtectResolved: false,
+            waitingAngelProtectChoice: false,
+            waitingAngelProtectPlayerId: null,
+            angelProtectTargets: null,
+            angelProtectedIds: null,
+            angelProtectResolved: false,
+            waitingAngelFlightChoice: false,
+            waitingAngelFlightPlayerId: null,
+            angelFlightTargets: null,
+            angelFlightResolved: false,
+            waitingAngelHumanBidFirst: false,
+            angelRevealedBid: null,
+            angelSecretBidThisTurn: false,
+            angelLastPlaceThisTurn: false,
+            angelWantSecretBid: false,
+            pendingDeferredPreciousLocks: [],
             isPlayingMinuteClash: false,
             needsHandDealAnimation: true
         };

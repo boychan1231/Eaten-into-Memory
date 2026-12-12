@@ -11,6 +11,7 @@
             min: 'Minute Hand',
             sec: 'Second Hand',
             young_demon: 'Young Demon',
+            angel: 'Angel',
             pure: 'Pure Bidder'
         },
         age_groups: {

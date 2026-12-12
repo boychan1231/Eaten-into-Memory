@@ -954,6 +954,7 @@ const HumanTurnTimeoutGuard = (() => {
         if (!gs || gs.gameEnded) return null;
         if (window.GAME_CONFIG?.tutorialMode) return null;
         if (!gs.isOnlineMatch && typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame()) return null;
+        if (gs.waitingSinPreRoundDiscard) return `sinDiscard:${gs.gameRound}`;
         if (gs.waitingSecondHandFinalChoice) return `secFinal:${gs.gameRound}:${gs.roundMarker}`;
         if (gs.currentRoundAIChoices !== null) return `minute:${gs.gameRound}:${gs.roundMarker}`;
         if (gs.waitingHourChoice) return `hour:${gs.gameRound}:${gs.roundMarker}:${gs.nextHourPickerIndex}`;
@@ -975,7 +976,10 @@ const HumanTurnTimeoutGuard = (() => {
         const human = (gs.players || []).find(p => p.id === humanId);
         if (!human || human.isEjected) return;
 
-        if (gs.waitingSecondHandFinalChoice && Array.isArray(gs.secondHandPendingCards) && gs.secondHandPendingCards.length > 0) {
+        if (gs.waitingSinPreRoundDiscard && typeof handleHumanSinPreRoundDiscard === 'function') {
+            appLogger.log('[System] 操作逾時，自動執行時之惡開局棄牌。');
+            handleHumanSinPreRoundDiscard(gs, 'max');
+        } else if (gs.waitingSecondHandFinalChoice && Array.isArray(gs.secondHandPendingCards) && gs.secondHandPendingCards.length > 0) {
             if (typeof handleHumanSecondHandFinalChoice === 'function') {
                 appLogger.log('[System] 操作逾時，自動選擇秒針最終出牌。');
                 handleHumanSecondHandFinalChoice(gs, gs.secondHandPendingCards[0].value);
