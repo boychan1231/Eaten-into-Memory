@@ -176,7 +176,7 @@ function renderYoungTimeDemonProgress(gameState, humanPlayer, container) {
                 <select id="target-role-select" class="target-role-select">
                     ${optionsHtml}
                 </select>
-                <div style="font-size:0.8rem; line-height:1.4; color:#ddd;">${roleDescriptions[currentTarget] || ''}</div>
+                <div id="target-role-description" style="font-size:0.8rem; line-height:1.4; color:#ddd;">${roleDescriptions[currentTarget] || ''}</div>
             </div>
             <div style="margin-top:10px;">
                 ${renderConditionRow(cond1, cond1Text, [
