@@ -620,7 +620,10 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
     btnGroup.style.width = '100%'; // 填滿寬度
 
     // 共用變數
-    const canAct = window.GAME_CONFIG.enableAbilities && !gameState.gameEnded && !humanPlayer.specialAbilityUsed;
+    const abilitiesEnabled = Boolean(window.GAME_CONFIG?.enableAbilities);
+    const isPreMinutePhase = gameState.phase === 'preMinute' ||
+        (Boolean(gameState.isOnlineMatch) && gameState.phase === 'minute' && gameState.pendingOnlineActionType === 'PLAY_MINUTE_CARD');
+    const canAct = abilitiesEnabled && !gameState.gameEnded && isPreMinutePhase && !humanPlayer.specialAbilityUsed;
 
     // --- 按鈕 A：惡之牽引 (左) ---
     const pullCost = window.GAME_DATA?.ABILITY_COSTS?.SIN_PULL || 2;
@@ -633,7 +636,22 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
     const actedTxt = window.i18n ? window.i18n.t('abilities.sin_acted') : '已行動';
     const lackManaTxt = (cost) => window.i18n ? window.i18n.t('abilities.sin_lack_mana', { cost }) : `缺 MP (${cost})`;
 
-    if (humanPlayer.specialAbilityUsed) {
+    if (!abilitiesEnabled) {
+        btnPull.innerHTML = `${window.i18n ? window.i18n.t('abilities.sin_btn_pull', { cost: pullCost }) : `${pullCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">惡之牽引</span>`}${makeAbilityReasonTag('異能關閉')}`;
+        btnPull.disabled = true;
+        btnPull.style.backgroundColor = '#555';
+        btnPull.style.color = '#ccc';
+    } else if (gameState.gameEnded) {
+        btnPull.innerHTML = `${window.i18n ? window.i18n.t('abilities.sin_btn_pull', { cost: pullCost }) : `${pullCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">惡之牽引</span>`}${makeAbilityReasonTag('已結束')}`;
+        btnPull.disabled = true;
+        btnPull.style.backgroundColor = '#555';
+        btnPull.style.color = '#ccc';
+    } else if (!isPreMinutePhase) {
+        btnPull.innerHTML = `${window.i18n ? window.i18n.t('abilities.sin_btn_pull', { cost: pullCost }) : `${pullCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">惡之牽引</span>`}${makeAbilityReasonTag('出牌前可用')}`;
+        btnPull.disabled = true;
+        btnPull.style.backgroundColor = '#444';
+        btnPull.style.color = '#aaa';
+    } else if (humanPlayer.specialAbilityUsed) {
         btnPull.innerHTML = `${actedTxt}${makeAbilityReasonTag('本回合已用')}`;
         btnPull.disabled = true;
     } else if (humanPlayer.mana < pullCost) {
@@ -644,6 +662,7 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
             ? window.i18n.t('abilities.sin_btn_pull', { cost: pullCost })
             : `${pullCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">惡之牽引</span>`;
         btnPull.title = window.i18n ? window.i18n.t('abilities.sin_pull_tip') : '改為懲罰「距離最近」者';
+        btnPull.disabled = !canAct;
         btnPull.onclick = () => {
             if (typeof activateSinAbility === 'function') {
                 const success = activateSinAbility(globalGameState, humanPlayer.id);
@@ -661,10 +680,25 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
     btnSeal.style.backgroundColor = '#ff6b6b';
     btnSeal.style.color = '#fff';
 
-    if (gameState.abilityMarker) {
+    if (!abilitiesEnabled) {
+        btnSeal.innerHTML = `${window.i18n ? window.i18n.t('abilities.sin_btn_seal', { cost: sealCost }) : `${sealCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">封鎖時魔</span>`}${makeAbilityReasonTag('異能關閉')}`;
+        btnSeal.disabled = true;
+        btnSeal.style.backgroundColor = '#555';
+        btnSeal.style.color = '#ccc';
+    } else if (gameState.gameEnded) {
+        btnSeal.innerHTML = `${window.i18n ? window.i18n.t('abilities.sin_btn_seal', { cost: sealCost }) : `${sealCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">封鎖時魔</span>`}${makeAbilityReasonTag('已結束')}`;
+        btnSeal.disabled = true;
+        btnSeal.style.backgroundColor = '#555';
+        btnSeal.style.color = '#ccc';
+    } else if (gameState.abilityMarker) {
         btnSeal.innerHTML = `${window.i18n ? window.i18n.t('abilities.locked_btn') : '已封鎖'}${makeAbilityReasonTag('已封印')}`;
         btnSeal.disabled = true;
         btnSeal.style.backgroundColor = '#555';
+    } else if (!isPreMinutePhase) {
+        btnSeal.innerHTML = `${window.i18n ? window.i18n.t('abilities.sin_btn_seal', { cost: sealCost }) : `${sealCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">封鎖時魔</span>`}${makeAbilityReasonTag('出牌前可用')}`;
+        btnSeal.disabled = true;
+        btnSeal.style.backgroundColor = '#444';
+        btnSeal.style.color = '#aaa';
     } else if (humanPlayer.specialAbilityUsed) {
         btnSeal.innerHTML = `${actedTxt}${makeAbilityReasonTag('本回合已用')}`;
         btnSeal.disabled = true;
@@ -678,6 +712,7 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
             ? window.i18n.t('abilities.sin_btn_seal', { cost: sealCost })
             : `${sealCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">封鎖時魔</span>`;
         btnSeal.title = window.i18n ? window.i18n.t('abilities.sin_seal_tip') : '本回合封印全體時魔能力';
+        btnSeal.disabled = !canAct;
         btnSeal.onclick = () => {
             if (typeof activateSinSealAbility === 'function') {
                 const success = activateSinSealAbility(globalGameState, humanPlayer.id);

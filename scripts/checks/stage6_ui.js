@@ -820,6 +820,35 @@ export function stage6UiModulesSmokeTest() {
                 const clashHtml = collectHtmlTree(clashOverlay);
                 assert(!clashHtml.includes(xssPayload), '[情境 12] 比牌舞台不得輸出未轉義 XSS payload');
                 assert(clashHtml.includes(escapedXss), '[情境 12] 比牌舞台應保留轉義後的玩家名稱');
+
+                // 7) ui_settlement.js: renderSpecialVictoryProgress (3P 與 5P 角色名/玩家名轉義)
+                const svBox = makeXssNode('div');
+                uiWin.renderSpecialVictoryProgress({
+                    gameMode: '3P',
+                    players: [
+                        { id: 'SM_1', name: xssPayload, type: '時魔', roleCard: '', isEjected: false, gearCards: 2, score: 4 },
+                        { id: 'SM_2', name: attrPayload, type: '時魔', roleCard: '', isEjected: true, gearCards: 0, score: 1 }
+                    ]
+                }, svBox);
+                const sv3pHtml = collectHtmlTree(svBox);
+                assert(!sv3pHtml.includes(xssPayload) && !sv3pHtml.includes(attrPayload), '[情境 12] renderSpecialVictoryProgress (3P) 不得輸出未轉義 XSS');
+                assert(sv3pHtml.includes(escapedXss) && sv3pHtml.includes(escapedAttr), '[情境 12] renderSpecialVictoryProgress (3P) 應保留轉義後的名稱');
+
+                uiWin.renderSpecialVictoryProgress({
+                    gameMode: '5P',
+                    gameRound: 2,
+                    clockFace: Array.from({ length: 12 }, (_, i) => ({ position: i + 1, cards: [] })),
+                    players: [
+                        { id: 'SM_1', name: xssPayload, type: '時魔', roleCard: '', isEjected: false, hasEverBeenEjected: false, gearCards: 2 },
+                        { id: 'SM_2', name: 'SM2', type: '時魔', roleCard: '時針', isEjected: false, hasEverBeenEjected: false, gearCards: 2 },
+                        { id: 'SM_3', name: 'SM3', type: '時魔', roleCard: '分針', isEjected: false, hasEverBeenEjected: false, gearCards: 2 },
+                        { id: 'sin', name: attrPayload, type: '時之惡', roleCard: '時之惡', isEjected: false, gearCards: 3 },
+                        { id: 'SCZ', name: 'SCZ', type: '受詛者', roleCard: '受詛者', isEjected: false, gearCards: 3 }
+                    ]
+                }, svBox);
+                const sv5pHtml = collectHtmlTree(svBox);
+                assert(!sv5pHtml.includes(xssPayload), '[情境 12] renderSpecialVictoryProgress (5P) 不得輸出未轉義 XSS');
+                assert(sv5pHtml.includes(escapedXss), '[情境 12] renderSpecialVictoryProgress (5P) 應保留轉義後的名稱');
             } finally {
                 uiDoc.getElementById = origGetById12;
                 uiDoc.createElement = origCreateEl12;
@@ -937,6 +966,171 @@ export function stage6UiModulesSmokeTest() {
             keydownHandlers[0]({ key: 'Escape', preventDefault() {} });
             assert.equal(modalA.getAttribute('aria-hidden'), 'true', '[情境 13] 可關閉彈窗按 Esc 應關閉');
             assert.equal(modalDoc.activeElement, triggerBtn, '[情境 13] 關閉最底層彈窗後應還原至原本觸發焦點');
+
+            // 2b) 同時載入 ui_modals.js 與 ui.js：雙層巢狀彈窗按一次 Esc 僅能關最頂層，且關閉 story-overlay 必切回主 BGM
+            const escKeyListeners = [];
+            let switchBgmCalls = [];
+            const escDoc = {
+                activeElement: null,
+                body: {
+                    contains: () => true,
+                    focus() {},
+                    classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+                    addEventListener() {}
+                },
+                documentElement: { setAttribute() {}, style: { setProperty() {} } },
+                addEventListener(ev, fn) {
+                    if (ev === 'keydown') escKeyListeners.push(fn);
+                    if (ev === 'DOMContentLoaded') this._ready = fn;
+                },
+                getElementById: () => null,
+                querySelector: () => null,
+                querySelectorAll: () => []
+            };
+            const escCtx = {
+                console, setTimeout, clearTimeout, setInterval, clearInterval,
+                document: escDoc,
+                localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+                addEventListener() {},
+                getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', position: 'static' }),
+                appLogger: { log() {}, warn() {}, error() {}, setUiSink() {}, logToConsole() {} },
+                uiState: {},
+                GAME_CONFIG: { gameMode: '5P', enableAbilities: true },
+                UI_CONFIG: {},
+                setupTabNavigation() {},
+                bindNextStepButton() {},
+                bindSelectionButtons() {},
+                gameAudio: {
+                    playClick() {},
+                    switchBGM(type) { switchBgmCalls.push(type); }
+                }
+            };
+            escCtx.window = escCtx;
+            vm.createContext(escCtx);
+            vm.runInContext(readProjectFile('js/ui/ui_modals.js'), escCtx);
+            vm.runInContext(readProjectFile('js/ui/ui.js'), escCtx);
+            if (typeof escDoc._ready === 'function') {
+                try { escDoc._ready(); } catch (_) {}
+            }
+            const baseOverlay = makeModalOverlay('collection-overlay', [makeFocusableBtn('col-btn')], false);
+            const storyOverlay = makeModalOverlay('story-overlay', [makeFocusableBtn('story-btn')], false);
+            escCtx.openModal(baseOverlay);
+            escCtx.openModal(storyOverlay);
+            let escPrevented = false;
+            escKeyListeners.forEach(fn => fn({ key: 'Escape', preventDefault() { escPrevented = true; } }));
+            assert.equal(escPrevented, true, '[情境 13b] 按 Esc 應呼叫 preventDefault()');
+            assert.equal(storyOverlay.getAttribute('aria-hidden'), 'true', '[情境 13b] 按一次 Esc 應關閉頂層 story-overlay');
+            assert.equal(baseOverlay.getAttribute('aria-hidden'), 'false', '[情境 13b] 按一次 Esc 不得連關底層 collection-overlay');
+            assert.deepEqual(switchBgmCalls, ['main'], '[情境 13b] 按 Esc 關閉 story-overlay 應切回主 BGM');
+
+            // 情境 14：結算面板天使出局得分與終局權威勝利判定一致性回歸測試
+            {
+                const setNodes = {};
+                const makeSetNode = (id) => {
+                    const node = {
+                        id,
+                        innerHTML: '',
+                        textContent: '',
+                        style: { display: '', color: '', textShadow: '', setProperty() {} },
+                        classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+                        attrs: {},
+                        children: [],
+                        open: false,
+                        parentNode: null,
+                        setAttribute(k, v) { node.attrs[k] = String(v); },
+                        getAttribute(k) { return node.attrs[k] || null; },
+                        appendChild(ch) { ch.parentNode = node; node.children.push(ch); return ch; },
+                        insertBefore(ch) { ch.parentNode = node; node.children.push(ch); return ch; },
+                        querySelector: () => null,
+                        querySelectorAll: () => [],
+                        addEventListener() {},
+                        remove() {}
+                    };
+                    setNodes[id] = node;
+                    return node;
+                };
+                ['round-ready-overlay', 'round-ready-title', 'round-ready-content', 'round-ready-score-table', 'btn-start-next-round',
+                    'game-over-overlay', 'winner-title', 'winner-subtitle', 'game-over-ranking-list', 'game-over-mvp-name', 'game-over-mvp-meta', 'btn-restart-game'
+                ].forEach(makeSetNode);
+                setNodes['winner-subtitle'].parentNode = makeSetNode('go-parent');
+                setNodes['game-over-ranking-list'].parentNode = makeSetNode('go-list-parent');
+
+                const origGetId14 = uiDoc.getElementById;
+                const origCreate14 = uiDoc.createElement;
+                uiDoc.getElementById = (id) => setNodes[id] || null;
+                uiDoc.createElement = (tag) => makeSetNode(`dyn_${tag}_${Math.random()}`);
+                try {
+                    const angelEjectedState = {
+                        gameMode: '5P_ANGEL',
+                        gameRound: 2,
+                        players: [
+                            { id: 'ANGEL', name: '天使', type: '天使', roleCard: '天使', isEjected: true, gearCards: 0, deductedGearCount: 5, score: 5 },
+                            { id: 'SM_1', name: '時魔1', type: '時魔', roleCard: '時針', isEjected: false, gearCards: 3, score: 3 }
+                        ],
+                        lastRoundSummary: [
+                            { id: 'ANGEL', name: '天使', roleCard: '天使', type: '天使', wasEjected: true, roundScore: 5, totalScore: 5 },
+                            { id: 'SM_1', name: '時魔1', roleCard: '時魔', type: '時魔', wasEjected: false, roundScore: 3, totalScore: 3 }
+                        ]
+                    };
+                    uiWin.showRoundReadyModal('第 2 局結算', '準備進入第 3 局', null, angelEjectedState);
+                    assert(setNodes['round-ready-score-table'].innerHTML.includes('+5'), '[情境 14] 天使被吞噬時局末得分欄應顯示 +5 而非 +0');
+
+                    // 3P 全員被吞噬：必須顯示積分結算，不得顯示時之惡陣營勝
+                    uiWin.renderGameOverPanel({
+                        gameMode: '3P',
+                        victoryType: 'score',
+                        winReason: 'all_time_demons_ejected',
+                        winners: ['SM_1'],
+                        isScoreTie: false,
+                        clockFace: Array.from({ length: 12 }, (_, i) => ({ position: i + 1, cards: [] })),
+                        players: [
+                            { id: 'SM_1', name: '時針', type: '時魔', roleCard: '時針', isEjected: true, score: 10, hourCards: [] },
+                            { id: 'SM_2', name: '分針', type: '時魔', roleCard: '分針', isEjected: true, score: 6, hourCards: [] },
+                            { id: 'SM_3', name: '秒針', type: '時魔', roleCard: '秒針', isEjected: true, score: 4, hourCards: [] }
+                        ]
+                    });
+                    assert(!setNodes['winner-title'].textContent.includes('時之惡'), '[情境 14] 3P 全滅不得誤顯時之惡陣營勝');
+
+                    // 雙方同時歸零：不得誤顯時魔陣營勝
+                    uiWin.renderGameOverPanel({
+                        gameMode: '5P',
+                        victoryType: 'score',
+                        winReason: 'simultaneous_elimination',
+                        winners: ['SCZ'],
+                        isScoreTie: false,
+                        clockFace: Array.from({ length: 12 }, (_, i) => ({ position: i + 1, cards: [] })),
+                        players: [
+                            { id: 'SM_1', name: 'SM1', type: '時魔', roleCard: '時針', isEjected: true, score: 5, hourCards: [] },
+                            { id: 'sin', name: 'SIN', type: '時之惡', roleCard: '時之惡', isEjected: true, score: 4, hourCards: [] },
+                            { id: 'SCZ', name: 'SCZ', type: '受詛者', roleCard: '受詛者', isEjected: false, score: 11, hourCards: [] }
+                        ]
+                    });
+                    assert(!setNodes['winner-title'].textContent.includes('時魔陣營'), '[情境 14] 同時歸零不得誤顯時魔陣營勝');
+
+                    // 受詛者鎖滿 12 張但採一般積分結算：不得覆蓋成「受詛者 記憶解放！」
+                    const fullLockedClock = Array.from({ length: 12 }, (_, i) => ({
+                        position: i + 1,
+                        cards: [{ number: i + 1, isPrecious: true, isLocked: true }]
+                    }));
+                    uiWin.renderGameOverPanel({
+                        gameMode: '5P',
+                        victoryType: 'score',
+                        winReason: 'final_score',
+                        winners: ['SM_1'],
+                        isScoreTie: false,
+                        clockFace: fullLockedClock,
+                        players: [
+                            { id: 'SM_1', name: 'SM1', type: '時魔', roleCard: '時針', isEjected: false, score: 20, hourCards: [] },
+                            { id: 'sin', name: 'SIN', type: '時之惡', roleCard: '時之惡', isEjected: false, score: 10, hourCards: [] },
+                            { id: 'SCZ', name: 'SCZ', type: '受詛者', roleCard: '受詛者', isEjected: false, score: 15, hourCards: [] }
+                        ]
+                    });
+                    assert(!setNodes['winner-title'].textContent.includes('記憶解放'), '[情境 14] 一般積分結算不得誤顯受詛者記憶解放');
+                } finally {
+                    uiDoc.getElementById = origGetId14;
+                    uiDoc.createElement = origCreate14;
+                }
+            }
 
             // 3) 實測 Reduced Motion：預設尊重 prefers-reduced-motion: reduce，且手動關閉後寫入 localStorage 並套用 override class
             const rmListeners = {};

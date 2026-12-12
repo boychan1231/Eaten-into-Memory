@@ -212,13 +212,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (rulesContent) rulesContent.scrollTop = 0;
     });
-    document.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape') return;
-        if (modalOpenOrder.length > 0) {
-            event.preventDefault();
-            closeTopModal();
-        }
-    });
     try { appLogger.log('[UI] 已載入，等待開始遊戲。'); } catch (_) { }
 
     // [排版] 手機版排版改善：在螢幕寬度 <= 768px 時預設關閉所有懸浮抽屜，避免遮蔽中央鐘面
@@ -1063,10 +1056,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (storyCloseBtn && storyOverlay) {
         storyCloseBtn.addEventListener('click', () => {
             closeModal(storyOverlay);
-            // 新增：點擊按鈕關閉時，切換回主遊戲 BGM
-            if (window.gameAudio && typeof window.gameAudio.switchBGM === 'function') {
-                window.gameAudio.switchBGM('main');
-            }
         });
     }
 
@@ -1075,10 +1064,6 @@ document.addEventListener('DOMContentLoaded', () => {
         storyOverlay.addEventListener('click', (e) => {
             if (e.target === storyOverlay) {
                 closeModal(storyOverlay);
-                // 新增：點擊視窗外部關閉時，切換回主遊戲 BGM
-                if (window.gameAudio && typeof window.gameAudio.switchBGM === 'function') {
-                    window.gameAudio.switchBGM('main');
-                }
             }
         });
     }

@@ -496,6 +496,12 @@ if (typeof window !== 'undefined') {
     window.hourHandSwapTopCard = hourHandSwapTopCard;
 }
 
+function isPreMinuteAbilityPhase(gameState) {
+    if (!gameState) return false;
+    if (gameState.phase === 'preMinute') return true;
+    return Array.isArray(gameState.__serverHumanSeatIds) && gameState.phase === 'minute';
+}
+
 //時之惡能力
 function activateSinAbility(gameState, playerId) {
     const delegated = tryDelegateOnlineAbility(gameState, 'SIN_TARGETING');
@@ -506,7 +512,7 @@ function activateSinAbility(gameState, playerId) {
     if (!player || player.isEjected || player.type !== '時之惡') return false;
 	
 	// --- 限制只能在出牌前使用 ---
-    if (gameState.phase !== 'preMinute') {
+    if (!isPreMinuteAbilityPhase(gameState)) {
         appLogger.log("※「惡之牽引」只能在選擇分鐘卡（出牌）前使用");
         return false;
     }
@@ -567,7 +573,7 @@ function activateSinSealAbility(gameState, playerId) {
     if (!player || player.isEjected || player.type !== '時之惡') return false;
 
     // 限制只能在出牌前使用
-    if (gameState.phase !== 'preMinute') {
+    if (!isPreMinuteAbilityPhase(gameState)) {
         appLogger.log("※「封鎖」只能在選擇分鐘卡（出牌）前使用");
         return false;
     }

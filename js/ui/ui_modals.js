@@ -375,6 +375,10 @@ function closeModal(overlay) {
     overlay.classList.add('hidden');
     overlay.setAttribute('aria-hidden', 'true');
 
+    if (overlay.id === 'story-overlay' && typeof window !== 'undefined' && window.gameAudio && typeof window.gameAudio.switchBGM === 'function') {
+        window.gameAudio.switchBGM('main');
+    }
+
     // 若關閉後仍有其他開啟中的頂層彈窗，優先將焦點移回新頂層彈窗
     const nextTopOverlay = modalOpenOrder.length > 0 ? modalOpenOrder[modalOpenOrder.length - 1] : null;
     if (nextTopOverlay) {
@@ -434,6 +438,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 
         // 1. Esc 鍵關閉最頂層支援關閉的彈窗
         if (e.key === 'Escape') {
+            if (typeof e.preventDefault === 'function') e.preventDefault();
             closeTopModal();
             return;
         }

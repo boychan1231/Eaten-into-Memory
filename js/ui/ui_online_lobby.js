@@ -541,6 +541,8 @@
                 mana: typeof p.mana === 'number' ? p.mana : 0,
                 score: typeof p.score === 'number' ? p.score : 0,
                 d6Die: p.d6Die !== undefined ? p.d6Die : null,
+                shieldUsed: Boolean(p.shieldUsed),
+                hasEverBeenEjected: Boolean(p.hasEverBeenEjected),
                 currentClockPosition: p.currentClockPosition !== undefined ? p.currentClockPosition : null,
                 // 對手手牌／小時卡由伺服器隱藏（null），以數量建立佔位陣列，讓 UI 張數顯示正確
                 hand: Array.isArray(p.hand)
@@ -638,6 +640,11 @@
             isPlayingMinuteClash: Boolean(state.isPlayingMinuteClash),
             sinTargetingMode: gs.sinTargetingMode || 'default',
             gameEnded,
+            winners: Array.isArray(gs.winners) ? gs.winners.slice() : [],
+            victoryType: gs.victoryType || null,
+            winReason: gs.winReason || null,
+            victoryTeam: gs.victoryTeam || null,
+            isScoreTie: Boolean(gs.isScoreTie),
             hasShownGameOverPanel: gameEnded && prevGs ? !!prevGs.hasShownGameOverPanel : false,
             needsHandDealAnimation: isNewRoundOrMatch
         };

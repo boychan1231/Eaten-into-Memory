@@ -580,16 +580,29 @@ export class HeadlessGameEngine {
         this.ctx.handleHumanAngelFlightChoice(this.gs, typeof pickedPos === 'number' ? pickedPos : 'skip');
       }
 
-      if (this.gs.waitingCursedProtectChoice && this.gs.waitingCursedProtectPlayerId === seatId) {
-        const player = this.gs.players.find((p) => p.id === seatId);
-        const firstTarget = Array.isArray(this.gs.cursedProtectTargets)
-          ? this.gs.cursedProtectTargets[0]
-          : null;
+      let cursedGuard = 0;
+      while (this.gs.waitingCursedProtectChoice && this.gs.waitingCursedProtectPlayerId === seatId && cursedGuard++ < 10) {
+        const sczPlayer = this.gs.players.find((p) => p.id === seatId);
+        const targets = Array.isArray(this.gs.cursedProtectTargets) ? this.gs.cursedProtectTargets : [];
+        const firstTarget = targets[0] || null;
+        const aliveDemonsCount = this.gs.players.filter((p) => p.type === '時魔' && !p.isEjected).length;
+        const canAbsorbWithoutBreak = Boolean(sczPlayer && typeof sczPlayer.d6Die === 'number' && sczPlayer.d6Die >= 3);
+        const preventTotalWipeout = Boolean(sczPlayer && aliveDemonsCount <= targets.length && sczPlayer.gearCards >= 1);
         const shouldProtect = Boolean(
-          firstTarget && player && typeof player.d6Die === 'number' && player.d6Die >= 3
+          firstTarget &&
+          sczPlayer &&
+          !sczPlayer.isEjected &&
+          typeof sczPlayer.d6Die === 'number' &&
+          sczPlayer.d6Die > 0 &&
+          sczPlayer.gearCards >= 0 &&
+          (canAbsorbWithoutBreak || preventTotalWipeout)
         );
         if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
         this.ctx.handleHumanCursedProtectChoice(this.gs, shouldProtect ? firstTarget.id : 'skip');
+      }
+      if (this.gs.waitingCursedProtectChoice && this.gs.waitingCursedProtectPlayerId === seatId) {
+        if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
+        this.ctx.handleHumanCursedProtectChoice(this.gs, 'skip');
       }
 
       this._flushTimers();
@@ -1121,6 +1134,9 @@ export class HeadlessGameEngine {
       if (!this.enableAbilities || !player || player.isEjected || !canUseBottom) {
         return { ok: false, message: '目前無法發動時針能力' };
       }
+      if (!this.pendingMinuteSeatIds.has(seatId)) {
+        return { ok: false, message: '只能在出牌前發動時針能力' };
+      }
       if (this.gs.abilityMarker) {
         return { ok: false, message: '本回合異能已被封印' };
       }
@@ -1137,6 +1153,9 @@ export class HeadlessGameEngine {
     }
 
     if (ability === 'SIN_SEAL' && typeof this.ctx.activateSinSealAbility === 'function') {
+      if (!this.pendingMinuteSeatIds.has(seatId)) {
+        return { ok: false, message: '只能在出牌前發動時之惡封印能力' };
+      }
       let ok = false;
       this._runWithDiff(() => {
         if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
@@ -1150,6 +1169,9 @@ export class HeadlessGameEngine {
     }
 
     if (ability === 'SIN_TARGETING' && typeof this.ctx.activateSinAbility === 'function') {
+      if (!this.pendingMinuteSeatIds.has(seatId)) {
+        return { ok: false, message: '只能在出牌前發動惡之牽引能力' };
+      }
       let ok = false;
       this._runWithDiff(() => {
         if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
@@ -1267,8 +1289,11 @@ export class HeadlessGameEngine {
         hourHandSwapUsed: Boolean(p.hourHandSwapUsed),
         mana: p.mana,
         score: p.score,
+        d6Die: typeof p.d6Die === 'number' ? p.d6Die : null,
+        shieldUsed: Boolean(p.shieldUsed),
         currentClockPosition: p.currentClockPosition ?? null,
         isEjected: Boolean(p.isEjected),
+        hasEverBeenEjected: Boolean(p.hasEverBeenEjected),
         hasPlayedMinute,
         isWaitingAction: Array.isArray(pendingAction.waitingSeatIds) && pendingAction.waitingSeatIds.includes(p.id),
         specialAbilityUsed: Boolean(p.specialAbilityUsed),

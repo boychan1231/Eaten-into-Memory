@@ -204,5 +204,127 @@ export async function stage8VictoryAccountingTest() {
     assert.equal(fourPDemonWin.victoryTeam, '時魔', '4P 時之惡被吞噬後應由時魔陣營獲勝');
     assertSameIds(fourPDemonWin.winners, fourPDemonIds, '4P 時魔陣營勝者應包含全體 3 名時魔');
 
-    return '積分平手、4P／5P／5P_ANGEL 陣營與天使積分結算、純競標單局提早結算、3P 全員被吞噬、線上 GAME_OVER 及舊資料回退判定通過';
+    // 10. 線上引擎視野快照應包含 d6Die／hasEverBeenEjected／shieldUsed，且支援出牌前時之惡異能與出牌後階段攔截
+    {
+        const online5p = new HeadlessGameEngine({
+            mode: '5P',
+            enableAbilities: true,
+            seed: 20261214,
+            humanPlayers: [
+                { controllerId: 'c1', name: 'P1' },
+                { controllerId: 'c2', name: 'P2' },
+                { controllerId: 'c3', name: 'P3' },
+                { controllerId: 'c4', name: 'P4' },
+                { controllerId: 'c5', name: 'P5' }
+            ]
+        });
+        const sinSeat = online5p.gs.players.find(p => p.type === '時之惡');
+        const sczSeat = online5p.gs.players.find(p => p.type === '受詛者');
+        const demonSeat = online5p.gs.players.find(p => p.type === '時魔');
+        sinSeat.mana = 5;
+        online5p.gs.abilityMarker = false;
+        online5p.gs.deathCardSealedThisRound = false;
+
+        const snap = online5p.getStateForController('R1', 'c4');
+        const snapSin = snap.players.find(p => p.seatId === sinSeat.id);
+        const snapScz = snap.players.find(p => p.seatId === sczSeat.id);
+        const snapDemon = snap.players.find(p => p.seatId === demonSeat.id);
+        assert.equal(typeof snapSin.d6Die, 'number', '線上視野快照應包含時之惡 d6Die');
+        assert.equal(typeof snapScz.d6Die, 'number', '線上視野快照應包含受詛者 d6Die');
+        assert.equal(snapDemon.d6Die, null, '線上視野快照中時魔 d6Die 應為 null');
+        assert.equal(typeof snapDemon.hasEverBeenEjected, 'boolean', '線上視野快照應包含 hasEverBeenEjected');
+        assert.equal(typeof snapDemon.shieldUsed, 'boolean', '線上視野快照應包含 shieldUsed');
+
+        const sinCtrl = online5p.seatToController.get(sinSeat.id);
+        const pullRes = online5p.useAbility(sinCtrl, { ability: 'SIN_TARGETING' });
+        assert.equal(pullRes.ok, true, '線上時之惡於 phase=minute 出牌前應可成功發動惡之牽引');
+        assert.equal(online5p.gs.sinTargetingMode, 'sin', '發動惡之牽引後應切換 sinTargetingMode');
+
+        // 出牌離開 pendingMinuteSeatIds 後，應禁止再發動出牌前異能
+        const bidRes = online5p.playMinuteCard(sinCtrl, { value: sinSeat.hand[0].value });
+        assert.equal(bidRes.ok, true);
+        const pullAfterBid = online5p.useAbility(sinCtrl, { ability: 'SIN_TARGETING' });
+        assert.equal(pullAfterBid.ok, false, '出牌後不得再發動惡之牽引');
+
+        // 另開一局測試線上時之惡 SIN_SEAL 及時針 HOUR_HAND_BOTTOM 階段檢核
+        const onlineSeal = new HeadlessGameEngine({
+            mode: '5P',
+            enableAbilities: true,
+            seed: 20261215,
+            humanPlayers: [
+                { controllerId: 'c1', name: 'P1' },
+                { controllerId: 'c2', name: 'P2' },
+                { controllerId: 'c3', name: 'P3' },
+                { controllerId: 'c4', name: 'P4' }
+            ]
+        });
+        const sealSin = onlineSeal.gs.players.find(p => p.type === '時之惡');
+        sealSin.mana = 5;
+        onlineSeal.gs.abilityMarker = false;
+        const sealCtrl = onlineSeal.seatToController.get(sealSin.id);
+        const sealRes = onlineSeal.useAbility(sealCtrl, { ability: 'SIN_SEAL' });
+        assert.equal(sealRes.ok, true, '線上時之惡於 phase=minute 出牌前應可成功發動封鎖');
+        assert.equal(onlineSeal.gs.abilityMarker, true, '發動封鎖後應開啟 abilityMarker');
+
+        const online3p = new HeadlessGameEngine({
+            mode: '3P',
+            enableAbilities: true,
+            seed: 20261216,
+            humanPlayers: [{ controllerId: 'c1', name: 'P1' }]
+        });
+        const p1Seat = online3p.gs.players[0];
+        p1Seat.roleCard = '時針';
+        p1Seat.mana = 5;
+        online3p.gs.abilityMarker = false;
+        assert.equal(online3p.useAbility('c1', { ability: 'HOUR_HAND_BOTTOM' }).ok, true, '線上時針出牌前應可發動頂牌移底');
+        assert.equal(online3p.playMinuteCard('c1', { value: p1Seat.hand[0].value }).ok, true);
+        assert.equal(online3p.useAbility('c1', { ability: 'HOUR_HAND_BOTTOM' }).ok, false, '線上時針出牌後不得再發動頂牌移底');
+    }
+
+    // 11. 線上受詛者面對 2 名可守護的 0 GP 時魔時斷線接管，必須全部處理完畢不死鎖
+    {
+        const onlineScz = new HeadlessGameEngine({
+            mode: '5P',
+            enableAbilities: true,
+            seed: 20261217,
+            humanPlayers: [
+                { controllerId: 'c1', name: 'D1' },
+                { controllerId: 'c2', name: 'D2' },
+                { controllerId: 'c3', name: 'D3' },
+                { controllerId: 'c4', name: 'SIN' },
+                { controllerId: 'c5', name: 'SCZ' }
+            ]
+        });
+        const gs = onlineScz.gs;
+        const scz = gs.players.find(p => p.type === '受詛者');
+        const demons = gs.players.filter(p => p.type === '時魔');
+        const sinP = gs.players.find(p => p.type === '時之惡');
+        scz.d6Die = 4;
+        scz.gearCards = 3;
+        scz.currentClockPosition = 2;
+        sinP.currentClockPosition = 1;
+        demons[0].gearCards = 0;
+        demons[0].mana = 0;
+        demons[0].currentClockPosition = 10;
+        demons[1].gearCards = 0;
+        demons[1].mana = 0;
+        demons[1].currentClockPosition = 10;
+        demons[2].gearCards = 3;
+        demons[2].currentClockPosition = 3;
+        const spot10 = gs.clockFace.find(s => s.position === 10);
+        spot10.cards.push({ number: 10, ageGroup: '少年', isPrecious: true, isLocked: true });
+
+        gs.abilityMarker = false;
+        gs.sinTargetingMode = 'default';
+        onlineScz.pendingMinuteSeatIds.clear();
+        onlineScz.ctx.deductGearCards(gs);
+        assert.equal(gs.waitingCursedProtectChoice, true, '應先進入受詛者守護等待');
+        assert.equal(gs.cursedProtectTargets.length, 2, '應有 2 名可守護的 0 GP 時魔');
+
+        onlineScz.convertControllerToAI('c5');
+        assert.equal(gs.waitingCursedProtectChoice, false, '受詛者斷線後應清空等待狀態，不得死鎖');
+        assert.equal(gs.waitingCursedProtectPlayerId, null, '受詛者斷線後等待玩家 ID 應清空');
+    }
+
+    return '積分平手、4P／5P／5P_ANGEL 陣營與天使積分結算、純競標單局提早結算、3P 全員被吞噬、線上視野快照／異能階段／斷線防死鎖與 GAME_OVER 判定通過';
 }

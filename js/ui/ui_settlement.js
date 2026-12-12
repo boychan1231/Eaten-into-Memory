@@ -4,6 +4,9 @@
 function renderSpecialVictoryProgress(gameState, container) {
     if (!container || !gameState || !Array.isArray(gameState.players)) return;
 
+    const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+        ? window.escapeHtml(v)
+        : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const t = (key, params) => (window.i18n ? window.i18n.t(key, params) : null);
     const currentMode = gameState.gameMode || (typeof getGameMode === 'function' ? getGameMode() : (gameState.players.length === 3 ? '3P' : '5P'));
 
@@ -20,10 +23,10 @@ function renderSpecialVictoryProgress(gameState, container) {
             const roleName = p.roleCard || p.name;
             if (p.isEjected) {
                 const defTag = t('ui.special_victory.defeated_tag') || '☠ 遭吞噬';
-                return `<span class="sv-tag sv-tag-danger">${roleName}: ${defTag} (${p.score ?? 0}分)</span>`;
+                return `<span class="sv-tag sv-tag-danger">${esc(roleName)}: ${esc(defTag)} (${esc(p.score ?? 0)}分)</span>`;
             } else {
                 const survTag = t('ui.special_victory.survived_tag', { gears: p.gearCards ?? 0 }) || `⛨ 生還 (${p.gearCards ?? 0} GP)`;
-                return `<span class="sv-tag sv-tag-safe">${roleName}: ${survTag} (${p.score ?? 0}分)</span>`;
+                return `<span class="sv-tag sv-tag-safe">${esc(roleName)}: ${esc(survTag)} (${esc(p.score ?? 0)}分)</span>`;
             }
         }).join(' ');
 
@@ -31,11 +34,11 @@ function renderSpecialVictoryProgress(gameState, container) {
             <div class="special-victory-card mode-3p">
                 <div class="sv-card-head">
                     <div class="sv-card-title" style="color: #a29bfe;">
-                        <span>${title3p}</span>
+                        <span>${esc(title3p)}</span>
                     </div>
                     <span class="sv-card-status sv-status-progress">3P 競速</span>
                 </div>
-                <div style="font-size:0.8rem; color:#aaa; margin-bottom:6px;">${desc3p}</div>
+                <div style="font-size:0.8rem; color:#aaa; margin-bottom:6px;">${esc(desc3p)}</div>
                 <div class="sv-card-details">
                     ${pointerBadges}
                 </div>
@@ -62,9 +65,9 @@ function renderSpecialVictoryProgress(gameState, container) {
         const demonBadges = timeDemons.map(p => {
             const roleName = p.roleCard || p.name;
             if (p.hasEverBeenEjected) {
-                return `<span class="sv-tag sv-tag-danger">${roleName}: ${tagEjected}</span>`;
+                return `<span class="sv-tag sv-tag-danger">${esc(roleName)}: ${esc(tagEjected)}</span>`;
             } else {
-                return `<span class="sv-tag sv-tag-safe">${roleName}: ${tagNotEjected}</span>`;
+                return `<span class="sv-tag sv-tag-safe">${esc(roleName)}: ${esc(tagNotEjected)}</span>`;
             }
         }).join(' ');
 
@@ -94,8 +97,8 @@ function renderSpecialVictoryProgress(gameState, container) {
         const lockedMarksPrefix = t('ui.special_victory.locked_marks') || '已鎖定刻度：';
         const lockedNoneText = t('ui.special_victory.locked_none') || '無';
         const lockedBadges = lockedPreciousList.length > 0
-            ? lockedPreciousList.map(item => `<span class="sv-tag sv-tag-lock">◈ ${item.spot}點 (${item.number}★)</span>`).join(' ')
-            : `<span style="color:#777; font-size:0.75rem;">${lockedNoneText}</span>`;
+            ? lockedPreciousList.map(item => `<span class="sv-tag sv-tag-lock">◈ ${esc(item.spot)}點 (${esc(item.number)}★)</span>`).join(' ')
+            : `<span style="color:#777; font-size:0.75rem;">${esc(lockedNoneText)}</span>`;
 
         // 3. 時魔陣營：吞噬時之惡
         const sinPlayer = gameState.players.find(p => p.type === '時之惡');
@@ -121,12 +124,12 @@ function renderSpecialVictoryProgress(gameState, container) {
             <div class="special-victory-card demon-hunt ${isHuntComplete ? 'achieved' : ''}">
                 <div class="sv-card-head">
                     <div class="sv-card-title" style="color: #feca57;">
-                        <span>${huntTitle}</span>
+                        <span>${esc(huntTitle)}</span>
                     </div>
-                    <span class="sv-card-status ${isHuntComplete ? 'sv-status-achieved' : 'sv-status-progress'}">${huntStatusText}</span>
+                    <span class="sv-card-status ${isHuntComplete ? 'sv-status-achieved' : 'sv-status-progress'}">${esc(huntStatusText)}</span>
                 </div>
-                <div style="font-size:0.8rem; color:#aaa; margin-bottom:2px;">${huntDesc}</div>
-                <div style="font-size:0.75rem; color:#feca57; margin-bottom:4px;">${huntBonusTip}</div>
+                <div style="font-size:0.8rem; color:#aaa; margin-bottom:2px;">${esc(huntDesc)}</div>
+                <div style="font-size:0.75rem; color:#feca57; margin-bottom:4px;">${esc(huntBonusTip)}</div>
                 <div class="sv-progress-bar-bg">
                     <div class="sv-progress-bar-fill sv-fill-gold" style="width: ${huntPercent}%;"></div>
                 </div>
@@ -140,17 +143,17 @@ function renderSpecialVictoryProgress(gameState, container) {
             <div class="special-victory-card curse-lock ${isLockComplete ? 'achieved' : ''}">
                 <div class="sv-card-head">
                     <div class="sv-card-title" style="color: #00d2d3;">
-                        <span>${lockTitle}</span>
+                        <span>${esc(lockTitle)}</span>
                     </div>
-                    <span class="sv-card-status ${isLockComplete ? 'sv-status-achieved' : 'sv-status-progress'}">${lockStatusText}</span>
+                    <span class="sv-card-status ${isLockComplete ? 'sv-status-achieved' : 'sv-status-progress'}">${esc(lockStatusText)}</span>
                 </div>
-                <div style="font-size:0.8rem; color:#aaa; margin-bottom:2px;">${lockDesc}</div>
-                <div style="font-size:0.75rem; color:#7ef9ff; margin-bottom:4px;">${lockBonusTip}</div>
+                <div style="font-size:0.8rem; color:#aaa; margin-bottom:2px;">${esc(lockDesc)}</div>
+                <div style="font-size:0.75rem; color:#7ef9ff; margin-bottom:4px;">${esc(lockBonusTip)}</div>
                 <div class="sv-progress-bar-bg">
                     <div class="sv-progress-bar-fill sv-fill-cyan" style="width: ${lockPercent}%;"></div>
                 </div>
                 <div class="sv-card-details">
-                    <span style="font-size:0.75rem; color:#888;">${lockedMarksPrefix}</span>
+                    <span style="font-size:0.75rem; color:#888;">${esc(lockedMarksPrefix)}</span>
                     ${lockedBadges}
                 </div>
             </div>
@@ -165,11 +168,11 @@ function renderSpecialVictoryProgress(gameState, container) {
             <div class="special-victory-card time-demon ${isSinEjected ? 'achieved' : ''}">
                 <div class="sv-card-head">
                     <div class="sv-card-title" style="color: #ff6b6b;">
-                        <span>${(window.escapeHtml ? window.escapeHtml(demonVicTitle) : demonVicTitle)}</span>
+                        <span>${esc(demonVicTitle)}</span>
                     </div>
-                    <span class="sv-card-status ${isSinEjected ? 'sv-status-achieved' : 'sv-status-failed'}">${(window.escapeHtml ? window.escapeHtml(demonVicStatusText) : demonVicStatusText)}</span>
+                    <span class="sv-card-status ${isSinEjected ? 'sv-status-achieved' : 'sv-status-failed'}">${esc(demonVicStatusText)}</span>
                 </div>
-                <div style="font-size:0.8rem; color:#aaa; margin-bottom:4px;">${(window.escapeHtml ? window.escapeHtml(demonVicDesc) : demonVicDesc)}</div>
+                <div style="font-size:0.8rem; color:#aaa; margin-bottom:4px;">${esc(demonVicDesc)}</div>
                 <div class="sv-progress-bar-bg">
                     <div class="sv-progress-bar-fill sv-fill-red" style="width: ${isSinEjected ? 100 : 0}%;"></div>
                 </div>
@@ -177,13 +180,10 @@ function renderSpecialVictoryProgress(gameState, container) {
         `;
     }
 
-    const escHdr = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
-        ? window.escapeHtml(v)
-        : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     container.innerHTML = `
         <div class="special-victory-header">
-            <span>${escHdr(sectionTitle)}</span>
-            <span style="font-size:0.75rem; color:#888; font-weight:normal;">${escHdr(currentMode)} 模式</span>
+            <span>${esc(sectionTitle)}</span>
+            <span style="font-size:0.75rem; color:#888; font-weight:normal;">${esc(currentMode)} 模式</span>
         </div>
         <div class="special-victory-grid">
             ${cardsHtml}
@@ -200,24 +200,10 @@ function renderGameOverPanel(gameState) {
 
     if (!overlay || !listEl) return;
 
-    // 1. 判斷陣營勝負 (邏輯與 game.js checkEjectionAndWinCondition 一致)
+    // 1. 判斷陣營勝負 (優先讀取核心產生的權威終局欄位，無欄位時再依模式安全回退)
     const sinPlayer = gameState.players.find(p => p.type === '時之惡');
-    const sczPlayer = gameState.players.find(p => p.type === '受詛者');
     const timeDemons = gameState.players.filter(p => p.type === '時魔');
     const aliveDemons = timeDemons.filter(p => !p.isEjected);
-    // 檢查是否所有時魔都曾被吞噬 (累積全滅)
-    const allDemonsEverEjected = timeDemons.every(p => p.hasEverBeenEjected);
-
-    // 檢查受詛者鎖定 12 張珍貴卡
-    let lockedPreciousCount = 0;
-    if (Array.isArray(gameState.clockFace)) {
-        gameState.clockFace.forEach(spot => {
-            if (Array.isArray(spot.cards)) {
-                lockedPreciousCount += spot.cards.filter(c => c.isPrecious && c.isLocked).length;
-            }
-        });
-    }
-    const sczMissionSuccess = (lockedPreciousCount >= 12);
 
     const isPureGame = typeof gameState.gameMode === 'string' && gameState.gameMode.startsWith('PURE');
 
@@ -233,23 +219,40 @@ function renderGameOverPanel(gameState) {
             return (b.bestRoundGear || 0) - (a.bestRoundGear || 0);
         });
         const topPlayer = sortedPure[0];
-        winnerText = topPlayer ? `✦ ${topPlayer.name} 獲勝！` : "⧖ 遊戲結束";
+        const isPureTie = Boolean(gameState.isScoreTie || (Array.isArray(gameState.winners) && gameState.winners.length > 1));
+        winnerText = isPureTie
+            ? "✦ 積分平手！"
+            : (topPlayer ? `✦ ${topPlayer.name} 獲勝！` : "⧖ 遊戲結束");
         subText = `純競標模式 (${gameState.players.length}P) · 總積分最高者勝出`;
         titleColor = "#ffd27f";
-    } else if (sinPlayer && sinPlayer.isEjected) {
+    } else if (gameState.victoryType === 'faction' && gameState.victoryTeam === '時魔') {
+        winnerText = "✦ 時魔陣營 獲勝！";
+        subText = gameState.winReason === 'sin_hunger_ejected' ? "時之惡因飢餓被吞噬" : "時之惡已被吞噬";
+        titleColor = "#ff6b6b"; // 時魔紅
+    } else if (gameState.victoryType === 'faction' && gameState.victoryTeam === '時之惡') {
+        winnerText = "◆ 時之惡陣營 獲勝！";
+        subText = "場上時魔已全數被吞噬";
+        titleColor = "#feca57"; // 時之惡黃
+    } else if (gameState.victoryType === 'score') {
+        winnerText = gameState.isScoreTie ? "⧖ 遊戲結束（積分平手）" : "⧖ 遊戲結束";
+        if (gameState.winReason === 'all_time_demons_ejected') {
+            subText = "所有時魔皆被吞噬，依累積積分結算";
+        } else if (gameState.winReason === 'simultaneous_elimination') {
+            subText = "雙方陣營同時失去存活角色，依累積積分結算";
+        } else {
+            subText = "結算最終積分";
+        }
+        titleColor = "#ffd27f";
+    } else if (gameState.gameMode !== '3P' && sinPlayer && sinPlayer.isEjected && aliveDemons.length > 0) {
         winnerText = "✦ 時魔陣營 獲勝！";
         subText = "時之惡已被吞噬";
         titleColor = "#ff6b6b"; // 時魔紅
-    } else if (aliveDemons.length === 0) {
+    } else if (gameState.gameMode !== '3P' && sinPlayer && !sinPlayer.isEjected && aliveDemons.length === 0) {
         winnerText = "◆ 時之惡陣營 獲勝！";
-        subText = "時魔全數陣亡";
+        subText = "場上時魔已全數被吞噬";
         titleColor = "#feca57"; // 時之惡黃
-    } else if (sczMissionSuccess) {
-        winnerText = "✦ 受詛者 記憶解放！";
-        subText = "成功鎖定 12 張珍貴卡，達成命運解脫";
-        titleColor = "#00d2d3"; // 受詛者青綠
     } else {
-        // 時間到 (回合數滿)
+        // 時間到 (回合數滿) 或舊資料回退
         winnerText = "⧖ 遊戲結束";
         subText = "結算最終積分";
     }
@@ -824,7 +827,7 @@ window.showRoundReadyModal = function (titleText, subtitleText, callback, gameSt
                     roleCard: s ? s.roleCard : p.roleCard,
                     type: s ? s.type : p.type,
                     isEjected: s ? s.wasEjected : !!p.isEjected,
-                    roundScore: s ? s.roundScore : (p.isEjected ? 0 : p.gearCards),
+                    roundScore: s ? s.roundScore : (p.type === '天使' ? Math.max(0, p.deductedGearCount || 0) : (p.isEjected ? 0 : p.gearCards)),
                     score: s ? s.totalScore : p.score
                 };
             });
@@ -898,7 +901,9 @@ window.showRoundReadyModal = function (titleText, subtitleText, callback, gameSt
                 const roleDisplay = p.isEjected ? `<s style="opacity:0.6;">${esc(localizedRole)}</s> ${esc(ejectedText)}` : esc(localizedRole);
                 const humanBadgeText = window.i18n ? window.i18n.t('ui.labels.you_tag').replace('★', '') : '我';
                 const humanBadge = isHuman ? `<span class="score-badge-human">${esc(humanBadgeText)}</span>` : '';
-                const earnedGears = p.isEjected ? 0 : (typeof p.roundScore === 'number' ? p.roundScore : p.gearCards);
+                const earnedGears = (typeof p.roundScore === 'number')
+                    ? p.roundScore
+                    : (p.type === '天使' ? Math.max(0, p.deductedGearCount || 0) : (p.isEjected ? 0 : p.gearCards));
                 const gearText = window.i18n ? window.i18n.t('ui.round_ready.pts_gear', { gear: earnedGears }) : `+${earnedGears} 齒`;
                 const ptsText = window.i18n ? window.i18n.t('ui.round_ready.pts_total', { pts: p.score }) : `${p.score} 分`;
 

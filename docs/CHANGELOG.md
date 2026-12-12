@@ -65,6 +65,15 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-12
+- **`fix(multiplayer,ui,settlement)`: 修補線上時之惡階段錯位、受詛者斷線死鎖、視野快照缺漏、結算分歧、雙重 Esc 與特殊勝利 XSS**
+  - **問題原因**：(1) 線上伺服器等待出牌時 `gs.phase` 為 `'minute'`，但 `abilities.js` 的時之惡「惡之牽引」與「封鎖」硬性檢查 `phase === 'preMinute'` 導致線上無法發動，且伺服器 `HOUR_HAND_BOTTOM`／`SIN_SEAL`／`SIN_TARGETING` 缺少 `pendingMinuteSeatIds` 階段檢核；(2) `server/game_engine.js` 的 `convertControllerToAI()` 僅處理一次 `waitingCursedProtectChoice`，面對 2 名以上可守護 `0 GP` 時魔時會導致房間死鎖；(3) `getStateForController()` 與 `adaptServerStateToLocal()` 漏傳 `d6Die`、`shieldUsed`、`hasEverBeenEjected` 及終局權威結果欄位；(4) `ui_settlement.js` 局末表把被吞噬天使得分顯示為 `+0`、終局標題自行重算導致 3P 全滅／同時歸零／受詛者獎勵分顯示分歧，且 `renderSpecialVictoryProgress` 未轉義部分動態文案；(5) `ui_modals.js` 與 `ui.js` 重複註冊 `Escape` 監聽器導致一次連關兩層彈窗，且按 `Esc` 關閉 `#story-overlay` 未切回主 BGM。
+  - **修改目標**：打通線上時之惡與時針出牌前異能階段判定、修復受詛者多目標斷線接管迴圈、補齊線上視野快照與轉接器欄位、統一結算面板天使出局得分與終局權威判定並補齊 XSS 轉義、收斂單一 `Escape` 處理與故事 BGM 切回，並補齊 Stage 6 與 Stage 8 回歸測試。
+  - **改動檔案**：`js/core/abilities.js`、`server/game_engine.js`、`js/ui/ui_online_lobby.js`、`js/ui/ui_panel_abilities.js`、`js/ui/ui_settlement.js`、`js/ui/ui_modals.js`、`js/ui/ui.js`、`scripts/checks/stage6_ui.js`、`scripts/checks/stage8_victory_accounting.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 線上伺服器出牌前異能在 `abilities.js` 透過 `isPreMinuteAbilityPhase()` 兼容 `Array.isArray(gameState.__serverHumanSeatIds) && gameState.phase === 'minute'`，並於伺服器 `useAbility()` 同步檢核 `pendingMinuteSeatIds.has(seatId)`，單機仍維持嚴格 `preMinute` 限制。
+    2. `convertControllerToAI()` 接管 `waitingCursedProtectChoice` 一律以帶上限的 `while` 迴圈消費全部剩餘目標，確保斷線後不會殘留等待狀態。
+    3. `renderGameOverPanel()` 優先讀取核心寫入的 `victoryType`／`victoryTeam`／`winReason`／`isScoreTie`，僅在舊資料缺欄位時使用回退判定。
+    4. 所有彈窗鍵盤 `Escape` 關閉僅由 `ui_modals.js` 單一監聽器處理，且 `#story-overlay` 的主 BGM 切回統一收歸 `closeModal()` 執行。
 - **`fix(4p)`: 4P 狩獵模式改用與 5P 相同的 36 張時代／珍貴小時牌庫**
   - **問題原因**：4P 原使用 24 張無時代、無珍貴卡的簡化牌庫，但四個幼體進化配方皆需要珍貴卡，導致 4P 幼體實際上無法進化；AI 進化挑牌、時代微光點與多人伺服器剩餘時代資料也只開放 5P／5P_ANGEL。
   - **修改目標**：4P 新開局直接使用既有 36 張牌庫（五時代、12 張珍貴卡、每刻度恰 1 張珍貴卡），四個進化配方與 5P 完全相同，不另寫 4P 專用配方；3P 與純競標維持 24 張無珍貴卡。
