@@ -27,7 +27,9 @@
         shell: 0x050609,
         darkHub: 0x030306,
         cardLight: 0xeef1f8,
-        cardGold: 0xffd27f
+        cardGold: 0xffd27f,
+        goldBorder: 0xd4a017,
+        cardBorder: 0x94a3b8
     };
 
     const FONT_CINZEL = '"Cinzel-VariableFont", "Cinzel Variable", "Cinzel", "Cinzel Decorative", serif';
@@ -93,13 +95,15 @@
             targetZoom: 1.0,
             minZoom: 0.75,
             maxZoom: 2.6,
+            isPotentialPan: false,
             isDragging: false,
             startX: 0,
             startY: 0,
             startPanX: 0,
             startPanY: 0,
             hasMoved: false,
-            movedCooldown: 0
+            movedCooldown: 0,
+            hasMovedResetTimer: null
         },
 
         zoomBy(factor) {
@@ -208,6 +212,10 @@
 
                 activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
+                if (this.pan.hasMovedResetTimer) {
+                    clearTimeout(this.pan.hasMovedResetTimer);
+                    this.pan.hasMovedResetTimer = null;
+                }
                 if (activePointers.size === 1) {
                     this.pan.isPotentialPan = true;
                     this.pan.isDragging = false;
@@ -280,7 +288,11 @@
                         this.updateRecenterBtn();
                     }
                     this.pan.isPotentialPan = false;
-                    setTimeout(() => {
+                    if (this.pan.hasMovedResetTimer) {
+                        clearTimeout(this.pan.hasMovedResetTimer);
+                    }
+                    this.pan.hasMovedResetTimer = setTimeout(() => {
+                        this.pan.hasMovedResetTimer = null;
                         this.pan.hasMoved = false;
                     }, 50);
                 }
@@ -308,6 +320,7 @@
                 zoomInBtn._bound = true;
                 zoomInBtn.addEventListener('click', (e) => {
                     e.preventDefault();
+                    e.stopPropagation();
                     this.zoomBy(1.22);
                 });
             }
@@ -316,6 +329,7 @@
                 zoomOutBtn._bound = true;
                 zoomOutBtn.addEventListener('click', (e) => {
                     e.preventDefault();
+                    e.stopPropagation();
                     this.zoomBy(0.82);
                 });
             }
@@ -324,6 +338,7 @@
                 recenterBtn._bound = true;
                 recenterBtn.addEventListener('click', (e) => {
                     e.preventDefault();
+                    e.stopPropagation();
                     this.recenter();
                 });
             }
@@ -405,10 +420,10 @@
             if (!window.PIXI || !PIXI.BaseTexture || !PIXI.Texture || !PIXI.Rectangle) return;
             if (this.fxFrames.hitSpark && this.fxFrames.hitSpark.length === 7) return;
             try {
-                // 優先使用內嵌 Base64 DataURI 避免 file:/// 跨域 CORS 阻擋
+                // 共用 config.js 定義的內嵌 Base64 DataURI，避免 file:/// 跨域 CORS 阻擋
                 const sparkSrc = (typeof window !== 'undefined' && window.HIT_SPARK_BASE64)
-                    || 'data:image/png;base64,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';
-                if (typeof window !== 'undefined') window.HIT_SPARK_BASE64 = sparkSrc;
+                    || (typeof DEFAULT_HIT_SPARK_BASE64 !== 'undefined' ? DEFAULT_HIT_SPARK_BASE64 : null);
+                if (!sparkSrc) return;
                 const baseTex = PIXI.BaseTexture.from(sparkSrc);
                 const sliceFrames = () => {
                     if (this.fxFrames.hitSpark && this.fxFrames.hitSpark.length === 7) return;
@@ -470,31 +485,6 @@
 
             // 鐘面自由拖拉平移視角綁定
             this.bindPanEvents(host);
-
-            const recenterBtn = document.getElementById('clock-recenter-btn');
-            if (recenterBtn && !recenterBtn._bound) {
-                recenterBtn._bound = true;
-                recenterBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    this.recenter();
-                });
-            }
-            const zoomInBtn = document.getElementById('clock-zoom-in-btn');
-            if (zoomInBtn && !zoomInBtn._bound) {
-                zoomInBtn._bound = true;
-                zoomInBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    this.zoomBy(1.22);
-                });
-            }
-            const zoomOutBtn = document.getElementById('clock-zoom-out-btn');
-            if (zoomOutBtn && !zoomOutBtn._bound) {
-                zoomOutBtn._bound = true;
-                zoomOutBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    this.zoomBy(0.82);
-                });
-            }
 
             this.host = host;
             if (window.ResizeObserver) {
@@ -837,10 +827,7 @@
             const is3P = gs.gameMode === '3P';
             const isPure = typeof gs.gameMode === 'string' && gs.gameMode.startsWith('PURE');
             const sinMode = gs.sinTargetingMode === 'sin' && !is3P && !isPure;
-            if (is3P) {
-                el.dataset.penaltyMode = 'none';
-                el.innerHTML = `<span class="hud-penalty-icon material-symbols-outlined">shield</span><span class="hud-penalty-text">3P 模式：無受罰</span>`;
-            } else if (sinMode) {
+            if (sinMode) {
                 el.dataset.penaltyMode = 'sin';
                 el.innerHTML = `<span class="hud-penalty-icon material-symbols-outlined">local_fire_department</span><span class="hud-penalty-text">受罰：距離時之惡最近</span>`;
             } else {
@@ -921,8 +908,8 @@
                 // 受詛者已鎖定的珍貴卡：鑲嵌在鐘面刻度外環的「記憶晶石」徽記（與中央小時卡徹底分離）
                 const hasLockedPrecious = (spot.cards || []).some(c => c && c.isPrecious && c.isLocked);
                 if (hasLockedPrecious) {
-                    const dx = p.x - this.cx;
-                    const dy = p.y - this.cy;
+                    const dx = p.x - CX;
+                    const dy = p.y - CY;
                     const len = Math.hypot(dx, dy) || 1;
                     const gx = (dx / len) * 37;
                     const gy = (dy / len) * 37;
@@ -978,13 +965,17 @@
                 if (isTarget && isSpotAllowed) {
                     node.eventMode = 'static';
                     node.cursor = 'pointer';
-                    let downX = 0, downY = 0;
+                    let downX = 0, downY = 0, downPointerId = null;
                     node.on('pointerdown', (e) => {
                         downX = e.global.x;
                         downY = e.global.y;
+                        downPointerId = e.pointerId !== undefined ? e.pointerId : null;
                     });
                     const triggerSpotChoice = () => {
                         if (this.isPanActive()) return;
+                        const now = Date.now();
+                        if (now - (this._lastHourPickTs || 0) < 120) return;
+                        this._lastHourPickTs = now;
                         const gsNow = this.gs || window.globalGameState || (typeof gameState !== 'undefined' ? gameState : null);
                         const cards = (gsNow && gsNow.currentDrawnHourCards) || [];
                         const idx = cards.findIndex(c => c.number === spot.position);
@@ -997,12 +988,14 @@
                             fn(gsNow, idx);
                         }
                     };
-                    node.on('pointertap', triggerSpotChoice);
-                    node.on('click', triggerSpotChoice);
                     node.on('pointerup', (e) => {
+                        const matchesPtr = (downPointerId === null || e.pointerId === undefined || e.pointerId === downPointerId);
+                        downPointerId = null;
+                        if (!matchesPtr) return;
                         const dist = Math.hypot(e.global.x - downX, e.global.y - downY);
                         if (dist < 10) triggerSpotChoice();
                     });
+                    node.on('pointerupoutside', () => { downPointerId = null; });
                     node.on('pointerover', () => { if (!this.pan.isDragging) node.scale.set(1.1); });
                     node.on('pointerout', () => node.scale.set(1));
                     this.pulses.push(g);
@@ -1021,7 +1014,7 @@
                     });
                 });
                 const meter = this.text(`◈ 記憶鎖定 ${lockedCount}/12`, 11, lockedCount >= 12 ? 0xffd166 : 0x7dd3fc, '700');
-                meter.position.set(this.cx, Math.max(18, this.cy - this.ringR - 54));
+                meter.position.set(CX, Math.max(18, CY - R - 54));
                 this.L.spots.addChild(meter);
             }
         },
@@ -1085,13 +1078,17 @@
 
                         c.eventMode = 'static';
                         c.cursor = 'pointer';
-                        let downX = 0, downY = 0;
+                        let downX = 0, downY = 0, downPointerId = null;
                         c.on('pointerdown', (e) => {
                             downX = e.global.x;
                             downY = e.global.y;
+                            downPointerId = e.pointerId !== undefined ? e.pointerId : null;
                         });
                         const triggerCardChoice = () => {
                             if (this.isPanActive()) return;
+                            const now = Date.now();
+                            if (now - (this._lastHourPickTs || 0) < 120) return;
+                            this._lastHourPickTs = now;
                             const gsNow = this.gs || window.globalGameState || (typeof gameState !== 'undefined' ? gameState : null);
                             const fn = (typeof window.handleHumanHourCardChoice === 'function')
                                 ? window.handleHumanHourCardChoice
@@ -1100,12 +1097,14 @@
 
                             fn(gsNow, i);
                         };
-                        c.on('pointertap', triggerCardChoice);
-                        c.on('click', triggerCardChoice);
                         c.on('pointerup', (e) => {
+                            const matchesPtr = (downPointerId === null || e.pointerId === undefined || e.pointerId === downPointerId);
+                            downPointerId = null;
+                            if (!matchesPtr) return;
                             const dist = Math.hypot(e.global.x - downX, e.global.y - downY);
                             if (dist < 10) triggerCardChoice();
                         });
+                        c.on('pointerupoutside', () => { downPointerId = null; });
                         c.on('pointerover', () => { if (!this.pan.isDragging) c.scale.set(1.07); });
                         c.on('pointerout', () => c.scale.set(1));
                     }
@@ -1682,7 +1681,7 @@
             const scaleY = canvasRect.height / screenH;
             const cx = canvasRect.left + stagePt.x * scaleX;
             const cy = canvasRect.top + stagePt.y * scaleY;
-            const boxSize = 72 * Math.max(0.7, Math.min(1.4, scaleX * (this.world?.scale?.x || 1)));
+            const boxSize = 72 * Math.max(0.7, Math.min(1.4, scaleX * (this.stage?.scale?.x || 1)));
             return {
                 left: cx - boxSize / 2,
                 top: cy - boxSize / 2,
@@ -1928,6 +1927,9 @@
             if (!stack) return;
             const drawers = Array.from(stack.querySelectorAll(':scope > details.hud-drawer'));
             drawers.forEach(drawer => {
+                if (drawer._accordionBound) return;
+                drawer._accordionBound = true;
+
                 drawer.addEventListener('toggle', () => {
                     if (drawer.open) {
                         const isMobile = (getDeviceMode() !== 'desktop');
@@ -1944,8 +1946,6 @@
                     updateMobileDrawerState();
                 });
 
-                if (drawer._accordionBound) return;
-                drawer._accordionBound = true;
                 const summary = drawer.querySelector(':scope > summary');
                 if (!summary) return;
                 summary.addEventListener('click', () => {
@@ -2099,7 +2099,7 @@
                         drawer.style.removeProperty('--drawer-custom-width');
                         drawer.style.removeProperty('--drawer-custom-height');
                         drawer.classList.remove('has-custom-size');
-                        return;
+                        return null;
                     }
                     const cw = clampWidth(w);
                     const ch = clampHeight(h);
@@ -2108,7 +2108,12 @@
                     if (ch) drawer.style.setProperty('--drawer-custom-height', `${Math.round(ch)}px`);
                     else drawer.style.removeProperty('--drawer-custom-height');
                     drawer.classList.toggle('has-custom-size', Boolean(cw || ch));
+                    return {
+                        width: cw ? Math.round(cw) : null,
+                        height: ch ? Math.round(ch) : null
+                    };
                 };
+                drawer._applyPresetSize = applySize;
 
                 // 恢復歷史記錄之尺寸
                 try {
@@ -2264,12 +2269,14 @@
                         targetW = 300;
                         targetH = 450;
                     }
-                    drawer.style.setProperty('--drawer-custom-width', `${targetW}px`);
-                    drawer.style.setProperty('--drawer-custom-height', `${targetH}px`);
+                    const applied = typeof drawer._applyPresetSize === 'function'
+                        ? drawer._applyPresetSize(targetW, targetH)
+                        : null;
+                    if (!applied) return;
                     try {
                         localStorage.setItem(storageKey, JSON.stringify({
-                            width: targetW,
-                            height: targetH
+                            width: applied.width || targetW,
+                            height: applied.height || targetH
                         }));
                     } catch (_) { }
                 });

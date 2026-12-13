@@ -247,8 +247,10 @@
 									<div class="info-divider"></div>
 
 									<div id="human-controls" class="hand-controls">
+										<div id="one-sixty-status-pill" class="one-sixty-status-pill" style="display:none;"></div>
 										<div id="action-hint" class="action-hint" role="status" aria-live="polite">
 										</div>
+										<button id="second-hand-swap-inline-btn" class="second-hand-swap-inline-btn" type="button" style="display:none;"></button>
 										<button id="confirm-move-btn" disabled>確認出牌</button>
 										<button id="next-step-btn" disabled>下一回合</button>
 									</div>
@@ -598,6 +600,16 @@
 							<div class="setting-hint" style="margin-top: 5px; font-size: 0.85rem; color: #888;">
 								開啟後人類玩家第 1 局起始手牌固定為 1,2,3,4,5,12,36,56,57,58,59,60。其他角色照常隨機分配。
 							</div>
+
+							<div class="setting-item save-code-export-section">
+								<div class="save-code-export-title" data-i18n="ui.settings.save_code_title">未完成遊戲存檔碼</div>
+								<div class="save-code-export-desc" data-i18n="ui.settings.save_code_desc">限單人對局「每回合開始前／結束後」可匯出，匯入後可接續進度遊玩。</div>
+								<div class="save-code-export-row">
+									<button id="export-save-code-btn" type="button" class="selection-btn" data-i18n="ui.settings.export_save_code_btn">匯出並複製存檔碼</button>
+									<span id="export-save-code-status" class="save-code-export-status"></span>
+								</div>
+								<textarea id="export-save-code-output" class="save-code-export-output" readonly rows="2" placeholder="點擊上方按鈕生成存檔碼..." style="display: none;"></textarea>
+							</div>
 						</div>
 
 						<hr class="settings-divider">
@@ -784,6 +796,22 @@
 						<p id="start-mode-note-5p" class="setting-note">5P 模式： 5 局/12張手牌，24張小時卡 + 12張珍貴小時卡</p>
 						<p id="start-mode-note-5p-angel" class="setting-note" style="display:none;">5P 天使陣容：1 時之惡 ＋ 1 受詛者 ＋ 2 幼體時魔 ＋ 1 天使（天使先明牌出牌，具守護、飛翔與未選指針覺醒，共用 5P 36 張小時卡）</p>
 						<p id="start-mode-note-pure" class="setting-note" style="display:none;">純競標模式：無角色與特殊能力，輪替 N 局累計保留 GP 最高者獲勝</p>
+						<details class="save-code-drawer">
+							<summary class="save-code-summary">
+								<span class="save-code-summary-title">
+									<span class="material-symbols-outlined" aria-hidden="true">key</span>
+									<span data-i18n="ui.settings.import_save_code_title">匯入存檔碼繼續遊戲</span>
+								</span>
+								<span class="save-code-chevron material-symbols-outlined" aria-hidden="true">expand_more</span>
+							</summary>
+							<div class="save-code-body">
+								<div class="save-code-input-row">
+									<input id="import-save-code-input" class="save-code-input" type="text" placeholder="貼上 EIM1:... 存檔碼">
+									<button id="import-save-code-btn" class="selection-btn save-code-load-btn" type="button" data-i18n="ui.settings.import_save_code_btn">載入並繼續</button>
+								</div>
+								<div id="import-save-code-status" class="save-code-status"></div>
+							</div>
+						</details>
 					</div>
 					<div class="modal-actions">
 
@@ -800,6 +828,17 @@
 					<div class="modal-actions">
 						<button id="seconds-choice-a" class="primary seconds-choice-btn">A</button>
 						<button id="seconds-choice-b" class="primary seconds-choice-btn">B</button>
+					</div>
+				</div>
+			</div>
+
+			<div id="sin-discard-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-hidden="true" data-no-esc="true" aria-label="4P 開局強制棄牌">
+				<div class="modal">
+					<h2 class="modal-title sin-discard-title"><span class="material-symbols-outlined icon-inline">delete_sweep</span> 4P 開局強制棄牌</h2>
+					<p class="modal-desc">時之惡每局開始前必須棄掉 1 張數值最低或最高的分鐘卡</p>
+					<div class="modal-actions">
+						<button id="sin-discard-min-btn" class="primary seconds-choice-btn sin-discard-min-btn" type="button">棄掉最低 [--]</button>
+						<button id="sin-discard-max-btn" class="primary seconds-choice-btn sin-discard-max-btn" type="button">棄掉最高 [--]</button>
 					</div>
 				</div>
 			</div>

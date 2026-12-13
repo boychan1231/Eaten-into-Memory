@@ -218,6 +218,9 @@ const AnimationController = {
 
     // 暫停所有活動中的時間線（玩家打開收集視窗或轉到設定/規則頁時）
     pauseAll() {
+        if (typeof EffectQueue !== 'undefined' && typeof EffectQueue.pause === 'function') {
+            EffectQueue.pause();
+        }
         const list = Array.from(this.activeTimelines);
         list.forEach(tl => {
             if (tl) {
@@ -231,6 +234,9 @@ const AnimationController = {
 
     // 恢復並從暫停當下進度繼續倒數（玩家返回遊戲頁面時）
     resumeAll() {
+        if (typeof EffectQueue !== 'undefined' && typeof EffectQueue.resume === 'function') {
+            EffectQueue.resume();
+        }
         const list = Array.from(this.activeTimelines);
         list.forEach(tl => {
             if (tl) {
@@ -290,6 +296,7 @@ const AnimationController = {
 const EffectQueue = {
     queue: [],
     isRunning: false,
+    isPaused: false,
     timerId: null,
 
     isEnabled() {
@@ -331,13 +338,33 @@ const EffectQueue = {
             id: options.id || null
         });
 
-        if (!this.isRunning) {
+        if (!this.isRunning && !this.isPaused) {
+            this.processNext();
+        }
+    },
+
+    pause() {
+        this.isPaused = true;
+        if (this.timerId !== null) {
+            clearTimeout(this.timerId);
+            if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+                AnimationController.pendingTimers.delete(this.timerId);
+            }
+            this.timerId = null;
+        }
+        this.isRunning = false;
+    },
+
+    resume() {
+        if (!this.isPaused) return;
+        this.isPaused = false;
+        if (!this.isRunning && this.queue.length > 0) {
             this.processNext();
         }
     },
 
     processNext() {
-        if (this.queue.length === 0) {
+        if (this.isPaused || this.queue.length === 0) {
             this.isRunning = false;
             return;
         }
@@ -355,20 +382,35 @@ const EffectQueue = {
             try { item.onComplete(); } catch (_) {}
         }
 
+        if (this.isPaused) {
+            this.isRunning = false;
+            return;
+        }
+
         const delay = Math.max(0, item.delayAfter);
-        this.timerId = setTimeout(() => {
-            this.timerId = null;
-            this.processNext();
+        const tid = setTimeout(() => {
+            if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+                AnimationController.pendingTimers.delete(tid);
+            }
+            if (this.timerId === tid) this.timerId = null;
+            if (!this.isPaused) {
+                this.processNext();
+            }
         }, delay);
+        this.timerId = tid;
 
         if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
-            AnimationController.pendingTimers.add(this.timerId);
+            AnimationController.pendingTimers.add(tid);
         }
     },
 
     skipAll() {
+        this.isPaused = false;
         if (this.timerId !== null) {
             clearTimeout(this.timerId);
+            if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+                AnimationController.pendingTimers.delete(this.timerId);
+            }
             this.timerId = null;
         }
         while (this.queue.length > 0) {
@@ -382,8 +424,12 @@ const EffectQueue = {
     },
 
     clear() {
+        this.isPaused = false;
         if (this.timerId !== null) {
             clearTimeout(this.timerId);
+            if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+                AnimationController.pendingTimers.delete(this.timerId);
+            }
             this.timerId = null;
         }
         this.queue = [];
@@ -483,6 +529,10 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
 
     const cleanupOverlayDom = () => {
         cleanupDismissListener();
+        if (typeof window !== 'undefined' && window.gsap && typeof window.gsap.killTweensOf === 'function') {
+            if (banner) window.gsap.killTweensOf(banner);
+            slotEls.forEach(slot => window.gsap.killTweensOf(slot));
+        }
         overlay.classList.add('hidden');
         overlay.classList.remove('is-leaving');
         overlay.innerHTML = '';
@@ -722,10 +772,13 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
             if (Math.abs(dx) > 1) {
                 const arcY = dx > 0 ? -18 : 14;
                 if (window.gsap && typeof window.gsap.fromTo === 'function') {
-                    window.gsap.fromTo(slot,
+                    const tw = window.gsap.fromTo(slot,
                         { x: dx, y: arcY },
                         { x: 0, y: 0, duration: 1.4, ease: 'power3.out', clearProps: 'transform' }
                     );
+                    if (clashTl && typeof clashTl.add === 'function') {
+                        clashTl.add(tw, 2.25);
+                    }
                 } else {
                     slot.style.transition = 'none';
                     slot.style.transform = `translate3d(${dx}px, ${arcY}px, 0)`;

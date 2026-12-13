@@ -151,7 +151,9 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
     const humanRoleEl = document.getElementById('human-role-display');
     if (humanRoleEl) {
         // ✅ 新增：人類玩家護盾顯示
-        const isYoung = humanPlayer.roleCard && humanPlayer.roleCard.includes('幼');
+        const isYoung = (typeof window !== 'undefined' && typeof window.isYoungTimeDemon === 'function')
+            ? window.isYoungTimeDemon(humanPlayer)
+            : Boolean(humanPlayer.roleCard && humanPlayer.roleCard.includes('幼'));
         const shieldCost = (window.GAME_DATA?.ABILITY_COSTS?.YOUNG_SHIELD) || 3;
         const hasShield = isYoung && humanPlayer.mana >= shieldCost && !humanPlayer.shieldUsed && !humanPlayer.isEjected;
 
@@ -740,7 +742,14 @@ function ensureClockTapConfirmListener() {
         if (dist >= 10) return;
 
         const gs = window.globalGameState;
-        if (!gs || gs.currentRoundAIChoices === null || gs.waitingHourChoice) return;
+        const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : HUMAN_PLAYER_ID;
+        const blockedByPrompt = Boolean(
+            gs && (
+                (typeof window.hasActivePendingPrompt === 'function' && window.hasActivePendingPrompt(gs, humanId)) ||
+                gs.waitingHourChoice
+            )
+        );
+        if (!gs || gs.gameEnded || gs.currentRoundAIChoices === null || blockedByPrompt) return;
         if (!isPointInsideClockTarget(e.clientX, e.clientY)) return;
 
         const playFn = (typeof window.handleHumanChoice === 'function')
@@ -940,7 +949,17 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
     const commitCardPlay = () => {
         if (hasCommitted) return;
         const gs = window.globalGameState || gameState;
-        if (!gs || gs.currentRoundAIChoices === null) return;
+        const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : HUMAN_PLAYER_ID;
+        const blockedByPrompt = Boolean(
+            gs && (
+                (typeof window.hasActivePendingPrompt === 'function' && window.hasActivePendingPrompt(gs, humanId)) ||
+                gs.waitingHourChoice
+            )
+        );
+        if (!gs || gs.gameEnded || gs.currentRoundAIChoices === null || blockedByPrompt) {
+            resetCardToHand();
+            return;
+        }
         const playFn = (typeof window.handleHumanChoice === 'function')
             ? window.handleHumanChoice
             : (typeof handleHumanChoice === 'function' ? handleHumanChoice : null);
@@ -960,6 +979,9 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
         if (ok) {
             uiState.selectedCardValue = null;
             updateUI(gs);
+        } else {
+            hasCommitted = false;
+            resetCardToHand();
         }
     };
 

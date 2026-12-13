@@ -137,7 +137,9 @@ function renderScorePanel(gameState) {
             const roundPills = gameState.scoreHistory.map(entry => {
                 const pEntry = Array.isArray(entry.players) ? entry.players.find(x => x.id === p.id) : null;
                 if (!pEntry) return '';
-                const scoreText = pEntry.wasEjected ? '0齒(被吞噬)' : `+${pEntry.roundScore}齒`;
+                const scoreText = pEntry.wasEjected
+                    ? (pEntry.roundScore > 0 ? `+${pEntry.roundScore} GP(被吞噬)` : '0 GP(被吞噬)')
+                    : `+${pEntry.roundScore} GP`;
                 const extraClass = pEntry.wasEjected ? 'ejected' : '';
                 return `<span class="score-round-chip ${extraClass}">第${entry.round}局: ${scoreText}</span>`;
             }).join('');
@@ -175,8 +177,10 @@ function renderScorePanel(gameState) {
                     const color = (window.UI_CONFIG?.ROLE_COLORS && window.UI_CONFIG.ROLE_COLORS[roleKey])
                         ? window.UI_CONFIG.ROLE_COLORS[roleKey]
                         : '#ccc';
-                    const gainClass = p.wasEjected ? 'ejected' : (p.roundScore > 0 ? '' : 'zero');
-                    const gainText = p.wasEjected ? '<s>+0 齒</s> (被吞噬)' : `+${p.roundScore} 齒`;
+                    const gainClass = (p.wasEjected && !(p.roundScore > 0)) ? 'ejected' : (p.roundScore > 0 ? '' : 'zero');
+                    const gainText = p.wasEjected
+                        ? (p.roundScore > 0 ? `+${p.roundScore} GP (被吞噬)` : '<s>+0 GP</s> (被吞噬)')
+                        : `+${p.roundScore} GP`;
                     const safeHistoryName = (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
                         ? window.escapeHtml(p.name)
                         : String(p.name ?? '');
@@ -260,6 +264,7 @@ function renderSpecialVictoryScoreMeter(gameState) {
 
             const sinPlayer = gameState.players.find(p => p.type === '時之惡');
             const isSinEjected = sinPlayer ? (sinPlayer.isEjected || sinPlayer.hasEverBeenEjected) : false;
+            const hasCursedOne = currentMode !== '4P' && gameState.players.some(p => p.type === '受詛者');
 
             const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
                 ? window.escapeHtml(v)
@@ -269,18 +274,19 @@ function renderSpecialVictoryScoreMeter(gameState) {
             const labelSin = esc(t('ui.scores.mini_sin') || '時之惡');
             const tagSinEjected = esc(t('ui.scores.mini_sin_ejected') || '已吞噬');
             const detailTitle = esc(t('ui.scores.view_details') || '點擊查看特殊勝利詳情');
+            const lockPillHtml = hasCursedOne ? `
+                <div class="score-mini-pill curse-lock" title="${detailTitle}">
+                    <span class="mini-pill-icon material-symbols-outlined">lock</span>
+                    <span class="mini-pill-label">${labelLock}</span>
+                    <span class="mini-pill-val ${isLockComplete ? 'achieved' : ''}">${lockedCount}/12</span>
+                </div>` : '';
 
             bar.innerHTML = `
                 <div class="score-mini-pill demon-hunt" title="${detailTitle}">
                     <span class="mini-pill-icon">◆</span>
                     <span class="mini-pill-label">${labelHunt}</span>
                     <span class="mini-pill-val ${isHuntComplete ? 'achieved' : ''}">${ejectedCount}/${totalDemons}</span>
-                </div>
-                <div class="score-mini-pill curse-lock" title="${detailTitle}">
-                    <span class="mini-pill-icon material-symbols-outlined">lock</span>
-                    <span class="mini-pill-label">${labelLock}</span>
-                    <span class="mini-pill-val ${isLockComplete ? 'achieved' : ''}">${lockedCount}/12</span>
-                </div>
+                </div>${lockPillHtml}
                 <div class="score-mini-pill time-demon" title="${detailTitle}">
                     <span class="mini-pill-icon material-symbols-outlined">swords</span>
                     <span class="mini-pill-label">${labelSin}</span>

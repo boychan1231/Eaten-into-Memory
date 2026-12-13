@@ -13,6 +13,9 @@ const minuteHistoryRenderCache = {
 function resetMinuteHistory(gameState) {
     uiMinuteHistory = {};
     uiLastRecordedTurnKey = null;
+    minuteHistoryRenderCache.order = [];
+    minuteHistoryRenderCache.rows.clear();
+    minuteHistoryRenderCache.historySignature.clear();
     if (gameState && Array.isArray(gameState.players)) {
         gameState.players.forEach(p => { uiMinuteHistory[p.id] = []; });
     }
@@ -175,26 +178,29 @@ function renderPlayedCardsPanel(gameState) {
         playedList.innerHTML = '';
         if (choices.length > 0) {
 
-            // ✅ 修正：排序時加入防呆，避免 pending 卡片 (沒有 value 屬性) 造成排序錯亂 (NaN)
+            // ✅ 修正：排序時加入防呆，避免 pending 卡片或空卡片 (沒有 value 屬性) 造成排序錯亂 (NaN / TypeError)
             const sortedChoices = [...choices].sort((a, b) => {
-                const valA = typeof a.card.value === 'number' ? a.card.value : 999;
-                const valB = typeof b.card.value === 'number' ? b.card.value : 999;
+                const valA = (a && a.card && typeof a.card.value === 'number') ? a.card.value : 999;
+                const valB = (b && b.card && typeof b.card.value === 'number') ? b.card.value : 999;
                 return valB - valA;
             });
+
+            const escText = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+                ? window.escapeHtml(v)
+                : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
             sortedChoices.forEach(choice => {
                 const row = document.createElement('div');
                 row.className = 'played-card-row';
-                const displayValue = (choice.card.type === 'seconds_pending') ? '??' : choice.card.value;
+                const cardObj = (choice && choice.card) ? choice.card : {};
+                const displayValue = (cardObj.type === 'seconds_pending') ? '??' : (cardObj.value ?? '?');
                 const roleKey = (choice.roleType && choice.roleType.includes('時魔')) ? '時魔' : choice.roleType;
                 const color = ROLE_COLORS[roleKey] || '#ccc';
 
-                const safePlayerName = (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
-                    ? window.escapeHtml(choice.playerName)
-                    : String(choice.playerName ?? '');
+                const safePlayerName = escText(choice.playerName);
                 row.innerHTML = `
                     <span class="p-name" style="color:${color}" title="${safePlayerName}">${safePlayerName}</span>
-                    <span class="p-val">${displayValue}</span>
+                    <span class="p-val">${escText(displayValue)}</span>
                 `;
                 playedList.appendChild(row);
             });

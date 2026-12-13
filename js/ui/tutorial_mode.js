@@ -677,7 +677,7 @@
             : (window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SELECT || 3);
         switch (roleKey) {
             case 'angel':
-                return '<strong>【✦ 天使 · 基礎規則與得分指南】</strong><br>• <strong>基礎得分：</strong>每局結束時存活保留的 GP 1:1 轉換為總分！<br>• <strong>角色說明：</strong>5P 天使陣容基礎骨架（無常駐護盾、暫無專屬主動異能，專屬技能將於後續版本加入）。';
+                return '<strong>【✦ 天使 · 犧牲與守護指南】</strong><br>• <strong>計分反轉：</strong>本局累計<strong>被扣除的 GP（1:1）</strong>直接轉為總分，即使被吞噬依然計分！<br>• <strong>明牌先出與回能：</strong>每局 MP 上限為開局 GP×2；每回合率先明牌出牌，取得【★ 珍貴小時卡】可恢復 1 MP。<br>• <strong>核心異能：</strong><strong>飛翔（1 MP）</strong>成為最後一名或受罰存活時可移至未受罰刻度；<strong>守護（1 MP＋1 GP）</strong>可替同格受罰的時魔／受詛者承受 1 次處決。<br>• <strong>✦ 覺醒進化：</strong>當兩位幼體時魔皆完成進化後，天使自動覺醒並獲得最後未被選走的指針專屬能力（時針預知／分針跨格飛翔／秒針 1 MP 暗標與 1↔60 互換）！';
             case 'sin':
                 return '<strong>【◆ 時之惡 · 獵殺與得分指南】</strong><br>• <strong>基礎得分：</strong>局末保留的 GP 轉為總分。<br>• <strong>▲ 飢餓懲罰：</strong>若該局無時魔被吞噬，將因飢餓從該局得分中扣除 2 GP（如扣至負數則達成吞噬時之惡）！<br>• <strong>專屬異能：</strong>出牌前可發動【惡之牽引 (2 MP)】改變處決規則為「處決距離自己最近者」；【虛無封鎖 (3 MP)】封印全場技能！';
             case 'scz':

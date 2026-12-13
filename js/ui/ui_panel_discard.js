@@ -213,20 +213,21 @@ function renderDiscardPileModal(gameState) {
 
             sortedChoices.forEach(choice => {
                 const isHuman = (choice.playerId === humanId || choice.isHuman);
-                const displayValue = (choice.card.type === 'seconds_pending') ? '??' : choice.card.value;
+                const cardObj = (choice && choice.card) ? choice.card : {};
+                const displayValue = (cardObj.type === 'seconds_pending') ? '??' : (cardObj.value ?? '?');
                 const roleKey = (choice.roleType && choice.roleType.includes('時魔')) ? '時魔' : choice.roleType;
                 const color = ROLE_COLORS[roleKey] || '#ccc';
 
                 const esc = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
                     ? window.escapeHtml(v)
-                    : String(v ?? '');
+                    : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
                 const cardItem = document.createElement('div');
                 cardItem.className = `discard-current-card-item ${isHuman ? 'is-human' : ''}`;
                 cardItem.innerHTML = `
                     <span class="player-lbl" style="color:${color}">${esc(choice.playerName || '玩家')}</span>
                     ${isHuman ? '<span class="player-you-pill">你</span>' : ''}
-                    <span class="card-val-badge">${displayValue}</span>
-                    ${choice.card.gear ? '<span title="齒輪" style="color:#ffd27f; font-size:0.85rem;">⚙</span>' : ''}
+                    <span class="card-val-badge">${esc(displayValue)}</span>
+                    ${cardObj.gear ? '<span title="齒輪" style="color:#ffd27f; font-size:0.85rem;">⚙</span>' : ''}
                 `;
                 currentTrickList.appendChild(cardItem);
             });
@@ -347,6 +348,10 @@ function renderDiscardPileModal(gameState) {
             playedMap.set(item.value, item);
         });
 
+        const escMatrix = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+            ? window.escapeHtml(v)
+            : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
         for (let v = 1; v <= 60; v++) {
             const cell = document.createElement('div');
             const found = playedMap.get(v);
@@ -358,7 +363,7 @@ function renderDiscardPileModal(gameState) {
                 const subTag = isHuman ? '★我' : formatDiscardPlayerShortTag(found, gameState);
                 cell.innerHTML = `
                     <span class="cell-num">${v}</span>
-                    <span class="cell-sub">${subTag}</span>
+                    <span class="cell-sub">${escMatrix(subTag)}</span>
                 `;
             } else {
                 cell.className = 'matrix-cell unplayed';

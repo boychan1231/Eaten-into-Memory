@@ -214,8 +214,10 @@ function initSettingsPanel() {
         });
     }
 
-    if (gameModeCloseBtn && gameModeOverlay) {
-        gameModeCloseBtn.addEventListener('click', () => closeModal(gameModeOverlay));
+    const modeCloseBtnEl = document.getElementById('game-mode-close-btn');
+    const modeOverlayEl = document.getElementById('game-mode-overlay');
+    if (modeCloseBtnEl && modeOverlayEl) {
+        modeCloseBtnEl.addEventListener('click', () => closeModal(modeOverlayEl));
     }
 
     // ✅ 綁定「選擇角色」視窗的關閉按鈕事件
@@ -254,8 +256,9 @@ function initSettingsPanel() {
     const speedValDisplay = document.getElementById('log-speed-value');
 
     if (speedSlider && speedValDisplay) {
+        const initLogSpeed = (typeof currentLogSpeed !== 'undefined') ? currentLogSpeed : 360;
         // 初始化滑桿位置
-        speedSlider.value = currentLogSpeed;
+        speedSlider.value = initLogSpeed;
 
         // 更新顯示文字輔助函式
         const updateSpeedText = (val) => {
@@ -268,20 +271,20 @@ function initSettingsPanel() {
             speedValDisplay.textContent = `${text} (${val}ms)`;
 
             // 如果滑桿被拖動，取消目前的略過狀態，改用新速度
-            isSkippingLogs = false;
-            currentLogSpeed = val;
+            if (typeof isSkippingLogs !== 'undefined') isSkippingLogs = false;
+            if (typeof currentLogSpeed !== 'undefined') currentLogSpeed = val;
         };
 
         // 初始化文字
-        updateSpeedText(currentLogSpeed);
+        updateSpeedText(initLogSpeed);
 
         // 監聽滑動
         speedSlider.addEventListener('input', (e) => {
             updateSpeedText(e.target.value);
         });
+    }
 
-
-        // 語言切換監聽 (i18n)
+    // 語言切換監聽 (i18n)
         const langRadios = document.querySelectorAll('input[name="ui-lang"]');
         if (langRadios.length > 0 && window.i18n) {
             const currentLang = window.i18n.currentLang || 'zh-TW';
@@ -316,9 +319,12 @@ function initSettingsPanel() {
                 evolveHourImg.src = b64.hour || 'assets/soul_hour.png';
             }
             if (!evolveSparkImg) {
-                evolveSparkImg = new Image();
-                evolveSparkImg.src = (typeof window !== 'undefined' && window.HIT_SPARK_BASE64)
-                    || 'data:image/png;base64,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';
+                const sparkSrc = (typeof window !== 'undefined' && window.HIT_SPARK_BASE64)
+                    || (typeof DEFAULT_HIT_SPARK_BASE64 !== 'undefined' ? DEFAULT_HIT_SPARK_BASE64 : '');
+                if (sparkSrc) {
+                    evolveSparkImg = new Image();
+                    evolveSparkImg.src = sparkSrc;
+                }
             }
         }
 
@@ -492,7 +498,8 @@ function initSettingsPanel() {
                 uiState.selectedCardValues = [];
                 uiState.isSecondHandSelectingTwo = false;
 
-                if (gameModeOverlay) closeModal(gameModeOverlay);
+                const modeModalEl = document.getElementById('game-mode-overlay');
+                if (modeModalEl && typeof closeModal === 'function') closeModal(modeModalEl);
                 const roleModal = document.getElementById('role-choice-overlay');
                 if (roleModal) closeModal(roleModal);
                 const introOverlay = document.getElementById('modern-intro-overlay');
@@ -558,24 +565,31 @@ function initSettingsPanel() {
             });
         }
 
-        // 新增：手牌排序設定監聽
+        // 新增：手牌排序設定監聽與持久化
         const handSortRadios = document.querySelectorAll('input[name="hand-sort"]');
         if (handSortRadios.length > 0) {
-            // 1. 初始化選取狀態
-            const currentSort = window.UI_CONFIG?.HAND_SORT_ORDER || 'asc';
-            handSortRadios.forEach(radio => {
-                if (radio.value === currentSort) radio.checked = true;
+            let savedSort = null;
+            try {
+                savedSort = localStorage.getItem('eaten_hand_sort_order');
+            } catch (_) {}
+            const initialSort = (savedSort === 'asc' || savedSort === 'desc')
+                ? savedSort
+                : (window.UI_CONFIG?.HAND_SORT_ORDER || 'asc');
+            if (window.UI_CONFIG) window.UI_CONFIG.HAND_SORT_ORDER = initialSort;
 
-                // 2. 監聽變更
+            handSortRadios.forEach(radio => {
+                if (radio.value === initialSort) radio.checked = true;
+
                 radio.addEventListener('change', (e) => {
                     if (e.target.checked) {
-                        // 更新設定
-                        if (window.UI_CONFIG) window.UI_CONFIG.HAND_SORT_ORDER = e.target.value;
+                        const nextSort = e.target.value;
+                        if (window.UI_CONFIG) window.UI_CONFIG.HAND_SORT_ORDER = nextSort;
+                        try {
+                            localStorage.setItem('eaten_hand_sort_order', nextSort);
+                        } catch (_) {}
+                        appLogger.log(`[UI] 手牌排序已切換為: ${nextSort}`);
 
-                        appLogger.log(`[UI] 手牌排序已切換為: ${e.target.value}`);
-
-                        // 如果遊戲正在進行中，立即刷新 UI 以套用新排序
-                        if (globalGameState) {
+                        if (typeof globalGameState !== 'undefined' && globalGameState) {
                             updateUI(globalGameState);
                         }
                     }
@@ -610,23 +624,25 @@ function initSettingsPanel() {
                 });
             });
         }
-    }
 
     // ✅ 日誌保留量滑桿控制
     const retentionSlider = document.getElementById('log-retention-slider');
     const retentionValDisplay = document.getElementById('log-retention-value');
 
     if (retentionSlider && retentionValDisplay) {
-        retentionSlider.value = currentLogRetentionLimit;
+        const initRetention = (typeof currentLogRetentionLimit !== 'undefined') ? currentLogRetentionLimit : 200;
+        retentionSlider.value = initRetention;
 
         const updateRetentionText = (val) => {
             const parsed = Math.max(1, Number(val));
-            currentLogRetentionLimit = parsed;
+            if (typeof currentLogRetentionLimit !== 'undefined') currentLogRetentionLimit = parsed;
             retentionValDisplay.textContent = `${parsed} 則`;
-            enforceLogRetention(document.getElementById('log-list'));
+            if (typeof enforceLogRetention === 'function') {
+                enforceLogRetention(document.getElementById('log-list'));
+            }
         };
 
-        updateRetentionText(currentLogRetentionLimit);
+        updateRetentionText(initRetention);
 
         retentionSlider.addEventListener('input', (e) => {
             updateRetentionText(e.target.value);
@@ -638,6 +654,9 @@ function initSettingsPanel() {
     const bgmVolSlider = document.getElementById('bgm-volume-slider');
     const bgmVolDisplay = document.getElementById('bgm-volume-value');
     if (bgmVolSlider && bgmVolDisplay && window.gameAudio) {
+        const initBgmPct = Math.round((Number(window.gameAudio.bgmVolume ?? 0.5) || 0) * 100);
+        bgmVolSlider.value = String(initBgmPct);
+        bgmVolDisplay.textContent = `${initBgmPct}%`;
         bgmVolSlider.addEventListener('input', (e) => {
             const val = e.target.value;
             bgmVolDisplay.textContent = `${val}%`;
@@ -649,6 +668,9 @@ function initSettingsPanel() {
     const sfxVolSlider = document.getElementById('sfx-volume-slider');
     const sfxVolDisplay = document.getElementById('sfx-volume-value');
     if (sfxVolSlider && sfxVolDisplay && window.gameAudio) {
+        const initSfxPct = Math.round((Number(window.gameAudio.sfxVolume ?? 0.5) || 0) * 100);
+        sfxVolSlider.value = String(initSfxPct);
+        sfxVolDisplay.textContent = `${initSfxPct}%`;
         sfxVolSlider.addEventListener('input', (e) => {
             const val = e.target.value;
             sfxVolDisplay.textContent = `${val}%`;
@@ -762,6 +784,18 @@ function initCustomFontUploader() {
         document.documentElement.style.setProperty('--font-main', `'${FONT_NAME}', sans-serif`);
     };
 
+    const removeCustomFontFaces = () => {
+        if (typeof document === 'undefined' || !document.fonts || typeof document.fonts.delete !== 'function') return;
+        const toDelete = [];
+        document.fonts.forEach((face) => {
+            const fam = String(face && face.family ? face.family : '').replace(/['"]/g, '').trim();
+            if (fam === FONT_NAME) toDelete.push(face);
+        });
+        toDelete.forEach((face) => {
+            try { document.fonts.delete(face); } catch (_) {}
+        });
+    };
+
     const removeCustomFontStyle = () => {
         const styleEl = document.getElementById(STYLE_ID);
         if (styleEl) styleEl.remove();
@@ -772,6 +806,7 @@ function initCustomFontUploader() {
         try {
             const fontFace = new FontFace(FONT_NAME, buffer);
             const loadedFace = await fontFace.load();
+            removeCustomFontFaces();
             document.fonts.add(loadedFace);
             injectCustomFontStyle();
 
@@ -849,6 +884,7 @@ function initCustomFontUploader() {
     if (resetBtn) {
         resetBtn.addEventListener('click', () => {
             removeCustomFontStyle();
+            removeCustomFontFaces();
             try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
             uploadInput.value = '';
             resetBtn.style.display = 'none';

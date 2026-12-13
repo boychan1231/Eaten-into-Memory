@@ -1397,6 +1397,411 @@ export function stage6UiModulesSmokeTest() {
             audioWin.gameAudio.playClick();
             assert.equal(audioPlayCount, 1, '[情境 15] 解除靜音且音量 > 0 時應正常播放音效');
         }
+
+        // 情境 16：第四、五批改良回歸驗證（modern_board、ui_settings、ui_panel_score、天使文案、EffectQueue、戰報、棄牌 XSS 與 classic.html）
+        {
+            // 1) modern_board.js：3P 受罰標示、記憶晶石／計數器非 NaN、外框調色盤、小時卡單擊防連發、預設尺寸夾限
+            let hourPickCallCount = 0;
+            const makeMockGfx = () => {
+                const calls = [];
+                const g = {
+                    calls,
+                    lineStyleArgs: [],
+                    position: { x: 0, y: 0, set(x, y) { this.x = x; this.y = y; } },
+                    scale: { x: 1, y: 1, set(v) { this.x = v; this.y = v; } },
+                    alpha: 1,
+                    lineStyle(w, col, a) { this.lineStyleArgs.push({ w, col, a }); return this; },
+                    beginFill() { return this; },
+                    endFill() { return this; },
+                    drawCircle(x, y, r) { calls.push(['drawCircle', x, y, r]); return this; },
+                    drawRoundedRect(x, y, w, h, r) { calls.push(['drawRoundedRect', x, y, w, h, r]); return this; },
+                    drawPolygon(pts) { calls.push(['drawPolygon', pts]); return this; },
+                    moveTo(x, y) { calls.push(['moveTo', x, y]); return this; },
+                    lineTo(x, y) { calls.push(['lineTo', x, y]); return this; },
+                    closePath() { return this; },
+                    clear() { return this; },
+                    destroy() {}
+                };
+                return g;
+            };
+            class MockPixiContainer {
+                constructor() {
+                    this.children = [];
+                    this.position = { x: 0, y: 0, set(x, y) { this.x = x; this.y = y; } };
+                    this.scale = { x: 1, y: 1, set(v) { this.x = v; this.y = v; } };
+                    this.alpha = 1;
+                    this.worldTransform = { apply: (pt) => pt };
+                    this._listeners = {};
+                }
+                addChild(...items) { this.children.push(...items); }
+                on(ev, fn) { (this._listeners[ev] = this._listeners[ev] || []).push(fn); }
+                emit(ev, payload) { (this._listeners[ev] || []).forEach(fn => fn(payload)); }
+                toGlobal(pt) { return { x: pt.x, y: pt.y }; }
+                destroy() { this.children = []; }
+            }
+            class MockPixiText extends MockPixiContainer {
+                constructor(str, style) {
+                    super();
+                    this.text = str;
+                    this.style = style;
+                    this.anchor = { set() {} };
+                }
+            }
+            const penaltyBadgeMock = {
+                dataset: {},
+                innerHTML: '',
+                classList: { remove() {}, add() {}, toggle() {} }
+            };
+            const presetBtnMock = {
+                dataset: { size: 'lg' },
+                _listeners: {},
+                addEventListener(ev, fn) { (this._listeners[ev] = this._listeners[ev] || []).push(fn); }
+            };
+            const presetDrawerClasses = new Set();
+            const presetDrawerStyles = new Map();
+            const presetDrawerMock = {
+                id: 'evo-panel-details',
+                tagName: 'DETAILS',
+                open: true,
+                style: {
+                    setProperty: (k, v) => presetDrawerStyles.set(k, v),
+                    removeProperty: (k) => presetDrawerStyles.delete(k)
+                },
+                classList: {
+                    add: c => presetDrawerClasses.add(c),
+                    remove: c => presetDrawerClasses.delete(c),
+                    toggle: (c, f) => (f ? presetDrawerClasses.add(c) : presetDrawerClasses.delete(c)),
+                    contains: c => presetDrawerClasses.has(c)
+                },
+                children: [],
+                querySelector: () => null,
+                querySelectorAll: (sel) => (sel === '.btn-size-preset' ? [presetBtnMock] : []),
+                addEventListener() {},
+                appendChild() {},
+                getBoundingClientRect: () => ({ width: 220, height: 220 })
+            };
+            presetBtnMock.closest = () => presetDrawerMock;
+            const leftStackMock = {
+                children: [presetDrawerMock],
+                getBoundingClientRect: () => ({ width: 240, height: 390 }),
+                querySelectorAll: (sel) => (sel === ':scope > details.hud-drawer' ? [presetDrawerMock] : [])
+            };
+            const mbStorage = new Map();
+            const mbDoc = {
+                documentElement: { dataset: {} },
+                body: { dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false } },
+                addEventListener(ev, fn) { if (ev === 'DOMContentLoaded') this._ready = fn; },
+                getElementById: (id) => (id === 'round-penalty-display' ? penaltyBadgeMock : null),
+                querySelector: (sel) => (sel === '.hud-drawer-left' ? leftStackMock : null),
+                querySelectorAll: (sel) => (sel === '.drawer-size-btn-group' ? [{ querySelectorAll: () => [presetBtnMock], closest: () => presetDrawerMock }] : []),
+                createElement: () => ({ className: '', title: '', innerHTML: '', style: {}, addEventListener() {}, appendChild() {} })
+            };
+            const mbWin = {
+                innerWidth: 1280,
+                innerHeight: 600,
+                document: mbDoc,
+                localStorage: {
+                    getItem: k => (mbStorage.has(k) ? mbStorage.get(k) : null),
+                    setItem: (k, v) => mbStorage.set(k, String(v)),
+                    removeItem: k => mbStorage.delete(k)
+                },
+                PIXI: {
+                    Container: MockPixiContainer,
+                    Graphics: function () { return makeMockGfx(); },
+                    Text: MockPixiText,
+                    Point: function (x, y) { this.x = x; this.y = y; },
+                    BaseTexture: { from: () => ({ valid: false, once() {} }) },
+                    Texture: function () {},
+                    Rectangle: function () {},
+                    Application: function () {
+                        return {
+                            view: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }) },
+                            renderer: { resize() {}, screen: { width: 800, height: 600 } },
+                            screen: { width: 800, height: 600 },
+                            stage: new MockPixiContainer(),
+                            ticker: { add() {} }
+                        };
+                    }
+                },
+                UI_CONFIG: { ROLE_COLORS: { '時魔': '#ff6b6b', '受詛者': '#54a0ff' } },
+                addEventListener() {},
+                removeEventListener() {},
+                getEffectiveHumanPlayerId: () => 'SM_1',
+                handleHumanHourCardChoice: () => { hourPickCallCount++; }
+            };
+            mbWin.window = mbWin;
+            const mbCtx = {
+                window: mbWin,
+                document: mbDoc,
+                PIXI: mbWin.PIXI,
+                localStorage: mbWin.localStorage,
+                navigator: { maxTouchPoints: 0 },
+                console, setTimeout, clearTimeout,
+                getEffectiveHumanPlayerId: mbWin.getEffectiveHumanPlayerId,
+                handleHumanHourCardChoice: mbWin.handleHumanHourCardChoice
+            };
+            vm.createContext(mbCtx);
+            vm.runInContext(readProjectFile('js/core/config.js'), mbCtx);
+            vm.runInContext(readProjectFile('js/modern/modern_board.js'), mbCtx);
+            assert(Boolean(mbWin.HIT_SPARK_BASE64), '[情境 16] config.js 應集中提供 HIT_SPARK_BASE64');
+
+            mbWin.Board.updatePenaltyBadge({ gameMode: '3P', sinTargetingMode: 'default' });
+            assert.equal(penaltyBadgeMock.dataset.penaltyMode, 'time', '[情境 16] 3P 模式受罰膠囊應維持最高小時值判定');
+            assert(!penaltyBadgeMock.innerHTML.includes('無受罰'), '[情境 16] 3P 模式不得誤顯示「無受罰」');
+
+            mbWin.Board.app = {
+                view: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 800 }) },
+                renderer: { screen: { width: 800, height: 800 } },
+                screen: { width: 800, height: 800 }
+            };
+            mbWin.Board.stage = { scale: { x: 1.5 }, position: { set() {} } };
+            mbWin.Board.L = {
+                spots: new MockPixiContainer(),
+                center: new MockPixiContainer()
+            };
+            const boardGs = {
+                gameMode: '5P',
+                waitingHourChoice: true,
+                waitingHourChoicePlayerId: 'SM_1',
+                players: [{ id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1' }],
+                currentDrawnHourCards: [{ number: 3, ageGroup: '幼年', isPrecious: true }],
+                clockFace: Array.from({ length: 12 }, (_, idx) => ({
+                    position: idx + 1,
+                    cards: idx + 1 === 3 ? [{ number: 3, isPrecious: true, isLocked: true }] : []
+                }))
+            };
+            mbWin.Board.gs = boardGs;
+            mbWin.Board.drawSpots(boardGs, boardGs.currentDrawnHourCards);
+            const spot3Node = mbWin.Board.L.spots.children[2];
+            const gemChild = spot3Node.children.find(ch => Array.isArray(ch.calls) && ch.calls.some(c => c[0] === 'drawPolygon'));
+            assert(gemChild, '[情境 16] 鎖定珍貴卡所在格位應繪製記憶晶石多邊形');
+            const polyPts = gemChild.calls.find(c => c[0] === 'drawPolygon')[1];
+            assert(polyPts.every(n => Number.isFinite(n)), '[情境 16] 記憶晶石頂點座標不得出現 NaN');
+            const lockMeter = mbWin.Board.L.spots.children.find(ch => typeof ch.text === 'string' && ch.text.includes('記憶鎖定'));
+            assert(lockMeter && Number.isFinite(lockMeter.position.x) && Number.isFinite(lockMeter.position.y), '[情境 16] 記憶鎖定計數器座標必須為有限數值');
+
+            assert.equal(typeof spot3Node._listeners.click, 'undefined', '[情境 16] 小時格不應重複綁定 click 造成三連發');
+            assert.equal(typeof spot3Node._listeners.pointertap, 'undefined', '[情境 16] 小時格不應重複綁定 pointertap 造成三連發');
+            spot3Node.emit('pointerdown', { global: { x: 20, y: 20 }, pointerId: 1 });
+            spot3Node.emit('pointerup', { global: { x: 20, y: 20 }, pointerId: 1 });
+            spot3Node.emit('pointertap', {});
+            spot3Node.emit('click', {});
+            assert.equal(hourPickCallCount, 1, '[情境 16] 單擊鐘面小時格應僅觸發一次選卡');
+
+            mbWin.Board._lastHourPickTs = 0;
+            mbWin.Board.drawCenter(boardGs, boardGs.currentDrawnHourCards, true);
+            const centerCard = mbWin.Board.L.center.children[1];
+            const centerCardBorder = centerCard.children[0].lineStyleArgs.find(arg => arg.w >= 1.5)?.col;
+            assert.equal(typeof centerCardBorder, 'number', '[情境 16] 中央小時卡外框應有定義 PAL 色彩數值而非 undefined');
+            centerCard.emit('pointerdown', { global: { x: 30, y: 30 }, pointerId: 2 });
+            centerCard.emit('pointerup', { global: { x: 30, y: 30 }, pointerId: 2 });
+            assert.equal(hourPickCallCount, 2, '[情境 16] 單擊中央小時卡應僅觸發一次選卡');
+
+            const spotRect = mbWin.Board.getSpotScreenRect(3);
+            assert(spotRect && spotRect.width > 72, '[情境 16] getSpotScreenRect 應依 stage.scale.x 正確縮放');
+
+            // 測試抽屜預設尺寸 L 按鈕在 600px 矮視窗會進行夾限並加上 has-custom-size
+            mbWin.document.addEventListener = () => {};
+            const origMbGetById = mbDoc.getElementById;
+            mbDoc.getElementById = (id) => {
+                if (id === 'modern-board') {
+                    return {
+                        clientWidth: 800,
+                        clientHeight: 600,
+                        appendChild() {},
+                        addEventListener() {},
+                        classList: { add() {}, remove() {}, toggle() {} }
+                    };
+                }
+                return origMbGetById(id);
+            };
+            mbDoc.querySelector = (sel) => (sel === '.hud-drawer-left' ? leftStackMock : null);
+            mbDoc.querySelectorAll = (sel) => {
+                if (sel === '.drawer-size-btn-group') return [{ querySelectorAll: () => [presetBtnMock], closest: () => presetDrawerMock }];
+                return [];
+            };
+            mbWin.Board.app = null;
+            mbDoc._ready();
+            presetBtnMock._listeners.click[0]({ preventDefault() {}, stopPropagation() {} });
+            const savedDrawerSize = JSON.parse(mbStorage.get('eaten_hud_drawer_size_evo-panel-details'));
+            assert(savedDrawerSize.height <= 390, '[情境 16] 點擊預設大尺寸時應夾限於左側欄可用高度');
+            assert.equal(presetDrawerClasses.has('has-custom-size'), true, '[情境 16] 套用預設尺寸後應標記 has-custom-size');
+
+            // 2) ui_settings.js：無 #log-speed-slider 時手牌排序／音量初始化／存檔碼仍應正常綁定
+            const setStorage = new Map();
+            const sortListeners = {};
+            const sortAsc = { value: 'asc', checked: false, addEventListener(ev, fn) { if (ev === 'change') sortListeners.asc = fn; } };
+            const sortDesc = { value: 'desc', checked: false, addEventListener(ev, fn) { if (ev === 'change') sortListeners.desc = fn; } };
+            const bgmSlider = { value: '', addEventListener() {} };
+            const bgmDisp = { textContent: '' };
+            const sfxSlider = { value: '', addEventListener() {} };
+            const sfxDisp = { textContent: '' };
+            let exportBound = false;
+            const exportBtn = { addEventListener() { exportBound = true; } };
+            const sDoc = {
+                addEventListener() {},
+                getElementById(id) {
+                    if (id === 'bgm-volume-slider') return bgmSlider;
+                    if (id === 'bgm-volume-value') return bgmDisp;
+                    if (id === 'sfx-volume-slider') return sfxSlider;
+                    if (id === 'sfx-volume-value') return sfxDisp;
+                    if (id === 'export-save-code-btn') return exportBtn;
+                    return null;
+                },
+                querySelector: () => null,
+                querySelectorAll: (sel) => (sel === 'input[name="hand-sort"]' ? [sortAsc, sortDesc] : []),
+                body: { classList: { add() {}, remove() {}, toggle() {}, contains: () => false } }
+            };
+            const sWin = {
+                document: sDoc,
+                localStorage: {
+                    getItem: k => (setStorage.has(k) ? setStorage.get(k) : null),
+                    setItem: (k, v) => setStorage.set(k, String(v)),
+                    removeItem: k => setStorage.delete(k)
+                },
+                UI_CONFIG: { HAND_SORT_ORDER: 'asc' },
+                GAME_CONFIG: { tutorialMode: true },
+                gameAudio: { bgmVolume: 0.35, sfxVolume: 0.8, isBGMMuted: false, isSFXMuted: false, setBGMVolume() {}, setSFXVolume() {} }
+            };
+            sWin.window = sWin;
+            const sCtx = {
+                window: sWin,
+                document: sDoc,
+                localStorage: sWin.localStorage,
+                console, setTimeout, clearTimeout,
+                appLogger: { log() {}, warn() {}, error() {} },
+                globalGameState: null,
+                updateUI() {}
+            };
+            vm.createContext(sCtx);
+            vm.runInContext(readProjectFile('js/ui/ui_settings.js'), sCtx);
+            sCtx.initSettingsPanel();
+            assert.equal(exportBound, true, '[情境 16] 缺少 log-speed-slider 時匯出存檔碼按鈕仍須正常綁定');
+            assert.equal(bgmSlider.value, '35', '[情境 16] BGM 音量滑桿應依 gameAudio.bgmVolume 初始化為 35');
+            assert.equal(bgmDisp.textContent, '35%', '[情境 16] BGM 音量顯示應初始化為 35%');
+            assert.equal(sfxSlider.value, '80', '[情境 16] SFX 音量滑桿應依 gameAudio.sfxVolume 初始化為 80');
+            sortDesc.checked = true;
+            sortListeners.desc({ target: sortDesc });
+            assert.equal(sWin.UI_CONFIG.HAND_SORT_ORDER, 'desc', '[情境 16] 缺少 log-speed-slider 時手牌排序切換仍須生效');
+            assert.equal(setStorage.get('eaten_hand_sort_order'), 'desc', '[情境 16] 手牌排序偏好應持久化至 localStorage');
+
+            // 3) ui_panel_score.js：天使被吞噬得分顯示與 4P 隱藏記憶鎖定進度
+            const scoreHistEl = { innerHTML: '', children: [], appendChild(ch) { this.children.push(ch); } };
+            const miniBarEl = {
+                innerHTML: '',
+                _bound: false,
+                addEventListener() {},
+                closest: () => null
+            };
+            const origQsa16 = documentMock.querySelectorAll;
+            const origCe16 = documentMock.createElement;
+            documentMock.querySelectorAll = (sel) => {
+                if (sel === '#score-history-list') return [scoreHistEl];
+                if (sel === '#score-special-victory-mini') return [miniBarEl];
+                return [];
+            };
+            documentMock.createElement = () => {
+                const el = { className: '', innerHTML: '', textContent: '', style: {}, children: [], setAttribute() {} };
+                el.appendChild = (ch) => { el.children.push(ch); el.innerHTML += ch.innerHTML || ''; };
+                return el;
+            };
+            try {
+                ctx.renderScorePanel({
+                    gameMode: '4P',
+                    gameRound: 2,
+                    players: [
+                        { id: 'ANGEL', name: '天使', type: '天使', roleCard: '天使', isEjected: true, score: 5, gearCards: 0 },
+                        { id: 'SM_1', name: 'SM1', type: '時魔', roleCard: '時針', isEjected: false, score: 4, gearCards: 4 },
+                        { id: 'sin', name: 'SIN', type: '時之惡', roleCard: '時之惡', isEjected: false, score: 3, gearCards: 3 }
+                    ],
+                    clockFace: Array.from({ length: 12 }, (_, idx) => ({ position: idx + 1, cards: [] })),
+                    scoreHistory: [{
+                        round: 1,
+                        players: [
+                            { id: 'ANGEL', name: '天使', roleCard: '天使', wasEjected: true, roundScore: 5, totalScore: 5 },
+                            { id: 'SM_1', name: 'SM1', roleCard: '時針', wasEjected: false, roundScore: 4, totalScore: 4 }
+                        ]
+                    }]
+                });
+                const combinedHist = scoreHistEl.children.map(c => c.innerHTML).join('');
+                assert(combinedHist.includes('+5 GP'), '[情境 16] 積分面板應顯示被吞噬天使的實際 +5 GP 得分');
+                assert(!combinedHist.includes('0齒'), '[情境 16] 積分面板不應使用舊單位「0齒」或誤顯示天使 0 分');
+                assert(!miniBarEl.innerHTML.includes('記憶'), '[情境 16] 4P 模式迷你狀態條不應顯示受詛者記憶鎖定進度');
+            } finally {
+                documentMock.querySelectorAll = origQsa16;
+                documentMock.createElement = origCe16;
+            }
+
+            // 4) 天使文案同步（zh-TW / en-US / tutorial_mode.js fallback）
+            const zhAngelRole = windowMock.i18n.locales['zh-TW'].tutorial.role_scoring_angel;
+            const enAngelRole = windowMock.i18n.locales['en-US'].tutorial.role_scoring_angel;
+            const tutSrc = readProjectFile('js/ui/tutorial_mode.js');
+            assert(!zhAngelRole.includes('基礎骨架') && !zhAngelRole.includes('後續版本') && zhAngelRole.includes('守護'), '[情境 16] zh-TW 天使指南應更新為現行機制');
+            assert(!enAngelRole.includes('skeleton') && !enAngelRole.includes('coming soon') && enAngelRole.includes('Guardian'), '[情境 16] en-US 天使指南應更新為 English 現行機制');
+            assert(!tutSrc.includes('基礎骨架') && !tutSrc.includes('暫無專屬主動異能'), '[情境 16] tutorial_mode.js 天使後備文案應移除過期骨架文字');
+
+            // 5) ui_animations.js：EffectQueue 執行完畢清理 pendingTimers，並跟隨 AnimationController 暫停／恢復
+            const fakeQueueTimers = new Map();
+            let fakeSeqId = 1;
+            const animWin = {};
+            animWin.window = animWin;
+            const animCtx = {
+                window: animWin,
+                document: { addEventListener() {}, getElementById: () => null },
+                console,
+                UI_CONFIG: { SEQUENTIAL_EFFECTS: true, EFFECT_INTERVAL_MS: 50 },
+                setTimeout(fn) { const id = fakeSeqId++; fakeQueueTimers.set(id, fn); return id; },
+                clearTimeout(id) { fakeQueueTimers.delete(id); }
+            };
+            animWin.UI_CONFIG = animCtx.UI_CONFIG;
+            vm.createContext(animCtx);
+            vm.runInContext(readProjectFile('js/ui/ui_animations.js'), animCtx);
+            let eqCount = 0;
+            animWin.EffectQueue.enqueue(() => { eqCount++; }, { delayAfter: 50 });
+            animWin.EffectQueue.enqueue(() => { eqCount++; }, { delayAfter: 50 });
+            assert.equal(eqCount, 1, '[情境 16] 第一項特效應立即執行');
+            assert.equal(animWin.AnimationController.pendingTimers.size, 1, '[情境 16] 第一項排程計時器應註冊於 pendingTimers');
+            animWin.AnimationController.pauseAll();
+            assert.equal(animWin.AnimationController.pendingTimers.size, 0, '[情境 16] pauseAll 應同步暫停 EffectQueue 並移除待執行 timerId');
+            animWin.AnimationController.resumeAll();
+            assert.equal(eqCount, 2, '[情境 16] resumeAll 應繼續執行 EffectQueue 剩餘項目');
+            const remainingTimers = Array.from(fakeQueueTimers.values());
+            remainingTimers.forEach(fn => fn());
+            assert.equal(animWin.AnimationController.pendingTimers.size, 0, '[情境 16] EffectQueue 結束後應徹底清空 pendingTimers');
+
+            // 6) ui_hud_fx.js：MajorEventBanner 收錄天使事件
+            assert.equal(windowMock.MajorEventBanner.classifyLogMessage('⛨【天使守護】天使代替時魔承受處決！')?.tag, '天使守護', '[情境 16] MajorEventBanner 應收錄天使守護戰報');
+            assert.equal(windowMock.MajorEventBanner.classifyLogMessage('✦【天使覺醒】天使覺醒成為秒針能力！')?.tag, '天使覺醒', '[情境 16] MajorEventBanner 應收錄天使覺醒戰報');
+            assert.equal(windowMock.MajorEventBanner.classifyLogMessage('✦【天使飛翔】天使移動至安全格！')?.tag, '天使飛翔', '[情境 16] MajorEventBanner 應收錄天使飛翔戰報');
+
+            // 7) ui_panel_discard.js：矩陣 subTag 防 XSS 轉義
+            const matrixGridMock = { innerHTML: '', appendChild(ch) { this.innerHTML += ch.innerHTML || ''; } };
+            const origGetId16 = documentMock.getElementById;
+            const origCe16b = documentMock.createElement;
+            documentMock.getElementById = (id) => (id === 'discard-pile-overlay' ? {} : (id === 'discard-matrix-grid' ? matrixGridMock : null));
+            documentMock.createElement = () => ({ className: '', title: '', innerHTML: '', textContent: '', style: {} });
+            try {
+                ctx.renderDiscardPileModal({
+                    gameMode: '5P',
+                    gameRound: 1,
+                    roundMarker: 1,
+                    players: [{ id: 'P2', name: '<img src=x onerror=1>', roleCard: '時魔', type: '時魔' }],
+                    minuteDiscard: [{ playerId: 'P2', playerName: '<img src=x onerror=1>', roleType: '時魔', card: { value: 15, gear: 0.5 }, roundMarker: 1 }],
+                    currentMinuteChoices: []
+                });
+                assert(!matrixGridMock.innerHTML.includes('<img'), '[情境 16] 棄牌矩陣 subTag 不得注入未轉義 HTML');
+                assert(matrixGridMock.innerHTML.includes('&lt;'), '[情境 16] 棄牌矩陣 subTag 應正確轉義特殊字元');
+            } finally {
+                documentMock.getElementById = origGetId16;
+                documentMock.createElement = origCe16b;
+            }
+
+            // 8) classic.html 雙入口元件補齊檢查
+            const classicHtml = readProjectFile('classic.html');
+            ['sin-discard-overlay', 'one-sixty-status-pill', 'second-hand-swap-inline-btn', 'export-save-code-btn', 'import-save-code-btn'].forEach(reqId => {
+                assert(classicHtml.includes(`id="${reqId}"`), `[情境 16] classic.html 應包含 #${reqId}`);
+            });
+        }
     }
 
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;

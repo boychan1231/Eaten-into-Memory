@@ -6,10 +6,13 @@ let lastPlayerStats = {};
 let lastStatsGameRound = null;
 
 const lastSpawnOffsets = new Map(); // 記錄各目標最近一次浮字時間與垂直/水平偏移，防止短時間內同一目標的文字重疊
+let screenShakeTimer = null;
+const cardShakeTimers = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
 
 function resetPlayerStatsTracking() {
     lastPlayerStats = {};
     lastStatsGameRound = null;
+    lastSpawnOffsets.clear();
 }
 
 function processFloatingText(gameState) {
@@ -206,19 +209,27 @@ function triggerFloat(playerId, text, color, type, diff) {
         cardEl = document.querySelector('.human-top-bar') || document.getElementById('human-player-area');
         if (!targetEl) targetEl = cardEl;
     } else {
-        cardEl = document.querySelector(`.player-card[data-id="${playerId}"]`);
+        const cards = (typeof document.querySelectorAll === 'function')
+            ? document.querySelectorAll('.player-card')
+            : [];
+        cardEl = Array.from(cards).find(el => ((el.dataset ? el.dataset.id : el.getAttribute?.('data-id')) === String(playerId))) || null;
         targetEl = cardEl;
     }
 
     // 受到懲罰／扣除齒輪或護盾時觸發卡片受擊震動動態與音效
     if (isDamageHit) {
-        if (cardEl) {
+        if (cardEl && cardEl.classList) {
+            if (cardShakeTimers && cardShakeTimers.has(cardEl)) {
+                clearTimeout(cardShakeTimers.get(cardEl));
+            }
             cardEl.classList.remove('card-damage-shake');
             void cardEl.offsetWidth; // 強制重排以重啟動畫
             cardEl.classList.add('card-damage-shake');
-            setTimeout(() => {
-                if (cardEl) cardEl.classList.remove('card-damage-shake');
+            const tid = setTimeout(() => {
+                if (cardShakeTimers) cardShakeTimers.delete(cardEl);
+                if (cardEl && cardEl.classList) cardEl.classList.remove('card-damage-shake');
             }, 450);
+            if (cardShakeTimers) cardShakeTimers.set(cardEl, tid);
         }
 
         // 當玩家1齒輪 (GP) 被扣減時，觸發畫面晃動特效
@@ -240,11 +251,16 @@ function triggerFloat(playerId, text, color, type, diff) {
 function triggerScreenShake() {
     if (window.UI_CONFIG && (window.UI_CONFIG.SCREEN_SHAKE === false || window.UI_CONFIG.REDUCED_MOTION === true)) return;
     const body = document.body;
-    if (!body) return;
+    if (!body || !body.classList) return;
+    if (screenShakeTimer !== null) {
+        clearTimeout(screenShakeTimer);
+        screenShakeTimer = null;
+    }
     body.classList.remove('screen-damage-shake');
     void body.offsetWidth; // 強制重排以重新觸發動畫
     body.classList.add('screen-damage-shake');
-    setTimeout(() => {
+    screenShakeTimer = setTimeout(() => {
+        screenShakeTimer = null;
         body.classList.remove('screen-damage-shake');
     }, 450);
 }
@@ -416,10 +432,19 @@ const MajorEventBanner = (() => {
         if (msg.includes('【死亡時刻】')) {
             return { level: 'rule', icon: 'hourglass_disabled', tag: '死亡時刻', text: cleanDisplayText(msg) };
         }
+        if (msg.includes('【天使飛翔】')) {
+            return { level: 'rule', icon: 'flight', tag: '天使飛翔', text: cleanDisplayText(msg) };
+        }
+        if (msg.includes('【天使暗標】')) {
+            return { level: 'rule', icon: 'visibility_off', tag: '天使暗標', text: cleanDisplayText(msg) };
+        }
 
-        // 3. 覺醒金 (gold)：進化成功、完全狩獵、受詛者任務達成、落後追趕
+        // 3. 覺醒金 (gold)：進化成功、天使覺醒、完全狩獵、受詛者任務達成、落後追趕
         if (msg.includes('【進化成功】')) {
             return { level: 'gold', icon: 'auto_awesome', tag: '進化覺醒', text: cleanDisplayText(msg) };
+        }
+        if (msg.includes('【天使覺醒】')) {
+            return { level: 'gold', icon: 'auto_awesome', tag: '天使覺醒', text: cleanDisplayText(msg) };
         }
         if (msg.includes('完全狩獵')) {
             return { level: 'gold', icon: 'military_tech', tag: '完全狩獵', text: cleanDisplayText(msg) };
@@ -431,9 +456,12 @@ const MajorEventBanner = (() => {
             return { level: 'gold', icon: 'trending_up', tag: '落後追趕', text: cleanDisplayText(msg) };
         }
 
-        // 4. 守護青 (shield)：受詛者保護、幼體 MP 抵擋、護盾抵消懲罰、受詛者補盾
+        // 4. 守護青 (shield)：受詛者保護、天使守護、幼體 MP 抵擋、護盾抵消懲罰、受詛者補盾
         if (msg.includes('【受詛者保護】')) {
             return { level: 'shield', icon: 'shield', tag: '護盾守護', text: cleanDisplayText(msg) };
+        }
+        if (msg.includes('【天使守護】')) {
+            return { level: 'shield', icon: 'shield', tag: '天使守護', text: cleanDisplayText(msg) };
         }
         if (msg.includes('【幼體防禦】')) {
             return { level: 'shield', icon: 'security', tag: 'MP 抵擋', text: cleanDisplayText(msg) };
