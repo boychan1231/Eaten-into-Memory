@@ -1802,6 +1802,136 @@ export function stage6UiModulesSmokeTest() {
                 assert(classicHtml.includes(`id="${reqId}"`), `[情境 16] classic.html 應包含 #${reqId}`);
             });
         }
+
+        // 情境 17：#deck-info 小時牌庫公開統計彈窗與雙入口綁定回歸測試
+        {
+            const hdOverlay = { classList: { contains: () => true, add() {}, remove() {} }, addEventListener() {} };
+            const hdRemBadge = { textContent: '' };
+            const hdLockBadge = { textContent: '', style: { display: '' } };
+            const hdEraSummary = { innerHTML: '' };
+            const hdGrid = { innerHTML: '' };
+            const origGetId17 = documentMock.getElementById;
+            documentMock.getElementById = (id) => {
+                if (id === 'hour-deck-overlay') return hdOverlay;
+                if (id === 'hour-deck-remaining-badge') return hdRemBadge;
+                if (id === 'hour-deck-locked-badge') return hdLockBadge;
+                if (id === 'hour-deck-era-summary') return hdEraSummary;
+                if (id === 'hour-deck-spot-grid') return hdGrid;
+                return origGetId17(id);
+            };
+            try {
+                // 1) 本機 5P：僅顯示公開剩餘與鐘面鎖定狀態，嚴格不得洩漏牌庫內未翻出珍貴卡的 ★
+                const clockFace5P = Array.from({ length: 12 }, (_, idx) => ({
+                    position: idx + 1,
+                    cards: idx + 1 === 3 ? [{ number: 3, ageGroup: '少年', isPrecious: true, isLocked: true }] : []
+                }));
+                ctx.renderHourDeckModal({
+                    gameMode: '5P',
+                    isOnlineMatch: false,
+                    clockFace: clockFace5P,
+                    hourDeck: [{ number: 5, ageGroup: '幼年', isPrecious: true }]
+                });
+                assert(hdRemBadge.textContent.includes('1 / 36'), '[情境 17] 5P 模式應顯示 1 / 36 張');
+                assert(hdLockBadge.textContent.includes('1 / 12'), '[情境 17] 5P 模式應顯示 1 / 12 已鎖定珍貴卡');
+                assert(hdEraSummary.innerHTML.includes('幼年: 1') || hdEraSummary.innerHTML.includes('Youth'), '[情境 17] 時代摘要應正確計數剩餘幼年卡');
+                const spot5CardHtml = hdGrid.innerHTML.split('hour-deck-spot-card').find(seg => seg.includes('>5<')) || '';
+                assert(!spot5CardHtml.includes('★'), '[情境 17] 不得洩漏牌庫內未翻出珍貴卡（刻度 5 不得出現 ★）');
+
+                // 2) 線上模式使用 hourDeckRemainingAges
+                ctx.renderHourDeckModal({
+                    gameMode: '5P_ANGEL',
+                    isOnlineMatch: true,
+                    clockFace: clockFace5P,
+                    hourDeck: [{}, {}],
+                    hourDeckRemainingAges: { 1: ['幼年'], 12: ['死亡'] }
+                });
+                assert(hdRemBadge.textContent.includes('2 / 36'), '[情境 17] 線上 5P_ANGEL 模式應依 hourDeckCount 顯示 2 / 36');
+                assert(hdEraSummary.innerHTML.includes('死亡: 1'), '[情境 17] 線上模式應依 hourDeckRemainingAges 計數死亡卡');
+
+                // 3) 3P 24 張模式：隱藏珍貴鎖定徽章且顯示各刻度剩餘張數
+                ctx.renderHourDeckModal({
+                    gameMode: '3P',
+                    isOnlineMatch: false,
+                    clockFace: Array.from({ length: 12 }, (_, idx) => ({ position: idx + 1, cards: [] })),
+                    hourDeck: [{ number: 2 }, { number: 2 }]
+                });
+                assert.equal(hdLockBadge.style.display, 'none', '[情境 17] 3P 模式應隱藏珍貴鎖定進度徽章');
+                assert(hdGrid.innerHTML.includes('2 / 2'), '[情境 17] 3P 本機模式應顯示各刻度餘 2 / 2 張');
+            } finally {
+                documentMock.getElementById = origGetId17;
+            }
+
+            // 4) ui.js 點擊 #deck-info 開啟 #hour-deck-overlay 與關閉鈕測試
+            const deckListeners = {};
+            const closeListeners = {};
+            const deckElMock = { addEventListener(ev, fn) { deckListeners[ev] = fn; } };
+            const closeElMock = { addEventListener(ev, fn) { closeListeners[ev] = fn; } };
+            const modalOverlayMock = { addEventListener() {} };
+            let openedModal = null;
+            let closedModal = null;
+            let renderedModalCount = 0;
+            const dDoc = {
+                addEventListener(ev, fn) { if (ev === 'DOMContentLoaded') this._ready = fn; },
+                getElementById(id) {
+                    if (id === 'deck-info') return deckElMock;
+                    if (id === 'hour-deck-overlay') return modalOverlayMock;
+                    if (id === 'hour-deck-close-btn') return closeElMock;
+                    return null;
+                },
+                querySelector: () => null,
+                querySelectorAll: () => [],
+                body: { classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {} }
+            };
+            const dWin = {
+                document: dDoc,
+                GAME_CONFIG: { gameMode: '5P', enableAbilities: true },
+                UI_CONFIG: {},
+                globalGameState: { gameMode: '5P', clockFace: [], hourDeck: [] },
+                appLogger: { log() {}, warn() {}, error() {}, setUiSink() {}, logToConsole() {} },
+                openModal(ov) { openedModal = ov; },
+                closeModal(ov) { closedModal = ov; },
+                renderHourDeckModal() { renderedModalCount++; },
+                setupTabNavigation() {},
+                bindNextStepButton() {},
+                bindSelectionButtons() {}
+            };
+            dWin.window = dWin;
+            const dCtx = {
+                window: dWin,
+                document: dDoc,
+                console, setTimeout, clearTimeout, setInterval, clearInterval,
+                localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+                appLogger: dWin.appLogger,
+                uiState: {},
+                GAME_CONFIG: dWin.GAME_CONFIG,
+                UI_CONFIG: dWin.UI_CONFIG,
+                globalGameState: dWin.globalGameState,
+                openModal: dWin.openModal,
+                closeModal: dWin.closeModal,
+                renderHourDeckModal: dWin.renderHourDeckModal,
+                setupTabNavigation() {},
+                bindNextStepButton() {},
+                bindSelectionButtons() {}
+            };
+            vm.createContext(dCtx);
+            vm.runInContext(readProjectFile('js/ui/ui.js'), dCtx);
+            try { dDoc._ready(); } catch (_) {}
+            assert.equal(typeof deckListeners.click, 'function', '[情境 17] ui.js 應為 #deck-info 綁定 click 事件');
+            deckListeners.click();
+            assert.equal(renderedModalCount, 1, '[情境 17] 點擊 #deck-info 應渲染小時牌庫公開統計');
+            assert.equal(openedModal, modalOverlayMock, '[情境 17] 點擊 #deck-info 應開啟 #hour-deck-overlay');
+            closeListeners.click();
+            assert.equal(closedModal, modalOverlayMock, '[情境 17] 點擊關閉鈕應關閉 #hour-deck-overlay');
+
+            // 5) index.html 與 classic.html 雙入口結構一致性檢查
+            for (const htmlFile of ['index.html', 'classic.html']) {
+                const html = readProjectFile(htmlFile);
+                assert(html.includes('id="hour-deck-overlay"'), `[情境 17] ${htmlFile} 應包含 #hour-deck-overlay`);
+                assert(html.includes('id="hour-deck-close-btn"'), `[情境 17] ${htmlFile} 應包含 #hour-deck-close-btn`);
+                const deckMatch = html.match(/<div\s+id="deck-info"[^>]*>/);
+                assert(deckMatch && !deckMatch[0].includes('no-click') && deckMatch[0].includes('is-clickable'), `[情境 17] ${htmlFile} 的 #deck-info 應移除 no-click 並標記 is-clickable`);
+            }
+        }
     }
 
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;

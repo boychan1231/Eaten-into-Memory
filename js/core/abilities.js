@@ -190,6 +190,7 @@ function attemptRoleUpgrade(player, gameState) {
 
     // 1. 基本資格檢查
     if (!player || player.isEjected) return false;
+    if (player.hasEvolvedThisGame) return false;
     const isYoung = (typeof isYoungTimeDemon === 'function')
         ? isYoungTimeDemon(player)
         : (player.type === '時魔' && String(player.roleCard || '').includes('幼'));

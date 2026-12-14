@@ -351,6 +351,24 @@ export async function stage8VictoryAccountingTest() {
         blockedByAngelFirst.waitingAngelHumanBidFirst = true;
         ctx.startRound(blockedByAngelFirst);
         assert.equal(blockedByAngelFirst.hourDeck.length, beforeAngelDeckLen, 'waitingAngelHumanBidFirst=true 時 startRound 不得抽牌推進');
+
+        // 13. 已進化時魔單局及跨局不可再次進化或更換進化方向（含 hasEvolvedThisGame 雙重守衛）
+        const noReEvolveGs = createGame('5P', 20261220);
+        const evolvedDemon = noReEvolveGs.players.find(p => p.id === 'SM_1');
+        evolvedDemon.roleCard = '時針';
+        evolvedDemon.name = '時魔 1 (時針)';
+        evolvedDemon.hasEvolvedThisGame = true;
+        evolvedDemon.targetRoleName = '分針';
+        evolvedDemon.hourCards = [
+            { number: 1, ageGroup: '幼年', isPrecious: true },
+            { number: 6, ageGroup: '少年', isPrecious: true },
+            { number: 10, ageGroup: '中年', isPrecious: true }
+        ];
+        assert.equal(ctx.attemptRoleUpgrade(evolvedDemon, noReEvolveGs), false, '已進化時魔湊齊新條件時不得再次進化或更換方向');
+        assert.equal(evolvedDemon.roleCard, '時針', '已進化時魔的 roleCard 不得被改寫');
+
+        evolvedDemon.roleCard = '時魔幼體 1';
+        assert.equal(ctx.attemptRoleUpgrade(evolvedDemon, noReEvolveGs), false, '即使 roleCard 異常殘留幼體字樣，hasEvolvedThisGame=true 仍必須攔截二次進化');
     }
 
     return '積分平手、4P／5P／5P_ANGEL 陣營與天使積分結算、純競標單局提早結算、3P 全員被吞噬、線上視野快照／異能階段／斷線防死鎖與 GAME_OVER 判定通過';

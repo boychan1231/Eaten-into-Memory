@@ -113,6 +113,19 @@
                 retrieve_badge: '↩ 收回',
                 hand_count_tag: '手牌'
             },
+            hour_deck: {
+                modal_title: '小時牌庫公開統計',
+                tooltip: '點擊查看小時牌庫公開統計',
+                remaining_badge: '牌庫剩餘 {rem} / {total} 張',
+                locked_badge: '已鎖定珍貴卡 {locked} / 12',
+                privacy_note: '僅顯示牌庫剩餘與鐘面公開分佈，不揭露牌庫順序、頂牌或未翻出珍貴卡。',
+                not_started: '尚未開始對局，開局後可檢視小時牌庫分佈。',
+                in_deck: '庫',
+                drawn: '已出',
+                locked_tag: '★鎖定',
+                on_clock: '鐘面 {count} 張',
+                copies_left: '牌庫餘 {rem} / 2'
+            },
             labels: {
                 you_are: '您是：',
                 you_tag: '★我',

@@ -4099,3 +4099,190 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
 .sin-discard-max-btn {
     background: #d63031;
 }
+
+/* 小時牌庫公開統計彈窗與可點擊膠囊 */
+#deck-info.is-clickable {
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#deck-info.is-clickable:hover,
+#deck-info.is-clickable:focus-visible {
+    border-color: rgba(255, 210, 127, 0.6);
+    box-shadow: 0 0 14px rgba(255, 210, 127, 0.25);
+    outline: none;
+}
+
+.modal.hour-deck-modal {
+    display: flex;
+    flex-direction: column;
+    width: min(660px, var(--modal-avail-w, 94vw));
+    max-width: min(660px, var(--modal-avail-w, 94vw));
+    max-height: min(84dvh, var(--modal-avail-h, 84dvh));
+    overflow: hidden;
+}
+
+.modal-title-hour-deck {
+    flex: 0 0 auto;
+    color: #ffd27f;
+}
+
+.hour-deck-meta-bar {
+    flex: 0 0 auto;
+}
+
+.hour-deck-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.hour-deck-era-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+}
+
+.hour-deck-era-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #e8ecf8;
+}
+
+.hour-deck-era-chip[data-era="幼年"] {
+    border-color: rgba(74, 222, 128, 0.5);
+    color: #86efac;
+}
+
+.hour-deck-era-chip[data-era="少年"] {
+    border-color: rgba(56, 189, 248, 0.5);
+    color: #7dd3fc;
+}
+
+.hour-deck-era-chip[data-era="青年"] {
+    border-color: rgba(251, 191, 36, 0.5);
+    color: #fde68a;
+}
+
+.hour-deck-era-chip[data-era="中年"] {
+    border-color: rgba(192, 132, 252, 0.5);
+    color: #d8b4fe;
+}
+
+.hour-deck-era-chip[data-era="死亡"] {
+    border-color: rgba(244, 63, 94, 0.55);
+    color: #fda4af;
+}
+
+.hour-deck-spot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    gap: 8px;
+}
+
+.hour-deck-spot-card {
+    background: rgba(12, 16, 28, 0.82);
+    border: 1px solid rgba(255, 210, 127, 0.2);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.hour-deck-spot-card.is-locked-spot {
+    border-color: rgba(56, 189, 248, 0.55);
+    box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.12);
+}
+
+.hour-deck-spot-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+}
+
+.hour-deck-spot-num {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #ffd27f;
+}
+
+.hour-deck-spot-lock {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(14, 165, 233, 0.22);
+    border: 1px solid rgba(125, 211, 252, 0.55);
+    color: #7dd3fc;
+}
+
+.hour-deck-spot-eras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.hour-deck-era-pill {
+    font-size: 0.74rem;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-weight: 600;
+}
+
+.hour-deck-era-pill.is-remaining {
+    background: rgba(255, 210, 127, 0.14);
+    border: 1px solid rgba(255, 210, 127, 0.42);
+    color: #ffeaa7;
+}
+
+.hour-deck-era-pill.is-drawn {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #7f8ca6;
+    text-decoration: line-through;
+}
+
+.hour-deck-spot-clock {
+    font-size: 0.74rem;
+    color: #a5b4fc;
+}
+
+.hour-deck-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: #9aa5be;
+    padding: 18px 8px;
+    font-size: 0.9rem;
+}
+
+.hour-deck-note {
+    font-size: 0.78rem;
+    color: #9aa5be;
+    text-align: center;
+    padding: 4px 4px 2px;
+}
+
+@media (max-width: 600px), (max-height: 520px) {
+    .hour-deck-spot-grid {
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+        gap: 6px;
+    }
+
+    .hour-deck-spot-card {
+        padding: 6px 8px;
+    }
+}

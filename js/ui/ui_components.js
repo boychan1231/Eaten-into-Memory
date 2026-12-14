@@ -446,6 +446,181 @@ function renderTopInfo(gameState) {
     // ✅ 新增：更新中間的「遊戲輪次」數值
     const gameRoundEl = document.getElementById('game-round-num');
     if (gameRoundEl) gameRoundEl.textContent = gameState.gameRound;
+
+    const hourDeckOverlay = document.getElementById('hour-deck-overlay');
+    if (hourDeckOverlay && hourDeckOverlay.classList && !hourDeckOverlay.classList.contains('hidden')) {
+        renderHourDeckModal(gameState);
+    }
+}
+
+const DEFAULT_HOUR_NUMBER_SLOTS = {
+    1: ['幼年', '少年', '青年'],
+    2: ['幼年', '少年', '中年'],
+    3: ['幼年', '少年', '中年'],
+    4: ['幼年', '青年', '中年'],
+    5: ['幼年', '青年', '中年'],
+    6: ['少年', '青年', '中年'],
+    7: ['少年', '青年', '中年'],
+    8: ['少年', '青年', '中年'],
+    9: ['少年', '青年', '中年'],
+    10: ['少年', '青年', '中年'],
+    11: ['少年', '青年', '中年'],
+    12: ['少年', '青年', '死亡']
+};
+
+function renderHourDeckModal(gameState) {
+    const overlay = document.getElementById('hour-deck-overlay');
+    if (!overlay) return;
+
+    const escDeck = (v) => (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
+        ? window.escapeHtml(v)
+        : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const t = (key, params) => (window.i18n ? window.i18n.t(key, params) : null);
+    const getAgeLabel = (age) => (window.i18n && typeof window.i18n.getAgeGroupName === 'function')
+        ? window.i18n.getAgeGroupName(age)
+        : age;
+
+    const remBadge = document.getElementById('hour-deck-remaining-badge');
+    const lockBadge = document.getElementById('hour-deck-locked-badge');
+    const eraSummaryEl = document.getElementById('hour-deck-era-summary');
+    const gridEl = document.getElementById('hour-deck-spot-grid');
+
+    if (!gameState || !Array.isArray(gameState.clockFace)) {
+        if (remBadge) remBadge.textContent = t('ui.hour_deck.remaining_badge', { rem: '--', total: '--' }) || '牌庫剩餘 -- 張';
+        if (lockBadge) {
+            lockBadge.textContent = t('ui.hour_deck.locked_badge', { locked: 0 }) || '已鎖定珍貴卡 0 / 12';
+            lockBadge.style.display = 'none';
+        }
+        if (eraSummaryEl) eraSummaryEl.innerHTML = '';
+        if (gridEl) {
+            const emptyMsg = t('ui.hour_deck.not_started') || '尚未開始對局，開局後可檢視小時牌庫分佈。';
+            gridEl.innerHTML = `<div class="hour-deck-empty">${escDeck(emptyMsg)}</div>`;
+        }
+        return;
+    }
+
+    const mode = gameState.gameMode || '5P';
+    const isEraMode = (mode === '4P' || mode === '5P' || mode === '5P_ANGEL');
+    const totalCards = isEraMode ? 36 : 24;
+    const hourDeck = Array.isArray(gameState.hourDeck) ? gameState.hourDeck : [];
+    const remainingTotal = hourDeck.length;
+
+    let lockedTotal = 0;
+    gameState.clockFace.forEach(spot => {
+        if (spot && Array.isArray(spot.cards)) {
+            lockedTotal += spot.cards.filter(c => c && c.isPrecious && c.isLocked).length;
+        }
+    });
+
+    if (remBadge) {
+        remBadge.textContent = t('ui.hour_deck.remaining_badge', { rem: remainingTotal, total: totalCards })
+            || `牌庫剩餘 ${remainingTotal} / ${totalCards} 張`;
+    }
+    if (lockBadge) {
+        const showLockedBadge = isEraMode && mode !== '4P';
+        lockBadge.style.display = showLockedBadge ? '' : 'none';
+        if (showLockedBadge) {
+            lockBadge.textContent = t('ui.hour_deck.locked_badge', { locked: lockedTotal })
+                || `已鎖定珍貴卡 ${lockedTotal} / 12`;
+        }
+    }
+
+    if (isEraMode) {
+        const slots = (typeof window !== 'undefined' && window.HOUR_PER_NUMBER_SLOTS) || DEFAULT_HOUR_NUMBER_SLOTS;
+        const eraOrder = ['幼年', '少年', '青年', '中年', '死亡'];
+        const eraCounts = { '幼年': 0, '少年': 0, '青年': 0, '中年': 0, '死亡': 0 };
+        const inDeckTag = t('ui.hour_deck.in_deck') || '庫';
+        const drawnTag = t('ui.hour_deck.drawn') || '已出';
+        const lockedTag = t('ui.hour_deck.locked_tag') || '★鎖定';
+        const gridCardsHtml = [];
+
+        for (let pos = 1; pos <= 12; pos++) {
+            const spot = gameState.clockFace.find(s => s && s.position === pos) || { position: pos, cards: [] };
+            const onClockCount = Array.isArray(spot.cards) ? spot.cards.length : 0;
+            const hasLockedPrecious = Boolean(Array.isArray(spot.cards) && spot.cards.some(c => c && c.isPrecious && c.isLocked));
+
+            let dotStates = null;
+            if (typeof window !== 'undefined' && typeof window.getClockSpotEraDotsState === 'function') {
+                dotStates = window.getClockSpotEraDotsState(gameState, pos);
+            }
+            if (!Array.isArray(dotStates) || dotStates.length === 0) {
+                const eras = slots[pos] || ['幼年', '少年', '青年'];
+                const serverRem = gameState.hourDeckRemainingAges && Array.isArray(gameState.hourDeckRemainingAges[pos])
+                    ? new Set(gameState.hourDeckRemainingAges[pos])
+                    : null;
+                dotStates = eras.map(ageGroup => {
+                    const isRemaining = serverRem
+                        ? serverRem.has(ageGroup)
+                        : hourDeck.some(c => c && c.number === pos && c.ageGroup === ageGroup);
+                    return { ageGroup, isRemaining, isLit: !isRemaining };
+                });
+            }
+
+            const pillsHtml = dotStates.map(dot => {
+                if (dot.isRemaining && eraCounts[dot.ageGroup] !== undefined) {
+                    eraCounts[dot.ageGroup]++;
+                }
+                const eraName = getAgeLabel(dot.ageGroup);
+                const stateCls = dot.isRemaining ? 'is-remaining' : 'is-drawn';
+                const stateLabel = dot.isRemaining ? inDeckTag : drawnTag;
+                return `<span class="hour-deck-era-pill ${stateCls}">${escDeck(eraName)} · ${escDeck(stateLabel)}</span>`;
+            }).join('');
+
+            const onClockText = onClockCount > 0
+                ? (t('ui.hour_deck.on_clock', { count: onClockCount }) || `鐘面 ${onClockCount} 張`)
+                : '';
+
+            gridCardsHtml.push(`
+                <div class="hour-deck-spot-card ${hasLockedPrecious ? 'is-locked-spot' : ''}">
+                    <div class="hour-deck-spot-head">
+                        <span class="hour-deck-spot-num">${pos}</span>
+                        ${hasLockedPrecious ? `<span class="hour-deck-spot-lock">${escDeck(lockedTag)}</span>` : ''}
+                    </div>
+                    <div class="hour-deck-spot-eras">${pillsHtml}</div>
+                    ${onClockText ? `<div class="hour-deck-spot-clock">${escDeck(onClockText)}</div>` : ''}
+                </div>
+            `);
+        }
+
+        if (eraSummaryEl) {
+            eraSummaryEl.innerHTML = eraOrder.map(age => {
+                const label = getAgeLabel(age);
+                return `<span class="hour-deck-era-chip" data-era="${escDeck(age)}">${escDeck(label)}: ${eraCounts[age]}</span>`;
+            }).join('');
+        }
+        if (gridEl) {
+            gridEl.innerHTML = gridCardsHtml.join('');
+        }
+        return;
+    }
+
+    // 3P / 純競標（24 張，1～12 各 2 張；不窺視線上佔位牌陣列的頂牌）
+    if (eraSummaryEl) eraSummaryEl.innerHTML = '';
+    const hasCompleteLocalNumbers = !gameState.isOnlineMatch && hourDeck.every(c => c && typeof c.number === 'number');
+    const gridCardsHtml = [];
+    for (let pos = 1; pos <= 12; pos++) {
+        const spot = gameState.clockFace.find(s => s && s.position === pos) || { position: pos, cards: [] };
+        const onClockCount = Array.isArray(spot.cards) ? spot.cards.length : 0;
+        const onClockText = t('ui.hour_deck.on_clock', { count: onClockCount }) || `鐘面 ${onClockCount} 張`;
+        let remPillHtml = '';
+        if (hasCompleteLocalNumbers) {
+            const remCopies = hourDeck.filter(c => c.number === pos).length;
+            const copiesText = t('ui.hour_deck.copies_left', { rem: remCopies }) || `牌庫餘 ${remCopies} / 2`;
+            remPillHtml = `<div class="hour-deck-spot-eras"><span class="hour-deck-era-pill ${remCopies > 0 ? 'is-remaining' : 'is-drawn'}">${escDeck(copiesText)}</span></div>`;
+        }
+        gridCardsHtml.push(`
+            <div class="hour-deck-spot-card">
+                <div class="hour-deck-spot-head">
+                    <span class="hour-deck-spot-num">${pos}</span>
+                </div>
+                ${remPillHtml}
+                <div class="hour-deck-spot-clock">${escDeck(onClockText)}</div>
+            </div>
+        `);
+    }
+    if (gridEl) {
+        gridEl.innerHTML = gridCardsHtml.join('');
+    }
 }
 
 // --- 初始化本回合行動序列與流程提示收合功能 ---
@@ -1185,4 +1360,5 @@ if (typeof window !== 'undefined') {
     window.createGearChainHtml = createGearChainHtml;
     window.createManaGaugeHtml = createManaGaugeHtml;
     window.renderAIPlayers = renderAIPlayers;
+    window.renderHourDeckModal = renderHourDeckModal;
 }

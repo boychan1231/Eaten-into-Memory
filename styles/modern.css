@@ -195,6 +195,16 @@ header {
     max-width: 100% !important;
     box-sizing: border-box !important;
 }
+#deck-info.hud-top-status-pill.is-clickable {
+    cursor: pointer !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+#deck-info.hud-top-status-pill.is-clickable:hover,
+#deck-info.hud-top-status-pill.is-clickable:focus-visible {
+    border-color: rgba(255, 210, 127, 0.58) !important;
+    box-shadow: 0 6px 24px rgba(255, 210, 127, 0.22) !important;
+    outline: none;
+}
 .hud-stat-item {
     display: inline-flex !important;
     align-items: center !important;

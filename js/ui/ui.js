@@ -1114,6 +1114,55 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // 小時牌庫公開統計彈窗控制
+    const deckInfoBtn = document.getElementById('deck-info');
+    const hourDeckOverlay = document.getElementById('hour-deck-overlay');
+    const hourDeckCloseBtn = document.getElementById('hour-deck-close-btn');
+
+    if (deckInfoBtn && hourDeckOverlay) {
+        const openHourDeckModal = () => {
+            if (window.gameAudio) window.gameAudio.playClick();
+            const currentGs = (typeof window !== 'undefined' && window.globalGameState) || (typeof globalGameState !== 'undefined' ? globalGameState : null);
+            const renderHourDeckFn = (typeof renderHourDeckModal === 'function')
+                ? renderHourDeckModal
+                : (typeof window !== 'undefined' ? window.renderHourDeckModal : null);
+            if (typeof renderHourDeckFn === 'function') {
+                renderHourDeckFn(currentGs);
+            }
+            openModal(hourDeckOverlay, hourDeckCloseBtn || undefined);
+        };
+        deckInfoBtn.addEventListener('click', openHourDeckModal);
+        deckInfoBtn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openHourDeckModal();
+            }
+        });
+    }
+
+    if (hourDeckCloseBtn && hourDeckOverlay) {
+        hourDeckCloseBtn.addEventListener('click', () => {
+            if (window.gameAudio) window.gameAudio.playClick();
+            closeModal(hourDeckOverlay);
+        });
+        hourDeckCloseBtn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                if (window.gameAudio) window.gameAudio.playClick();
+                closeModal(hourDeckOverlay);
+            }
+        });
+    }
+
+    if (hourDeckOverlay) {
+        hourDeckOverlay.addEventListener('click', (e) => {
+            if (e.target === hourDeckOverlay) {
+                if (window.gameAudio) window.gameAudio.playClick();
+                closeModal(hourDeckOverlay);
+            }
+        });
+    }
+
     // 出牌記錄彈窗標籤頁切換 (各角色歷程 / 依回合記錄 / 數字盤)
     const switchDiscardTab = (activeTab) => {
         if (window.gameAudio) window.gameAudio.playClick();

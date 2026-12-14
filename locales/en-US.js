@@ -113,6 +113,19 @@
                 retrieve_badge: '↩ Retrieve',
                 hand_count_tag: 'Hand'
             },
+            hour_deck: {
+                modal_title: 'Hour Deck Public Breakdown',
+                tooltip: 'Click to view public Hour Deck breakdown',
+                remaining_badge: 'Deck Remaining {rem} / {total}',
+                locked_badge: 'Locked Precious {locked} / 12',
+                privacy_note: 'Shows only public deck remaining & clock counts; deck order, top card, and unrevealed precious cards stay hidden.',
+                not_started: 'No active match yet. Start a game to inspect the Hour Deck breakdown.',
+                in_deck: 'Deck',
+                drawn: 'Out',
+                locked_tag: '★Locked',
+                on_clock: 'Clock: {count}',
+                copies_left: 'Deck: {rem} / 2'
+            },
             labels: {
                 you_are: 'You are: ',
                 you_tag: '★Me',

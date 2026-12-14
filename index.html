@@ -192,7 +192,7 @@
 				</button>
 			</div>
 
-			<div id="deck-info" class="hud-top-status-pill no-click">
+			<div id="deck-info" class="hud-top-status-pill is-clickable" role="button" tabindex="0" title="點擊查看小時牌庫公開統計" aria-label="查看小時牌庫公開統計">
 				<div class="hud-stat-item" id="hud-mode-badge-wrap">
 					<span class="hud-mode-badge" id="hud-mode-badge">5P</span>
 				</div>
@@ -1413,6 +1413,23 @@
 					</div>
 					<div id="discard-tab-matrix" class="discard-tab-content">
 						<div id="discard-matrix-grid" class="discard-matrix-grid"></div>
+					</div>
+				</div>
+			</div>
+
+			<!-- 小時牌庫公開統計彈窗 Hour Deck Public Breakdown Modal -->
+			<div id="hour-deck-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="hour-deck-modal-title">
+				<div class="modal hour-deck-modal">
+					<span id="hour-deck-close-btn" class="modal-close-btn" role="button" tabindex="0" aria-label="關閉">&times;</span>
+					<h2 id="hour-deck-modal-title" class="modal-title modal-title-hour-deck"><span class="material-symbols-outlined icon-inline">style</span><span data-i18n="ui.hour_deck.modal_title">小時牌庫公開統計</span></h2>
+					<div id="hour-deck-meta-bar" class="discard-pile-meta-bar hour-deck-meta-bar">
+						<span id="hour-deck-remaining-badge" class="discard-meta-chip">牌庫剩餘 -- 張</span>
+						<span id="hour-deck-locked-badge" class="discard-meta-chip">已鎖定珍貴卡 -- / 12</span>
+					</div>
+					<div id="hour-deck-modal-body" class="hour-deck-modal-body">
+						<div id="hour-deck-era-summary" class="hour-deck-era-summary"></div>
+						<div id="hour-deck-spot-grid" class="hour-deck-spot-grid"></div>
+						<div id="hour-deck-note" class="hour-deck-note" data-i18n="ui.hour_deck.privacy_note">僅顯示牌庫剩餘與鐘面公開分佈，不揭露牌庫順序、頂牌或未翻出珍貴卡。</div>
 					</div>
 				</div>
 			</div>

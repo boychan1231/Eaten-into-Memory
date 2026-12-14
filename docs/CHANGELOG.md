@@ -65,6 +65,13 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-14
+- **`feat(abilities,ui,html): 強化單次進化雙重守衛並實作 #deck-info 小時牌庫公開統計彈窗`**
+  - **問題原因**：(1) `abilities.js` `attemptRoleUpgrade()` 雖已改用 `isYoungTimeDemon(player)` 防止進化後再進化，但缺少 `player.hasEvolvedThisGame` 顯式雙重守衛與跨局不可再進化測試；(2) `index.html` 與 `classic.html` 的 `#deck-info` 膠囊標示 `no-click` 且未綁定點擊查看詳情，玩家無法快速彙覽各時代／各刻度公開剩餘統計。
+  - **修改目標**：為 `attemptRoleUpgrade()` 補齊 `hasEvolvedThisGame` 雙重攔截守衛與回歸測試；移除雙入口 `#deck-info` 的 `no-click` 並新增無洩漏的「小時牌庫公開統計」彈窗（`#hour-deck-overlay`），同步補齊中英雙語字典與響應式樣式。
+  - **改動檔案**：`js/core/abilities.js`、`js/ui/ui_components.js`、`js/ui/ui.js`、`js/ui/ui_animations.js`、`index.html`、`classic.html`、`styles/modern.css`、`styles/style_extras.css`、`locales/zh-TW.js`、`locales/en-US.js`、`scripts/checks/stage6_ui.js`、`scripts/checks/stage8_victory_accounting.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. `renderHourDeckModal()` 嚴格遵守資訊隔離原則：4P／5P 僅彙總 `getClockSpotEraDotsState()`／`hourDeckRemainingAges` 公開時代與鐘面鎖定狀態，3P 線上模式絕不窺視含頂牌佔位陣列，不揭露牌庫順序、頂牌或未翻出珍貴卡（`★`）。
+    2. `#hour-deck-overlay` 採頭尾固定、中段 `.hour-deck-modal-body` 單一捲動排版，且雙入口 `index.html`／`classic.html` 結構一致。
 - **`fix(board,ui,locales,classic): 全面修補現代鐘面渲染座標與重複觸發、設定面板大括號錯位、積分天使／4P 顯示、動畫計時器與雙入口一致性`**
   - **問題原因**：(1) `modern_board.js` `drawSpots()` 引用未定義的 `this.cx`／`this.cy`／`this.ringR` 使記憶晶石與 `◈ 記憶鎖定 X/12` 座標成 `NaN` 消失，`PAL` 缺少 `goldBorder`／`cardBorder`，`getSpotScreenRect()` 誤讀 `this.world`，`updatePenaltyBadge()` 於 3P 誤顯「無受罰」，小時卡／小時格同時綁定 `pointertap`／`click`／`pointerup` 造成三連發，且預設尺寸按鈕未夾限及重複綁定 `toggle`；(2) `ui_settings.js` 的語言、分頁、存檔碼、特效預覽、排序與難度監聽器誤巢狀於 `if (speedSlider && speedValDisplay)` 內，音量滑桿缺初始同步、手牌排序缺持久化、自訂字型未清理舊 `FontFace`，且與 `modern_board.js` 重複內嵌 `HIT_SPARK_BASE64`；(3) `ui_panel_score.js` 將被吞噬天使寫死顯示 `0齒` 且 4P 誤顯 `記憶 0/12`；(4) `locales` 與 `tutorial_mode.js` 天使教學文案仍殘留過期骨架說明；(5) `ui_hand_drag.js` 拖放守衛未統一檢查 `hasActivePendingPrompt` 且出牌失敗後未復原 `hasCommitted`；(6) `ui_animations.js` `EffectQueue` 未從 `pendingTimers` 移除已完成計時器亦未跟隨 `pauseAll`/`resumeAll`，`ui_hud_fx.js` 缺防疊清除震動計時器及天使戰報分類；(7) `ui_panels.js` `resetMinuteHistory()` 未清渲染快取，`ui_panel_discard.js` 矩陣 `${subTag}` 缺 XSS 轉義；(8) `classic.html` 缺少 `#sin-discard-overlay`、1↔60 狀態／互換鈕與存檔碼 UI。
   - **修改目標**：修復鐘面消失視覺與 3P 標示／重複點擊、解除設定面板誤巢狀並集中火花素材、對齊積分天使得分與 4P 精簡顯示、更新中英天使指南、補強拖放／動畫／戰報／棄牌面板邊界與安全性，並補齊 `classic.html` 雙入口一致元件與 `stage6_ui.js` `情境 16` 回歸測試。
