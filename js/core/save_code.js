@@ -62,6 +62,7 @@
                     gameState.waitingAngelProtectChoice ||
                     gameState.waitingAngelFlightChoice ||
                     gameState.waitingAngelHumanBidFirst ||
+                    gameState.waitingAngelOpenBidAck ||
                     gameState.isPlayingMinuteClash
                 ));
 
@@ -301,6 +302,8 @@
                     angelFlightTargets: null,
                     angelFlightResolved: false,
                     waitingAngelHumanBidFirst: false,
+                    waitingAngelOpenBidAck: false,
+                    pendingAngelOpenBidResolveChoices: null,
                     angelRevealedBid: null,
                     angelSecretBidThisTurn: false,
                     angelLastPlaceThisTurn: false,

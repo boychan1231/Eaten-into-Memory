@@ -225,6 +225,7 @@ function updateUI(gameState) {
         isHourSelectionActive: isHourSelectionActive,
         isWaitingAbilityChoice: !!gameState.waitingAbilityChoice && gameState.waitingAbilityChoicePlayerId === humanId,
         isWaitingSecondFinalChoice: !!gameState.waitingSecondHandFinalChoice && gameState.waitingSecondHandFinalChoicePlayerId === humanId,
+        isWaitingAngelOpenBidAck: !!gameState.waitingAngelOpenBidAck,
         isPlayingMinuteClash: !!gameState.isPlayingMinuteClash,
         gameEnded: gameState.gameEnded
     };
@@ -247,6 +248,7 @@ function updateUI(gameState) {
     renderHumanPlayerArea(gameState, humanPlayer, flags); // D. 人類操作區 (手牌/數據)
     renderDrawnHourCards(gameState, flags);        // E. 中央小時卡
     renderEvolutionPanel(gameState, humanPlayer);  // F. 進化/能力/任務面板
+    renderAngelOpenBidUI(gameState, humanPlayer, flags); // F-2. 天使明牌展示視窗與常駐標示
     syncDeathSealNotice(gameState);                // G. 12 死亡能力封鎖彈出提示
     if (window.OnlineLobbyClient && typeof window.OnlineLobbyClient.syncEmoteVisibility === 'function') {
         window.OnlineLobbyClient.syncEmoteVisibility(gameState);
@@ -390,7 +392,10 @@ function updateNextStepButton(gameState, flags) {
         return; // 直接返回，不執行下方的 disable 邏輯
     }
 
-    if (gameState.waitingAngelProtectChoice) {
+    if (flags.isWaitingAngelOpenBidAck || gameState.waitingAngelOpenBidAck) {
+        nextStepBtn.disabled = true;
+        nextStepBtn.textContent = (window.i18n ? window.i18n.t('ui.angel_open_bid.title') : null) || '天使明牌';
+    } else if (gameState.waitingAngelProtectChoice) {
         nextStepBtn.disabled = true;
         nextStepBtn.textContent = window.i18n ? window.i18n.t('ui.buttons.wait_angel_protect') : '請選擇是否發動天使守護（1 MP + 扣 1 GP）...';
     } else if (gameState.waitingAngelFlightChoice) {
@@ -1210,6 +1215,20 @@ function renderAIPlayers(gameState, humanId) {
             ? `<span class="opponent-threat-badge" title="受詛者已鎖定珍貴卡">★ ${lockedPreciousCount}/12</span>`
             : '';
 
+        const checkOpenBidVisible = (typeof isAngelOpenBidVisibleInCurrentPhase === 'function')
+            ? isAngelOpenBidVisibleInCurrentPhase
+            : ((typeof window !== 'undefined' && typeof window.isAngelOpenBidVisibleInCurrentPhase === 'function')
+                ? window.isAngelOpenBidVisibleInCurrentPhase
+                : null);
+        const isOpenBidVisible = Boolean(checkOpenBidVisible && checkOpenBidVisible(gameState));
+        const angelSeatBadge = (isOpenBidVisible && gameState.angelRevealedBid && gameState.angelRevealedBid.playerId === player.id)
+            ? `<span class="angel-open-bid-seat-badge">${escapeHtml(
+                (typeof window !== 'undefined' && window.i18n && typeof window.i18n.t === 'function')
+                    ? window.i18n.t('ui.angel_open_bid.badge', { value: gameState.angelRevealedBid.value })
+                    : `明牌 ${gameState.angelRevealedBid.value}`
+            )}</span>`
+            : '';
+
         // 建立卡片內層內容
         const contentDiv = document.createElement('div');
         contentDiv.className = 'player-card-inner';
@@ -1230,6 +1249,7 @@ function renderAIPlayers(gameState, humanId) {
                         ${escapeHtml(player.name)}
                         ${isHuman ? '<span class="player-you-pill">你</span>' : ''}
                         ${sczThreatBadge}
+                        ${angelSeatBadge}
                         ${onlineStatusPill}
                     </h4>
                 </div>
@@ -1356,9 +1376,110 @@ function setupTabNavigation(btnSelector, contentSelector, activeBtnClass, active
     });
 }
 
+function renderAngelOpenBidUI(gameState, humanPlayer, flags) {
+    if (typeof document === 'undefined') return;
+
+    const checkVisible = (typeof isAngelOpenBidVisibleInCurrentPhase === 'function')
+        ? isAngelOpenBidVisibleInCurrentPhase
+        : ((typeof window !== 'undefined' && typeof window.isAngelOpenBidVisibleInCurrentPhase === 'function')
+            ? window.isAngelOpenBidVisibleInCurrentPhase
+            : null);
+
+    const isVisible = checkVisible
+        ? checkVisible(gameState)
+        : Boolean(
+            gameState &&
+            gameState.gameMode === '5P_ANGEL' &&
+            !gameState.gameEnded &&
+            !gameState.angelSecretBidThisTurn &&
+            gameState.angelRevealedBid &&
+            typeof gameState.angelRevealedBid.value === 'number' &&
+            (
+                gameState.waitingAngelOpenBidAck ||
+                gameState.isPlayingMinuteClash ||
+                (gameState.currentRoundAIChoices !== null && gameState.currentRoundAIChoices !== undefined && !gameState.waitingAngelHumanBidFirst) ||
+                (gameState.isOnlineMatch && gameState.pendingOnlineActionType === 'PLAY_MINUTE_CARD' && !gameState.waitingAngelHumanBidFirst)
+            )
+        );
+
+    const bid = isVisible ? gameState.angelRevealedBid : null;
+    const isAckOpen = Boolean(isVisible && gameState && (gameState.waitingAngelOpenBidAck || (flags && flags.isWaitingAngelOpenBidAck)));
+
+    const tr = (key, params, fallback) => (typeof window !== 'undefined' && window.i18n && typeof window.i18n.t === 'function')
+        ? window.i18n.t(key, params)
+        : fallback;
+
+    const panelEl = document.getElementById('angel-open-bid-panel');
+    const titleEl = document.getElementById('angel-open-bid-title');
+    const seatEl = document.getElementById('angel-open-bid-seat');
+    const valEl = document.getElementById('angel-open-bid-card-val');
+    const descEl = document.getElementById('angel-open-bid-desc');
+    const confirmBtn = document.getElementById('angel-open-bid-confirm-btn');
+
+    if (panelEl) {
+        const wasHidden = panelEl.classList.contains('hidden');
+        if (isAckOpen && bid) {
+            const angelObj = (gameState.players || []).find(p => p && p.id === bid.playerId) || null;
+            const angelName = String(bid.playerName || (angelObj ? angelObj.name : '') || tr('ui.angel_open_bid.seat_label', null, '天使'));
+            const bidValStr = String(bid.value);
+
+            if (titleEl) titleEl.textContent = tr('ui.angel_open_bid.title', null, '天使明牌');
+            if (seatEl) seatEl.textContent = angelName;
+            if (valEl) valEl.textContent = bidValStr;
+            if (descEl) {
+                descEl.textContent = tr(
+                    'ui.angel_open_bid.body',
+                    { name: angelName, value: bidValStr },
+                    `${angelName} 打出明牌 ${bidValStr}。本回合所有玩家在已知此數值的情況下暗拍。`
+                );
+            }
+            if (confirmBtn) {
+                confirmBtn.textContent = tr('ui.angel_open_bid.confirm', null, '知道了，開始暗拍');
+                confirmBtn.disabled = false;
+            }
+            panelEl.classList.remove('hidden');
+            panelEl.setAttribute('aria-hidden', 'false');
+            if (wasHidden && confirmBtn && typeof confirmBtn.focus === 'function') {
+                try {
+                    confirmBtn.focus({ preventScroll: true });
+                } catch (_) {
+                    try { confirmBtn.focus(); } catch (__) {}
+                }
+            }
+        } else {
+            const activeEl = document.activeElement;
+            if (activeEl && typeof panelEl.contains === 'function' && panelEl.contains(activeEl) && typeof activeEl.blur === 'function') {
+                activeEl.blur();
+            }
+            panelEl.classList.add('hidden');
+            panelEl.setAttribute('aria-hidden', 'true');
+            if (seatEl) seatEl.textContent = '';
+            if (valEl) valEl.textContent = '';
+            if (descEl) descEl.textContent = '';
+        }
+    }
+
+    const badgeText = (isVisible && bid)
+        ? tr('ui.angel_open_bid.badge', { value: bid.value }, `明牌 ${bid.value}`)
+        : '';
+    [document.getElementById('angel-open-bid-badge'), document.getElementById('angel-open-bid-hand-badge')].forEach(badgeEl => {
+        if (!badgeEl) return;
+        if (isVisible && bid) {
+            badgeEl.textContent = badgeText;
+            badgeEl.classList.remove('hidden');
+            badgeEl.setAttribute('aria-hidden', 'false');
+        } else {
+            badgeEl.classList.add('hidden');
+            badgeEl.setAttribute('aria-hidden', 'true');
+            badgeEl.textContent = '';
+        }
+    });
+}
+
 if (typeof window !== 'undefined') {
     window.createGearChainHtml = createGearChainHtml;
     window.createManaGaugeHtml = createManaGaugeHtml;
     window.renderAIPlayers = renderAIPlayers;
     window.renderHourDeckModal = renderHourDeckModal;
+    window.renderAngelOpenBidUI = renderAngelOpenBidUI;
 }

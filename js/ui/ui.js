@@ -334,6 +334,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 appLogger.log('請先按「開始遊戲」。');
                 return;
             }
+            if (globalGameState.waitingAngelOpenBidAck) {
+                return;
+            }
 
             // 檢查是否處於等待秒針最終選擇階段
             const humanId = getCurrentHumanPlayerId();
@@ -403,7 +406,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const secondsCancelBtn = document.getElementById('seconds-ability-cancel-btn');
     if (secondsBtn) {
         secondsBtn.addEventListener('click', () => {
-            if (!globalGameState) return;
+            if (!globalGameState || globalGameState.waitingAngelOpenBidAck) return;
             uiState.isSecondHandSelectingTwo = true;
             uiState.selectedCardValue = null;
             uiState.selectedCardValues = [];
@@ -454,7 +457,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const swapInlineBtn = document.getElementById('second-hand-swap-inline-btn');
     if (swapInlineBtn) {
         swapInlineBtn.addEventListener('click', () => {
-            if (!globalGameState || typeof handleHumanSecondHandSwap !== 'function') return;
+            if (!globalGameState || globalGameState.waitingAngelOpenBidAck || typeof handleHumanSecondHandSwap !== 'function') return;
             const fromVal = Number(swapInlineBtn.dataset.fromValue);
             const toVal = Number(swapInlineBtn.dataset.toValue);
             if (!fromVal || !toVal) return;
@@ -463,6 +466,22 @@ document.addEventListener('DOMContentLoaded', () => {
             uiState.isSecondHandSelectingTwo = false;
             handleHumanSecondHandSwap(globalGameState, fromVal, toVal);
             updateUI(globalGameState);
+        });
+    }
+
+    // 天使明牌展示確認按鈕
+    const angelOpenBidConfirmBtn = document.getElementById('angel-open-bid-confirm-btn');
+    if (angelOpenBidConfirmBtn) {
+        angelOpenBidConfirmBtn.addEventListener('click', () => {
+            if (!globalGameState || !globalGameState.waitingAngelOpenBidAck) return;
+            if (window.gameAudio && typeof window.gameAudio.playConfirm === 'function') {
+                window.gameAudio.playConfirm();
+            }
+            if (typeof acknowledgeAngelOpenBid === 'function') {
+                acknowledgeAngelOpenBid(globalGameState);
+            } else if (typeof window !== 'undefined' && typeof window.acknowledgeAngelOpenBid === 'function') {
+                window.acknowledgeAngelOpenBid(globalGameState);
+            }
         });
     }
 
@@ -601,6 +620,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const hourSelectionActive = !!currentGs.waitingHourChoice || (Array.isArray(currentGs.hourPickOrder) && currentGs.hourPickOrder.length > 0);
             const waitingAbility = !!currentGs.waitingAbilityChoice && currentGs.waitingAbilityChoicePlayerId === humanId;
             const waitingSecondFinal = !!currentGs.waitingSecondHandFinalChoice && currentGs.waitingSecondHandFinalChoicePlayerId === humanId;
+            const waitingAngelOpenBid = !!currentGs.waitingAngelOpenBidAck;
             const playingClash = !!currentGs.isPlayingMinuteClash;
 
             if (currentGs.isOnlineMatch) {
@@ -612,7 +632,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            if (uiState.isSecondHandSelectingTwo || waitingMinute || waitingHour || hourSelectionActive || waitingAbility || waitingSecondFinal || playingClash) {
+            if (uiState.isSecondHandSelectingTwo || waitingMinute || waitingHour || hourSelectionActive || waitingAbility || waitingSecondFinal || waitingAngelOpenBid || playingClash) {
                 appLogger.log('【UI】仍在等待人類輸入，請先完成當前步驟。');
                 updateUI(currentGs);
                 return;

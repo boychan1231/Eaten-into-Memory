@@ -1059,7 +1059,7 @@
                     ? window.getComputedStyle(introOverlay).display !== 'none'
                     : (introOverlay.style ? introOverlay.style.display !== 'none' : false)
             );
-            if ((window.ModernIntro && window.ModernIntro.state !== 'DONE') || introStillVisible || gameState.isPlayingMinuteClash) {
+            if ((window.ModernIntro && window.ModernIntro.state !== 'DONE') || introStillVisible || gameState.isPlayingMinuteClash || gameState.waitingAngelOpenBidAck) {
                 hideSpotRing();
                 clearTutorialPointers();
                 return;
@@ -1094,8 +1094,8 @@
             return;
         }
 
-        // 若正在播放分鐘卡比大小與次序排列動畫，暫時隱藏教學提示以免遮擋動畫
-        if (gameState.isPlayingMinuteClash) {
+        // 若正在播放分鐘卡比大小與次序排列動畫，或正在展示天使明牌，暫時隱藏教學提示以免遮擋
+        if (gameState.isPlayingMinuteClash || gameState.waitingAngelOpenBidAck) {
             clearTutorialPointers();
             return;
         }

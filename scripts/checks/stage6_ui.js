@@ -128,6 +128,7 @@ export function stage6UiModulesSmokeTest() {
         'renderHumanPlayerArea',
         'renderScorePanel',
         'renderDiscardPileModal',
+        'renderAngelOpenBidUI',
         'applyHandFanLayout',
         'isModernFanHandEnabled'
     ];
@@ -2123,6 +2124,353 @@ export function stage6UiModulesSmokeTest() {
             Array.from(docListeners.get('pointerup') || []).forEach(fn => fn({ target: clockElMock, pointerId: 2, clientX: 300, clientY: 230 }));
             assert.equal(playedCalls.length, 1, '[情境 18] 選牌後點擊鐘面確認出牌必須可觸發 handleHumanChoice');
             assert.equal(playedCalls[0].val, 51);
+        }
+
+        // 19) 天使明牌展示視窗、常駐標示、零洩漏、線上排程與雙入口回歸測試
+        {
+            const makeDomNode = (id = '', initialHidden = false) => {
+                const attrs = {};
+                const cls = new Set(initialHidden ? ['hidden'] : []);
+                let _innerHTML = '';
+                const node = {
+                    id,
+                    nodeType: 1,
+                    disabled: false,
+                    textContent: '',
+                    get innerHTML() { return _innerHTML; },
+                    set innerHTML(v) {
+                        _innerHTML = String(v ?? '');
+                        if (_innerHTML === '') node.children = [];
+                    },
+                    children: [],
+                    style: makeStyleBox(),
+                    dataset: {},
+                    focusCount: 0,
+                    blurCount: 0,
+                    _listeners: {},
+                    classList: {
+                        add: (...names) => names.forEach(n => cls.add(n)),
+                        remove: (...names) => names.forEach(n => cls.delete(n)),
+                        toggle: (n, force) => {
+                            if (force === undefined) {
+                                if (cls.has(n)) { cls.delete(n); return false; }
+                                cls.add(n); return true;
+                            }
+                            if (force) cls.add(n); else cls.delete(n);
+                            return Boolean(force);
+                        },
+                        contains: (n) => cls.has(n)
+                    },
+                    setAttribute: (k, v) => { attrs[k] = String(v); },
+                    getAttribute: (k) => (k in attrs ? attrs[k] : null),
+                    appendChild: (child) => {
+                        node.children.push(child);
+                        child.parentNode = node;
+                        return child;
+                    },
+                    removeChild: (child) => {
+                        node.children = node.children.filter(c => c !== child);
+                        return child;
+                    },
+                    contains: (target) => target === node || node.children.some(c => c === target),
+                    focus: () => { node.focusCount++; aDoc.activeElement = node; },
+                    blur: () => { node.blurCount++; if (aDoc.activeElement === node) aDoc.activeElement = null; },
+                    addEventListener: (t, fn) => {
+                        if (!node._listeners[t]) node._listeners[t] = [];
+                        node._listeners[t].push(fn);
+                    },
+                    closest: () => null,
+                    getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100 })
+                };
+                return node;
+            };
+
+            const aNodes = {
+                'angel-open-bid-panel': makeDomNode('angel-open-bid-panel', true),
+                'angel-open-bid-title': makeDomNode('angel-open-bid-title', false),
+                'angel-open-bid-seat': makeDomNode('angel-open-bid-seat', false),
+                'angel-open-bid-card-val': makeDomNode('angel-open-bid-card-val', false),
+                'angel-open-bid-desc': makeDomNode('angel-open-bid-desc', false),
+                'angel-open-bid-confirm-btn': makeDomNode('angel-open-bid-confirm-btn', false),
+                'angel-open-bid-badge': makeDomNode('angel-open-bid-badge', true),
+                'angel-open-bid-hand-badge': makeDomNode('angel-open-bid-hand-badge', true),
+                'human-hand': makeDomNode('human-hand', false),
+                'confirm-move-btn': makeDomNode('confirm-move-btn', false),
+                'next-step-btn': makeDomNode('next-step-btn', false),
+                'players-section': makeDomNode('players-section', false),
+                'minute-clash-overlay': makeDomNode('minute-clash-overlay', true),
+                'online-match-log': makeDomNode('online-match-log', false)
+            };
+            aNodes['angel-open-bid-panel'].appendChild(aNodes['angel-open-bid-confirm-btn']);
+
+            const aDoc = {
+                readyState: 'complete',
+                activeElement: null,
+                body: { classList: { add: noop, remove: noop, toggle: noop, contains: () => false }, appendChild: noop },
+                getElementById: (id) => aNodes[id] || null,
+                querySelector: () => null,
+                querySelectorAll: () => [],
+                addEventListener: noop,
+                removeEventListener: noop,
+                createElement: () => makeDomNode('', false)
+            };
+
+            let clashPlayedCount = 0;
+            let scheduledTimeoutFn = null;
+            let scheduledTimeoutCount = 0;
+            const aWin = {
+                document: aDoc,
+                innerWidth: 1280,
+                innerHeight: 800,
+                localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
+                appLogger: { log: noop },
+                GAME_CONFIG: { gameMode: '5P_ANGEL', enableAbilities: true, tutorialMode: false, aiDifficulty: 'normal' },
+                UI_CONFIG: { FAN_HAND_LAYOUT: false, AUTO_PLAY_TIMEOUT: true, HAND_SORT_ORDER: 'asc' },
+                getEffectiveHumanPlayerId: () => aWin.HUMAN_PLAYER_ID || 'ANGEL',
+                setHumanPlayerId: (id) => { aWin.HUMAN_PLAYER_ID = id; },
+                HUMAN_PLAYER_ID: 'ANGEL',
+                addEventListener: noop,
+                removeEventListener: noop,
+                playMinuteClashAnimation: (gs, pre, sorted, done) => {
+                    clashPlayedCount++;
+                    if (typeof done === 'function') done();
+                },
+                renderGameOverPanel: noop
+            };
+            aWin.window = aWin;
+
+            const aCtx = {
+                window: aWin,
+                document: aDoc,
+                localStorage: aWin.localStorage,
+                console: { log: noop, warn: noop, error: console.error },
+                appLogger: aWin.appLogger,
+                setTimeout: (fn) => { scheduledTimeoutFn = fn; scheduledTimeoutCount++; return 777; },
+                clearTimeout: () => { scheduledTimeoutFn = null; },
+                setInterval,
+                clearInterval,
+                WebSocket: { OPEN: 1 },
+                HUMAN_PLAYER_ID: 'ANGEL',
+                getEffectiveHumanPlayerId: () => aCtx.HUMAN_PLAYER_ID,
+                setHumanPlayerId: (id) => { aCtx.HUMAN_PLAYER_ID = id; aWin.HUMAN_PLAYER_ID = id; }
+            };
+            vm.createContext(aCtx);
+            const angelLoadFiles = [
+                'locales/zh-TW.js',
+                'locales/en-US.js',
+                'js/core/i18n.js',
+                'js/core/config.js',
+                'js/core/abilities.js',
+                'js/core/game_setup.js',
+                'js/core/ai_engine.js',
+                'js/core/penalty.js',
+                'js/core/game.js',
+                'js/ui/ui_components.js',
+                'js/ui/ui_animations.js',
+                'js/ui/ui_panels.js',
+                'js/ui/ui_panel_score.js',
+                'js/ui/ui_panel_discard.js',
+                'js/ui/ui_panel_abilities.js',
+                'js/ui/ui_hand_drag.js',
+                'js/ui/ui_settlement.js',
+                'js/ui/ui_online_lobby.js'
+            ];
+            for (const f of angelLoadFiles) {
+                vm.runInContext(readProjectFile(f), aCtx);
+            }
+            aWin.UI_CONFIG.AUTO_PLAY_TIMEOUT = true;
+            aWin.GAME_CONFIG.tutorialMode = false;
+            aWin.playMinuteClashAnimation = (gs, pre, sorted, done) => {
+                clashPlayedCount++;
+                if (typeof done === 'function') done();
+            };
+
+            // 1) 單機 5P_ANGEL 人類天使明牌（包含 XSS 名稱轉義）→ 視窗開啟、禁用出牌與逾時倒數，按確認後才進比牌
+            aCtx.setHumanPlayerId('ANGEL');
+            aWin.GAME_CONFIG.defaultHumanId = 'ANGEL';
+            const gsHumanAngel = aCtx.initializeGame('5P_ANGEL');
+            gsHumanAngel.players.forEach(p => {
+                if (p.id === 'ANGEL') {
+                    p.name = '天使<img src=x>';
+                    p.hand = [{ value: 42, gear: 1 }, { value: 15, gear: 1 }];
+                } else if (p.hand.length === 0) {
+                    p.hand = [{ value: 25, gear: 1 }];
+                }
+            });
+            gsHumanAngel.hourDeck = [
+                { number: 3, ageGroup: '幼年', isPrecious: false },
+                { number: 7, ageGroup: '少年', isPrecious: false },
+                { number: 9, ageGroup: '青年', isPrecious: false }
+            ];
+            aWin.globalGameState = gsHumanAngel;
+            aCtx.startRound(gsHumanAngel);
+            assert.equal(gsHumanAngel.waitingAngelHumanBidFirst, true, '[情境 19] 5P_ANGEL 人類天使應先進入階段 1A');
+            assert.equal(aNodes['angel-open-bid-panel'].classList.contains('hidden'), true, '[情境 19] 天使尚未出牌前不應開啟展示視窗');
+
+            clashPlayedCount = 0;
+            const playedOk = aCtx.handleHumanChoice(gsHumanAngel, 42);
+            assert.equal(playedOk, true, '[情境 19] 人類天使打出明牌應成功');
+            assert.equal(gsHumanAngel.waitingAngelOpenBidAck, true, '[情境 19] 人類天使明牌後應停頓等待確認');
+            assert.equal(clashPlayedCount, 0, '[情境 19] 確認關閉展示視窗前不得進入比牌動畫');
+            assert.equal(aNodes['angel-open-bid-panel'].classList.contains('hidden'), false, '[情境 19] 展示視窗應顯示');
+            assert.equal(aNodes['angel-open-bid-card-val'].textContent, '42', '[情境 19] 展示視窗數值應為 42');
+            assert.equal(aNodes['angel-open-bid-seat'].textContent, '天使<img src=x>', '[情境 19] 名稱應以 textContent 安全呈現');
+            assert(aNodes['angel-open-bid-desc'].textContent.includes('42'), '[情境 19] 說明文案應帶入明牌數值 42');
+            assert.equal(aCtx.isMinuteCardPlayBlocked(gsHumanAngel, 'ANGEL'), true, '[情境 19] 展示視窗開啟時應封鎖手牌出牌');
+            assert.equal(aNodes['confirm-move-btn'].disabled, true, '[情境 19] 展示視窗開啟時確認出牌鈕應禁用');
+            assert.equal(aNodes['human-hand'].classList.contains('is-locked-by-angel-bid'), true, '[情境 19] 手牌區應加上鎖定樣式');
+            scheduledTimeoutFn = null;
+            scheduledTimeoutCount = 0;
+            aWin.HumanTurnTimeoutGuard.sync(gsHumanAngel);
+            assert.equal(scheduledTimeoutCount, 0, '[情境 19] 展示視窗開啟期間應暫停逾時計時');
+
+            assert.equal(aCtx.acknowledgeAngelOpenBid(gsHumanAngel), true, '[情境 19] 呼叫 acknowledgeAngelOpenBid 應成功關閉視窗');
+            assert.equal(gsHumanAngel.waitingAngelOpenBidAck, false, '[情境 19] 確認後 waitingAngelOpenBidAck 應清除');
+            assert.equal(aNodes['angel-open-bid-panel'].classList.contains('hidden'), true, '[情境 19] 確認後展示視窗應隱藏');
+            assert.equal(clashPlayedCount, 1, '[情境 19] 確認關閉視窗後應接續執行比牌動畫');
+
+            // 2) 單機 AI 天使明牌 → 視窗於玩家 1B 暗拍前開啟，常駐標示含對手座位標籤並支援雙語切換
+            aCtx.setHumanPlayerId('SM_1');
+            aWin.GAME_CONFIG.defaultHumanId = 'SM_1';
+            const gsAiAngel = aCtx.initializeGame('5P_ANGEL');
+            const aiAngelObj = gsAiAngel.players.find(p => p.type === '天使');
+            aiAngelObj.hand = [{ value: 37, gear: 1 }];
+            gsAiAngel.hourDeck = [
+                { number: 4, ageGroup: '幼年', isPrecious: false },
+                { number: 8, ageGroup: '少年', isPrecious: false }
+            ];
+            aWin.globalGameState = gsAiAngel;
+            aCtx.startRound(gsAiAngel);
+            aCtx.updateUI(gsAiAngel);
+            assert.equal(gsAiAngel.angelRevealedBid.value, 37, '[情境 19] AI 天使明牌應寫入 angelRevealedBid');
+            assert.equal(gsAiAngel.waitingAngelOpenBidAck, true, '[情境 19] AI 天使明牌後應先開啟展示視窗');
+            assert.equal(aNodes['angel-open-bid-panel'].classList.contains('hidden'), false, '[情境 19] AI 天使明牌視窗應開啟於 1B 暗拍前');
+            assert.equal(aNodes['angel-open-bid-badge'].classList.contains('hidden'), false, '[情境 19] 常駐鐘面旁標示應顯示');
+            assert.equal(aNodes['angel-open-bid-badge'].textContent, '明牌 37', '[情境 19] 常駐標示應顯示「明牌 37」');
+            assert.equal(aNodes['angel-open-bid-hand-badge'].textContent, '明牌 37', '[情境 19] 手牌區常駐標示應顯示「明牌 37」');
+            const collectHtmlTree = (node) => [
+                node.innerHTML || '',
+                ...(node.children || []).map(collectHtmlTree)
+            ].join('\n');
+            const seatCardsHtml = collectHtmlTree(aNodes['players-section']);
+            assert(seatCardsHtml.includes('angel-open-bid-seat-badge') && seatCardsHtml.includes('明牌 37'), '[情境 19] 天使對手卡座位旁應顯示明牌 37 常駐標籤');
+
+            aWin.i18n.setLanguage('en-US');
+            aCtx.updateUI(gsAiAngel);
+            assert.equal(aNodes['angel-open-bid-title'].textContent, "The Angel's Open Bid", '[情境 19] 英文標題應顯示 The Angel\'s Open Bid');
+            assert.equal(aNodes['angel-open-bid-badge'].textContent, 'Open bid 37', '[情境 19] 英文常駐標籤應顯示 Open bid 37');
+            aWin.i18n.setLanguage('zh-TW');
+
+            scheduledTimeoutFn = null;
+            scheduledTimeoutCount = 0;
+            aCtx.acknowledgeAngelOpenBid(gsAiAngel);
+            assert.equal(aNodes['angel-open-bid-panel'].classList.contains('hidden'), true, '[情境 19] 關閉後展示視窗隱藏');
+            assert.equal(aCtx.isMinuteCardPlayBlocked(gsAiAngel, 'SM_1'), false, '[情境 19] 關閉後進入 1B，人類手牌應可出牌');
+            assert.equal(aNodes['angel-open-bid-badge'].classList.contains('hidden'), false, '[情境 19] 1B 暗拍期間常駐標示仍維持可見');
+            assert(scheduledTimeoutCount > 0 && scheduledTimeoutFn !== null, '[情境 19] 關閉展示視窗後應啟動 1B 逾時防護');
+
+            gsAiAngel.currentRoundAIChoices = null;
+            gsAiAngel.isPlayingMinuteClash = true;
+            aCtx.updateUI(gsAiAngel);
+            assert.equal(aNodes['angel-open-bid-badge'].classList.contains('hidden'), false, '[情境 19] 比牌期間常駐標示仍維持可見');
+
+            // 4) 比較結束進入挑小時卡與回合推進清除
+            gsAiAngel.isPlayingMinuteClash = false;
+            gsAiAngel.waitingHourChoice = true;
+            aCtx.updateUI(gsAiAngel);
+            assert.equal(aNodes['angel-open-bid-badge'].classList.contains('hidden'), true, '[情境 19] 比較結束進挑小時卡後常駐標示應立即隱藏');
+            assert.equal(aNodes['angel-open-bid-badge'].textContent, '', '[情境 19] 比較結束後常駐標示應清空文字');
+            assert.equal(aNodes['angel-open-bid-hand-badge'].classList.contains('hidden'), true, '[情境 19] 比較結束後手牌列標示應隱藏');
+            aCtx.moveRoundMarker(gsAiAngel);
+            assert.equal(gsAiAngel.angelRevealedBid, null, '[情境 19] moveRoundMarker 後 angelRevealedBid 應重置為 null');
+            assert.equal(gsAiAngel.waitingAngelOpenBidAck, false, '[情境 19] moveRoundMarker 後 waitingAngelOpenBidAck 應重置為 false');
+
+            // 3) 秒針覺醒天使暗標（零洩漏）
+            aCtx.setHumanPlayerId('SM_1');
+            const gsSecret = aCtx.initializeGame('5P_ANGEL');
+            const secAngel = gsSecret.players.find(p => p.type === '天使');
+            secAngel.angelAwakening = '秒針';
+            secAngel.mana = 4;
+            gsSecret.angelSecretBidThisTurn = true;
+            gsSecret.angelRevealedBid = null;
+            gsSecret.currentRoundAIChoices = [{ playerId: secAngel.id, card: { value: 55 } }];
+            gsSecret.waitingAngelOpenBidAck = false;
+            aCtx.updateUI(gsSecret);
+            assert.equal(aNodes['angel-open-bid-panel'].classList.contains('hidden'), true, '[情境 19] 暗標時展示視窗必須保持隱藏');
+            assert.equal(aNodes['angel-open-bid-card-val'].textContent, '', '[情境 19] 暗標時視窗不得殘留數值');
+            assert.equal(aNodes['angel-open-bid-badge'].classList.contains('hidden'), true, '[情境 19] 暗標時常駐標示必須隱藏');
+            assert.equal(aNodes['angel-open-bid-badge'].textContent, '', '[情境 19] 暗標時常駐標示不得含任何文字');
+            assert.equal(aNodes['angel-open-bid-hand-badge'].textContent, '', '[情境 19] 暗標時手牌區不得含任何數值');
+            assert.equal(collectHtmlTree(aNodes['players-section']).includes('angel-open-bid-seat-badge'), false, '[情境 19] 暗標時對手卡不得顯示明牌標籤');
+
+            // 5) 雙入口 HTML 與樣式防踩雷靜態檢核
+            for (const htmlFile of ['index.html', 'classic.html']) {
+                const html = readProjectFile(htmlFile);
+                for (const reqId of ['angel-open-bid-panel', 'angel-open-bid-confirm-btn', 'angel-open-bid-badge', 'angel-open-bid-hand-badge']) {
+                    assert(html.includes(`id="${reqId}"`), `[情境 19] ${htmlFile} 應包含 #${reqId}`);
+                }
+            }
+            const extrasCss = readProjectFile('styles/style_extras.css');
+            const panelCssMatch = extrasCss.match(/\.angel-open-bid-panel\s*\{[\s\S]*?\}/);
+            assert(panelCssMatch && panelCssMatch[0].includes('#0e1426'), '[情境 19] .angel-open-bid-panel 必須使用實色 #0e1426');
+            assert(!panelCssMatch[0].includes('backdrop-filter'), '[情境 19] .angel-open-bid-panel 不可使用 backdrop-filter');
+            assert(extrasCss.includes('@media (max-width: 768px) and (min-height: 521px)') && extrasCss.includes('.angel-open-bid-panel'), '[情境 19] 應包含手機直屏斷點排版');
+            assert(extrasCss.includes('@media (max-height: 520px)') && extrasCss.includes('.angel-open-bid-panel'), '[情境 19] 應包含極矮橫屏斷點排版');
+
+            // 6) 線上客戶端（ANGEL_OPEN_BID、同幀 REVEAL_BIDS 排程、暗標、RESUMED 重連僅恢復常駐標籤）
+            aCtx.setHumanPlayerId('SM_1');
+            const onlineBaseState = {
+                roomId: 'TESTRM',
+                mySeatId: 'SM_1',
+                gameMode: '5P_ANGEL',
+                enableAbilities: true,
+                gameRound: 1,
+                roundMarker: 1,
+                phase: 'minute',
+                pendingAction: { type: 'PLAY_MINUTE_CARD', waitingSeatIds: ['SM_1'] },
+                angelRevealedBid: { playerId: 'ANGEL', playerName: '天使玩家', value: 44 },
+                waitingAngelHumanBidFirst: false,
+                players: [
+                    { id: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '時魔幼體 1', hand: [{ value: 12, gear: 1 }], gearCards: 3, mana: 3, hourCards: [], score: 0 },
+                    { id: 'ANGEL', name: '天使玩家', type: '天使', roleCard: '天使', hand: [], gearCards: 3, mana: 6, hourCards: [], score: 0 }
+                ],
+                clockFace: Array.from({ length: 12 }, (_, i) => ({ position: i + 1, cards: [] })),
+                hourDeck: [{ number: 5, ageGroup: '幼年', isPrecious: false }, { number: 9, ageGroup: '少年', isPrecious: false }]
+            };
+            clashPlayedCount = 0;
+            aWin.OnlineLobbyClient.handleServerMessage({
+                type: 'GAME_STATE',
+                state: onlineBaseState,
+                events: [
+                    { type: 'ANGEL_OPEN_BID', seatId: 'ANGEL', name: '天使玩家', value: 44 },
+                    { type: 'REVEAL_BIDS', gameRound: 1, roundMarker: 1, bids: [{ seatId: 'ANGEL', name: '天使玩家', value: 44, gear: 1 }, { seatId: 'SM_1', name: '時魔 1', value: 12, gear: 1 }] }
+                ]
+            });
+            assert.equal(aWin.globalGameState.waitingAngelOpenBidAck, true, '[情境 19] 連線收到 ANGEL_OPEN_BID 應開啟明牌展示視窗');
+            assert.equal(clashPlayedCount, 0, '[情境 19] 同幀收到 ANGEL_OPEN_BID 與 REVEAL_BIDS 時應先暫緩比牌動畫');
+            aCtx.acknowledgeAngelOpenBid(aWin.globalGameState);
+            assert.equal(aWin.globalGameState.waitingAngelOpenBidAck, false, '[情境 19] 連線本地關閉展示視窗後 waitingAngelOpenBidAck 應為 false');
+            assert.equal(clashPlayedCount, 1, '[情境 19] 關閉明牌視窗後應自動接續播放暫緩的比牌動畫');
+
+            // 暗標連線狀態：無 ANGEL_OPEN_BID 事件且 angelRevealedBid 為 null
+            aWin.OnlineLobbyClient.handleServerMessage({
+                type: 'GAME_STATE',
+                state: { ...onlineBaseState, roundMarker: 2, angelRevealedBid: null },
+                events: []
+            });
+            assert.equal(aWin.globalGameState.waitingAngelOpenBidAck, false, '[情境 19] 連線暗標不應開啟展示視窗');
+
+            // RESUMED 重連進 1B：有 angelRevealedBid 但無 ANGEL_OPEN_BID 事件，只恢復常駐標籤不重開展示視窗
+            aWin.OnlineLobbyClient.handleServerMessage({ type: 'RESUMED', roomId: 'TESTRM', playerId: 'SM_1', resumeToken: 'tok-2' });
+            aWin.OnlineLobbyClient.handleServerMessage({
+                type: 'GAME_STATE',
+                state: { ...onlineBaseState, roundMarker: 3, angelRevealedBid: { playerId: 'ANGEL', playerName: '天使玩家', value: 29 } },
+                events: []
+            });
+            assert.equal(aWin.globalGameState.waitingAngelOpenBidAck, false, '[情境 19] RESUMED 重連進 1B 不得重開展示視窗');
+            assert.equal(aNodes['angel-open-bid-panel'].classList.contains('hidden'), true, '[情境 19] RESUMED 重連後展示視窗保持隱藏');
+            assert.equal(aNodes['angel-open-bid-badge'].classList.contains('hidden'), false, '[情境 19] RESUMED 重連進 1B 應恢復常駐標籤');
+            assert.equal(aNodes['angel-open-bid-badge'].textContent, '明牌 29', '[情境 19] RESUMED 重連恢復常駐標籤數值正確');
         }
     }
 

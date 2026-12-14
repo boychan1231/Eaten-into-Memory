@@ -262,6 +262,13 @@
                 resolved: '✦ Turn order determined!',
                 continue_prompt: '▲ Click anywhere to continue ({sec}s auto proceed)'
             },
+            angel_open_bid: {
+                title: "The Angel's Open Bid",
+                body: '{name} plays an open bid of {value}. Everyone bids this round knowing this card.',
+                confirm: 'Understood — start bidding',
+                badge: 'Open bid {value}',
+                seat_label: 'Angel Seat'
+            },
             round_ready: {
                 title: 'Game {round} Summary',
                 subtitle: 'Hands redealt, preparing for Game {nextRound}',

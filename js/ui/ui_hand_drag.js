@@ -306,6 +306,9 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
 
     if (humanHandEl) {
         humanHandEl.innerHTML = '';
+        if (humanHandEl.classList) {
+            humanHandEl.classList.toggle('is-locked-by-angel-bid', Boolean(flags.isWaitingAngelOpenBidAck));
+        }
 		
 		// 根據角色身份動態設定手牌區背景圖 
         let bgUrl = "url('assets/soul_demon.png')"; // 預設背景（以幼體時魔作為安全預設，避免 404）
@@ -344,7 +347,7 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
             cardEl.setAttribute('data-value', card.value);
             cardEl.setAttribute('data-gear', card.gear);
             let swapBadgeHtml = '';
-            if (flags.isWaitingMinuteInput && !uiState.isSecondHandSelectingTwo && typeof canUseSecondHandSwap === 'function') {
+            if (flags.isWaitingMinuteInput && !flags.isWaitingAngelOpenBidAck && !uiState.isSecondHandSelectingTwo && typeof canUseSecondHandSwap === 'function') {
                 if (card.value === 60 && canUseSecondHandSwap(gameState, humanPlayer, 60, 1)) {
                     cardEl.classList.add('can-swap-card');
                     swapBadgeHtml = '<div class="card-swap-badge">1 MP → 1</div>';
@@ -355,7 +358,7 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
             }
             cardEl.innerHTML = `${swapBadgeHtml}<div class="card-num">${card.value}</div><div class="card-gear">${card.gear}</div>`;
 
-            if (flags.isWaitingMinuteInput) {
+            if (flags.isWaitingMinuteInput && !flags.isWaitingAngelOpenBidAck) {
                 if (uiState.isSecondHandSelectingTwo) {
                     // 【秒針特殊能力模式】：保留「點選 2 張卡牌 + 點擊確認出牌」操作
                     cardEl.addEventListener('click', function () {
@@ -472,7 +475,9 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
         if (confirmBtn) {
             if (flags.isWaitingMinuteInput) {
                 confirmBtn.style.display = 'inline-block';
-                if (uiState.isSecondHandSelectingTwo) {
+                if (flags.isWaitingAngelOpenBidAck) {
+                    confirmBtn.disabled = true;
+                } else if (uiState.isSecondHandSelectingTwo) {
                     confirmBtn.disabled = (uiState.selectedCardValues.length !== 2);
                 } else {
                     confirmBtn.disabled = (uiState.selectedCardValue === null);
@@ -719,6 +724,7 @@ function isMinuteCardPlayBlocked(gs, humanId) {
     );
     if (
         gs.waitingSinPreRoundDiscard ||
+        gs.waitingAngelOpenBidAck ||
         isSecondFinalForHuman ||
         gs.isPlayingMinuteClash ||
         gs.waitingHourChoice ||
@@ -1266,7 +1272,7 @@ function updateSecondHandControls(gameState, humanPlayer, flags) {
         ? (window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SELECT_3P || 2)
         : (window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SELECT || 3);
     const canUseSecondHand = window.GAME_CONFIG.enableAbilities && humanPlayer && humanPlayer.roleCard === '秒針' &&
-        flags.isWaitingMinuteInput && !flags.isWaitingSecondFinalChoice && !gameState.gameEnded && !gameState.abilityMarker &&
+        flags.isWaitingMinuteInput && !flags.isWaitingAngelOpenBidAck && !flags.isWaitingSecondFinalChoice && !gameState.gameEnded && !gameState.abilityMarker &&
         !humanPlayer.specialAbilityUsed && humanPlayer.mana >= secCost && humanPlayer.hand.length >= 2;
 
     if (sWrap) sWrap.style.display = (canUseSecondHand || uiState.isSecondHandSelectingTwo) ? 'block' : 'none';
@@ -1497,6 +1503,7 @@ function syncOneSixtyStatusAndSwapBtn(gameState, humanPlayer, flags) {
         let targetTo = null;
         if (
             flags?.isWaitingMinuteInput &&
+            !flags?.isWaitingAngelOpenBidAck &&
             !uiState.isSecondHandSelectingTwo &&
             humanPlayer &&
             typeof canUseSecondHandSwap === 'function'

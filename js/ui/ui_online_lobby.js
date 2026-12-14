@@ -23,6 +23,9 @@
         lastClashKey: '',
         lastMinuteChoices: null,
         lastMinuteChoicesTurnKey: '',
+        pendingAngelOpenBidAck: false,
+        lastAngelOpenBidKey: '',
+        pendingOnlineRevealEvent: null,
     };
 
     const EMOTE_COOLDOWN_MS = 1200;
@@ -42,8 +45,11 @@
         state.isPlayingMinuteClash = false;
         state.lastMinuteChoices = null;
         state.lastMinuteChoicesTurnKey = '';
+        state.pendingAngelOpenBidAck = false;
+        state.pendingOnlineRevealEvent = null;
         if (resetKey) {
             state.lastClashKey = '';
+            state.lastAngelOpenBidKey = '';
         }
         if (clearOverlay && wasPlaying && window.AnimationController && typeof window.AnimationController.killAll === 'function') {
             window.AnimationController.killAll();
@@ -341,6 +347,8 @@
                 state.roomId = String(msg.roomId || '');
                 state.playerId = String(msg.playerId || state.playerId);
                 state.resumeToken = String(msg.resumeToken || '');
+                state.pendingAngelOpenBidAck = false;
+                state.pendingOnlineRevealEvent = null;
                 try { localStorage.setItem(STORAGE_KEYS.RESUME_TOKEN, state.resumeToken); } catch (_) {}
                 setStatus(`已恢復房間 ${state.roomId} 的原席位`);
                 break;
@@ -455,6 +463,21 @@
         });
     }
 
+    function acknowledgeOnlineAngelOpenBid() {
+        state.pendingAngelOpenBidAck = false;
+        const pendingReveal = state.pendingOnlineRevealEvent;
+        state.pendingOnlineRevealEvent = null;
+        if (pendingReveal && pendingReveal.ev) {
+            const currentGs = (typeof window !== 'undefined' && window.globalGameState)
+                ? window.globalGameState
+                : pendingReveal.adaptedState;
+            if (currentGs && !currentGs.gameEnded) {
+                currentGs.waitingAngelOpenBidAck = false;
+                triggerOnlineMinuteClash(pendingReveal.ev, currentGs);
+            }
+        }
+    }
+
     function processEvents(events, adaptedState) {
         if (!Array.isArray(events)) return;
         const logToMain = (line) => {
@@ -464,9 +487,33 @@
             }
         };
         let revealEvent = null;
+        let angelOpenBidTriggered = false;
         events.forEach((ev) => {
             if (!ev || !ev.type) return;
-            if (ev.type === 'REVEAL_BIDS') {
+            if (ev.type === 'ANGEL_OPEN_BID') {
+                const bidVal = Number(ev.value);
+                const bidName = String(ev.name || ev.seatId || '天使');
+                if (Number.isFinite(bidVal)) {
+                    logToMain(`天使明牌：${bidName} (${bidVal})`);
+                    const roomKey = (adaptedState && adaptedState.onlineRoomId) || state.roomId || 'room';
+                    const roundNum = (adaptedState && adaptedState.gameRound) || 1;
+                    const turnNum = (adaptedState && adaptedState.roundMarker) || 1;
+                    const openBidKey = `${roomKey}:${roundNum}:${turnNum}:${ev.seatId || ''}:${bidVal}`;
+                    if (adaptedState && !adaptedState.gameEnded && openBidKey !== state.lastAngelOpenBidKey) {
+                        state.lastAngelOpenBidKey = openBidKey;
+                        state.pendingAngelOpenBidAck = true;
+                        if (!adaptedState.angelRevealedBid) {
+                            adaptedState.angelRevealedBid = {
+                                playerId: ev.seatId || 'ANGEL',
+                                playerName: bidName,
+                                value: bidVal
+                            };
+                        }
+                        adaptedState.waitingAngelOpenBidAck = true;
+                        angelOpenBidTriggered = true;
+                    }
+                }
+            } else if (ev.type === 'REVEAL_BIDS') {
                 const winner = ev.winner ? `${ev.winner.name} (${ev.winner.value})` : '-';
                 logToMain(`開牌結算：最高點 ${winner}`);
                 revealEvent = ev;
@@ -479,8 +526,20 @@
             }
         });
 
+        if (angelOpenBidTriggered && adaptedState) {
+            if (typeof window.updateUI === 'function') {
+                window.updateUI(adaptedState);
+            } else if (typeof updateUI === 'function') {
+                updateUI(adaptedState);
+            }
+        }
+
         if (revealEvent && adaptedState && !adaptedState.gameEnded) {
-            triggerOnlineMinuteClash(revealEvent, adaptedState);
+            if (state.pendingAngelOpenBidAck) {
+                state.pendingOnlineRevealEvent = { ev: revealEvent, adaptedState };
+            } else {
+                triggerOnlineMinuteClash(revealEvent, adaptedState);
+            }
         }
     }
 
@@ -575,6 +634,9 @@
         const gameEnded = Boolean(gs.gameEnded) || gs.status === 'ended' || gs.status === 'game_over' || pending.type === 'GAME_OVER';
         if (gameEnded) {
             resetOnlineMinuteClash(true, false);
+        } else if (!gs.angelRevealedBid || gs.waitingAngelHumanBidFirst) {
+            state.pendingAngelOpenBidAck = false;
+            state.pendingOnlineRevealEvent = null;
         }
         const me = players.find(p => p.id === mySeatId) || null;
         const isSecondHandFinal = pending.type === 'SECOND_HAND_FINAL' && isMyTurn;
@@ -606,6 +668,7 @@
             deathCardSealedThisRound: Boolean(gs.deathCardSealedThisRound),
             angelRevealedBid: gs.angelRevealedBid || null,
             waitingAngelHumanBidFirst: Boolean(gs.waitingAngelHumanBidFirst),
+            waitingAngelOpenBidAck: Boolean(state.pendingAngelOpenBidAck && gs.angelRevealedBid && !gs.waitingAngelHumanBidFirst && !gameEnded),
             angelWantSecretBid: prevGs && prevGs.isOnlineMatch && pending.type === 'PLAY_MINUTE_CARD' && isMyTurn
                 ? Boolean(prevGs.angelWantSecretBid)
                 : false,
@@ -922,6 +985,7 @@
         sendEmote: sendOnlineEmote,
         getEmotes: () => ONLINE_EMOTES.slice(),
         syncEmoteVisibility,
+        acknowledgeAngelOpenBid: acknowledgeOnlineAngelOpenBid,
         getState: () => state.latestState,
         handleServerMessage,
     };

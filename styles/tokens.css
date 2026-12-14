@@ -153,6 +153,7 @@
     --z-hand: 60;
     --z-drawer: 80;
     --z-hud: 90;
+    --z-angel-badge: 90;
     --z-clash: 95;
     --z-floating-ui: 600;
     --z-popover: 1200;
@@ -162,6 +163,7 @@
     --z-drawer-sheet: 3010;
     --z-drawer-controls: 3020;
     --z-dragging-card: 4000;
+    --z-angel-bid: 4600;
     --z-modal: 5000;
     --z-intro: 6000;
     --z-tutorial-spotlight: 7000;

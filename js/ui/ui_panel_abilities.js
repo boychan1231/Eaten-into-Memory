@@ -60,16 +60,6 @@ function renderEvolutionPanel(gameState, humanPlayer) {
 
     progressArea.innerHTML = '';
 
-    // 階段 1A→1B：若天使已公開本回合明牌且正在等待出牌，向所有玩家顯示天使明牌提示
-    if (gameState.gameMode === '5P_ANGEL' && gameState.angelRevealedBid && gameState.currentRoundAIChoices !== null && humanPlayer.type !== '天使') {
-        const bidBanner = document.createElement('div');
-        bidBanner.className = 'angel-open-bid-banner';
-        bidBanner.style.cssText = 'background:rgba(126, 231, 255, 0.14); border:1px solid #7ee7ff; border-radius:6px; padding:6px 8px; margin-bottom:8px; color:#d6f5ff; font-size:0.86rem; font-weight:bold;';
-        const bannerLabel = window.i18n ? window.i18n.t('abilities.angel_open_bid_banner') : '✦ 天使已公開明牌：';
-        bidBanner.innerHTML = `${escAbilityHtml(bannerLabel)}<span style="color:#ffd27f; font-size:1rem;">[ ${escAbilityHtml(gameState.angelRevealedBid.value)} ]</span>`;
-        progressArea.appendChild(bidBanner);
-    }
-
     // 0. 純競標模式：無角色能力與進化
     if (humanPlayer.type === 'pure') {
         progressArea.innerHTML = `<div class="evo-empty-note" style="font-size:0.85rem; color:#bbb; padding:6px 4px;">純競標模式（${gameState.players.length}P）：無角色能力與進化，保留 GP 即為最終分數。</div>`;
@@ -488,7 +478,7 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
         const COST = (gameState.gameMode === '3P')
             ? (window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SELECT_3P || 2)
             : (window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SELECT || 3);
-        const isWaitingMinute = gameState.currentRoundAIChoices !== null;
+        const isWaitingMinute = gameState.currentRoundAIChoices !== null && !gameState.waitingAngelOpenBidAck;
         const isWaitingFinal = !!gameState.waitingSecondHandFinalChoice;
 
         // 判斷是否可用 (增加 !isAbilityLocked 檢查)
@@ -960,7 +950,7 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
     const container = document.createElement('div');
     container.className = 'evo-card-box';
     const isAbilityLocked = Boolean(gameState.abilityMarker);
-    const isWaitingMinute = gameState.currentRoundAIChoices !== null;
+    const isWaitingMinute = gameState.currentRoundAIChoices !== null && !gameState.waitingAngelOpenBidAck;
     const awakening = humanPlayer.angelAwakening || null;
     const deductedCount = Math.max(0, humanPlayer.deductedGearCount || 0);
     const mpCap = (typeof window !== 'undefined' && window.ReviewStats && typeof window.ReviewStats.getMpCap === 'function')

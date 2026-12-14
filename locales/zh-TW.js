@@ -262,6 +262,13 @@
                 resolved: '✦ 分鐘卡大小次序已確定',
                 continue_prompt: '點擊繼續（{sec}s 後自動進入挑選小時卡）'
             },
+            angel_open_bid: {
+                title: '天使明牌',
+                body: '{name} 打出明牌 {value}。本回合所有玩家在已知此數值的情況下暗拍。',
+                confirm: '知道了，開始暗拍',
+                badge: '明牌 {value}',
+                seat_label: '天使席位'
+            },
             round_ready: {
                 title: '第 {round} 局結算',
                 subtitle: '已重新分配手牌，準備進入第 {nextRound} 局',

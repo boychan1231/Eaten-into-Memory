@@ -65,6 +65,16 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-14
+- **`feat(angel,ui,online): 實作天使明牌展示視窗與 1B 至比較結束常駐標示`**
+  - **問題原因**：`5P_ANGEL` 天使打出明牌時雖已寫入 `gameState.angelRevealedBid` 並透過 AI 與連線 `ANGEL_OPEN_BID` 事件傳遞，但前端僅於異能抽屜內顯示 `.angel-open-bid-banner`，缺少階段 1A→1B 停頓確認視窗與全畫面常駐標示；單機人類天使亦會於出牌後同步直通比牌舞台，玩家難以清楚感知明牌生效並對照小時卡思考。
+  - **修改目標**：補齊非全屏、不遮蔽鐘面小時卡的 `#angel-open-bid-panel` 展示視窗（須手動按「知道了，開始暗拍」才進 1B 暗拍或比牌）與 1B 至比較結束期間的常駐標示（頂部置中徽章 `#angel-open-bid-badge`、手牌控制列 `#angel-open-bid-hand-badge` 與天使對手卡 `.angel-open-bid-seat-badge`），同步支援單機、線上（`ANGEL_OPEN_BID`、同幀 `REVEAL_BIDS` 延後排程、`RESUMED` 僅恢復常駐標籤）與 `index.html`／`classic.html` 雙入口及雙語字典；維持秒針覺醒暗標零洩漏，展示期間封鎖出牌／按鈕並暫停逾時與教學氣泡。
+  - **改動檔案**：`locales/zh-TW.js`、`locales/en-US.js`、`js/core/config.js`、`js/core/save_code.js`、`js/core/game.js`、`index.html`、`classic.html`、`styles/tokens.css`、`styles/style_extras.css`、`js/ui/ui_components.js`、`js/ui/ui_panel_abilities.js`、`js/ui/ui_hand_drag.js`、`js/ui/ui.js`、`js/ui/ui_settlement.js`、`js/ui/tutorial_mode.js`、`js/ui/ui_online_lobby.js`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 無頭直通保護：`hasInteractiveAngelOpenBidPanel()` 必同時核對 `#angel-open-bid-panel`（`id` 精準匹配，防 `stage4_stress.js` 萬用 mock 誤觸）與 `renderAngelOpenBidUI` 函式存在，確保 Stage 4／7–11 無頭模擬與多人伺服器不卡死。
+    2. WebGL 合成與無行內尺寸：`#angel-open-bid-panel` 與 `#angel-open-bid-badge` 採用實色 `#0e1426`、無 `backdrop-filter`／`transform` 進場動畫，HTML 不寫死行內尺寸，並避開 `.hud-drawer-right` 改置頂部居中。
+    3. 單機 1B 防重開：`handleHumanChoice()`／`handleHumanSecondHandSwap()` 僅在該次行動本身為階段 1A 人類天使先出牌（`wasHumanAngelFirstBid`）且非暗標時停頓開窗，避免 AI 天使明牌後人類在 1B 出牌時誤觸重開視窗。
+    4. 線上同幀排程與防洩漏：單真人天使與 AI 同幀產生 `ANGEL_OPEN_BID`＋`REVEAL_BIDS` 時先展示明牌、關閉後再觸發比牌；暗標時 DOM 清空文字且不送出任何明牌狀態。
+  - **驗證結果**：`npm run verify` 全 12 道自動化驗證關卡通過（含關卡 2 雙語 428 鍵對齊與增量 0 禁用詞、關卡 4 56 場壓測、關卡 5 雙入口、關卡 6 情境 19）；另以本機無頭 Chrome CDP 實測 `index.html` 與 `classic.html` 6 組視口（`1920×1080`、`1280×600`、`1024×680`、`375×667`、`844×390`、`900×480`），確認面板不遮蔽鐘面中央小時卡、無 `backdrop-filter`、確認鈕位於視口內且可點擊；`server/node_modules` 本機未安裝，未直接執行 `npm --prefix server run test:ws`。
 - **`fix(ui): 修復拖放「放開出牌」與鐘面點擊出牌遭 hasActivePendingPrompt 自我誤擋的回歸錯誤`**
   - **問題原因**：`config.js` 的 `getActivePendingPrompt()`／`hasActivePendingPrompt()` 會把正常出牌階段（`minute_bid`：`currentRoundAIChoices !== null`）與天使先出牌階段（`angel_bid_first`）也列為「待決狀態」而回傳 `true`；前次於 `ui_hand_drag.js` 新增提示守衛時，在 `commitCardPlay()` 與 `ensureClockTapConfirmListener()` 直接以 `hasActivePendingPrompt()` 作為攔截條件，導致拖曳至鐘面放開、雙擊、手機二段點擊及點擊鐘面出牌全面彈回手牌失效。
   - **修改目標**：於 `ui_hand_drag.js` 抽出 `isMinuteCardPlayBlocked(gs, humanId)`，明確排除 `'minute_bid'` 與 `'angel_bid_first'` 本身，僅於 4P 開局棄牌、比牌中、選小時卡或其他實際阻斷輸入階段攔截出牌；並於 `stage6_ui.js` 新增情境 18 回歸測試。

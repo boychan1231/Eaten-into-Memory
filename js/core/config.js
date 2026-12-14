@@ -83,6 +83,9 @@ function getActivePendingPrompt(gameState, humanId = null) {
     if (gameState.waitingAngelHumanBidFirst) {
         return { type: 'angel_bid_first', playerId: null };
     }
+    if (gameState.waitingAngelOpenBidAck) {
+        return { type: 'angel_open_bid_ack', playerId: null };
+    }
     if (gameState.currentRoundAIChoices !== null && gameState.currentRoundAIChoices !== undefined) {
         return { type: 'minute_bid', playerId: humanId || null };
     }
@@ -152,6 +155,8 @@ function createIdleTransientFlags() {
         angelFlightTargets: null,
         angelFlightResolved: false,
         waitingAngelHumanBidFirst: false,
+        waitingAngelOpenBidAck: false,
+        pendingAngelOpenBidResolveChoices: null,
         angelRevealedBid: null,
         angelSecretBidThisTurn: false,
         angelLastPlaceThisTurn: false,
