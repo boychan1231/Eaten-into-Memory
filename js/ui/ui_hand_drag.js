@@ -705,6 +705,40 @@ function ensureClockLayoutSyncListeners() {
     window.addEventListener('modernboard:layoutchange', resync);
 }
 
+function isMinuteCardPlayBlocked(gs, humanId) {
+    if (!gs || gs.gameEnded || gs.currentRoundAIChoices === null || gs.currentRoundAIChoices === undefined) {
+        return true;
+    }
+    const isSecondFinalForHuman = Boolean(
+        gs.waitingSecondHandFinalChoice &&
+        (!humanId || !gs.waitingSecondHandFinalChoicePlayerId || gs.waitingSecondHandFinalChoicePlayerId === humanId)
+    );
+    const isAbilityChoiceForHuman = Boolean(
+        gs.waitingAbilityChoice &&
+        (!humanId || !gs.waitingAbilityChoicePlayerId || gs.waitingAbilityChoicePlayerId === humanId)
+    );
+    if (
+        gs.waitingSinPreRoundDiscard ||
+        isSecondFinalForHuman ||
+        gs.isPlayingMinuteClash ||
+        gs.waitingHourChoice ||
+        gs.waitingMinuteHandChoice ||
+        isAbilityChoiceForHuman ||
+        gs.waitingAngelProtectChoice ||
+        gs.waitingCursedProtectChoice ||
+        gs.waitingAngelFlightChoice
+    ) {
+        return true;
+    }
+    if (typeof window !== 'undefined' && typeof window.getActivePendingPrompt === 'function') {
+        const activePrompt = window.getActivePendingPrompt(gs, humanId);
+        if (activePrompt && activePrompt.type !== 'minute_bid' && activePrompt.type !== 'angel_bid_first') {
+            return true;
+        }
+    }
+    return false;
+}
+
 function ensureClockTapConfirmListener() {
     if (typeof document === 'undefined' || typeof window === 'undefined') return;
     if (window._clockTapConfirmBound || typeof document.addEventListener !== 'function') return;
@@ -743,13 +777,7 @@ function ensureClockTapConfirmListener() {
 
         const gs = window.globalGameState;
         const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : HUMAN_PLAYER_ID;
-        const blockedByPrompt = Boolean(
-            gs && (
-                (typeof window.hasActivePendingPrompt === 'function' && window.hasActivePendingPrompt(gs, humanId)) ||
-                gs.waitingHourChoice
-            )
-        );
-        if (!gs || gs.gameEnded || gs.currentRoundAIChoices === null || blockedByPrompt) return;
+        if (isMinuteCardPlayBlocked(gs, humanId)) return;
         if (!isPointInsideClockTarget(e.clientX, e.clientY)) return;
 
         const playFn = (typeof window.handleHumanChoice === 'function')
@@ -950,13 +978,7 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
         if (hasCommitted) return;
         const gs = window.globalGameState || gameState;
         const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : HUMAN_PLAYER_ID;
-        const blockedByPrompt = Boolean(
-            gs && (
-                (typeof window.hasActivePendingPrompt === 'function' && window.hasActivePendingPrompt(gs, humanId)) ||
-                gs.waitingHourChoice
-            )
-        );
-        if (!gs || gs.gameEnded || gs.currentRoundAIChoices === null || blockedByPrompt) {
+        if (isMinuteCardPlayBlocked(gs, humanId)) {
             resetCardToHand();
             return;
         }

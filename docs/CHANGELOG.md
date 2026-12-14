@@ -65,6 +65,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-14
+- **`fix(ui): 修復拖放「放開出牌」與鐘面點擊出牌遭 hasActivePendingPrompt 自我誤擋的回歸錯誤`**
+  - **問題原因**：`config.js` 的 `getActivePendingPrompt()`／`hasActivePendingPrompt()` 會把正常出牌階段（`minute_bid`：`currentRoundAIChoices !== null`）與天使先出牌階段（`angel_bid_first`）也列為「待決狀態」而回傳 `true`；前次於 `ui_hand_drag.js` 新增提示守衛時，在 `commitCardPlay()` 與 `ensureClockTapConfirmListener()` 直接以 `hasActivePendingPrompt()` 作為攔截條件，導致拖曳至鐘面放開、雙擊、手機二段點擊及點擊鐘面出牌全面彈回手牌失效。
+  - **修改目標**：於 `ui_hand_drag.js` 抽出 `isMinuteCardPlayBlocked(gs, humanId)`，明確排除 `'minute_bid'` 與 `'angel_bid_first'` 本身，僅於 4P 開局棄牌、比牌中、選小時卡或其他實際阻斷輸入階段攔截出牌；並於 `stage6_ui.js` 新增情境 18 回歸測試。
+  - **改動檔案**：`js/ui/ui_hand_drag.js`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：`hasActivePendingPrompt()` 供「回合推進防跳過」與「存檔碼局中判斷」使用，設計上必然包含 `minute_bid` 與 `angel_bid_first`；出牌入口（拖放、雙擊、點鐘面）絕對不可直接以 `hasActivePendingPrompt()` 布林值作為攔截條件，必須改用 `isMinuteCardPlayBlocked()` 或顯式排除 `minute_bid`／`angel_bid_first`。
 - **`fix(abilities,penalty): 補齊時針移底與天使守護入口的 enableAbilities 能力開關守衛`**
   - **問題原因**：核查所有特殊能力函式入口時，發現 [`abilities.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/abilities.js) 的 `hourHandMoveTopToBottom()` 雖可透過 AI 層攔截，但函式本身未檢查 `GAME_CONFIG.enableAbilities`；另 [`penalty.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/penalty.js) 的 `executeAngelProtect()` 僅仰賴前置篩選 `getAngelProtectableTargets()` 把關，直接呼叫時亦欠缺入口檢查。
   - **修改目標**：於 `hourHandMoveTopToBottom()` 與 `executeAngelProtect()` 入口補齊 `GAME_CONFIG.enableAbilities` 攔截守衛，並在 `stage9_ability_ai.js` 新增確定性回歸測試，確保能力開關關閉時兩者皆回傳 `false` 且不消耗 MP／GP 或改動牌庫與守護清單。

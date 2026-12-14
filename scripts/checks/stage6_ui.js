@@ -1932,6 +1932,198 @@ export function stage6UiModulesSmokeTest() {
                 assert(deckMatch && !deckMatch[0].includes('no-click') && deckMatch[0].includes('is-clickable'), `[情境 17] ${htmlFile} 的 #deck-info 應移除 no-click 並標記 is-clickable`);
             }
         }
+
+        // 情境 18：拖放「放開出牌」與鐘面點擊出牌守衛回歸測試（不可被 minute_bid / angel_bid_first 自我誤擋）
+        {
+            const winListeners = new Map();
+            const docListeners = new Map();
+            let playedCalls = [];
+            let haloEl = null;
+
+            const makeClassList = () => {
+                const set = new Set();
+                return {
+                    add: (...cls) => cls.forEach(c => set.add(c)),
+                    remove: (...cls) => cls.forEach(c => set.delete(c)),
+                    toggle: (c, force) => {
+                        if (force === undefined) {
+                            if (set.has(c)) { set.delete(c); return false; }
+                            set.add(c); return true;
+                        }
+                        if (force) set.add(c); else set.delete(c);
+                        return Boolean(force);
+                    },
+                    contains: (c) => set.has(c)
+                };
+            };
+
+            const makeEl = (id = '') => ({
+                id,
+                className: '',
+                innerHTML: '',
+                textContent: '',
+                dataset: {},
+                classList: makeClassList(),
+                style: { setProperty() {}, removeProperty() {} },
+                children: [],
+                _listeners: {},
+                addEventListener(type, fn) { (this._listeners[type] ||= []).push(fn); },
+                removeEventListener(type, fn) {
+                    if (this._listeners[type]) this._listeners[type] = this._listeners[type].filter(f => f !== fn);
+                },
+                querySelector() { return null; },
+                querySelectorAll() { return []; },
+                appendChild(child) { this.children.push(child); return child; },
+                setPointerCapture() {},
+                closest(sel) {
+                    if (sel === '#clock-face' && this.id === 'clock-face') return this;
+                    return null;
+                }
+            });
+
+            const handElMock = makeEl('human-hand');
+            handElMock.getBoundingClientRect = () => ({ left: 100, right: 600, top: 560, bottom: 720 });
+            const clockElMock = makeEl('clock-face');
+            clockElMock.getBoundingClientRect = () => ({ left: 150, right: 450, top: 80, bottom: 380 });
+
+            const d18Doc = {
+                body: {
+                    classList: makeClassList(),
+                    appendChild(el) { if (el && el.id === 'drop-play-halo') haloEl = el; return el; },
+                    addEventListener() {}
+                },
+                getElementById(id) {
+                    if (id === 'human-hand') return handElMock;
+                    if (id === 'clock-face') return clockElMock;
+                    if (id === 'drop-play-halo') return haloEl;
+                    return null;
+                },
+                createElement: () => makeEl(),
+                querySelector: () => null,
+                querySelectorAll: () => [],
+                addEventListener(type, fn) {
+                    if (!docListeners.has(type)) docListeners.set(type, new Set());
+                    docListeners.get(type).add(fn);
+                },
+                removeEventListener(type, fn) {
+                    docListeners.get(type)?.delete(fn);
+                }
+            };
+
+            const d18Win = {
+                document: d18Doc,
+                innerWidth: 1280,
+                innerHeight: 800,
+                isDraggingCard: false,
+                UI_CONFIG: { FAN_HAND_LAYOUT: false },
+                GAME_CONFIG: { gameMode: '5P_ANGEL', enableAbilities: true },
+                ModernBoard: {
+                    isInsideClock: (x, y) => Math.hypot(x - 300, y - 230) <= 180,
+                    getClockCenter: () => ({ x: 300, y: 230, radius: 180 }),
+                    setDropHighlight() {},
+                    isPanActive: () => false
+                },
+                addEventListener(type, fn) {
+                    if (!winListeners.has(type)) winListeners.set(type, new Set());
+                    winListeners.get(type).add(fn);
+                },
+                removeEventListener(type, fn) {
+                    winListeners.get(type)?.delete(fn);
+                },
+                handleHumanChoice(gs, val) {
+                    playedCalls.push({ gs, val });
+                    gs.currentRoundAIChoices = null;
+                    return true;
+                },
+                updateUI() {}
+            };
+            d18Win.window = d18Win;
+
+            const d18Ctx = {
+                window: d18Win,
+                document: d18Doc,
+                console, setTimeout, clearTimeout,
+                HUMAN_PLAYER_ID: 'HUMAN',
+                uiState: { selectedCardValue: null, selectedCardValues: [], isSecondHandSelectingTwo: false },
+                getEffectiveHumanPlayerId: () => 'HUMAN',
+                handleHumanChoice: d18Win.handleHumanChoice,
+                updateUI: d18Win.updateUI,
+                syncOneSixtyStatusAndSwapBtn() {},
+                GAME_CONFIG: d18Win.GAME_CONFIG,
+                UI_CONFIG: d18Win.UI_CONFIG
+            };
+            vm.createContext(d18Ctx);
+            vm.runInContext(readProjectFile('js/core/config.js'), d18Ctx);
+            vm.runInContext(readProjectFile('js/ui/ui_hand_drag.js'), d18Ctx);
+
+            const simulateDragRelease = (gs, cardVal) => {
+                d18Win.globalGameState = gs;
+                const cardEl = makeEl();
+                cardEl.parentElement = handElMock;
+                d18Ctx.bindMinuteCardDragToPlay(cardEl, cardVal, gs);
+                const downFns = cardEl._listeners.pointerdown || [];
+                assert(downFns.length > 0, '[情境 18] bindMinuteCardDragToPlay 應綁定 pointerdown');
+                downFns.forEach(fn => fn({ button: 0, pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 620 }));
+                Array.from(winListeners.get('pointermove') || []).forEach(fn => fn({ pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 260 }));
+                Array.from(winListeners.get('pointerup') || []).forEach(fn => fn({ pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 260 }));
+                return cardEl;
+            };
+
+            // 1) 一般出牌（minute_bid）：hasActivePendingPrompt 為 true，但放開出牌必須成功打出
+            playedCalls = [];
+            const bidGs = { gameMode: '5P', currentRoundAIChoices: [], currentDrawnHourCards: [{ number: 5 }] };
+            assert.equal(d18Win.hasActivePendingPrompt(bidGs, 'HUMAN'), true);
+            simulateDragRelease(bidGs, 28);
+            assert.equal(playedCalls.length, 1, '[情境 18] 一般出牌階段拖曳至鐘面放開必須觸發 handleHumanChoice');
+            assert.equal(playedCalls[0].val, 28);
+
+            // 2) 5P_ANGEL 天使先出牌（angel_bid_first）：放開出牌必須成功打出
+            playedCalls = [];
+            const angelFirstGs = { gameMode: '5P_ANGEL', waitingAngelHumanBidFirst: true, currentRoundAIChoices: [] };
+            assert.equal(d18Win.hasActivePendingPrompt(angelFirstGs, 'HUMAN'), true);
+            simulateDragRelease(angelFirstGs, 35);
+            assert.equal(playedCalls.length, 1, '[情境 18] 天使先出牌階段拖曳至鐘面放開必須觸發 handleHumanChoice');
+            assert.equal(playedCalls[0].val, 35);
+
+            // 3) 4P 開局棄牌中：放開出牌必須被攔截並彈回手牌
+            playedCalls = [];
+            const sinDiscardGs = { gameMode: '4P', waitingSinPreRoundDiscard: true, currentRoundAIChoices: [] };
+            const sinCardEl = simulateDragRelease(sinDiscardGs, 14);
+            assert.equal(playedCalls.length, 0, '[情境 18] waitingSinPreRoundDiscard=true 時不得放開出牌');
+            assert.equal(sinCardEl.classList.contains('is-returning'), true, '[情境 18] 被攔截的卡牌應執行彈回手牌動畫');
+
+            // 4) 比牌中：放開出牌必須被攔截
+            playedCalls = [];
+            const clashGs = { gameMode: '5P', isPlayingMinuteClash: true, currentRoundAIChoices: [] };
+            simulateDragRelease(clashGs, 19);
+            assert.equal(playedCalls.length, 0, '[情境 18] isPlayingMinuteClash=true 時不得放開出牌');
+
+            // 5) 選小時卡中：放開出牌必須被攔截
+            playedCalls = [];
+            const hourGs = { gameMode: '5P', waitingHourChoice: true, currentRoundAIChoices: [] };
+            simulateDragRelease(hourGs, 42);
+            assert.equal(playedCalls.length, 0, '[情境 18] waitingHourChoice=true 時不得放開出牌');
+
+            // 6) 雙擊卡牌後備途徑於一般出牌階段亦應可出牌
+            playedCalls = [];
+            const dblGs = { gameMode: '5P', currentRoundAIChoices: [] };
+            d18Win.globalGameState = dblGs;
+            const dblCardEl = makeEl();
+            d18Ctx.bindMinuteCardDragToPlay(dblCardEl, 47, dblGs);
+            (dblCardEl._listeners.dblclick || []).forEach(fn => fn());
+            assert.equal(playedCalls.length, 1, '[情境 18] 一般出牌階段雙擊卡牌必須可觸發 handleHumanChoice');
+            assert.equal(playedCalls[0].val, 47);
+
+            // 7) 點擊鐘面確認出牌途徑（ensureClockTapConfirmListener）於一般出牌階段亦應生效
+            playedCalls = [];
+            const tapGs = { gameMode: '5P', currentRoundAIChoices: [] };
+            d18Win.globalGameState = tapGs;
+            d18Ctx.uiState.selectedCardValue = 51;
+            Array.from(docListeners.get('pointerdown') || []).forEach(fn => fn({ target: clockElMock, pointerId: 2, clientX: 300, clientY: 230 }));
+            Array.from(docListeners.get('pointerup') || []).forEach(fn => fn({ target: clockElMock, pointerId: 2, clientX: 300, clientY: 230 }));
+            assert.equal(playedCalls.length, 1, '[情境 18] 選牌後點擊鐘面確認出牌必須可觸發 handleHumanChoice');
+            assert.equal(playedCalls[0].val, 51);
+        }
     }
 
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;
