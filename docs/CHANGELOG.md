@@ -65,6 +65,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-14
+- **`fix(core): 補齊跨局鐘面位置規則註解並修正受詛者被吞噬後新一局歸位起始點 1`**
+  - **問題原因**：5P／`5P_ANGEL` 模式中受詛者若於前一局被吞噬（`penalty.js` 將 `currentClockPosition` 清為 `null`），`game.js` `endGameRound()` 進入新一局時雖解除 `isEjected`，卻因保留位置條件而使受詛者維持 `null` 未回到起始刻度 `1`；同時跨局位置與被吞噬重置規則缺少集中說明註解。
+  - **修改目標**：於 `game.js` `endGameRound()` 補齊跨局位置與被吞噬重新參戰規則註解，並於受詛者上一局被吞噬導致位置為 `null` 時在新一局自動重設回刻度 `1`，保留未出局時之惡／受詛者既有位置與重設時魔／天使／純競標位置。
+  - **改動檔案**：`js/core/game.js`、`scripts/checks/stage8_victory_accounting.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：僅當受詛者 `player.currentClockPosition === null`（上一局被吞噬清除）時才歸位至 `1`；若上一局存活則維持既有鐘面刻度，與開局起始站位規則（位置 `1`）保持一致。
 - **`feat(abilities,ui,html): 強化單次進化雙重守衛並實作 #deck-info 小時牌庫公開統計彈窗`**
   - **問題原因**：(1) `abilities.js` `attemptRoleUpgrade()` 雖已改用 `isYoungTimeDemon(player)` 防止進化後再進化，但缺少 `player.hasEvolvedThisGame` 顯式雙重守衛與跨局不可再進化測試；(2) `index.html` 與 `classic.html` 的 `#deck-info` 膠囊標示 `no-click` 且未綁定點擊查看詳情，玩家無法快速彙覽各時代／各刻度公開剩餘統計。
   - **修改目標**：為 `attemptRoleUpgrade()` 補齊 `hasEvolvedThisGame` 雙重攔截守衛與回歸測試；移除雙入口 `#deck-info` 的 `no-click` 並新增無洩漏的「小時牌庫公開統計」彈窗（`#hour-deck-overlay`），同步補齊中英雙語字典與響應式樣式。

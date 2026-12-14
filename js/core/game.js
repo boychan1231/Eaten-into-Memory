@@ -1555,14 +1555,20 @@ function endGameRound(gameState) {
         player.hand = gameState.originalHandSets[handSetIndex].map(c => ({ ...c }));
         player.initialHandCount = player.hand.length;
 
-        player.specialAbilityUsed = false; 
+        player.specialAbilityUsed = false;
 
+        // 跨局位置規則：
+        // 時之惡與受詛者保留上一局位置；時魔、天使與純競標角色於新一局重新取得位置。
+        // 若受詛者於上一局被吞噬導致位置清空（null），新一局重返起始位置 1。
         if (player.type !== '時之惡' && player.type !== '受詛者') {
             player.currentClockPosition = null;
+        } else if (player.type === '受詛者' && player.currentClockPosition === null) {
+            player.currentClockPosition = 1;
         }
-        
+
+        // 被吞噬的角色只在本局失去參賽資格；新一局開始時重新加入。
         player.isEjected = false;
-        player.hourCards = []; 
+        player.hourCards = [];
     });
     appLogger.log("↻ 玩家已接收新一局的手牌與齒局。");
 

@@ -369,6 +369,29 @@ export async function stage8VictoryAccountingTest() {
 
         evolvedDemon.roleCard = '時魔幼體 1';
         assert.equal(ctx.attemptRoleUpgrade(evolvedDemon, noReEvolveGs), false, '即使 roleCard 異常殘留幼體字樣，hasEvolvedThisGame=true 仍必須攔截二次進化');
+
+        // 14. 跨局鐘面位置與被吞噬後歸位規則：時之惡／受詛者保留位置，時魔重置為 null；若受詛者上局被吞噬（位置為 null），新一局回到位置 1
+        const crossRoundGs = createGame('5P', 20261221);
+        const crossScz = crossRoundGs.players.find(p => p.type === '受詛者');
+        const crossSin = crossRoundGs.players.find(p => p.type === '時之惡');
+        const crossDemon = crossRoundGs.players.find(p => p.type === '時魔');
+        crossScz.isEjected = true;
+        crossScz.currentClockPosition = null;
+        crossSin.currentClockPosition = 7;
+        crossDemon.currentClockPosition = 5;
+        ctx.endGameRound(crossRoundGs);
+        assert.equal(crossRoundGs.gameRound, 2, 'endGameRound 應進入第 2 局');
+        assert.equal(crossScz.isEjected, false, '新一局開始時受詛者應解除被吞噬狀態');
+        assert.equal(crossScz.currentClockPosition, 1, '上局被吞噬導致位置為 null 的受詛者，新一局應重返位置 1');
+        assert.equal(crossSin.currentClockPosition, 7, '時之惡應保留上一局鐘面位置');
+        assert.equal(crossDemon.currentClockPosition, null, '時魔應重置位置為 null 於新一局重新取得');
+
+        const survivedSczGs = createGame('5P', 20261222);
+        const survivedScz = survivedSczGs.players.find(p => p.type === '受詛者');
+        survivedScz.isEjected = false;
+        survivedScz.currentClockPosition = 9;
+        ctx.endGameRound(survivedSczGs);
+        assert.equal(survivedScz.currentClockPosition, 9, '上一局存活的受詛者應保留上一局鐘面位置 9');
     }
 
     return '積分平手、4P／5P／5P_ANGEL 陣營與天使積分結算、純競標單局提早結算、3P 全員被吞噬、線上視野快照／異能階段／斷線防死鎖與 GAME_OVER 判定通過';
