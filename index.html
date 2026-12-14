@@ -562,21 +562,20 @@
 				<!-- 天使明牌常駐標示（1B 至比較結束期間常駐可見；實色無 backdrop-filter） -->
 				<div id="angel-open-bid-badge" class="angel-open-bid-badge hidden" role="status" aria-live="polite" aria-hidden="true"></div>
 
-				<!-- 天使明牌展示視窗（非全屏、不遮蔽鐘面與小時卡；置於 #game-content 頂層） -->
-				<div id="angel-open-bid-panel" class="angel-open-bid-panel hidden" role="dialog" aria-modal="false" aria-hidden="true" aria-labelledby="angel-open-bid-title" data-no-esc="true">
+				<!-- 天使明牌展示視窗（置於手牌與小時牌之間、可縮小為簡約文字版；不鎖定手牌出牌） -->
+				<div id="angel-open-bid-panel" class="angel-open-bid-panel hidden" role="region" aria-hidden="true" aria-labelledby="angel-open-bid-title">
 					<div class="angel-open-bid-header">
 						<span class="angel-open-bid-crest" aria-hidden="true">✦</span>
 						<h3 id="angel-open-bid-title" class="angel-open-bid-title" data-i18n="ui.angel_open_bid.title">天使明牌</h3>
+						<span id="angel-open-bid-compact-val" class="angel-open-bid-compact-val"></span>
 						<span id="angel-open-bid-seat" class="angel-open-bid-seat"></span>
+						<button id="angel-open-bid-toggle-btn" class="angel-open-bid-toggle-btn" type="button" aria-expanded="true" data-i18n="ui.angel_open_bid.minimize">縮小</button>
 					</div>
 					<div class="angel-open-bid-body">
 						<div id="angel-open-bid-card" class="angel-open-bid-card minute-card" aria-hidden="true">
 							<span id="angel-open-bid-card-val" class="angel-open-bid-card-val"></span>
 						</div>
 						<p id="angel-open-bid-desc" class="angel-open-bid-desc"></p>
-					</div>
-					<div class="angel-open-bid-footer">
-						<button id="angel-open-bid-confirm-btn" class="angel-open-bid-confirm-btn" type="button" data-i18n="ui.angel_open_bid.confirm">知道了，開始暗拍</button>
 					</div>
 				</div>
 

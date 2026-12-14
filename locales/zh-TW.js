@@ -267,7 +267,9 @@
                 body: '{name} 打出明牌 {value}。本回合所有玩家在已知此數值的情況下暗拍。',
                 confirm: '知道了，開始暗拍',
                 badge: '明牌 {value}',
-                seat_label: '天使席位'
+                seat_label: '天使席位',
+                minimize: '縮小',
+                expand: '展開'
             },
             round_ready: {
                 title: '第 {round} 局結算',

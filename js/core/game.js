@@ -433,33 +433,15 @@ function processMinuteCardSelection(gameState) {
         appLogger.log("其他玩家 (AI) 已蓋牌。");
     }
 
-    const shouldShowOpenBidPanel = Boolean(
-        !gameState.angelSecretBidThisTurn &&
-        gameState.angelRevealedBid &&
-        typeof gameState.angelRevealedBid.value === 'number' &&
-        hasInteractiveAngelOpenBidPanel()
-    );
-
     // 2. 判斷人類玩家狀態
     if (humanPlayer && !humanPlayer.isEjected && humanPlayer.hand.length > 0) {
         appLogger.log(`\n▶ ${humanPlayer.name} 回合！請選擇您的卡牌。`);
         gameState.currentRoundAIChoices = choices;
-        if (shouldShowOpenBidPanel) {
-            gameState.waitingAngelOpenBidAck = true;
-        }
         const nextStepBtn = document.getElementById('next-step-btn');
         if (nextStepBtn) nextStepBtn.disabled = true;
         return; 
     } else if (humanPlayer && humanPlayer.hand.length === 0) {
         appLogger.log(`\n※ ${humanPlayer.name} 已無手牌，本回合自動略過。`);
-    }
-
-    if (shouldShowOpenBidPanel) {
-        gameState.pendingAngelOpenBidResolveChoices = choices;
-        gameState.waitingAngelOpenBidAck = true;
-        const nextStepBtn = document.getElementById('next-step-btn');
-        if (nextStepBtn) nextStepBtn.disabled = true;
-        return;
     }
     
     resolveMinuteCardSelection(gameState, choices);
@@ -657,9 +639,6 @@ function handleHumanSecondHandFinalChoice(gameState, chosenValue) {
 }
 
 function handleHumanSecondHandSwap(gameState, fromValue, toValue) {
-    if (gameState && gameState.waitingAngelOpenBidAck) {
-        return false;
-    }
     const fromVal = Number(fromValue);
     const toVal = Number(toValue);
     if (gameState && gameState.isOnlineMatch && window.OnlineLobbyClient && typeof window.OnlineLobbyClient.sendAction === 'function') {
@@ -725,7 +704,6 @@ function handleHumanSecondHandSwap(gameState, fromValue, toValue) {
     appLogger.log(`⧖【${swapTag}】您耗用 ${COST} MP，將手中的 [${fromVal}] 當成 [${toVal}] 打出！`);
 
     // 若人類扮演天使（階段 1A 先出牌），於此處理明／暗標並讓其餘 AI 進行階段 1B 出牌
-    const wasHumanAngelFirstBid = Boolean(gameState.waitingAngelHumanBidFirst && humanPlayer.type === '天使');
     finalizeHumanAngelBidIfNeeded(gameState, humanPlayer, swappedCard, allChoices);
 
     // M3-1：結構化記錄（含換牌前後數值，階段 5 判定「改變出牌」是否避險）。
@@ -746,18 +724,6 @@ function handleHumanSecondHandSwap(gameState, fromValue, toValue) {
     }
 
     gameState.currentRoundAIChoices = null;
-    if (
-        wasHumanAngelFirstBid &&
-        !gameState.angelSecretBidThisTurn &&
-        gameState.angelRevealedBid &&
-        typeof gameState.angelRevealedBid.value === 'number' &&
-        hasInteractiveAngelOpenBidPanel()
-    ) {
-        gameState.pendingAngelOpenBidResolveChoices = allChoices;
-        gameState.waitingAngelOpenBidAck = true;
-        if (typeof updateUI === 'function') updateUI(gameState);
-        return true;
-    }
     resolveMinuteCardSelection(gameState, allChoices);
     return true;
 }
@@ -802,9 +768,6 @@ function finalizeHumanAngelBidIfNeeded(gameState, humanPlayer, playedCard, allCh
 }
 
 function handleHumanChoice(gameState, chosenCardValue) {
-    if (gameState && gameState.waitingAngelOpenBidAck) {
-        return false;
-    }
     if (gameState && gameState.isOnlineMatch && window.OnlineLobbyClient && typeof window.OnlineLobbyClient.sendAction === 'function') {
         const ok = window.OnlineLobbyClient.sendAction({
             type: 'PLAY_MINUTE_CARD',
@@ -853,22 +816,9 @@ function handleHumanChoice(gameState, chosenCardValue) {
     appLogger.log(`你打出了 ${chosenCard.value} 號分鐘卡。`);
 
     // 若人類扮演天使（階段 1A 先出牌），於此處理明／暗標並讓其餘 AI 進行階段 1B 出牌
-    const wasHumanAngelFirstBid = Boolean(gameState.waitingAngelHumanBidFirst && humanPlayer.type === '天使');
     finalizeHumanAngelBidIfNeeded(gameState, humanPlayer, chosenCard, allChoices);
 
     gameState.currentRoundAIChoices = null;
-    if (
-        wasHumanAngelFirstBid &&
-        !gameState.angelSecretBidThisTurn &&
-        gameState.angelRevealedBid &&
-        typeof gameState.angelRevealedBid.value === 'number' &&
-        hasInteractiveAngelOpenBidPanel()
-    ) {
-        gameState.pendingAngelOpenBidResolveChoices = allChoices;
-        gameState.waitingAngelOpenBidAck = true;
-        if (typeof updateUI === 'function') updateUI(gameState);
-        return true;
-    }
     resolveMinuteCardSelection(gameState, allChoices);
     return true; 
 }

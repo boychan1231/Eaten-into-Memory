@@ -495,21 +495,12 @@
                 const bidName = String(ev.name || ev.seatId || '天使');
                 if (Number.isFinite(bidVal)) {
                     logToMain(`天使明牌：${bidName} (${bidVal})`);
-                    const roomKey = (adaptedState && adaptedState.onlineRoomId) || state.roomId || 'room';
-                    const roundNum = (adaptedState && adaptedState.gameRound) || 1;
-                    const turnNum = (adaptedState && adaptedState.roundMarker) || 1;
-                    const openBidKey = `${roomKey}:${roundNum}:${turnNum}:${ev.seatId || ''}:${bidVal}`;
-                    if (adaptedState && !adaptedState.gameEnded && openBidKey !== state.lastAngelOpenBidKey) {
-                        state.lastAngelOpenBidKey = openBidKey;
-                        state.pendingAngelOpenBidAck = true;
-                        if (!adaptedState.angelRevealedBid) {
-                            adaptedState.angelRevealedBid = {
-                                playerId: ev.seatId || 'ANGEL',
-                                playerName: bidName,
-                                value: bidVal
-                            };
-                        }
-                        adaptedState.waitingAngelOpenBidAck = true;
+                    if (adaptedState && !adaptedState.gameEnded && !adaptedState.angelRevealedBid) {
+                        adaptedState.angelRevealedBid = {
+                            playerId: ev.seatId || 'ANGEL',
+                            playerName: bidName,
+                            value: bidVal
+                        };
                         angelOpenBidTriggered = true;
                     }
                 }
@@ -535,11 +526,7 @@
         }
 
         if (revealEvent && adaptedState && !adaptedState.gameEnded) {
-            if (state.pendingAngelOpenBidAck) {
-                state.pendingOnlineRevealEvent = { ev: revealEvent, adaptedState };
-            } else {
-                triggerOnlineMinuteClash(revealEvent, adaptedState);
-            }
+            triggerOnlineMinuteClash(revealEvent, adaptedState);
         }
     }
 
@@ -668,7 +655,7 @@
             deathCardSealedThisRound: Boolean(gs.deathCardSealedThisRound),
             angelRevealedBid: gs.angelRevealedBid || null,
             waitingAngelHumanBidFirst: Boolean(gs.waitingAngelHumanBidFirst),
-            waitingAngelOpenBidAck: Boolean(state.pendingAngelOpenBidAck && gs.angelRevealedBid && !gs.waitingAngelHumanBidFirst && !gameEnded),
+            waitingAngelOpenBidAck: false,
             angelWantSecretBid: prevGs && prevGs.isOnlineMatch && pending.type === 'PLAY_MINUTE_CARD' && isMyTurn
                 ? Boolean(prevGs.angelWantSecretBid)
                 : false,

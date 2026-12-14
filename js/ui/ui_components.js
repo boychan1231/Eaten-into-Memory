@@ -392,10 +392,7 @@ function updateNextStepButton(gameState, flags) {
         return; // 直接返回，不執行下方的 disable 邏輯
     }
 
-    if (flags.isWaitingAngelOpenBidAck || gameState.waitingAngelOpenBidAck) {
-        nextStepBtn.disabled = true;
-        nextStepBtn.textContent = (window.i18n ? window.i18n.t('ui.angel_open_bid.title') : null) || '天使明牌';
-    } else if (gameState.waitingAngelProtectChoice) {
+    if (gameState.waitingAngelProtectChoice) {
         nextStepBtn.disabled = true;
         nextStepBtn.textContent = window.i18n ? window.i18n.t('ui.buttons.wait_angel_protect') : '請選擇是否發動天使守護（1 MP + 扣 1 GP）...';
     } else if (gameState.waitingAngelFlightChoice) {
@@ -1403,7 +1400,7 @@ function renderAngelOpenBidUI(gameState, humanPlayer, flags) {
         );
 
     const bid = isVisible ? gameState.angelRevealedBid : null;
-    const isAckOpen = Boolean(isVisible && gameState && (gameState.waitingAngelOpenBidAck || (flags && flags.isWaitingAngelOpenBidAck)));
+    const isPanelOpen = Boolean(isVisible && bid && !(gameState && gameState.isPlayingMinuteClash));
 
     const tr = (key, params, fallback) => (typeof window !== 'undefined' && window.i18n && typeof window.i18n.t === 'function')
         ? window.i18n.t(key, params)
@@ -1412,19 +1409,21 @@ function renderAngelOpenBidUI(gameState, humanPlayer, flags) {
     const panelEl = document.getElementById('angel-open-bid-panel');
     const titleEl = document.getElementById('angel-open-bid-title');
     const seatEl = document.getElementById('angel-open-bid-seat');
+    const compactValEl = document.getElementById('angel-open-bid-compact-val');
     const valEl = document.getElementById('angel-open-bid-card-val');
     const descEl = document.getElementById('angel-open-bid-desc');
-    const confirmBtn = document.getElementById('angel-open-bid-confirm-btn');
+    const toggleBtn = document.getElementById('angel-open-bid-toggle-btn');
 
     if (panelEl) {
-        const wasHidden = panelEl.classList.contains('hidden');
-        if (isAckOpen && bid) {
+        if (isPanelOpen && bid) {
             const angelObj = (gameState.players || []).find(p => p && p.id === bid.playerId) || null;
             const angelName = String(bid.playerName || (angelObj ? angelObj.name : '') || tr('ui.angel_open_bid.seat_label', null, '天使'));
             const bidValStr = String(bid.value);
+            const isCompact = panelEl.classList ? panelEl.classList.contains('is-compact') : false;
 
             if (titleEl) titleEl.textContent = tr('ui.angel_open_bid.title', null, '天使明牌');
             if (seatEl) seatEl.textContent = angelName;
+            if (compactValEl) compactValEl.textContent = bidValStr;
             if (valEl) valEl.textContent = bidValStr;
             if (descEl) {
                 descEl.textContent = tr(
@@ -1433,19 +1432,15 @@ function renderAngelOpenBidUI(gameState, humanPlayer, flags) {
                     `${angelName} 打出明牌 ${bidValStr}。本回合所有玩家在已知此數值的情況下暗拍。`
                 );
             }
-            if (confirmBtn) {
-                confirmBtn.textContent = tr('ui.angel_open_bid.confirm', null, '知道了，開始暗拍');
-                confirmBtn.disabled = false;
+            if (toggleBtn) {
+                toggleBtn.textContent = isCompact
+                    ? tr('ui.angel_open_bid.expand', null, '展開')
+                    : tr('ui.angel_open_bid.minimize', null, '縮小');
+                toggleBtn.setAttribute('aria-expanded', isCompact ? 'false' : 'true');
+                toggleBtn.disabled = false;
             }
             panelEl.classList.remove('hidden');
             panelEl.setAttribute('aria-hidden', 'false');
-            if (wasHidden && confirmBtn && typeof confirmBtn.focus === 'function') {
-                try {
-                    confirmBtn.focus({ preventScroll: true });
-                } catch (_) {
-                    try { confirmBtn.focus(); } catch (__) {}
-                }
-            }
         } else {
             const activeEl = document.activeElement;
             if (activeEl && typeof panelEl.contains === 'function' && panelEl.contains(activeEl) && typeof activeEl.blur === 'function') {
@@ -1454,6 +1449,7 @@ function renderAngelOpenBidUI(gameState, humanPlayer, flags) {
             panelEl.classList.add('hidden');
             panelEl.setAttribute('aria-hidden', 'true');
             if (seatEl) seatEl.textContent = '';
+            if (compactValEl) compactValEl.textContent = '';
             if (valEl) valEl.textContent = '';
             if (descEl) descEl.textContent = '';
         }

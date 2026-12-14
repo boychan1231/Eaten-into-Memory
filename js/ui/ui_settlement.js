@@ -952,7 +952,6 @@ const HumanTurnTimeoutGuard = (() => {
 
     function computePendingKey(gs) {
         if (!gs || gs.gameEnded) return null;
-        if (gs.waitingAngelOpenBidAck) return null;
         if (window.GAME_CONFIG?.tutorialMode) return null;
         if (!gs.isOnlineMatch && typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame()) return null;
         if (gs.waitingSinPreRoundDiscard) return `sinDiscard:${gs.gameRound}`;

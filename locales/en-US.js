@@ -267,7 +267,9 @@
                 body: '{name} plays an open bid of {value}. Everyone bids this round knowing this card.',
                 confirm: 'Understood — start bidding',
                 badge: 'Open bid {value}',
-                seat_label: 'Angel Seat'
+                seat_label: 'Angel Seat',
+                minimize: 'Compact',
+                expand: 'Expand'
             },
             round_ready: {
                 title: 'Game {round} Summary',

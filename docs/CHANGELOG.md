@@ -64,6 +64,16 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-15
+- **`fix(angel,ui): 將天使明牌視窗移至手牌與小時牌之間、支援簡約縮小並解除出牌鎖定`**
+  - **問題原因**：前版 `#angel-open-bid-panel` 停頓於頂部並要求玩家手動按下確認鍵，期間會鎖定手牌出牌與流程推進，位置亦未落在玩家視線最自然的手牌與鐘面小時牌之間。
+  - **修改目標**：將 `#angel-open-bid-panel` 移至手牌與鐘面小時卡之間（`index.html`、`classic.html`、`styles/tokens.css`、`styles/style_extras.css`），移除手動確認鎖定與 `waitingAngelOpenBidAck` 阻塞狀態（`js/core/config.js`、`js/core/game.js`、`js/ui/ui_components.js`、`js/ui/ui_hand_drag.js`、`js/ui/ui_panel_abilities.js`、`js/ui/ui_settlement.js`、`js/ui/tutorial_mode.js`、`js/ui/ui_online_lobby.js`），讓開啟期間手牌可正常出牌與進退階段，並新增 `#angel-open-bid-toggle-btn` 與 `.is-compact` 單行簡約文字版切換（`locales/zh-TW.js`、`locales/en-US.js`、`js/ui/ui.js`）。
+  - **改動檔案**：`locales/zh-TW.js`、`locales/en-US.js`、`js/core/config.js`、`js/core/game.js`、`index.html`、`classic.html`、`styles/tokens.css`、`styles/style_extras.css`、`js/ui/ui_components.js`、`js/ui/ui_hand_drag.js`、`js/ui/ui.js`、`js/ui/ui_panel_abilities.js`、`js/ui/ui_settlement.js`、`js/ui/tutorial_mode.js`、`js/ui/ui_online_lobby.js`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 非阻塞階段顯示：移除 `waitingAngelOpenBidAck` 後，改以當前階段與 `angelRevealedBid` 控制 `#angel-open-bid-panel` 顯隱——於 1B 期間自動呈現，進入比牌舞台時自動隱藏並保留座位／手牌列常駐徽章。
+    2. 雙入口佈局差異：`index.html` 採固定浮層定位於中央鐘面與底部手牌區之間，六組必檢視口皆無重疊；`classic.html` 採標準文件流佈局，保留縮小膠囊切換與正常出牌操作。
+  - **驗證結果**：`npm run verify` 全 12 道自動化驗證關卡與關卡 6 情境 19 通過；本機無頭 Chrome CDP 六組視口（`1920×1080`、`1280×600`、`1024×680`、`375×667`、`844×390`、`900×480`）實測 `index.html` 皆無重疊且支援縮小與正常出牌（`classic.html` 支援縮小與出牌，惟流動排版於 `1920×1080`／`1280×600` 有流式重疊）；`server/node_modules` 本機未安裝，未執行 `npm --prefix server run test:ws`。
+
 ### 2026-12-14
 - **`feat(angel,ui,online): 實作天使明牌展示視窗與 1B 至比較結束常駐標示`**
   - **問題原因**：`5P_ANGEL` 天使打出明牌時雖已寫入 `gameState.angelRevealedBid` 並透過 AI 與連線 `ANGEL_OPEN_BID` 事件傳遞，但前端僅於異能抽屜內顯示 `.angel-open-bid-banner`，缺少階段 1A→1B 停頓確認視窗與全畫面常駐標示；單機人類天使亦會於出牌後同步直通比牌舞台，玩家難以清楚感知明牌生效並對照小時卡思考。
