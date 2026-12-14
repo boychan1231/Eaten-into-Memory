@@ -65,6 +65,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-14
+- **`fix(abilities,penalty): 補齊時針移底與天使守護入口的 enableAbilities 能力開關守衛`**
+  - **問題原因**：核查所有特殊能力函式入口時，發現 [`abilities.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/abilities.js) 的 `hourHandMoveTopToBottom()` 雖可透過 AI 層攔截，但函式本身未檢查 `GAME_CONFIG.enableAbilities`；另 [`penalty.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/penalty.js) 的 `executeAngelProtect()` 僅仰賴前置篩選 `getAngelProtectableTargets()` 把關，直接呼叫時亦欠缺入口檢查。
+  - **修改目標**：於 `hourHandMoveTopToBottom()` 與 `executeAngelProtect()` 入口補齊 `GAME_CONFIG.enableAbilities` 攔截守衛，並在 `stage9_ability_ai.js` 新增確定性回歸測試，確保能力開關關閉時兩者皆回傳 `false` 且不消耗 MP／GP 或改動牌庫與守護清單。
+  - **改動檔案**：`js/core/abilities.js`、`js/core/penalty.js`、`scripts/checks/stage9_ability_ai.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：所有特殊能力執行函式必須在函式入口自身檢查 `GAME_CONFIG.enableAbilities`，不可只仰賴 UI 隱藏按鈕或 AI 層前置判斷；`hourHandMoveTopToBottom()` 保留 `tryDelegateOnlineAbility()` 優先於開關檢查之前，避免影響連線動作委派結構（伺服器端另具權威驗證）。
 - **`fix(core): 補齊跨局鐘面位置規則註解並修正受詛者被吞噬後新一局歸位起始點 1`**
   - **問題原因**：5P／`5P_ANGEL` 模式中受詛者若於前一局被吞噬（`penalty.js` 將 `currentClockPosition` 清為 `null`），`game.js` `endGameRound()` 進入新一局時雖解除 `isEjected`，卻因保留位置條件而使受詛者維持 `null` 未回到起始刻度 `1`；同時跨局位置與被吞噬重置規則缺少集中說明註解。
   - **修改目標**：於 `game.js` `endGameRound()` 補齊跨局位置與被吞噬重新參戰規則註解，並於受詛者上一局被吞噬導致位置為 `null` 時在新一局自動重設回刻度 `1`，保留未出局時之惡／受詛者既有位置與重設時魔／天使／純競標位置。

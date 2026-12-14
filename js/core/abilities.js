@@ -317,6 +317,7 @@ function tryDelegateOnlineAbility(gameState, ability) {
 function hourHandMoveTopToBottom(gameState, playerId) {
     const delegated = tryDelegateOnlineAbility(gameState, 'HOUR_HAND_BOTTOM');
     if (delegated !== null) return delegated;
+    if (!GAME_CONFIG.enableAbilities) return false;
     const player = gameState.players.find(p => p.id === playerId);
     if (!player || player.isEjected) return false;
 

@@ -102,6 +102,10 @@ function getAngelProtectableTargets(gameState, angelPlayer, playersToDeduct) {
 // 執行天使單次守護（消耗 1 MP + 扣 1 GP，每回合最多 1 次，無額外加分）
 function executeAngelProtect(gameState, angelPlayer, target) {
     if (!gameState || !angelPlayer || !target) return false;
+    const abilitiesEnabled = (typeof GAME_CONFIG !== 'undefined')
+        ? Boolean(GAME_CONFIG.enableAbilities)
+        : Boolean(typeof window !== 'undefined' && window.GAME_CONFIG && window.GAME_CONFIG.enableAbilities);
+    if (!abilitiesEnabled) return false;
     const cost = (typeof window !== 'undefined' && window.GAME_DATA?.ABILITY_COSTS?.ANGEL_GUARDIAN) || 1;
     if ((angelPlayer.mana || 0) < cost) return false;
 

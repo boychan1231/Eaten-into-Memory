@@ -788,5 +788,61 @@ export function stage9AbilityAiTest() {
         assert.equal(twoMpHour.mana, 2);
     }
 
+    // 能力開關關閉（enableAbilities = false）時，核心能力函式入口必須全面攔截且不得扣除資源
+    {
+        if (typeof ctx.executeAngelProtect !== 'function') {
+            vm.runInContext(readProjectFile('js/core/penalty.js'), ctx);
+        }
+        const prevEnableAbilities = ctx.GAME_CONFIG.enableAbilities;
+        ctx.GAME_CONFIG.enableAbilities = false;
+        try {
+            ctx.GAME_CONFIG.gameMode = '5P_ANGEL';
+
+            const hourPlayer = {
+                id: 'DISABLED_HOUR', name: '關閉時針', type: '時魔', roleCard: '時針',
+                isEjected: false, mana: 3, hourHandMoveCount: 0, hourHandSwapUsed: false
+            };
+            const minutePlayer = {
+                id: 'DISABLED_MIN', name: '關閉分針', type: '時魔', roleCard: '分針',
+                isEjected: false, currentClockPosition: 5, mana: 3, specialAbilityUsed: false
+            };
+            const angelPlayer = {
+                id: 'DISABLED_ANGEL', name: '關閉天使', type: '天使', roleCard: '天使',
+                isEjected: false, currentClockPosition: 7, mana: 4, gearCards: 3, deductedGearCount: 0
+            };
+            const targetPlayer = {
+                id: 'DISABLED_TARGET', name: '同格目標', type: '時魔', roleCard: '時魔幼體 1',
+                isEjected: false, currentClockPosition: 7, mana: 1, gearCards: 2
+            };
+
+            const gs = {
+                gameMode: '5P_ANGEL',
+                abilityMarker: false,
+                hourDeck: [{ number: 2 }, { number: 12 }],
+                clockFace: clockFace([4, 5, 6, 7]),
+                angelProtectedIds: [],
+                players: [hourPlayer, minutePlayer, angelPlayer, targetPlayer]
+            };
+
+            assert.equal(ctx.hourHandMoveTopToBottom(gs, hourPlayer.id), false, 'enableAbilities=false 時時針移底不得發動');
+            assert.equal(hourPlayer.mana, 3, 'enableAbilities=false 時時針 MP 不得被扣除');
+            assert.equal(hourPlayer.hourHandMoveCount, 0, 'enableAbilities=false 時時針計數不得增加');
+            assert.deepEqual(gs.hourDeck.map(c => c.number), [2, 12], 'enableAbilities=false 時牌庫順序不得改變');
+
+            assert.equal(ctx.activateMinuteHandAbility(gs, minutePlayer.id, 'ccw'), false, 'enableAbilities=false 時分針移動不得發動');
+            assert.equal(minutePlayer.mana, 3, 'enableAbilities=false 時分針 MP 不得被扣除');
+            assert.equal(minutePlayer.currentClockPosition, 5, 'enableAbilities=false 時分針位置不得改變');
+            assert.equal(minutePlayer.specialAbilityUsed, false, 'enableAbilities=false 時分針不得標記已用能力');
+
+            assert.equal(ctx.executeAngelProtect(gs, angelPlayer, targetPlayer), false, 'enableAbilities=false 時天使守護不得發動');
+            assert.equal(angelPlayer.mana, 4, 'enableAbilities=false 時天使 MP 不得被扣除');
+            assert.equal(angelPlayer.gearCards, 3, 'enableAbilities=false 時天使 GP 不得被扣除');
+            assert.equal(angelPlayer.deductedGearCount, 0, 'enableAbilities=false 時天使扣齒輪累計不得增加');
+            assert.deepEqual(gs.angelProtectedIds, [], 'enableAbilities=false 時守護清單不得新增目標');
+        } finally {
+            ctx.GAME_CONFIG.enableAbilities = prevEnableAbilities;
+        }
+    }
+
     return '5P_ANGEL／5P／4P／3P 特殊能力消耗、封印限制及各角色 AI 情境判斷通過';
 }
