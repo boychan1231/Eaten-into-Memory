@@ -194,6 +194,8 @@
                 custom_font_upload_btn: '上傳字型檔案 (.ttf, .otf, .woff, .woff2)',
                 custom_font_reset_btn: '還原預設字型',
                 custom_font_status_default: '使用預設字型',
+                credits_link: '素材名單與授權',
+                credits_desc: '查看遊戲使用的音樂、音效、圖示、字型與程式庫及其授權標示。',
                 custom_font_status_applied: '已即時套用字型：{name}',
                 custom_font_status_error: '字型載入失敗，請確認檔案格式',
                 custom_font_preview_text: '蝕入記憶 Eaten into Memory 0123456789 ── 機芯齒輪與命運之針',

@@ -194,6 +194,8 @@
                 custom_font_upload_btn: 'Upload Font File (.ttf, .otf, .woff, .woff2)',
                 custom_font_reset_btn: 'Reset to Default Font',
                 custom_font_status_default: 'Using default system font',
+                credits_link: 'Asset Credits & Licences',
+                credits_desc: 'Music, sound, icons, fonts and libraries used in the game, with their licences and attribution.',
                 custom_font_status_applied: 'Live custom font applied: {name}',
                 custom_font_status_error: 'Failed to load font. Please check the file format.',
                 custom_font_preview_text: 'Eaten into Memory 0123456789 ── Gears & Clocks',
