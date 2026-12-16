@@ -64,6 +64,15 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-16
+- **`feat(core,docs)`: 小時牌庫調整為「幼年 6 ／ 少年 10 ／ 青年 10 ／ 中年 9 ／ 死亡 1」（擴充幼年故事至 6 篇）**
+  - **問題原因**：為支援幼年時代擴充第 6 篇故事，須在維持 36 張小時卡（12 刻度 × 3 張）與 12 張珍貴卡（每刻度恰 1 張）的前提下重新配置各時代張數與珍貴卡預設組合。
+  - **修改目標**：僅將 6 號格自 `['少年', '青年', '中年']` 調整為 `['幼年', '少年', '青年']`（幼年 6 張涵蓋刻度 1～6，1～6 號剩餘 12 槽呈少年 4／青年 4／中年 4 完全對稱，且與既有互動教學劇本 100% 相容）；同步修正 `CFG_5`（移除 `6 中年`）並新增 `CFG_6`（`幼年: [6]`），更新 `stage7_gameplay_invariants.js`、雙入口 HTML、雙語字典與規格文件。
+  - **改動檔案**：`js/core/game_setup.js`、`js/core/config.js`、`js/ui/ui_components.js`、`scripts/checks/stage7_gameplay_invariants.js`、`index.html`、`classic.html`、`locales/zh-TW.js`、`locales/en-US.js`、`docs/GAMEPLAY.md`、`docs/GAME_MANUAL.md`、`docs/ARCHITECTURE.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 6 號格仍保留 `少年` 與 `青年`，不影響 `INTERACTIVE_TUTORIAL_SCRIPT` 的 R4（6 少年）與 R7（6 青年）劇本。
+    2. 全數 6 組 `HOUR_PRECIOUS_CONFIGS` 均維持「幼 1／少 4／青 4／中 3、1～12 號每刻度恰好 1 張且對應卡面存在於 `HOUR_PER_NUMBER_SLOTS`」。
+
 ### 2026-12-15
 - **`fix(angel,ui): 將天使明牌視窗移至手牌與小時牌之間、支援簡約縮小並解除出牌鎖定`**
   - **問題原因**：前版 `#angel-open-bid-panel` 停頓於頂部並要求玩家手動按下確認鍵，期間會鎖定手牌出牌與流程推進，位置亦未落在玩家視線最自然的手牌與鐘面小時牌之間。
