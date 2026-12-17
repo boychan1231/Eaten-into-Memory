@@ -66,14 +66,22 @@
 
 ### 2026-12-17
 - **`fix(ui,locales,html): 修復 PR #56 孤立閉合標籤、巢狀損毀圖示標籤與分支基底脫節`**
-  - **問題原因**：PR #56（`feat/asset-credits-page`）在移除「圖示說明」區塊並改為規則段落內嵌圖示時，於 `index.html`（L593）與 `classic.html`（L296）各遺留 1 個孤立 `</div>` 破壞分頁 DOM 層級，導致規則全文溢出至遊戲畫面且設定與彈窗錯位；另因全文關鍵字取代，於 `classic.html` `#sin-discard-overlay` `aria-label`（L858）、`locales/en-US.js`（L478 `clockwork.svg`）與 `locales/zh-TW.js`（L485 護盾）產生屬性截斷與三層巢狀 `<img>` 損毀標籤並誤將圖示插入非規則區、且寫入大量行內尺寸樣式；同時分支基底仍停留在 `d29a0df` 未合併 `main` 後續 3 筆提交（含 `c1f7daf` 天使明牌非阻塞改版），致使 JS 與 HTML 狀態脫節並造成 PR 衝突。
-  - **修改目標**：將 `feat/asset-credits-page` 合併最新 `main` 同步所有 JS／CSS／牌庫／故事資料並解除 PR 衝突，完整保留 `credits.html` 與 26 張 `assets/icons/game-icons/*.svg`；於 `styles/style.css` 新增 `.rules-inline-icon` 與 `.settings-credits-block` 取代行內樣式；重建雙入口 HTML 與雙語字典使 `<div>` 100% 平衡、清除規則區外誤植與屬性／巢狀 `<img>` 損毀、移除未使用的 `rules.icons_title`／`rules.icons_desc` 死鍵並讓 4 檔均精準覆蓋 26 張圖示；整理 `credits.html` 支援 `?from=classic`、語系讀取與返回文字同步切換；強化 `scripts/checks/stage5_html.js` 加入 DOM 平衡、標籤健康度與 26 張圖示檢查。
-  - **改動檔案**：`styles/style.css`、`index.html`、`classic.html`、`locales/zh-TW.js`、`locales/en-US.js`、`credits.html`、`scripts/checks/stage5_html.js`、`docs/CHANGELOG.md`（並合併 `origin/main` 至 `72182ca` 與保留 `assets/icons/game-icons/*.svg`）。
+  - **問題原因**：PR #56（`feat/asset-credits-page`）在移除「圖示說明」區塊並改為規則段落內嵌圖示時，於 `index.html`（L593）與 `classic.html`（L296）各遺留 1 個孤立 `</div>` 破壞分頁 DOM 層級，導致規則全文溢出至遊戲畫面且設定與彈窗錯位；另因全文關鍵字取代，於 `classic.html` `#sin-discard-overlay` `aria-label`（L858）、`locales/en-US.js`（L478 `clockwork.svg`）與 `locales/zh-TW.js`（L485 護盾）產生屬性截斷與三層巢狀 `<img>` 損毀標籤並誤將圖示插入非規則區、且寫入大量行內尺寸樣式；同時分支基底仍停留在 `d29a0df` 未合併 `main` 後續提交，致使 JS 與 HTML 狀態脫節並造成 PR 衝突。
+  - **修改目標**：將 `feat/asset-credits-page` 合併最新 `main` 同步所有 JS／CSS／牌庫／故事與音訊變更並解除 PR 衝突，完整保留 `credits.html` 與 26 張 `assets/icons/game-icons/*.svg`，並同步依 `63fab7d` 從 `credits.html` 移除已刪除的 `ambient-wave-69`（`Erokia`）條目；於 `styles/style.css` 新增 `.rules-inline-icon` 與 `.settings-credits-block` 取代行內樣式；重建雙入口 HTML 與雙語字典使 `<div>` 100% 平衡、清除規則區外誤植與屬性／巢狀 `<img>` 損毀、移除未使用的 `rules.icons_title`／`rules.icons_desc` 死鍵並讓 4 檔均精準覆蓋 26 張圖示；整理 `credits.html` 支援 `?from=classic`、語系讀取與返回文字同步切換；強化 `scripts/checks/stage5_html.js` 加入 DOM 平衡、標籤健康度與 26 張圖示檢查。
+  - **改動檔案**：`styles/style.css`、`index.html`、`classic.html`、`locales/zh-TW.js`、`locales/en-US.js`、`credits.html`、`scripts/checks/stage5_html.js`、`docs/CHANGELOG.md`（並合併 `origin/main` 至 `63fab7d` 與保留 `assets/icons/game-icons/*.svg`）。
   - **防踩雷決策**：
     1. 規則內嵌圖示統一使用共用 CSS class `.rules-inline-icon` 搭配 `alt="" aria-hidden="true"`，禁止於 HTML 或雙語字典寫死行內尺寸，亦嚴禁在規則區外、HTML 屬性內或註解內以全文關鍵字取代插入標籤。
     2. `stage5_html.js` 強制檢核雙入口 `<div>` 開閉平衡、`.tab-wrapper`／`#rules-content` 層級、零巢狀或屬性／註解內 `<img>`、以及 26 張 `game-icons` 與 `credits.html` 連結完整性。
     3. `credits.html` 透過 `?from=classic` 與 `try/catch` 包裝的 `localStorage` 讀取維持雙入口返回與 `file://` 直接開啟相容。
-  - **驗證結果**：`npm run verify` 12/12 階段全數通過（含 Stage 2 雙語 432 鍵值對齊與零禁用詞檢查、Stage 5 HTML DOM 層級／26 張圖示與 `credits.html` 連結檢查）；Playwright 無頭 Chrome 實測 `index.html`、`classic.html` 與 `credits.html`（HTTP 與 `file://` 直接開啟、中英文切換、6 組視口 `1920×1080`／`1280×600`／`1024×680`／`375×667`／`844×390`／`900×480`、規則與設定流程及返回連結）皆正常載入 26 張圖示且零 `pageerror`；本機因未安裝 `server/node_modules`，多人伺服器 `npm --prefix server run test:ws` 交由 PR CI 執行。
+  - **驗證結果**：`npm run verify` 12/12 階段全數通過（含 Stage 2 雙語 432 鍵值對齊與零禁用詞檢查、Stage 5 HTML DOM 層級／26 張圖示與 `credits.html` 連結檢查、Stage 6 音訊回歸驗證）；Playwright 無頭 Chrome 實測 `index.html`、`classic.html` 與 `credits.html`（HTTP 與 `file://` 直接開啟、中英文切換、6 組視口 `1920×1080`／`1280×600`／`1024×680`／`375×667`／`844×390`／`900×480`、規則與設定流程及返回連結）皆正常載入 26 張圖示且零 `pageerror`；本機因未安裝 `server/node_modules`，多人伺服器 `npm --prefix server run test:ws` 交由 PR CI 執行。
+
+- **`chore(audio,html)`: 移除 Ambient Wave 69（`SFX/BGM_story.mp3`）及相關鳴謝與預設故事音軌引用**
+  - **問題原因**：依使用者要求從程式與素材庫移除 `Ambient Wave 69`（對應預設故事背景音樂 `SFX/BGM_story.mp3` 及 `index.html`、`classic.html` 的 `Erokia ambient-wave-69` 鳴謝文字）。
+  - **修改目標**：刪除 `SFX/BGM_story.mp3`，將 `js/core/audio.js` 的預設故事 BGM 改回主背景音樂 `SFX/BGM.mp3`，改良 `switchBGM()` 於相同音軌時直接續播不重載，移除雙入口鳴謝條目，並於 `scripts/checks/stage6_ui.js` 補齊回歸驗證。
+  - **改動檔案**：移除 `SFX/BGM_story.mp3`；修改 `js/core/audio.js`、`index.html`、`classic.html`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. `AudioManager.switchBGM()` 改以 `isCurrentSrc` 判斷是否同音軌並直接更新 `currentBgmType`、續播原曲，避免開啟或關閉一般故事彈窗時因類型字首不同（`'main'` vs `'story'`）導致主 BGM 中斷重頭重播。
+    2. 珍貴小時卡與幼年／少年 4 號故事維持切換 `SFX/BGM_emotional.mp3`，關閉彈窗時自動平滑切回 `SFX/BGM.mp3`。
 
 ### 2026-12-16
 - **`feat(core,docs)`: 小時牌庫調整為「幼年 6 ／ 少年 10 ／ 青年 10 ／ 中年 9 ／ 死亡 1」（擴充幼年故事至 6 篇）**

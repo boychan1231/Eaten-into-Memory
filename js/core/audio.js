@@ -2,10 +2,10 @@
 
 const AudioConfig = {
     BGM_PATH: 'SFX/BGM.mp3', 
-    BGM_STORY_PATH: 'SFX/BGM_story.mp3',       
-	BGM_STORY_YOUTH_DEFAULT: 'SFX/BGM_story.mp3',       
-    BGM_STORY_YOUNG_DEFAULT: 'SFX/BGM_story.mp3',       
-    BGM_STORY_MIDDLE_DEFAULT: 'SFX/BGM_story.mp3',     
+    BGM_STORY_PATH: 'SFX/BGM.mp3',       
+	BGM_STORY_YOUTH_DEFAULT: 'SFX/BGM.mp3',       
+    BGM_STORY_YOUNG_DEFAULT: 'SFX/BGM.mp3',       
+    BGM_STORY_MIDDLE_DEFAULT: 'SFX/BGM.mp3',     
     BGM_STORY_PRECIOUS: 'SFX/BGM_emotional.mp3',
 	
     SFX_CLICK_PATH: 'SFX/sfx_click.wav', 		// 按鈕點擊聲
@@ -335,7 +335,7 @@ class AudioManager {
 
         if (type === 'story') {
             newType = 'story';
-            targetSrc = AudioConfig.BGM_STORY_PATH;
+            targetSrc = AudioConfig.BGM_STORY_PATH || AudioConfig.BGM_PATH;
 
             if (card) {
                 const age = card.ageGroup;
@@ -351,11 +351,14 @@ class AudioManager {
         const token = ++this._bgmSwitchToken;
         const isCurrentSrc = Boolean(this.bgm.src && this.bgm.src.endsWith(targetSrc));
 
-        // 如果曲目與類型完全相同
-        if (this.currentBgmType === newType && isCurrentSrc) {
+        // 如果曲目來源完全相同（含一般故事沿用主 BGM），直接更新類型並無縫續播
+        if (isCurrentSrc) {
+            this.currentBgmType = newType;
             // 若正在播放但音量未達目標（可能先前正在淡出），則平滑淡入恢復滿音量
             if (!this.bgm.paused && !this.isBGMMuted && this.bgm.volume < this.bgmVolume) {
                 this.fadeInBGM(fadeInMs);
+            } else {
+                this._clearFadeTimer();
             }
             return;
         }
