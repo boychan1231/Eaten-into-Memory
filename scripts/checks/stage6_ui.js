@@ -1365,26 +1365,35 @@ export function stage6UiModulesSmokeTest() {
                 else uiWin.checkEvolutionCondition = origCheckEvo15;
             }
 
-            // 6) audio.js 靜音或音量 0 時應直接短路，不呼叫 Audio.play()
+            // 6) audio.js 靜音或音量 0 時應直接短路，不呼叫 Audio.play()，且不得殘留 BGM_story.mp3
+            const audioSource = readProjectFile('js/core/audio.js');
+            assert(!audioSource.includes('BGM_story.mp3'), '[情境 15] audio.js 不應再引用已移除的 BGM_story.mp3');
             let audioPlayCount = 0;
             class MockAudio {
-                constructor() {
+                constructor(src = '') {
+                    this.src = src || '';
+                    this.loadCount = 0;
                     this.paused = true;
                     this.currentTime = 0;
                     this.volume = 1;
                     this.loop = false;
                 }
+                load() {
+                    this.loadCount++;
+                }
                 play() {
                     audioPlayCount++;
                     return Promise.resolve();
                 }
-                pause() {}
+                pause() {
+                    this.paused = true;
+                }
             }
             const audioWin = { Audio: MockAudio };
             audioWin.window = audioWin;
             const audioCtx = { window: audioWin, Audio: MockAudio, console, setTimeout, clearTimeout, setInterval, clearInterval };
             vm.createContext(audioCtx);
-            vm.runInContext(readProjectFile('js/core/audio.js'), audioCtx);
+            vm.runInContext(audioSource, audioCtx);
             audioWin.gameAudio.setSFXMuted(true);
             audioWin.gameAudio.playClick();
             audioWin.gameAudio.playConfirm();
@@ -1397,6 +1406,22 @@ export function stage6UiModulesSmokeTest() {
             audioWin.gameAudio.setSFXVolume(0.5);
             audioWin.gameAudio.playClick();
             assert.equal(audioPlayCount, 1, '[情境 15] 解除靜音且音量 > 0 時應正常播放音效');
+
+            audioWin.gameAudio.switchBGM('story', { ageGroup: '幼年', number: 1, isPrecious: false }, 0, 0);
+            assert.equal(audioWin.gameAudio.bgm.src, 'SFX/BGM.mp3', '[情境 15] 一般故事應沿用主 BGM 而不切換至 BGM_story.mp3');
+            assert.equal(audioWin.gameAudio.bgm.loadCount, 0, '[情境 15] 同為 BGM.mp3 時不應重載音軌');
+            assert.equal(audioWin.gameAudio.currentBgmType, 'story', '[情境 15] 進入一般故事時應更新 currentBgmType');
+
+            audioWin.gameAudio.switchBGM('story', { ageGroup: '幼年', number: 1, isPrecious: true }, 0, 0);
+            assert.equal(audioWin.gameAudio.bgm.src, 'SFX/BGM_emotional.mp3', '[情境 15] 珍貴卡故事應切換至 BGM_emotional.mp3');
+            assert.equal(audioWin.gameAudio.bgm.loadCount, 1, '[情境 15] 切換至珍貴卡專屬 BGM 應重載音軌');
+
+            audioWin.gameAudio.switchBGM('main', null, 0, 0);
+            assert.equal(audioWin.gameAudio.bgm.src, 'SFX/BGM.mp3', '[情境 15] 關閉故事應切回主 BGM');
+            assert.equal(audioWin.gameAudio.bgm.loadCount, 2, '[情境 15] 從專屬 BGM 切回主 BGM 應重載音軌');
+
+            audioWin.gameAudio.switchBGM('story', { ageGroup: '幼年', number: 4, isPrecious: false }, 0, 0);
+            assert.equal(audioWin.gameAudio.bgm.src, 'SFX/BGM_emotional.mp3', '[情境 15] 幼年 4 號故事應切換至 BGM_emotional.mp3');
         }
 
         // 情境 16：第四、五批改良回歸驗證（modern_board、ui_settings、ui_panel_score、天使文案、EffectQueue、戰報、棄牌 XSS 與 classic.html）

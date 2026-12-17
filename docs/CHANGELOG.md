@@ -64,6 +64,15 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-17
+- **`chore(audio,html)`: 移除 Ambient Wave 69（`SFX/BGM_story.mp3`）及相關鳴謝與預設故事音軌引用**
+  - **問題原因**：依使用者要求從程式與素材庫移除 `Ambient Wave 69`（對應預設故事背景音樂 `SFX/BGM_story.mp3` 及 `index.html`、`classic.html` 的 `Erokia ambient-wave-69` 鳴謝文字）。
+  - **修改目標**：刪除 `SFX/BGM_story.mp3`，將 `js/core/audio.js` 的預設故事 BGM 改回主背景音樂 `SFX/BGM.mp3`，改良 `switchBGM()` 於相同音軌時直接續播不重載，移除雙入口鳴謝條目，並於 `scripts/checks/stage6_ui.js` 補齊回歸驗證。
+  - **改動檔案**：移除 `SFX/BGM_story.mp3`；修改 `js/core/audio.js`、`index.html`、`classic.html`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. `AudioManager.switchBGM()` 改以 `isCurrentSrc` 判斷是否同音軌並直接更新 `currentBgmType`、續播原曲，避免開啟或關閉一般故事彈窗時因類型字首不同（`'main'` vs `'story'`）導致主 BGM 中斷重頭重播。
+    2. 珍貴小時卡與幼年／少年 4 號故事維持切換 `SFX/BGM_emotional.mp3`，關閉彈窗時自動平滑切回 `SFX/BGM.mp3`。
+
 ### 2026-12-16
 - **`feat(core,docs)`: 小時牌庫調整為「幼年 6 ／ 少年 10 ／ 青年 10 ／ 中年 9 ／ 死亡 1」（擴充幼年故事至 6 篇）**
   - **問題原因**：為支援幼年時代擴充第 6 篇故事，須在維持 36 張小時卡（12 刻度 × 3 張）與 12 張珍貴卡（每刻度恰 1 張）的前提下重新配置各時代張數與珍貴卡預設組合。
