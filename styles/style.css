@@ -353,6 +353,31 @@ input:checked + .slider:before { transform: translateX(16px); }
     margin-left: 24px;
 }
 
+.rules-inline-icon {
+    width: 22px;
+    height: 22px;
+    vertical-align: -5px;
+    border-radius: 4px;
+    margin-right: 5px;
+    display: inline-block;
+}
+
+.settings-credits-block {
+    margin-top: 10px;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: #b9bdc9;
+}
+
+.settings-credits-block a {
+    color: #8fd8ff;
+    text-decoration: underline;
+}
+
+.settings-credits-block a:hover {
+    color: #c7ecff;
+}
+
 .toggle-switch.toggle-switch-spaced {
     margin-bottom: 15px;
 }

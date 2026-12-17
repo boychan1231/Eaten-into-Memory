@@ -194,6 +194,8 @@
                 custom_font_upload_btn: 'Upload Font File (.ttf, .otf, .woff, .woff2)',
                 custom_font_reset_btn: 'Reset to Default Font',
                 custom_font_status_default: 'Using default system font',
+                credits_link: 'Asset Credits & Licences',
+                credits_desc: 'Music, sound, icons, fonts and libraries used in the game, with their licences and attribution.',
                 custom_font_status_applied: 'Live custom font applied: {name}',
                 custom_font_status_error: 'Failed to load font. Please check the file format.',
                 custom_font_preview_text: 'Eaten into Memory 0123456789 ── Gears & Clocks',
@@ -470,40 +472,40 @@
         },
         rules: {
             manual_html: `
-					<h2 style="color: var(--accent-color); border-bottom: 2px solid #444; padding-bottom: 10px; margin-top: 0;">Game Rules & Guide</h2>
+					<h2 style="color: var(--accent-color); border-bottom: 2px solid #444; padding-bottom: 10px; margin-top: 0;"><img class="rules-inline-icon" src="assets/icons/game-icons/pocket-watch.svg" alt="" aria-hidden="true">Game Rules & Guide</h2>
 					<div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 8px; margin-bottom: 25px; border: 1px solid #444;">
 						<h3 style="color: #feca57; margin-top: 0; display: flex; align-items: center; gap: 8px;">
-							<span>⧖</span> Core Mechanics
+							<span>⧖</span> <img class="rules-inline-icon" src="assets/icons/game-icons/clockwork.svg" alt="" aria-hidden="true">Core Mechanics
 						</h3>
 						<p><strong>Goal:</strong> Players use Minute Cards to bid for selection order of Hour Cards, securing safe positions on the clock face to protect their Gear Life.</p>
 						<ul style="padding-left: 20px; margin-bottom: 0;">
-							<li><strong>Clock Hours:</strong> The character whose position is closest to <strong>12</strong> loses 1 GP at round end.</li>
-							<li><strong>Hour Cards (Board):</strong> Divided into Child (6), Youth (10), Adult (10), Middle-aged (9), and Death (1) eras. Precious (★) cards are distributed each game (12 in total, excluding Death). When the <strong>12 Death</strong> card is revealed, no role other than Time Sin can use any abilities that round.</li>
-							<li><strong>Minute Cards (Hand):</strong> Values 1 - 60 used for blind bidding. Highest value picks first.</li>
-							<li><strong>GP Points (Life / MP):</strong> Remaining GP become player score at each game (round) end. If GP drops below 0 (i.e. -1), the soul is <strong>Devoured (returns next game)</strong>. At 0 GP you are still alive; it takes another hit to be devoured.</li>
-							<li><strong>Off-Clock Protection & Memory Cards:</strong> If you do not acquire an Hour Card in a round (due to lower Minute Card values), your character does not enter the clock face. Staying off the clock avoids landing on a new high-risk position, but your previous position can still be penalized; you also cannot acquire the precious memory cards needed for evolution this round.</li>
-							<li><strong>Time Evil Recharge &amp; Starvation:</strong> If penalty rules target Time Evil itself (no other characters penalized), Time Evil still deducts Shield / GP normally and then <strong>recovers 1 MP</strong> if still alive (up to the MP cap set by starting GP this game; <strong>disabled in 4P</strong>). If no demon is devoured in a game, Time Evil loses 2 GP from that game's score to hunger (if negative, Time Evil is devoured and loses).</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/sundial.svg" alt="" aria-hidden="true">Clock Hours:</strong> The character whose position is closest to <strong>12</strong> loses 1 GP at round end.</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/card-pick.svg" alt="" aria-hidden="true">Hour Cards (Board):</strong> Divided into Child (6), Youth (10), Adult (10), Middle-aged (9), and Death (1) eras. <img class="rules-inline-icon" src="assets/icons/game-icons/round-star.svg" alt="" aria-hidden="true">Precious (★) cards are distributed each game (12 in total, excluding Death). When the <strong>12 Death</strong> card is revealed, no role other than Time Sin can use any abilities that round.</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/buy-card.svg" alt="" aria-hidden="true">Minute Cards (Hand):</strong> Values 1 - 60 used for blind bidding. Highest value picks first.</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/gears.svg" alt="" aria-hidden="true">GP Points (Life / MP):</strong> Remaining GP become player score at each game (round) end. If GP drops <img class="rules-inline-icon" src="assets/icons/game-icons/empty-hourglass.svg" alt="" aria-hidden="true">below 0 (i.e. -1), the soul is <strong>Devoured (returns next game)</strong>. At 0 GP you are still alive; it takes another hit to be devoured.</li>
+							<li><strong>Off-Clock <img class="rules-inline-icon" src="assets/icons/game-icons/heart-wings.svg" alt="" aria-hidden="true">Protection & Memory Cards:</strong> If you do not acquire an Hour Card in a round (due to lower Minute Card values), your character does not enter the clock face. Staying off the clock avoids landing on a new <img class="rules-inline-icon" src="assets/icons/game-icons/time-trap.svg" alt="" aria-hidden="true">high-risk position, but your previous position can still be penalized; you also cannot acquire the precious memory cards needed for evolution this round.</li>
+							<li><strong>Time Evil Recharge &amp; Starvation:</strong> If penalty rules target Time Evil itself (no other characters penalized), Time Evil still deducts <img class="rules-inline-icon" src="assets/icons/game-icons/checked-shield.svg" alt="" aria-hidden="true">Shield / GP normally and then <strong>recovers 1 MP</strong> if still alive (up to the MP cap set by starting GP this game; <strong>disabled in 4P</strong>). If no demon is devoured in a game, Time Evil loses 2 GP from that game's score to hunger (if negative, Time Evil is devoured and loses).</li>
 						</ul>
 					</div>
 
-					<h3 style="color: #4cd137; margin-bottom: 15px;">↻ Round Flow</h3>
+					<h3 style="color: #4cd137; margin-bottom: 15px;">↻ <img class="rules-inline-icon" src="assets/icons/game-icons/hourglass.svg" alt="" aria-hidden="true">Round Flow</h3>
 					<div style="background: rgba(76, 209, 55, 0.08); padding: 15px; border-left: 4px solid #4cd137; border-radius: 0 8px 8px 0; margin-bottom: 25px;">
 						<ol style="padding-left: 20px; margin: 0; line-height: 1.8; color: #eee;">
-							<li><strong>Draw Hours:</strong> 2 Hour Cards revealed on board.</li>
-							<li><strong>Blind Bid:</strong> Each player commits 1 Minute Card face down (Time Evil can activate Sin's Pull before bidding).</li>
-							<li><strong>Reveal & Move:</strong> Reveal cards; highest value picks an Hour Card and moves piece there.</li>
-							<li><strong>Execution:</strong> Highest position (closest to 12) penalized by losing GP/shield.</li>
-							<li><strong>Evolution:</strong> Young demons collecting needed sets evolve at round end.</li>
-							<li><strong>Game Resolution:</strong> After 12 rounds, leftover GP convert to score. Redeal cards for next game.</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/sands-of-time.svg" alt="" aria-hidden="true">Draw Hours:</strong> 2 Hour Cards revealed on board.</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/dial-padlock.svg" alt="" aria-hidden="true">Blind Bid:</strong> Each player commits 1 Minute Card face down (Time Evil can activate Sin's Pull before bidding).</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/pendulum-swing.svg" alt="" aria-hidden="true">Reveal & Move:</strong> Reveal cards; highest value picks an Hour Card and moves piece there.</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/claw-slashes.svg" alt="" aria-hidden="true">Execution:</strong> Highest position (closest to 12) penalized by losing GP/<img class="rules-inline-icon" src="assets/icons/game-icons/energy-shield.svg" alt="" aria-hidden="true">shield.</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/explosion-rays.svg" alt="" aria-hidden="true">Evolution:</strong> Young demons collecting needed sets evolve at round end.</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/backward-time.svg" alt="" aria-hidden="true">Game Resolution:</strong> After 12 rounds, leftover GP convert to score. Redeal cards for next game.</li>
 						</ol>
 						<div style="margin-top: 12px; background: rgba(0,0,0,0.25); border: 1px solid rgba(76, 209, 55, 0.35); border-radius: 6px; padding: 10px 12px; font-size: 0.88rem; line-height: 1.6;">
 							<strong style="color: #4cd137;">◈ Hour Cards: Entering vs Staying Off the Clock Face:</strong><br>
-							• <strong>▶ Entered Clock Face (Top 2):</strong> Claim revealed Hour Cards (1st chooses, 2nd takes remainder). Young Time Demons store them in inventory for evolution; Evolved demons leave cards on the board; Cursed One locks precious cards. However, players must face end-of-round penalty risks near 12 o'clock.<br>
+							• <strong>▶ Entered Clock Face (Top 2):</strong> Claim revealed Hour Cards (1st chooses, 2nd takes remainder). Young Time Demons store them in inventory for evolution; Evolved demons leave cards on the board; Cursed One <img class="rules-inline-icon" src="assets/icons/game-icons/crossed-chains.svg" alt="" aria-hidden="true">locks precious cards. However, players must face end-of-round penalty risks near 12 o'clock.<br>
 							• <strong>⛨ Off the Clock Face (3rd place and below):</strong> Gain NO Hour Cards this round (evolution progress pauses), but your position stays as it was last turn—you are still a penalty candidate at round end. Playing low cards to intentionally stay off the board avoids landing on a new high-risk position when lethal cards (11, 12) appear, but your previous position can still be penalized; it is not absolute safety.
 						</div>
 					</div>
 
-					<h3 style="color: #00d2d3; margin-bottom: 15px;">✦ Game Modes</h3>
+					<h3 style="color: #00d2d3; margin-bottom: 15px;">✦ <img class="rules-inline-icon" src="assets/icons/game-icons/astrolabe.svg" alt="" aria-hidden="true">Game Modes</h3>
 					<div style="overflow-x: auto;">
 						<table style="width: 100%; border-collapse: collapse; margin-bottom: 25px; font-size: 0.9rem; background: rgba(255,255,255,0.05);">
 							<thead>
@@ -522,7 +524,7 @@
 								<tr>
 									<td style="padding: 10px; border: 1px solid #555;"><strong>Starting Form</strong></td>
 									<td style="padding: 10px; border: 1px solid #555;">Evolved Forms (with active abilities)</td>
-									<td style="padding: 10px; border: 1px solid #555;">Young Demons start unevolved (collect cards to evolve)</td>
+									<td style="padding: 10px; border: 1px solid #555;">Young Demons start unevolved (<img class="rules-inline-icon" src="assets/icons/game-icons/brain.svg" alt="" aria-hidden="true">collect cards to evolve)</td>
 								</tr>
 								<tr>
 									<td style="padding: 10px; border: 1px solid #555;"><strong>Victory</strong></td>
@@ -553,8 +555,8 @@
                 <div class="rules-detail-card">
                     <h3>4-Step Turn Flow (12 Turns per Game)</h3>
                     <ol>
-                        <li><strong>Turn Start &amp; Reveal:</strong> Draw 2 Hour Cards. In <strong>4P Mode Turn 1</strong>, Time Sin must discard either its lowest or highest Minute Card before play.</li>
-                        <li><strong>Simultaneous Bid:</strong> Surviving players commit 1 Minute Card face-down. Time Hand / Time Sin may trigger pre-bid abilities; Second Hand may spend MP for Double Bid or 1 / 60 Swap.</li>
+                        <li><strong>Turn Start &amp; Reveal:</strong> Draw 2 Hour Cards. In <strong>4P Mode Turn 1</strong>, Time Sin must <img class="rules-inline-icon" src="assets/icons/game-icons/card-discard.svg" alt="" aria-hidden="true">discard either its lowest or highest Minute Card before play.</li>
+                        <li><strong>Simultaneous Bid:</strong> Surviving players commit 1 Minute Card face-down. Time Hand / Time Sin may trigger pre-bid abilities; <img class="rules-inline-icon" src="assets/icons/game-icons/metronome.svg" alt="" aria-hidden="true">Second Hand may spend MP for Double Bid or 1 / 60 Swap.</li>
                         <li><strong>Reveal &amp; Draft:</strong> Highest Minute Card picks 1 Hour Card and moves to that position; 2nd highest takes the remaining card. 3rd+ stay off the clock, keeping their previous position, and can still be penalized. Minute Hand may jump spaces after drafting.</li>
                         <li><strong>Penalty &amp; Settlement:</strong> Resolve penalties and shields/GP. After Turn 12 (or early termination), remaining GP converts 1:1 into score and hands rotate for the next game.</li>
                     </ol>
@@ -614,7 +616,7 @@
                         <p><strong>Passive — Last-Resort Defense:</strong> Once per match. When about to be penalized, if MP is at least 3, automatically spend all MP to negate that penalty. This cannot trigger while abilities are sealed.</p>
                         <p><strong>Evolution Recipes:</strong></p>
                         <ul>
-                            <li>Long Life: 3 different ages and at least 1 Precious Card.</li>
+                            <li><img class="rules-inline-icon" src="assets/icons/game-icons/gems.svg" alt="" aria-hidden="true">Long Life: 3 different ages and at least 1 Precious Card.</li>
                             <li>Fate Excerpt: 4 different numbers and at least 1 Precious Card.</li>
                             <li>Grand Career: 5 Hour Cards and at least 2 Precious Cards.</li>
                             <li>Cherished Memory: 3 Precious Cards.</li>
@@ -625,7 +627,7 @@
                     <div class="rules-detail-card" style="border-left:4px solid #ff9ff3;">
                         <h3 style="color:#ff9ff3;">Time Hand</h3>
                         <p><strong>Role:</strong> Inspect the next Hour Card and change the order in which cards are drawn.</p>
-                        <p><strong>Passive — Deck Preview:</strong> Each turn, automatically reveals the number, age, and Precious (★) status of the top Hour Card. Costs no MP. The preview is unavailable while abilities are sealed.</p>
+                        <p><strong>Passive — <img class="rules-inline-icon" src="assets/icons/game-icons/all-seeing-eye.svg" alt="" aria-hidden="true">Deck Preview:</strong> Each turn, automatically reveals the number, age, and Precious (★) status of the top Hour Card. Costs no MP. The preview is unavailable while abilities are sealed.</p>
                         <p><strong>Active — Move Top Card to Bottom:</strong> Before bidding, move the top Hour Card to the bottom of the deck. Up to twice per turn: 1 MP for the first use and 2 MP for the second (3 MP total).</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #f368e0;">
