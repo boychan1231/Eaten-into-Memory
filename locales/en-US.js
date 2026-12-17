@@ -269,7 +269,9 @@
                 body: '{name} plays an open bid of {value}. Everyone bids this round knowing this card.',
                 confirm: 'Understood — start bidding',
                 badge: 'Open bid {value}',
-                seat_label: 'Angel Seat'
+                seat_label: 'Angel Seat',
+                minimize: 'Compact',
+                expand: 'Expand'
             },
             round_ready: {
                 title: 'Game {round} Summary',
@@ -478,7 +480,7 @@
 						<p><strong>Goal:</strong> Players use Minute Cards to bid for selection order of Hour Cards, securing safe positions on the clock face to protect their Gear Life.</p>
 						<ul style="padding-left: 20px; margin-bottom: 0;">
 							<li><strong>Clock Hours:</strong> The character whose position is closest to <strong>12</strong> loses 1 GP at round end.</li>
-							<li><strong>Hour Cards (Board):</strong> Divided into Child (5), Youth (10), Adult (10), Middle-aged (10), and Death (1) eras. Precious (★) cards are distributed each game (12 in total, excluding Death). When the <strong>12 Death</strong> card is revealed, no role other than Time Sin can use any abilities that round.</li>
+							<li><strong>Hour Cards (Board):</strong> Divided into Child (6), Youth (10), Adult (10), Middle-aged (9), and Death (1) eras. Precious (★) cards are distributed each game (12 in total, excluding Death). When the <strong>12 Death</strong> card is revealed, no role other than Time Sin can use any abilities that round.</li>
 							<li><strong>Minute Cards (Hand):</strong> Values 1 - 60 used for blind bidding. Highest value picks first.</li>
 							<li><strong>GP Points (Life / MP):</strong> Remaining GP become player score at each game (round) end. If GP drops below 0 (i.e. -1), the soul is <strong>Devoured (returns next game)</strong>. At 0 GP you are still alive; it takes another hit to be devoured.</li>
 							<li><strong>Off-Clock Protection & Memory Cards:</strong> If you do not acquire an Hour Card in a round (due to lower Minute Card values), your character does not enter the clock face. Staying off the clock avoids landing on a new high-risk position, but your previous position can still be penalized; you also cannot acquire the precious memory cards needed for evolution this round.</li>
@@ -534,6 +536,8 @@
 					</div>
             `,
             btn_detailed: 'Detailed Rules',
+            icons_title: 'Icon Guide',
+            icons_desc: 'The time & clock and card & resource icons below are from game-icons.net; see Asset Credits & Licences for authors and licences.',
             detailed_title: 'Detailed Game Rules',
             btn_back_basic: 'Back to Summary',
             tab_flow: 'Core Flow',
