@@ -472,43 +472,43 @@
         },
         rules: {
             manual_html: `
-					<h2 style="color: var(--accent-color); border-bottom: 2px solid #444; padding-bottom: 10px; margin-top: 0;">遊戲規則說明</h2>
+					<h2 style="color: var(--accent-color); border-bottom: 2px solid #444; padding-bottom: 10px; margin-top: 0;"><img src="assets/icons/game-icons/pocket-watch.svg" alt="遊戲規則說明" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">遊戲規則說明</h2>
 					<div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 8px; margin-bottom: 25px; border: 1px solid #444;">
 						<h3 style="color: #feca57; margin-top: 0; display: flex; align-items: center; gap: 8px;">
-							<span></span> 核心機制
+							<span></span> <img src="assets/icons/game-icons/clockwork.svg" alt="核心機制" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">核心機制
 						</h3>
-						<p><strong>目標：</strong> 玩家利用「分鐘卡」競標鐘面「小時卡」的選擇順序，從而得到安全的小時位置，保護擁有的 GP（生命齒輪）。</p>
+						<p><strong>目標：</strong> 玩家利用「分鐘卡」競標鐘面「小時卡」的選擇順序，從而得到安全的小時位置，保護擁有的 GP（生命<img src="assets/icons/game-icons/gears.svg" alt="齒輪" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">齒輪）。</p>
 						<ul style="padding-left: 20px; margin-bottom: 0;">
-							<li><strong>鐘面小時：</strong>小時位置最接近<strong>12</strong>的角色，在每回合結束時扣取 1 點 <strong>GP</strong>。</li>
-							<li><strong>小時卡 (場上)：</strong>分為幼年（6張）、少年（10張）、青年（10張）、中年（9張）與死亡（1張）五個時代。每局依照特定組合在各時代中分配<strong>珍貴(★)</strong>小時卡（共12張，死亡不含珍貴卡）。當「<strong>12 死亡</strong>」小時卡出現時，本回合時之惡以外的所有角色皆不能使用任何能力。</li>
-							<li><strong>分鐘卡 (手牌)：</strong>數值 1 - 60 不重覆的卡牌，用於競標小時卡，分鐘卡數字最大者先選擇小時卡，次者取得餘下的小時卡。</li>
-							<li><strong>GP（生命齒輪）與得分：</strong>角色的生命齒輪。回合結束時，位置最差（數值最大）的玩家會扣除 1 點 GP；若 GP 歸零且無護盾再次受傷（扣至負數），靈魂將<strong>被吞噬出局 (下局手牌輪替後返回)</strong>。每局（12 回合）結束時剩餘的 GP 1:1 轉換為該局積分。</li>
-							<li><strong>未進入鐘面：</strong>若本回合分鐘卡點數較小未能取得小時卡，角色本回合不進入鐘面。雖然不拿小時卡能避開落到新的高危刻度，但上一回合的位置還在，仍可能在階段 5 受罰；本回合也無法取得變身用的珍貴回憶卡。</li>
+							<li><strong><img src="assets/icons/game-icons/sundial.svg" alt="鐘面小時：" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">鐘面小時：</strong>小時位置最接近<strong>12</strong>的角色，在每回合結束時扣取 1 點 <strong>GP</strong>。</li>
+							<li><strong><img src="assets/icons/game-icons/card-pick.svg" alt="小時卡 (場上)：" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">小時卡 (場上)：</strong>分為幼年（6張）、少年（10張）、青年（10張）、中年（9張）與死亡（1張）五個時代。每局依照特定組合在各時代中分配<strong><img src="assets/icons/game-icons/round-star.svg" alt="珍貴(★)" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">珍貴(★)</strong>小時卡（共12張，死亡不含珍貴卡）。當「<strong>12 死亡</strong>」小時卡出現時，本回合時之惡以外的所有角色皆不能使用任何能力。</li>
+							<li><strong><img src="assets/icons/game-icons/buy-card.svg" alt="分鐘卡 (手牌)：" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">分鐘卡 (手牌)：</strong>數值 1 - 60 不重覆的卡牌，用於競標小時卡，分鐘卡數字最大者先選擇小時卡，次者取得餘下的小時卡。</li>
+							<li><strong>GP（生命齒輪）與得分：</strong>角色的生命齒輪。回合結束時，位置最差（數值最大）的玩家會扣除 1 點 GP；若 GP 歸零且無<img src="assets/icons/game-icons/energy-shield.svg" alt="<img src="assets/icons/game-icons/checked-shield.svg" alt="護盾" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">護盾" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">護盾再次受傷（扣至負數），靈魂將<strong>被吞噬出局 (下局手牌輪替後返回)</strong>。每局（12 回合）結束時剩餘的 GP 1:1 轉換為該局積分。</li>
+							<li><strong>未進入鐘面：</strong>若本回合分鐘卡點數較小未能取得小時卡，角色本回合不進入鐘面。雖然不拿小時卡能避開落到新的<img src="assets/icons/game-icons/time-trap.svg" alt="高危" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">高危刻度，但上一回合的位置還在，仍可能在階段 5 受罰；本回合也無法取得變身用的珍貴回憶卡。</li>
 							<li><strong>時之惡惡念充能與飢餓：</strong>若懲罰規則僅判定至時之惡自身（全場無其他角色受罰），時之惡如常先扣盾／GP 並重置，結算後仍存活再<strong>恢復 1 點 MP</strong>（MP 上限固定為本局開局齒輪數；<strong>4P 模式不適用此回能機制</strong>）。但若該局無時魔被吞噬，時之惡將因飢餓從該局得分中扣除 2 GP（如扣至負數則達成吞噬時之惡，時魔陣營勝利）。</li>
 						</ul>
 					</div>
 
-					<h3 style="color: #4cd137; margin-bottom: 15px;">↻ 遊戲流程</h3>
+					<h3 style="color: #4cd137; margin-bottom: 15px;">↻ <img src="assets/icons/game-icons/hourglass.svg" alt="遊戲流程" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">遊戲流程</h3>
 					<div style="background: rgba(76, 209, 55, 0.08); padding: 15px; border-left: 4px solid #4cd137; border-radius: 0 8px 8px 0; margin-bottom: 25px;">
 						<ol style="padding-left: 20px; margin: 0; line-height: 1.8; color: #eee;">
-							<li><strong>回合開始：</strong>系統抽出 2 張「小時卡」作為本回合競標目標。</li>
-							<li><strong>暗拍競標：</strong>每位玩家從手牌中暗蓋 1 張「分鐘卡」（時之惡可於蓋牌前發動「惡之牽引」）。</li>
-							<li><strong>翻牌移動：</strong>翻開分鐘卡，數字<strong>最大者</strong>優先挑選 1 張小時卡，並將靈魂移至該鐘面位置，第二大的角色取得餘下的小時卡並移動位置。</li>
+							<li><strong><img src="assets/icons/game-icons/sands-of-time.svg" alt="回合開始：" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">回合開始：</strong>系統抽出 2 張「小時卡」作為本回合競標目標。</li>
+							<li><strong><img src="assets/icons/game-icons/dial-padlock.svg" alt="暗拍競標：" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">暗拍競標：</strong>每位玩家從手牌中暗蓋 1 張「分鐘卡」（時之惡可於蓋牌前發動「惡之牽引」）。</li>
+							<li><strong><img src="assets/icons/game-icons/pendulum-swing.svg" alt="翻牌移動：" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">翻牌移動：</strong>翻開分鐘卡，數字<strong>最大者</strong>優先挑選 1 張小時卡，並將靈魂移至該鐘面位置，第二大的角色取得餘下的小時卡並移動位置。</li>
 							<li><strong>懲罰結算：</strong>位置數值<strong>最大 (最接近 12)</strong> 的玩家受罰，扣除護盾或 GP。</li>
-							<li><strong>收集進化：</strong>幼體時魔將卡片收入背包，滿足特定組合即可於回合末進化。</li>
-							<li><strong>局次結算：</strong>12 回合結束後，將剩餘 GP 轉為分數。重新派發手牌進入下一局。</li>
+							<li><strong><img src="assets/icons/game-icons/brain.svg" alt="收集進化：" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">收集進化：</strong>幼體時魔將卡片收入背包，滿足特定組合即可於回合末進化。</li>
+							<li><strong><img src="assets/icons/game-icons/backward-time.svg" alt="局次結算：" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">局次結算：</strong>12 回合結束後，將剩餘 GP 轉為分數。重新派發手牌進入下一局。</li>
 						</ol>
 						<div style="margin-top: 12px; background: rgba(0,0,0,0.25); border: 1px solid rgba(76, 209, 55, 0.35); border-radius: 6px; padding: 10px 12px; font-size: 0.88rem; line-height: 1.6;">
 							<strong style="color: #4cd137;">※ 獲得小時卡的分別（已進入鐘面 vs 未進入鐘面）：</strong><br>
-							• <strong>▶ 已進入鐘面（前 2 名）：</strong>取得小時卡（第 1 名自選，第 2 名取餘下）。幼體時魔將卡片收入背包累積進化；完全體時魔將卡片留於鐘面；受詛者踩中珍貴卡則永久鎖定。但必須承擔回合末落於 12 點（或靠近時之惡）扣除 GP 的風險。<br>
-							• <strong>⛨ 未進入鐘面（第 3 名及以後）：</strong>完全無法取得本回合的小時卡（無法充實進化背包），位置維持上一回合，仍是回合末處決的候選。面對高危毒牌（11、12）時，故意打小牌不進鐘面可以避開落到新的高危刻度，但上一回合的位置還在，仍可能受罰，並非絕對安全。
+							• <strong>▶ 已進入鐘面（前 2 名）：</strong>取得小時卡（第 1 名自選，第 2 名取餘下）。幼體時魔將卡片收入背包累積進化；完全體時魔將卡片留於鐘面；受詛者踩中珍貴卡則永久<img src="assets/icons/game-icons/crossed-chains.svg" alt="鎖定" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">鎖定。但必須承擔回合末落於 12 點（或靠近時之惡）扣除 GP 的風險。<br>
+							• <strong>⛨ 未進入鐘面（第 3 名及以後）：</strong>完全無法取得本回合的小時卡（無法充實進化背包），位置維持上一回合，仍是回合末<img src="assets/icons/game-icons/claw-slashes.svg" alt="處決" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">處決的候選。面對高危毒牌（11、12）時，故意打小牌不進鐘面可以避開落到新的高危刻度，但上一回合的位置還在，仍可能受罰，並非絕對安全。
 						</div>
 						<div style="margin-top: 10px; font-size: 0.9em; color: #aaa;">
-							<em>*註：若 GP 扣至小於 0（即 -1），靈魂將「被吞噬」；GP 為 0 時仍在場上，須再受一次傷害才會被吞噬。時魔全滅或時之惡陣亡（被吞噬）將直接結束遊戲。</em>
+							<em>*註：若 GP <img src="assets/icons/game-icons/empty-hourglass.svg" alt="扣至小於 0" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">扣至小於 0（即 -1），靈魂將「被吞噬」；GP 為 0 時仍在場上，須再受一次傷害才會被吞噬。時魔全滅或時之惡陣亡（被吞噬）將直接結束遊戲。</em>
 						</div>
 					</div>
 
-					<h3 style="color: #00d2d3; margin-bottom: 15px;">◆ 遊戲模式</h3>
+					<h3 style="color: #00d2d3; margin-bottom: 15px;">◆ <img src="assets/icons/game-icons/astrolabe.svg" alt="遊戲模式" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">遊戲模式</h3>
 					<div style="overflow-x: auto;">
 						<table style="width: 100%; border-collapse: collapse; margin-bottom: 25px; font-size: 0.9rem; background: rgba(255,255,255,0.05);">
 							<thead>
@@ -521,7 +521,7 @@
 							<tbody>
 								<tr>
 									<td style="padding: 10px; border: 1px solid #555;"><strong>玩家人數及局數</strong></td>
-									<td style="padding: 10px; border: 1px solid #555;">3 人 (時、分、秒針)，3 局遊戲</td>
+									<td style="padding: 10px; border: 1px solid #555;">3 人 (時、分、<img src="assets/icons/game-icons/metronome.svg" alt="秒針" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">秒針)，3 局遊戲</td>
 									<td style="padding: 10px; border: 1px solid #555;">5 人 (3幼體時魔 vs 1時之惡 vs 1受詛者)，5 局遊戲</td>
 								</tr>
 								<tr>
@@ -542,10 +542,10 @@
 						</table>
 					</div>
 
-					<h4>✦ 進化機制 (時魔專屬)</h4>
+					<h4>✦ <img src="assets/icons/game-icons/explosion-rays.svg" alt="進化機制" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">進化機制 (時魔專屬)</h4>
 					<p>幼體時魔收集到指定條件的小時卡後可成長為時、分、秒三種形態。4P／5P 終局結算時，仍存活且已進化的時魔各享有 <strong>+3 分</strong> 陣營額外加分</p>
 					<ul>
-						<li><strong>久遠一生：</strong>3 張不同時代 + 當中至少 1 張珍貴。</li>
+						<li><strong><img src="assets/icons/game-icons/gems.svg" alt="久遠一生：" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">久遠一生：</strong>3 張不同時代 + 當中至少 1 張珍貴。</li>
 						<li><strong>命途節錄：</strong>4 張不同數字 + 當中至少 1 張珍貴。</li>
 						<li><strong>漫長生涯：</strong>5 張任意卡 + 當中至少 2 張珍貴。</li>
 						<li><strong>銘記珍重：</strong>3 張珍貴。</li>
@@ -573,7 +573,7 @@
                 <div class="rules-detail-card">
                     <h3>單回合 4 步驟詳細流程（每局共 12 回合）</h3>
                     <ol>
-                        <li><strong>開局與翻牌：</strong>每回合從小時牌庫翻出 2 張小時卡。若為 <strong>4P 模式第 1 回合</strong>，時之惡必須先從手牌棄掉 1 張數值最低或最高的分鐘卡。</li>
+                        <li><strong>開局與翻牌：</strong>每回合從小時牌庫翻出 2 張小時卡。若為 <strong>4P 模式第 1 回合</strong>，時之惡必須先從手牌<img src="assets/icons/game-icons/card-discard.svg" alt="棄掉" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">棄掉 1 張數值最低或最高的分鐘卡。</li>
                         <li><strong>暗拍出牌：</strong>所有存活玩家從手牌蓋放 1 張分鐘卡。出牌前，時針可查看牌庫頂牌資訊並發動「頂牌移底」、受詛者可補盾、時之惡可發動「封鎖」或「惡之牽引」；出牌時，秒針可消耗 MP 發動「雙牌伏擊」或「1 / 60 互換打出」。</li>
                         <li><strong>翻牌移動與挑卡：</strong>公開所有分鐘卡，由 <strong>數值最大者</strong> 先挑 1 張小時卡並移至對應刻度，<strong>次大者</strong> 取餘下 1 張並移動；第 3 名及以後不進鐘面，位置維持上一回合，仍可能受罰。分針取得小時卡後可消耗固定 2 MP 移動至緊鄰且已有小時卡的刻度；不因目標格有人而增加消耗。</li>
                         <li><strong>處決與局末結算：</strong>依本回合處決規則判定受罰者並扣減護盾／GP；第 12 回合結束（或場上僅剩 1 名以下純競標玩家／牌庫耗盡）時進入局末結算，剩餘 GP 1:1 轉為積分並輪替下一位玩家的手牌。</li>
@@ -645,7 +645,7 @@
                     <div class="rules-detail-card" style="border-left:4px solid #ff9ff3;">
                         <h3 style="color:#ff9ff3;">時針（Time Hand）</h3>
                         <p><strong>角色定位：</strong>查看小時卡牌庫頂端資訊，並調整牌庫卡牌順序。</p>
-                        <p><strong>被動－預知牌庫：</strong>每回合自動查看牌庫頂端下一張小時卡的數字、所屬時代及是否為珍貴卡（★）；不消耗 MP。能力遭封鎖時，預知資訊失效。</p>
+                        <p><strong>被動－<img src="assets/icons/game-icons/all-seeing-eye.svg" alt="預知" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">預知牌庫：</strong>每回合自動查看牌庫頂端下一張小時卡的數字、所屬時代及是否為珍貴卡（★）；不消耗 MP。能力遭封鎖時，預知資訊失效。</p>
                         <p><strong>主動－頂牌移底：</strong>出牌前將牌庫頂端一張卡移至底部。每回合最多兩次：第一次 1 MP，第二次 2 MP，合計最多 3 MP。</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #f368e0;">
@@ -674,7 +674,7 @@
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #7bed9f;">
                         <h3 style="color:#7bed9f;">受詛者（5P）</h3>
-                        <p><strong>角色定位：</strong>鎖定珍貴小時卡完成個人任務，並以護盾守護符合條件的時魔。</p>
+                        <p><strong>角色定位：</strong>鎖定珍貴小時卡完成個人任務，並以護盾<img src="assets/icons/game-icons/heart-wings.svg" alt="守護" style="width:22px;height:22px;vertical-align:-5px;border-radius:4px;margin-right:5px;">守護符合條件的時魔。</p>
                         <p><strong>護盾：</strong>起始及破盾後補充為 <code>max(GP, 1)</code>，無上限。受罰或守護時扣 2 點；護盾降至 0 或以下時扣 1 GP 並依新 GP 補盾。</p>
                         <p><strong>主動－補盾（3 MP）：</strong>出牌前使自身護盾 +2，每回合限一次。</p>
                         <p><strong>主動－守護時魔：</strong>處決結算前，若同格或相鄰格有 GP = 0、即將受罰且沒有可觸發幼體防禦的時魔，可選擇消耗 2 點自身護盾代受本次處決；每次成功守護獲得 +1 分。</p>
