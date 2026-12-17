@@ -15,7 +15,7 @@ table{width:100%;border-collapse:collapse;margin:1em 0}th,td{border:1px solid #3
 </head>
 <body>
 <main>
-<a class="back" href="index.html">← 返回遊戲</a>
+<a class="back" id="back-link" href="index.html">← 返回遊戲</a>
 <button class="lang" type="button" id="lang-toggle">English</button>
 <section id="zh">
 <h1>素材名單與授權</h1>
@@ -51,7 +51,7 @@ table{width:100%;border-collapse:collapse;margin:1em 0}th,td{border:1px solid #3
 <p>Maybe Peaceful Sound — MessySloth; ambient-wave-69 — Erokia; ambient-loop — Yellowtree; CLOCKTick — designerschoice; Click6b — stijn; Ambient Groove 002 — striptheband; Clocking In Machine (1920) — PMBROWNE. Used under each asset's original licence; source links and licence names will be completed item by item before formal release.</p>
 <h2>Icons</h2>
 <p>Material Symbols Outlined by Google — Apache License 2.0.</p>
-<p>game-icons.net icons used on the rules page (time & clock, cards & resources, 26 icons): pocket-watch (Skoll); clockwork, gears, hourglass, sands-of-time, empty-hourglass, sundial, time-trap, gems, brain, crossed-chains, checked-shield, energy-shield, claw-slashes, explosion-rays (Lorc); backward-time, pendulum-swing, metronome, buy-card, round-star, all-seeing-eye, dial-padlock, heart-wings (Delapouite); astrolabe (Caro Asercion); card-pick, card-discard (Faithtoken). Used in original white-on-black colours, unmodified. Icons made by the authors above. Available on <a href="https://game-icons.net">https://game-icons.net</a>, licensed under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>; each icon and its author are listed above.</p>
+<p>game-icons.net icons used on the rules page (time &amp; clock, cards &amp; resources, 26 icons): pocket-watch (Skoll); clockwork, gears, hourglass, sands-of-time, empty-hourglass, sundial, time-trap, gems, brain, crossed-chains, checked-shield, energy-shield, claw-slashes, explosion-rays (Lorc); backward-time, pendulum-swing, metronome, buy-card, round-star, all-seeing-eye, dial-padlock, heart-wings (Delapouite); astrolabe (Caro Asercion); card-pick, card-discard (Faithtoken). Used in original white-on-black colours, unmodified. Icons made by the authors above. Available on <a href="https://game-icons.net">https://game-icons.net</a>, licensed under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>; each icon and its author are listed above.</p>
 <h2>Fonts</h2>
 <p>Noto Sans TC, Cinzel and Playfair Display via Google Fonts — SIL Open Font License 1.1.</p>
 <h2>Libraries</h2>
@@ -61,14 +61,38 @@ table{width:100%;border-collapse:collapse;margin:1em 0}th,td{border:1px solid #3
 </section>
 </main>
 <script>
-var en=false;
-document.getElementById('lang-toggle').addEventListener('click',function(){
- en=!en;
- document.getElementById('zh').hidden=en;
- document.getElementById('en').hidden=!en;
- this.textContent=en?'繁體中文':'English';
- document.documentElement.lang=en?'en':'zh-Hant';
-});
+(function () {
+    var backLink = document.getElementById('back-link');
+    var langToggle = document.getElementById('lang-toggle');
+    var zhSection = document.getElementById('zh');
+    var enSection = document.getElementById('en');
+    if (backLink) {
+        try {
+            var params = new URLSearchParams(window.location.search);
+            if (params.get('from') === 'classic') {
+                backLink.href = 'classic.html';
+            }
+        } catch (_) {}
+    }
+    var en = false;
+    try {
+        en = localStorage.getItem('eaten_into_memory_lang') === 'en-US';
+    } catch (_) {}
+    function applyLang(isEn) {
+        en = Boolean(isEn);
+        if (zhSection) zhSection.hidden = en;
+        if (enSection) enSection.hidden = !en;
+        if (langToggle) langToggle.textContent = en ? '繁體中文' : 'English';
+        if (backLink) backLink.textContent = en ? '← Back to Game' : '← 返回遊戲';
+        document.documentElement.lang = en ? 'en' : 'zh-Hant';
+    }
+    applyLang(en);
+    if (langToggle) {
+        langToggle.addEventListener('click', function () {
+            applyLang(!en);
+        });
+    }
+})();
 </script>
 </body>
 </html>

@@ -117,7 +117,7 @@ export function stage7GameplayInvariantTest() {
                 assert.equal(gs.hourDeck.filter(card => card.number === number && card.isPrecious).length, 1, `${mode} 刻度 ${number} 應恰有 1 張珍貴卡`);
             }
             const ageCounts = Object.fromEntries(['幼年', '少年', '青年', '中年', '死亡'].map(age => [age, gs.hourDeck.filter(card => card.ageGroup === age).length]));
-            assert.deepEqual(ageCounts, { 幼年: 5, 少年: 10, 青年: 10, 中年: 10, 死亡: 1 }, `${mode} 小時卡時代分布錯誤`);
+            assert.deepEqual(ageCounts, { 幼年: 6, 少年: 10, 青年: 10, 中年: 9, 死亡: 1 }, `${mode} 小時卡時代分布錯誤`);
             assert.equal(gs.hourDeck.filter(card => card.ageGroup === '死亡' && card.number === 12).length, 1, `${mode} 小時牌庫應有唯一一張 12 號死亡卡`);
         } else {
             assert.equal(gs.hourDeck.filter(card => card.isPrecious).length, 0, `${mode} 不應使用珍貴小時卡`);

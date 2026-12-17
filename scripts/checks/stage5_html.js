@@ -77,6 +77,73 @@ export function stage5HtmlLoadOrderCheck() {
                 assetRefsChecked++;
             }
         }
+
+        // 檢查 <div> 開閉平衡與主分頁層級結構（避免孤立 </div> 破壞 DOM 樹）
+        assertDivBalanceAndHierarchy(htmlFile, html);
+
+        // 檢查設定頁是否保留素材名單與授權頁連結
+        assert(/href=["']credits\.html(?:\?[^"']*)?["']/i.test(html), `${htmlFile} 缺少連往 credits.html 的素材名單與授權連結`);
+    }
+
+    assert(fileExists('credits.html'), '缺少素材名單與授權頁: credits.html');
+
+    // 檢查雙入口 HTML 與雙語字典的標籤健康度及 26 張 game-icons 完整度
+    const EXPECTED_GAME_ICONS = [
+        'all-seeing-eye',
+        'astrolabe',
+        'backward-time',
+        'brain',
+        'buy-card',
+        'card-discard',
+        'card-pick',
+        'checked-shield',
+        'claw-slashes',
+        'clockwork',
+        'crossed-chains',
+        'dial-padlock',
+        'empty-hourglass',
+        'energy-shield',
+        'explosion-rays',
+        'gears',
+        'gems',
+        'heart-wings',
+        'hourglass',
+        'metronome',
+        'pendulum-swing',
+        'pocket-watch',
+        'round-star',
+        'sands-of-time',
+        'sundial',
+        'time-trap'
+    ];
+    for (const iconName of EXPECTED_GAME_ICONS) {
+        assert(
+            fileExists(`assets/icons/game-icons/${iconName}.svg`),
+            `缺少規則圖示檔案: assets/icons/game-icons/${iconName}.svg`
+        );
+    }
+
+    const nestedImgRe = /<img[^>]*<img/i;
+    const imgInAttrRe = /\b(?:aria-label|alt|title|src|href|placeholder|value|data-[a-z0-9-]+)=(["'])(?:(?!\1)[\s\S])*?<img/i;
+    const imgInCommentRe = /<!--(?:(?!-->)[\s\S])*?<img/i;
+    const gameIconRefRe = /assets\/icons\/game-icons\/([a-z0-9-]+)\.svg/gi;
+
+    for (const rel of ['index.html', 'classic.html', 'locales/zh-TW.js', 'locales/en-US.js']) {
+        const content = readProjectFile(rel);
+        assert(!nestedImgRe.test(content), `${rel} 含巢狀 <img> 損毀標籤`);
+        assert(!imgInAttrRe.test(content), `${rel} 的 HTML 屬性內誤嵌 <img> 標籤`);
+        assert(!imgInCommentRe.test(content), `${rel} 的 HTML 註解內誤嵌 <img> 標籤`);
+
+        const usedIcons = new Set();
+        let iconMatch;
+        while ((iconMatch = gameIconRefRe.exec(content)) !== null) {
+            const iconName = iconMatch[1];
+            const iconRel = `assets/icons/game-icons/${iconName}.svg`;
+            assert(fileExists(iconRel), `${rel} 引用的圖示檔案不存在: ${iconRel}`);
+            usedIcons.add(iconName);
+        }
+        const missingIcons = EXPECTED_GAME_ICONS.filter(name => !usedIcons.has(name));
+        assert.deepEqual(missingIcons, [], `${rel} 遺漏規則圖示: ${missingIcons.join(', ')}`);
     }
 
     for (const cssRel of ['styles/style.css', 'styles/modern.css']) {
@@ -96,6 +163,59 @@ export function stage5HtmlLoadOrderCheck() {
         }
     }
 
-    return `index.html 與 classic.html 載入順序正確，且 ${assetRefsChecked} 筆 HTML/CSS 資源路徑無斷鏈`;
+    return `index.html 與 classic.html 載入順序與 DOM 結構正確，26 張規則圖示完整且 ${assetRefsChecked} 筆 HTML/CSS 資源路徑無斷鏈`;
+}
+
+function assertDivBalanceAndHierarchy(htmlFile, html) {
+    const clean = String(html || '').replace(/<!--[\s\S]*?-->/g, m => m.replace(/[^\n]/g, ' '));
+    const stack = [];
+    const parentsById = Object.create(null);
+    const divRe = /<div\b[^>]*>|<\/div>/gi;
+    let match;
+
+    while ((match = divRe.exec(clean)) !== null) {
+        const lineNo = clean.slice(0, match.index).split('\n').length;
+        const token = match[0];
+        if (/^<\/div/i.test(token)) {
+            assert(stack.length > 0, `${htmlFile} 第 ${lineNo} 行出現多餘的 </div> 閉合標籤`);
+            stack.pop();
+        } else {
+            const idMatch = token.match(/\bid=["']([^"']+)["']/i);
+            const clsMatch = token.match(/\bclass=["']([^"']+)["']/i);
+            const item = {
+                lineNo,
+                id: idMatch ? idMatch[1] : '',
+                classes: clsMatch ? clsMatch[1].trim().split(/\s+/) : []
+            };
+            if (item.id) {
+                parentsById[item.id] = stack.length > 0 ? stack[stack.length - 1] : null;
+            }
+            stack.push(item);
+        }
+    }
+
+    assert.equal(
+        stack.length,
+        0,
+        `${htmlFile} 存在未閉合的 <div> 標籤（行號: ${stack.map(s => s.lineNo).join(', ')}）`
+    );
+
+    for (const tabId of ['game-content', 'rules-content', 'settings-content']) {
+        const parent = parentsById[tabId];
+        assert(
+            parent && parent.classes.includes('tab-wrapper'),
+            `${htmlFile} 的 #${tabId} 直接父層必須為 .tab-wrapper，實測為 ${parent ? `#${parent.id || '(無 id)'}.${parent.classes.join('.')}` : '頂層'}`
+        );
+    }
+
+    if (htmlFile === 'index.html') {
+        for (const subViewId of ['rules-basic-view', 'rules-detailed-view']) {
+            const parent = parentsById[subViewId];
+            assert(
+                parent && parent.id === 'rules-content',
+                `${htmlFile} 的 #${subViewId} 直接父層必須為 #rules-content，實測為 ${parent ? `#${parent.id || '(無 id)'}` : '頂層'}`
+            );
+        }
+    }
 }
 

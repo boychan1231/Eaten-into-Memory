@@ -478,7 +478,7 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
         const COST = (gameState.gameMode === '3P')
             ? (window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SELECT_3P || 2)
             : (window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SELECT || 3);
-        const isWaitingMinute = gameState.currentRoundAIChoices !== null && !gameState.waitingAngelOpenBidAck;
+        const isWaitingMinute = gameState.currentRoundAIChoices !== null;
         const isWaitingFinal = !!gameState.waitingSecondHandFinalChoice;
 
         // 判斷是否可用 (增加 !isAbilityLocked 檢查)
@@ -950,7 +950,7 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
     const container = document.createElement('div');
     container.className = 'evo-card-box';
     const isAbilityLocked = Boolean(gameState.abilityMarker);
-    const isWaitingMinute = gameState.currentRoundAIChoices !== null && !gameState.waitingAngelOpenBidAck;
+    const isWaitingMinute = gameState.currentRoundAIChoices !== null;
     const awakening = humanPlayer.angelAwakening || null;
     const deductedCount = Math.max(0, humanPlayer.deductedGearCount || 0);
     const mpCap = (typeof window !== 'undefined' && window.ReviewStats && typeof window.ReviewStats.getMpCap === 'function')

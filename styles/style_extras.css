@@ -4352,19 +4352,21 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
 
 .angel-open-bid-panel {
     position: fixed;
-    right: 14px;
-    bottom: 14px;
-    width: clamp(248px, 23vw, 320px);
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    bottom: clamp(152px, 21dvh, 210px);
+    width: clamp(276px, 34vw, 390px);
     max-width: calc(100vw - 24px);
-    max-height: calc(100dvh - 88px);
-    z-index: var(--z-angel-bid, 4600);
+    max-height: calc(100dvh - 190px);
+    z-index: var(--z-angel-bid, 92);
     display: flex;
     flex-direction: column;
     overflow: hidden;
     background: #0e1426;
     border: 2px solid #7ee7ff;
     border-radius: 12px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72);
     color: #f0f6fc;
 }
 
@@ -4377,7 +4379,7 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 14px;
+    padding: 7px 12px;
     background: #131c33;
     border-bottom: 1px solid rgba(126, 231, 255, 0.35);
     border-radius: 10px 10px 0 0;
@@ -4385,22 +4387,31 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
 
 .angel-open-bid-crest {
     color: #ffd27f;
-    font-size: 1rem;
+    font-size: 0.95rem;
     flex: 0 0 auto;
 }
 
 .angel-open-bid-title {
     margin: 0;
-    font-size: 0.98rem;
+    font-size: 0.92rem;
     font-weight: 800;
     color: #e6f7ff;
     flex: 1 1 auto;
     min-width: 0;
+    white-space: nowrap;
+}
+
+.angel-open-bid-compact-val {
+    display: none;
+    font-size: 0.96rem;
+    font-weight: 900;
+    color: #ffd27f;
+    white-space: nowrap;
 }
 
 .angel-open-bid-seat {
     flex: 0 0 auto;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 700;
     color: #ffd27f;
     background: #1a243d;
@@ -4413,20 +4424,38 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
     white-space: nowrap;
 }
 
+.angel-open-bid-panel .angel-open-bid-toggle-btn {
+    flex: 0 0 auto;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(126, 231, 255, 0.65);
+    background: #1a2847;
+    color: #dff6ff;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1.25;
+}
+
+.angel-open-bid-panel .angel-open-bid-toggle-btn:hover {
+    background: #233863;
+    border-color: #7ee7ff;
+}
+
 .angel-open-bid-body {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
+    gap: 10px;
+    padding: 9px 12px;
 }
 
 .angel-open-bid-panel .angel-open-bid-card {
     flex: 0 0 auto;
-    width: 62px;
-    height: 86px;
+    width: 48px;
+    height: 66px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -4439,7 +4468,7 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
 }
 
 .angel-open-bid-card-val {
-    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    font-size: clamp(1.35rem, 2.4vw, 1.85rem);
     font-weight: 900;
     line-height: 1;
     color: #0e1426;
@@ -4447,50 +4476,46 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
 
 .angel-open-bid-desc {
     margin: 0;
-    font-size: 0.86rem;
-    line-height: 1.5;
+    font-size: 0.82rem;
+    line-height: 1.42;
     color: #dce7f7;
     flex: 1 1 auto;
     min-width: 0;
 }
 
-.angel-open-bid-footer {
+/* 文字簡約版：縮小成單行精簡膠囊 */
+.angel-open-bid-panel.is-compact {
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    border-radius: 999px;
+}
+
+.angel-open-bid-panel.is-compact .angel-open-bid-header {
+    padding: 5px 10px 5px 12px;
+    border-bottom: none;
+    border-radius: 999px;
+    gap: 6px;
+}
+
+.angel-open-bid-panel.is-compact .angel-open-bid-title {
     flex: 0 0 auto;
-    padding: 8px 14px 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    display: flex;
-    justify-content: stretch;
+    font-size: 0.84rem;
 }
 
-.angel-open-bid-panel .angel-open-bid-confirm-btn {
-    width: 100%;
-    padding: 9px 14px;
-    border-radius: 8px;
-    border: 1.5px solid #ffd166;
-    background: linear-gradient(135deg, #0f766e 0%, #059669 100%);
-    color: #ffffff;
-    font-size: 0.92rem;
-    font-weight: 800;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
+.angel-open-bid-panel.is-compact .angel-open-bid-compact-val {
+    display: inline-block;
 }
 
-.angel-open-bid-panel .angel-open-bid-confirm-btn:hover {
-    background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
-}
-
-#human-hand.is-locked-by-angel-bid {
-    opacity: 0.55;
-    pointer-events: none;
+.angel-open-bid-panel.is-compact .angel-open-bid-seat,
+.angel-open-bid-panel.is-compact .angel-open-bid-body {
+    display: none;
 }
 
 @media (max-width: 768px) and (min-height: 521px) {
     .angel-open-bid-panel {
-        left: 10px;
-        right: 10px;
-        width: auto;
-        bottom: 58px;
-        max-height: min(220px, 34dvh);
+        width: min(340px, calc(100vw - 20px));
+        bottom: 220px;
+        max-height: min(145px, 24dvh);
     }
 
     .angel-open-bid-badge {
@@ -4502,43 +4527,32 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
 
 @media (max-height: 520px) {
     .angel-open-bid-panel {
-        right: 10px;
-        left: auto;
-        bottom: 10px;
-        width: clamp(236px, 31vw, 290px);
-        max-height: calc(100dvh - 58px);
+        width: min(360px, calc(100vw - 24px));
+        bottom: clamp(132px, 28dvh, 140px);
+        max-height: calc(100dvh - 148px);
     }
 
     .angel-open-bid-header {
-        padding: 7px 10px;
+        padding: 4px 10px;
     }
 
     .angel-open-bid-body {
-        padding: 8px 10px;
-        gap: 10px;
+        padding: 5px 10px;
+        gap: 8px;
     }
 
     .angel-open-bid-panel .angel-open-bid-card {
-        width: 46px;
-        height: 64px;
+        width: 36px;
+        height: 48px;
     }
 
     .angel-open-bid-card-val {
-        font-size: 1.35rem;
+        font-size: 1.15rem;
     }
 
     .angel-open-bid-desc {
-        font-size: 0.78rem;
-        line-height: 1.35;
-    }
-
-    .angel-open-bid-footer {
-        padding: 6px 10px 8px;
-    }
-
-    .angel-open-bid-panel .angel-open-bid-confirm-btn {
-        padding: 7px 10px;
-        font-size: 0.82rem;
+        font-size: 0.74rem;
+        line-height: 1.3;
     }
 
     .angel-open-bid-badge {
