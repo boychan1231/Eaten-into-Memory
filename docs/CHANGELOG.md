@@ -64,6 +64,16 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-19
+- **`chore(release,docs,deps): 對齊受詛者與天使規則文件、統一品牌與 v1.0.0 版本、精簡根目錄依賴並補齊 lockfile 與正式服務冒煙測試`**
+  - **問題原因**：(1) `docs/ARCHITECTURE.md` 仍記載受詛者守護為「同格或相鄰」，且 `locales/zh-TW.js`／`locales/en-US.js` 的遊戲內規則詳頁仍留有舊版受詛者距離限制與天使基礎佔位說明，與 `docs/GAMEPLAY.md` 及 `js/core/penalty.js`（`getProtectableZeroGearDemons`：已鎖定珍貴回憶格、跨格遠距守護）不一致；(2) `package.json`（`0.0.0`）、`server/package.json`（`0.1.0`）與雙入口日期制 `Build Ver` 尚未統一為 `1.0.0` 版本策略，且需明確統一正式品牌名稱為 `Eaten into Memory`；(3) 根目錄載有多項未使用的 React／Express／Tailwind 等套件且缺少 `package-lock.json`，導致開發安裝版本難以重現；(4) `docs/IMPROVEMENT_PLAN.md` Phase 7 尚缺正式 Cloud Run 服務的健康檢查與多人 WebSocket 冒煙實測紀錄。
+  - **修改目標**：對齊受詛者遠距守護與天使完整機制的文件與雙語遊戲內規則卡；統一正式品牌為 `Eaten into Memory`（保留既有外部 GitHub Pages／Cloud Run 識別碼）並升級至 `v1.0.0`；移除根目錄未使用依賴與 `tsconfig.json` 無用 JSX 選項，產生精簡版根目錄 `package-lock.json`；對正式 Cloud Run 服務執行 `/health` 與雙真人 WebSocket 冒煙測試並據實更新 `docs/IMPROVEMENT_PLAN.md`。
+  - **改動檔案**：`docs/ARCHITECTURE.md`、`locales/zh-TW.js`、`locales/en-US.js`、`package.json`、`package-lock.json`、`tsconfig.json`、`server/package.json`、`server/package-lock.json`、`index.html`、`classic.html`、`README.md`、`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 外部服務識別碼保留：GitHub 倉庫網址與 Cloud Run 服務名（`eaten-into-memory-server`）維持原名，避免 Live Demo 與連線網址斷鏈。
+    2. 零建置工作區維持：僅以 `npm install --package-lock-only` 產生精簡版根目錄 `package-lock.json`（保留 `vite`、`typescript`、`@types/node`），不產生根目錄 `node_modules`，並同步 `server/package-lock.json` 頂層版本為 `1.0.0` 確保 `npm ci --prefix server` 一致。
+  - **驗證結果**：`npm run verify` 12/12 關卡全數通過；`npm install --package-lock-only` 產生 68 項套件紀錄之 `package-lock.json`（0 vulnerabilities、無 React／Express／Tailwind 殘留、無 `node_modules` 目錄）；正式 Cloud Run 服務 `GET /health`（HTTP 200 `status: ok`）與雙真人 `3P` WebSocket 冒煙測試（`WELCOME`、`JOIN_ROOM`、`LIST_ROOMS`、`NOT_HOST` 拒絕、Fog of War、第 1 回合完整推進至 `NEXT_ROUND`）通過。本機無 `gcloud` CLI，Cloud Build Trigger 與最新 Revision 狀態仍待於 GCP Console 查核。
+
 ### 2026-12-18
 - **`fix(ui,css,locales): 修復經典版手牌背景 404、補齊天使棋子與英譯故事並清理舊版殘留碼`**
   - **問題原因**：全面檢視程式檔時發現：(1) `js/ui/ui_hand_drag.js` 寫入 `--hand-bg-image: url('assets/soul_*.png')`，但由 `styles/style.css` 的 `.hand-display::before` 解析時以 `styles/` 為基準，導致 `classic.html` 開局請求 `/styles/assets/soul_demon.png` 觸發 404；(2) `js/ui/ui_components.js` 會為天使套用 `.token-angel`／`.token-player-angel`，但 `styles/style.css` 漏定義導致經典版 `5P_ANGEL` 天使無棋子圖示；(3) `locales/stories_data.js` 缺幼年 #5、#6 英文翻譯；(4) `credits.html` 漏列 `modern.css` 載入的 `Inter` 字型、`vite.config.ts` 複製清單漏列 `credits.html`；(5) `locales/` 殘留未使用的 `logs.balance_g5`（佔位符不一致），且 `js/ui/` 與 `styles/` 殘留 9 個已移除舊版 DOM ID 綁定與無用 CSS。

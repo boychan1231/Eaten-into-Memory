@@ -224,7 +224,7 @@ stateDiagram-v2
 | **分針 (`min`)** | 相鄰換格 | `2` (`MINUTE_HAND_MOVE`，全模式統一 `2 MP`，無佔位加價) | `postHour` | [`activateMinuteHandAbility()`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/abilities.js)：鐘面小時卡數 ≥ 玩家數時，順／逆時針移至緊鄰且有小時卡的刻度（`12↔1` 相連，不可跨空格）。 |
 | **秒針 (`sec`)** | 雙牌伏擊 / 1-60 互換 | 伏擊 `3`（3P 為 `2`）/ 互換 `1` | `minute` | 暗拍蓋出 2 張分鐘卡翻牌後二選一（未進鐘面退 `1 MP`）；本局已出 1 或 60 時可耗 `1 MP` 互換打出。 |
 | **時之惡 (`sin`)** | 惡之牽引 / 異能封印 | 牽引 `2` (`SIN_PULL`) / 封印 `3` (`SIN_SEAL`) | `preMinute` | 共用每回合一次限制：牽引改處決距離時之惡最近者；封印設 `abilityMarker = true` 封鎖本回合其他角色異能。 |
-| **受詛者 (`scz`)** | 補盾 / 護盾守護 | 補盾 `3` (`CURSED_SHIELD_UP`) / 守護扣 `2` 護盾 | `preMinute` / `penalty` | 出牌前耗 3 MP 自身護盾 `+2`；處決前可消耗 2 點護盾代同格或相鄰 `0 GP` 時魔受罰並獲 `+1` 分。 |
+| **受詛者 (`scz`)** | 補盾 / 護盾守護 | 補盾 `3` (`CURSED_SHIELD_UP`) / 守護扣 `2` 護盾 | `preMinute` / `penalty` | 出牌前耗 3 MP 自身護盾 `+2`；處決前可消耗 2 點護盾跨格遠距守護位於已鎖定珍貴回憶格、`0 GP` 且無可觸發幼體防禦的受罰時魔並獲 `+1` 分（標準 5P 與 `5P_ANGEL` 同步適用）。 |
 | **幼體 (`young_demon`)** | 絕境防禦（被動） | 消耗全部 MP（須 `≥ 3`） | `penalty` | 整場對局限 1 次：即將受罰且未被封鎖時自動消耗全部 MP 抵免該次傷害。 |
 | **天使 (`angel`)** | 同格守護 / 最後位飛翔 / 覺醒指針（僅 `5P_ANGEL`） | 守護 `1 MP + 扣 1 GP` / 飛翔 `1~2 MP` / 暗標 `1 MP` | `preMinute`～`roundEnd` | 階段 1A 先出明牌；反轉計分（局終依被扣 GP 1:1 換分，出局照算）；一般受罰改扣 1 MP 不扣 GP；同格守護隊友、最後一名飛翔移動，兩位時魔皆進化後跨局覺醒繼承未選指針。 |
 

@@ -145,6 +145,8 @@
 
 > **最新驗證紀錄（2026-12-12）**：PR #54 的 GitHub Actions run #325（commit `f5443e0`）已通過：`npm run verify` 12/12 關、臨時 WebSocket 伺服器 `/health`，以及 `server/test_client.js` 的 QUICK_MATCH、RESUME、5P_ANGEL（三真人完整對局 220 步；守護 3 次、飛翔 2 次；天使階段 1A 斷線 AI 接管）、5P、4P、3P 完整對局。Phase 7 的 WebSocket 自動化整合測試已有 CI 證據；Cloud Build／Cloud Run 新部署及正式服務多人冒煙測試仍須另行驗收，不得以 CI 代替。
 
+> **最新驗證紀錄（2026-12-19）**：已自本機對正式 Cloud Run 服務 `https://eaten-into-memory-server-952146793317.asia-east1.run.app` 執行 `/health` 與雙真人 WebSocket 冒煙測試（房號 `SMKSK4`）：`/health` 回應 HTTP 200（`status: ok`、`service: eaten-into-memory-server`、`activeRooms: 0`、`openRooms: 0`）；`WELCOME`、`JOIN_ROOM`、`LIST_ROOMS`（`ROOM_LIST`）、非房主 `START_GAME` 拒絕（`NOT_HOST`）、`3P` 開局視野隔離（Fog of War）及完整第 1 回合（`ROUND_STARTED`、`PLAYER_BID_LOCKED`、`REVEAL_BIDS`、`MOVE_TOKEN`、`UPDATE_GP_MP` 至 `NEXT_ROUND`）全數通過且無非預期錯誤。本機未安裝 `gcloud` CLI，Cloud Build Trigger 設定與 Cloud Run 最新 Revision 資訊仍須於 GCP Console 或 Cloud Shell 查核。
+
 18. **WebSocket 多人對局整合測試**
     - 使用 `server/test_client.js` 連接實際伺服器，執行完整多人對局及各模式測試。
     - 覆蓋房間建立／加入、快速配對、房間列表、房主權限、非法操作拒絕、暗拍資訊隔離及完整遊戲事件。

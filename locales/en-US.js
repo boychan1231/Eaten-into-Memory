@@ -658,16 +658,19 @@
                         <p><strong>Role:</strong> Lock Precious Hour Cards for a personal mission and use Shield to protect eligible Time Demons.</p>
                         <p><strong>Shield:</strong> Starts and refills to <code>max(GP, 1)</code> with no upper limit. Penalties and protection each remove 2 Shield; when Shield reaches 0 or below, lose 1 GP and refill based on the new GP.</p>
                         <p><strong>Active — Shield Up (3 MP):</strong> Before bidding, gain +2 Shield. Once per turn.</p>
-                        <p><strong>Active — Protect Time Demon:</strong> Before penalty resolution, if a Time Demon with 0 GP is about to be penalized on the same or an adjacent space and has no available Young Demon defense, the Cursed One may spend 2 Shield to take that penalty instead. Each successful protection grants +1 point.</p>
+                        <p><strong>Active — Protect Time Demon:</strong> Before penalty resolution, if a Time Demon with 0 GP is about to be penalized on a locked Precious Hour Card space (regardless of distance from the Cursed One) and has no available Young Demon defense, the Cursed One may spend 2 Shield to take that penalty instead. Each successful protection grants +1 point.</p>
                         <p><strong>Passive — Precious Card Lock:</strong> When the Cursed One moves to a space containing a Precious Hour Card (★), that card is permanently locked and is not removed during turn cleanup.</p>
                         <p><strong>Personal Mission — Memory Lock:</strong> Lock 12 Precious Cards by the end of Game 2/3/4 for +6/+4/+2 points. If fewer than 12 are locked by the end of Game 5, lose 2 points for each missing card.</p>
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #d6f5ff;">
                         <h3 style="color:#d6f5ff;">Angel (5P Angel lineup only)</h3>
-                        <p><strong>Role:</strong> A basic implementation of the Angel role in the 5P Angel lineup.</p>
-                        <p><strong>Abilities:</strong> Currently has no dedicated active ability and no permanent Shield.</p>
-                        <p><strong>Scoring:</strong> If still alive at game end, remaining GP converts to game score at a 1:1 ratio.</p>
-                        <p><strong>Victory and Personal Mission:</strong> Currently has no separate faction victory condition or dedicated personal mission; the normal final-score result applies.</p>
+                        <p><strong>Role:</strong> An asymmetric role that trades open information for tactical mobility and converts sacrificed GP into points, with no permanent Shield.</p>
+                        <p><strong>Resources &amp; Normal Penalty:</strong> MP cap is fixed at starting GP × 2 and begins full (unchanged by GP loss). Normal Phase 5 penalties deduct 1 MP (min 0) instead of GP. Gain 1 MP when obtaining a Precious Hour Card.</p>
+                        <p><strong>Open Bid:</strong> Plays 1 Minute Card face up first each round; all other players view it before bidding secretly.</p>
+                        <p><strong>Active — Guardian (1 MP + 1 GP):</strong> Before penalty resolution, if a Time Demon or the Cursed One on the same space is about to be penalized (any GP, no available Young Demon defense), spend 1 MP and 1 GP to spare them (decides before Cursed One; max 1 save per round, no bonus point).</p>
+                        <p><strong>Active — Flight (1 MP):</strong> When finishing last in the Minute Card clash, after Phase 5 penalties and before round end, move 1 space clockwise to a non-penalty space that still holds an Hour Card (does not trigger card locking; once per round).</p>
+                        <p><strong>Passive Awakening:</strong> Once both Time Demons evolve, permanently inherits the unchosen 3rd hand across games (Hour Hand: Peek + Shift Top; Minute Hand: counter-clockwise &amp; ±2 jump Flight; Second Hand: Open/Secret bid toggle + 1/60 swap).</p>
+                        <p><strong>Inverted Scoring &amp; Seal:</strong> At game end, total deducted GP converts to score at 1:1 (counted even if martyred). While Time Sin's Seal is active, Flight, Guardian, and Awakening abilities are sealed.</p>
                     </div>
                 </div>
             `,
