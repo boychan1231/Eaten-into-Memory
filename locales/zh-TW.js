@@ -467,8 +467,7 @@
             evolution_success: '【進化】{oldRole} 達成條件「{condition}」變身為：{newRole}',
             hour_top_to_bottom: '【時針能力】{name} 消耗 {cost} MP，將頂牌 ({num}) 移至底部。',
             minute_hand_moved: '️【分針能力】{name} 耗用 {cost} MP，{dir}移至下一個有小時卡的位置 ({pos} 點)。',
-            balance_g4: '§【第4局平衡】牌庫>26，強制移除 {count} 張「非珍貴 1 號卡」。',
-            balance_g5: '§【第5局平衡】牌庫過厚 ({total}張)，系統已移除 {count} 張非珍貴卡，修正為 24 張。'
+            balance_g4: '§【第4局平衡】牌庫>26，強制移除 {count} 張「非珍貴 1 號卡」。'
         },
         rules: {
             manual_html: `

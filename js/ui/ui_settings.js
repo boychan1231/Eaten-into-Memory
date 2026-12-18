@@ -230,27 +230,6 @@ function initSettingsPanel() {
         });
     }
 
-    // 分針能力按鈕
-    const btnMinCCW = document.getElementById('btn-minute-ccw');
-    const btnMinCW = document.getElementById('btn-minute-cw');
-    const btnMinSkip = document.getElementById('btn-minute-skip');
-    if (btnMinCCW) btnMinCCW.addEventListener('click', () => { if (globalGameState) handleHumanAbilityChoice(globalGameState, 'ccw'); });
-    if (btnMinCW) btnMinCW.addEventListener('click', () => { if (globalGameState) handleHumanAbilityChoice(globalGameState, 'cw'); });
-    if (btnMinSkip) btnMinSkip.addEventListener('click', () => { if (globalGameState) handleHumanAbilityChoice(globalGameState, 'skip'); });
-
-    // 時之惡能力按鈕
-    const btnSinActivate = document.getElementById('btn-sin-activate');
-    if (btnSinActivate) {
-        btnSinActivate.addEventListener('click', () => {
-            if (!globalGameState) return;
-            const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : 'sin';
-            if (typeof activateSinAbility === 'function') {
-                const success = activateSinAbility(globalGameState, humanId);
-                if (success) updateUI(globalGameState);
-            }
-        });
-    }
-
     // ✅ 新增：日誌速度滑桿控制
     const speedSlider = document.getElementById('log-speed-slider');
     const speedValDisplay = document.getElementById('log-speed-value');

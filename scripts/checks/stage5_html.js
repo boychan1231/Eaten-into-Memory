@@ -163,6 +163,18 @@ export function stage5HtmlLoadOrderCheck() {
         }
     }
 
+    // 經典版 --hand-bg-image 由 styles/style.css 解析，不可使用相對於根目錄的 url('assets/...') 造成 /styles/assets/ 404
+    const handDragSrc = readProjectFile('js/ui/ui_hand_drag.js');
+    assert(
+        !/bgUrl\s*=\s*["']url\(["']?assets\//i.test(handDragSrc),
+        'js/ui/ui_hand_drag.js 的 --hand-bg-image 不得使用 url("assets/...")（請改用 ../assets/ 或 Data URI 以免經典版 404）'
+    );
+
+    // 經典版 5P_ANGEL 棋子樣式防漏檢核
+    const styleCssSrc = readProjectFile('styles/style.css');
+    assert(styleCssSrc.includes('.token-angel'), 'styles/style.css 缺少經典版 .token-angel 天使棋子樣式');
+    assert(styleCssSrc.includes('.token-player-angel'), 'styles/style.css 缺少經典版 .token-player-angel 玩家天使棋子樣式');
+
     return `index.html 與 classic.html 載入順序與 DOM 結構正確，26 張規則圖示完整且 ${assetRefsChecked} 筆 HTML/CSS 資源路徑無斷鏈`;
 }
 

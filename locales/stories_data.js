@@ -114,7 +114,39 @@
             1: `After hours of painstaking effort, the boy finally picked the lock of the leather satchel...`,
             2: `Gears never betray; every component has its designated place...`,
             3: `To the master watchmaker, clocks are what truly allow mankind to govern time...`,
-            4: `A component must connect to at least two others to operate stably in its place...`
+            4: `A component must connect to at least two others to operate stably in its place...`,
+            5: `It was only on the day the baby was born that the boy realized how far he had come from the slums.
+
+To care for his expectant wife, the watchmaker stopped taking complex orders, leaving the assembly work to the old craftsman and the boy. He dropped by the workshop only once every two days, hurrying off before even finishing his inspection of the movements. Growing taller by the day, the boy became all the more diligent, checking every piece again and again until not a single second was off before sealing each watch. Days of honest work flew by, and before long the due date arrived.
+
+On the day of the birth, the watchmaker summoned everyone to his house.
+
+It was the boy's first time stepping inside such a grand residence. Polished parquet floors gleamed beneath his feet, the air carried the scent of beeswax and dried flowers, fine oil paintings lined the walls, and even the tall grandfather clock standing in the corner was inlaid with delicate gold trim. Everything was clean and orderly. Looking around quietly, the boy felt an indescribable envy swell in his chest—never before had he entered a world so spotless.
+
+Everyone gathered in the parlor: the maid, the burly driver, the cook, the old craftsman... all waiting with bated breath. Listening to the commotion upstairs, the boy silently prayed along with the rest. He thought of the lady who had visited the workshop—graceful, radiant, her voice clear as a silver bell in her fine maternity gown—and could not bear to associate her with childbirth. Every birth he had seen in the slums had been filthy and chaotic: gaunt mothers lying on bare planks, howling through the night only to deliver a stillborn child. He wished with all his heart that the lady would be spared such torment and welcome a porcelain-like infant into this beautiful house.
+
+Amid the lady's cries of pain, the boy ate toast for lunch, helped boil water, and assisted with the evening stew. When the young maid gently asked if he was frightened, he shook his head and kept peeling carrots, earning a fond pat on the head. It was not until late at night that they finally heard the newborn's cry.
+
+The doctor came downstairs to announce that mother and daughter were safe, though the lady had lost much blood and had fallen into an exhausted sleep after seeing her child safely delivered. The driver and the old craftsman exhaled in relief, while the maid and the cook wept with joy. Everyone crowded upstairs to peer through the doorway at the tiny infant cradled in the watchmaker's arms. Her fragile chest rose and fell faintly yet steadily, and the watchmaker gazed down with a rare, tender smile.
+
+Seeing the expressions on every face around him, the boy realized he was smiling too. Only then did it truly sink in: he was no longer a stray from the slums, but one of the parts inside this gold-trimmed clock.`,
+            6: `In the afternoon, having finished his assigned tasks and with no heart for extra practice, the boy slipped out of the workshop while the old craftsman was bent over polishing parts, wandering into the neighborhood to slack off. He had no intention of buying anything; he simply enjoyed strolling along the cobblestone streets. Whenever he happened to bump into familiar faces—mostly friends of the old craftsman—they treated him kindly, offering him biscuits and bread.
+
+At the bakery corner, the boy spotted the maid walking ahead of him. With a vegetable basket hooked over her left arm and a freshly bought bolt of linen hugged to her right, she was struggling with her stride. Not long ago she had delivered meat pies and bread from the house to the workshop for the watchmaker. After a brief hesitation, the boy hurried up beside her.
+
+"Let me carry that for you," he said, pointing at the cloth in her arms. The maid stopped, recognized him as the workshop apprentice, and after a moment of surprise smiled and nodded, handing over the bolt. The fine linen felt softly cool against his chest as they walked side by side down the cobblestones toward the house. When she casually asked about his recent practice, the boy replied briefly and shyly, afraid she might guess he had sneaked out.
+
+Together they reached the watchmaker's red-brick house, where a dark wooden door carved with elegant patterns stood atop stone steps. Stopping before the two-story building, the boy glanced down at his dusty leather shoes and held out the linen, intending to hand it back and leave.
+
+"You've already come to the door—help me bring it inside," the maid said without taking it, freeing one hand to push open the side servants' entrance. The boy instinctively tightened his grip on the cloth; this was the watchmaker's home, a castle for gentlemen, no place for someone raised in a stable. Sensing his unease, the maid did not press him, merely stepping aside gently to hold the passage open and beckoning him to follow.
+
+Stepping lightly across the threshold, the boy followed her down a gray-tiled corridor into the kitchen at the rear of the house. It was dimmer than the workshop, yet the charcoal in the hearth radiated a comforting warmth. Copper pots and porcelain plates hung neatly on wooden racks, and the air was rich with the aroma of meat broth and baked flour.
+
+The maid set her wicker basket on the long wooden table, gestured for the boy to place the linen in a clean corner, and turned to the pantry. Taking out a small white porcelain plate, she cut two neat slices of butter sponge cake and brought them over. Pulling out the bench beside the table, she saw him still standing stiffly and added, "Sit and eat. The cook went out for spices and won't be back until dusk."
+
+Sitting awkwardly at the table, the boy stared at the fluffy cake and swallowed hard without reaching for it. The maid sat down at the other end of the bench and spoke calmly, "No need to be so stiff. The master bought this specially for the mistress yesterday, but she had little appetite and said we could have the rest."
+
+She took out a handkerchief, held his hand, and wiped his palm clean. Startled for a moment, the boy finally picked up a piece of cake with his clean fingers and put it in his mouth. The delicate sweetness and rich butter aroma melted on his tongue—even softer than the pound cake the old craftsman sometimes bought him. Relaxed by the warmth of the kitchen, he lowered his head and nibbled quietly, his guard melting away amid the maid's smile and the sweetness in his mouth.`
         },
         'youth': {},
         'adult': {},

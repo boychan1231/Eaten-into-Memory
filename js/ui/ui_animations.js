@@ -1,22 +1,5 @@
 // ui_animations.js - 動畫排程器、視覺特效與動態演出
 
-// ==========================================
-// 角色首次進入鐘面：「漂移 (Drift)」與「逐字模糊浮現 (Blur In Letters)」
-// ==========================================
-function getRoleSoulImage(player) {
-    if (!player) return 'assets/soul_demon.png';
-    const rawRole = String(player.roleCard || player.type || '').toLowerCase();
-    let key = 'demon';
-    if (rawRole.includes('時針') || rawRole.includes('hour')) key = 'hour';
-    else if (rawRole.includes('分針') || rawRole.includes('min')) key = 'min';
-    else if (rawRole.includes('秒針') || rawRole.includes('sec')) key = 'sec';
-    else if (rawRole.includes('時之惡') || rawRole.includes('sin')) key = 'sin';
-    else if (rawRole.includes('受詛者') || rawRole.includes('scz')) key = 'scz';
-    else if (rawRole.includes('時魔') || rawRole.includes('demon')) key = 'demon';
-
-    return `assets/soul_${key}.png`;
-}
-
 /**
  * 取得角色在鐘面上的螢幕絕對像素座標 (支援 PixiJS 現代鐘面與經典 DOM 鐘面)
  */
@@ -282,8 +265,6 @@ const AnimationController = {
                 clashOverlay.classList.remove('is-leaving');
                 clashOverlay.innerHTML = '';
             }
-            const blurOverlay = document.getElementById('clock-blur-in-overlay');
-            if (blurOverlay) blurOverlay.innerHTML = '';
         }
     }
 };
