@@ -625,6 +625,7 @@ input:checked + .slider:before { transform: translateX(16px); }
 .token-hour  { background-image: url('../assets/soul_hour.png'); width: 48px; height: 48px; }  /* 時針 (NPC) 120% */
 .token-min   { background-image: url('../assets/soul_min.png'); width: 48px; height: 48px; }   /* 分針 (NPC) 120% */
 .token-sec   { background-image: url('../assets/soul_sec.png'); width: 48px; height: 48px; }   /* 秒針 (NPC) 120% */
+.token-angel { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='18' fill='%23132b45' stroke='%23d6f5ff' stroke-width='2'/%3E%3Cpath d='M24 13 L27 21 L35 24 L27 27 L24 35 L21 27 L13 24 L21 21 Z' fill='%23d6f5ff' stroke='%23ffffff' stroke-width='1.4'/%3E%3C/svg%3E"); } /* 天使 (NPC) */
 
 /* --- 玩家專屬的靈魂棋子 (p_ 前綴) --- */
 .token-player-demon { background-image: url('../assets/player/p_soul_demon.png'); width: 32px; height: 32px; } /* 幼體時魔 (玩家) 80% */
@@ -633,6 +634,7 @@ input:checked + .slider:before { transform: translateX(16px); }
 .token-player-hour  { background-image: url('../assets/player/p_soul_hour.png'); width: 48px; height: 48px; }  /* 時針 (玩家) 120% */
 .token-player-min   { background-image: url('../assets/player/p_soul_min.png'); width: 48px; height: 48px; }   /* 分針 (玩家) 120% */
 .token-player-sec   { background-image: url('../assets/player/p_soul_sec.png'); width: 48px; height: 48px; }   /* 秒針 (玩家) 120% */
+.token-player-angel { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='22' fill='none' stroke='%23ffd27f' stroke-width='2'/%3E%3Ccircle cx='24' cy='24' r='18' fill='%23132b45' stroke='%23d6f5ff' stroke-width='2'/%3E%3Cpath d='M24 13 L27 21 L35 24 L27 27 L24 35 L21 27 L13 24 L21 21 Z' fill='%23d6f5ff' stroke='%23ffffff' stroke-width='1.4'/%3E%3C/svg%3E"); } /* 天使 (玩家) */
 
 /* 鐘面中心的小時卡 */
 .clock-center .drawn-hour-card,
@@ -1554,16 +1556,5 @@ input:checked + .slider:before { transform: translateX(16px); }
     border: 1px dashed rgba(255, 255, 255, 0.1);
     border-radius: 6px;
     padding: 8px 10px;
-}
-
-/* 秒針按鈕 */
-#seconds-ability-controls { margin: 5px 0; display: flex; flex-direction: column; gap: 5px; }
-#seconds-ability-controls button {
-    background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.25);
-    padding: 8px; font-size: 0.9rem;
-}
-
-.seconds-cancel-btn {
-    margin-top: 5px;
 }
 

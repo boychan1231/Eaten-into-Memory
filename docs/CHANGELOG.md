@@ -64,6 +64,16 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-18
+- **`fix(ui,css,locales): 修復經典版手牌背景 404、補齊天使棋子與英譯故事並清理舊版殘留碼`**
+  - **問題原因**：全面檢視程式檔時發現：(1) `js/ui/ui_hand_drag.js` 寫入 `--hand-bg-image: url('assets/soul_*.png')`，但由 `styles/style.css` 的 `.hand-display::before` 解析時以 `styles/` 為基準，導致 `classic.html` 開局請求 `/styles/assets/soul_demon.png` 觸發 404；(2) `js/ui/ui_components.js` 會為天使套用 `.token-angel`／`.token-player-angel`，但 `styles/style.css` 漏定義導致經典版 `5P_ANGEL` 天使無棋子圖示；(3) `locales/stories_data.js` 缺幼年 #5、#6 英文翻譯；(4) `credits.html` 漏列 `modern.css` 載入的 `Inter` 字型、`vite.config.ts` 複製清單漏列 `credits.html`；(5) `locales/` 殘留未使用的 `logs.balance_g5`（佔位符不一致），且 `js/ui/` 與 `styles/` 殘留 9 個已移除舊版 DOM ID 綁定與無用 CSS。
+  - **修改目標**：修正 `--hand-bg-image` 相對路徑並支援天使內嵌 SVG；於 `styles/style.css` 補齊 `.token-angel`／`.token-player-angel`；補上幼年 #5、#6 完整英文翻譯；補齊 `credits.html` 的 `Inter` 字型與 `vite.config.ts` 複製清單；移除 `logs.balance_g5`、舊版 DOM ID 綁定與無用 CSS；同步更新雙入口 `Build Ver` 至 `2026.12.18` 並於 `stage5_html.js` 新增防回歸檢核。
+  - **改動檔案**：`js/ui/ui_hand_drag.js`、`js/ui/ui.js`、`js/ui/ui_settings.js`、`js/ui/ui_animations.js`、`styles/style.css`、`styles/modern_components.css`、`locales/stories_data.js`、`locales/zh-TW.js`、`locales/en-US.js`、`credits.html`、`vite.config.ts`、`index.html`、`classic.html`、`scripts/checks/stage5_html.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 凡由 JS 透過 CSS 自訂屬性傳遞給外部樣式表（`styles/*.css`）解析的 `url(...)`，必須以樣式表目錄為基準使用 `../assets/...` 或內嵌 Data URI，不可寫為 `url('assets/...')`，並由 `stage5_html.js` 自動把關。
+    2. 經典版新增角色（如 `5P_ANGEL` 天使）時須同步確認 `styles/style.css` 對應 `.token-*`／`.token-player-*` 與手牌背景映射，維持雙入口完整性。
+  - **驗證結果**：`npm run verify` 12/12 關卡全數通過（含雙語 431 鍵 100% 對齊、增量禁用詞 0 筆、Stage 5 新增防回歸檢核）；Playwright 無頭 Chrome 於 HTTP 與 `file://` 雙協議實測 `classic.html`（5P 與 5P_ANGEL 零 404、`.token-angel`／`.token-player-angel` 與手牌背景 SVG、幼年 #5／#6 英文故事）、`index.html`（5P 開局、6 組視口、`Build Ver: 2026.12.18`）及 `credits.html`（中英文 `Inter` 字型），均 0 `pageerror`／0 404／0 `console_errors`；本機未安裝 `server/node_modules`，`npm --prefix server run test:ws` 交由 CI 執行。
+
 ### 2026-12-17
 - **`fix(ui,locales,html): 修復 PR #56 孤立閉合標籤、巢狀損毀圖示標籤與分支基底脫節`**
   - **問題原因**：PR #56（`feat/asset-credits-page`）在移除「圖示說明」區塊並改為規則段落內嵌圖示時，於 `index.html`（L593）與 `classic.html`（L296）各遺留 1 個孤立 `</div>` 破壞分頁 DOM 層級，導致規則全文溢出至遊戲畫面且設定與彈窗錯位；另因全文關鍵字取代，於 `classic.html` `#sin-discard-overlay` `aria-label`（L858）、`locales/en-US.js`（L478 `clockwork.svg`）與 `locales/zh-TW.js`（L485 護盾）產生屬性截斷與三層巢狀 `<img>` 損毀標籤並誤將圖示插入非規則區、且寫入大量行內尺寸樣式；同時分支基底仍停留在 `d29a0df` 未合併 `main` 後續提交，致使 JS 與 HTML 狀態脫節並造成 PR 衝突。

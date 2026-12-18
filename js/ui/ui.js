@@ -398,28 +398,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 秒針能力按鈕
-    const secondsBtn = document.getElementById('seconds-ability-btn');
-    const secondsCancelBtn = document.getElementById('seconds-ability-cancel-btn');
-    if (secondsBtn) {
-        secondsBtn.addEventListener('click', () => {
-            if (!globalGameState) return;
-            uiState.isSecondHandSelectingTwo = true;
-            uiState.selectedCardValue = null;
-            uiState.selectedCardValues = [];
-            updateUI(globalGameState);
-        });
-    }
-    if (secondsCancelBtn) {
-        secondsCancelBtn.addEventListener('click', () => {
-            if (!globalGameState) return;
-            uiState.isSecondHandSelectingTwo = false;
-            uiState.selectedCardValues = [];
-            uiState.selectedCardValue = null;
-            updateUI(globalGameState);
-        });
-    }
-
     // 秒針二選一
     const secChoiceA = document.getElementById('seconds-choice-a');
     const secChoiceB = document.getElementById('seconds-choice-b');

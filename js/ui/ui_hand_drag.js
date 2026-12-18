@@ -310,21 +310,23 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
             humanHandEl.classList.remove('is-locked-by-angel-bid');
         }
 		
-		// 根據角色身份動態設定手牌區背景圖 
-        let bgUrl = "url('assets/soul_demon.png')"; // 預設背景（以幼體時魔作為安全預設，避免 404）
+		// 根據角色身份動態設定手牌區背景圖（--hand-bg-image 由 styles/style.css 解析，須採相對於 styles/ 的 ../assets/ 路徑）
+        let bgUrl = "url('../assets/soul_demon.png')"; // 預設背景（以幼體時魔作為安全預設，避免 404）
         
         if (humanPlayer.type === '時之惡') {
-            bgUrl = "url('assets/soul_sin.png')";        // 時之惡專屬背景
+            bgUrl = "url('../assets/soul_sin.png')";        // 時之惡專屬背景
         } else if (humanPlayer.type === '受詛者') {
-            bgUrl = "url('assets/soul_scz.png')";        // 受詛者專屬背景
+            bgUrl = "url('../assets/soul_scz.png')";        // 受詛者專屬背景
+        } else if (humanPlayer.type === '天使') {
+            bgUrl = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='22' fill='none' stroke='%23ffd27f' stroke-width='2'/%3E%3Ccircle cx='24' cy='24' r='18' fill='%23132b45' stroke='%23d6f5ff' stroke-width='2'/%3E%3Cpath d='M24 13 L27 21 L35 24 L27 27 L24 35 L21 27 L13 24 L21 21 Z' fill='%23d6f5ff' stroke='%23ffffff' stroke-width='1.4'/%3E%3C/svg%3E")`;
         } else if (humanPlayer.roleCard === '時針') {
-            bgUrl = "url('assets/soul_hour.png')";       // 進化：時針專屬背景
+            bgUrl = "url('../assets/soul_hour.png')";       // 進化：時針專屬背景
         } else if (humanPlayer.roleCard === '分針') {
-            bgUrl = "url('assets/soul_min.png')";        // 進化：分針專屬背景
+            bgUrl = "url('../assets/soul_min.png')";        // 進化：分針專屬背景
         } else if (humanPlayer.roleCard === '秒針') {
-            bgUrl = "url('assets/soul_sec.png')";        // 進化：秒針專屬背景
+            bgUrl = "url('../assets/soul_sec.png')";        // 進化：秒針專屬背景
         } else if (humanPlayer.type === '時魔') {
-            bgUrl = "url('assets/soul_demon.png')";      // 未進化：幼體時魔專屬背景
+            bgUrl = "url('../assets/soul_demon.png')";      // 未進化：幼體時魔專屬背景
         }
         
         // 將圖片路徑寫入 CSS 變數中
@@ -1259,29 +1261,7 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
 
 // --- 秒針 UI 控制 (輔助函式) ---
 function updateSecondHandControls(gameState, humanPlayer, flags) {
-    const sWrap = document.getElementById('seconds-ability-controls');
-    const sBtn = document.getElementById('seconds-ability-btn');
-    const sCancel = document.getElementById('seconds-ability-cancel-btn');
-    const sHint = document.getElementById('seconds-ability-hint');
     const overlay = document.getElementById('seconds-choice-overlay');
-
-    const secCost = (gameState && gameState.gameMode === '3P')
-        ? (window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SELECT_3P || 2)
-        : (window.GAME_DATA?.ABILITY_COSTS?.SECOND_HAND_SELECT || 3);
-    const canUseSecondHand = window.GAME_CONFIG.enableAbilities && humanPlayer && humanPlayer.roleCard === '秒針' &&
-        flags.isWaitingMinuteInput && !flags.isWaitingSecondFinalChoice && !gameState.gameEnded && !gameState.abilityMarker &&
-        !humanPlayer.specialAbilityUsed && humanPlayer.mana >= secCost && humanPlayer.hand.length >= 2;
-
-    if (sWrap) sWrap.style.display = (canUseSecondHand || uiState.isSecondHandSelectingTwo) ? 'block' : 'none';
-    if (sBtn) {
-        sBtn.style.display = (canUseSecondHand || uiState.isSecondHandSelectingTwo) ? 'inline-block' : 'none';
-        sBtn.disabled = !canUseSecondHand || uiState.isSecondHandSelectingTwo;
-    }
-    if (sCancel) {
-        sCancel.style.display = uiState.isSecondHandSelectingTwo ? 'inline-block' : 'none';
-        sCancel.disabled = false;
-    }
-    if (sHint) sHint.style.display = uiState.isSecondHandSelectingTwo ? 'block' : 'none';
 
     // 二選一彈窗
     if (overlay) {

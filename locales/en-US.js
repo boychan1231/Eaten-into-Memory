@@ -467,8 +467,7 @@
             evolution_success: '✦【Evolved】{oldRole} met condition "{condition}"! Evolved into: {newRole}',
             hour_top_to_bottom: '⧖【Hour Hand】{name} spent {cost} MP to move top card ({num}) to bottom.',
             minute_hand_moved: '⧖【Minute Hand】{name} spent {cost} MP, moved {dir} to space {pos}.',
-            balance_g4: '§【Balance G4】Deck > 26, removed {count} non-precious 1s.',
-            balance_g5: '§【Balance G5】Deck trimmed by {count} cards to 24.'
+            balance_g4: '§【Balance G4】Deck > 26, removed {count} non-precious 1s.'
         },
         rules: {
             manual_html: `
