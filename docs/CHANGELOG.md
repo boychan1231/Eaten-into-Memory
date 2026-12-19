@@ -65,6 +65,14 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-20
+- **`feat(ui,css,locales): Phase 3 局末結算三焦點總覽與線上大廳三區工作流`**
+  - **問題原因**：局末結算彈窗直接呈現 5 欄明細表與長段回顧，缺少玩家自身「本局得分／累計排名升降／特殊勝利進度」一眼總覽；線上大廳將一般玩家不須修改的伺服器網址欄置頂，導致手機直屏將快速配對與公開房推到捲動區下方，且房間內快捷表情列夾在成員與開局鈕之間分散焦點。
+  - **修改目標**：完成審訂版 UI 注意力計劃書 **Phase 3**：(1) 於 `showRoundReadyModal()` 表格上方新增 `.round-ready-focus-grid` 三焦點總覽卡（本局得分、累計排名與升降、特殊勝利進度／與領先者分差），保留既有排名表與 `renderPostGameReviewHtml` 回顧三數字定義不更動；(2) 雙入口（`index.html`／`classic.html`）線上大廳重組為三區清晰動線（快速開始主 CTA、公開等待房間列表、指定房號建房／加入），保留全部既有 `id` 與伺服器協定；(3) 將 `#online-server-url` 與 `#online-lobby-emote-bar` 分別收進預設摺疊的 `details.online-advanced-drawer`／`details.online-emote-drawer`，並移除 `index.html` 純競標模式標題行內 `style="margin-top:8px;"`。
+  - **改動檔案**：`locales/zh-TW.js`、`locales/en-US.js`、`js/ui/ui_settlement.js`、`index.html`、`classic.html`、`styles/style_extras.css`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 既有統計與協定零改動：不更動回顧三數字口徑，不更改任何 `online-*` 元素 ID、`data-online-start-mode` 屬性或預設 Cloud Run `wss://` 網址。
+    2. 雙入口與手機單手可達性：`375×667` 手機直屏下「一鍵快速配對」與「公開等待房間」置頂立即可見，技術網址與表情列預設摺疊降層。
+  - **驗證結果**：`npm run verify` 全 12 道自動化驗證關卡通過（雙語 456 鍵 100% 對齊、0 禁用詞、關卡 6 情境 14／20、關卡 12 回顧統計）；並以本機無頭 Chrome CDP 實測 6 組視口（`1920×1080`、`1280×600`、`1024×680`、`375×667`、`844×390`、`900×480`）與 `file://` 雙入口。
 - **`feat(ui,css,locales): Phase 2 拆離出牌前主動異能條並整併單側統一 L2 情報中樞`**
   - **問題原因**：現行 `#evo-panel-details` 混放「出牌前主動異能按鈕」與「被動進化／任務進度」，迫使右側抽屜開局常駐展開形成左右雙欄夾擊中央鐘面；行動端收合後亦易漏看主動異能；且行動端 `mobile_bar.played` 文案與左下「出牌記錄」混淆。
   - **修改目標**：完成審訂版 UI 注意力計劃書 **Phase 2**：(1) 新增實色 `#0e1426`、無 `backdrop-filter`／`transform` 動畫的 `#prebid-ability-strip`，於 `data-prebid-ability-strip="true"` 期間呈現時針頂牌預知與鏡像 `button[data-prebid-action="true"]`（委派觸發原 `.evo-btn`，共用同一份 MP／封印／連線邏輯）；(2) 將 `#evo-panel-details` 與 `#played-panel-details` 併入左側 `.hud-drawer-left.has-intel-hub` 並移除空的 `.hud-drawer-right`，徹底釋放鐘面右側空間；(3) 新增桌機分頁列 `#intel-hub-tabs` 與即時名次／總分徽章 `#hud-score-quick-pill`，開局預設全數收合且輪到本人絕不強制關閉已展開抽屜；(4) 統一修正 `mobile_bar.played` 為「本回合（`This Turn`）」釐清與左下 `#discard-pile-zone` 分工。

@@ -2900,6 +2900,87 @@ export function stage6UiModulesSmokeTest() {
         assert(evoIdx > 0 && clockIdx > evoIdx, '[情境 20] #evo-panel-details 應已移入鐘面左側單側情報中樞');
         assert.equal(ctx.window.I18N_LOCALES['zh-TW'].ui.mobile_bar.played, '本回合', '[情境 20] mobile_bar.played 應與本回合出牌一致');
         assert.equal(ctx.window.I18N_LOCALES['en-US'].ui.mobile_bar.played, 'This Turn', '[情境 20] 英文 mobile_bar.played 應為 This Turn');
+
+        // 18) Phase 3：局末結算三焦點總覽 (.round-ready-focus-grid) — 5P 與 3P 分支
+        const rrScoreEl = { innerHTML: '' };
+        const rrOverlayEl = { classList: { add: noop, remove: noop, toggle: noop, contains: () => false }, style: {}, setAttribute: noop };
+        const rrWin = {
+            i18n: ctx.window.i18n,
+            openModal: noop,
+            UI_CONFIG: { ROLE_COLORS: {} },
+            getEffectiveHumanPlayerId: () => 'SM_1'
+        };
+        const rrDoc = {
+            addEventListener: noop,
+            getElementById: (id) => {
+                if (id === 'round-ready-overlay') return rrOverlayEl;
+                if (id === 'round-ready-title') return { textContent: '' };
+                if (id === 'round-ready-content') return { textContent: '' };
+                if (id === 'round-ready-score-table') return rrScoreEl;
+                if (id === 'btn-start-next-round') return { focus: noop };
+                return null;
+            }
+        };
+        const rrCtx = vm.createContext({
+            window: rrWin,
+            document: rrDoc,
+            getEffectiveHumanPlayerId: () => 'SM_1',
+            openModal: noop
+        });
+        vm.runInContext(readProjectFile('js/ui/ui_settlement.js'), rrCtx);
+        rrWin.i18n.setLanguage('zh-TW');
+        rrWin.showRoundReadyModal('第 2 局結算', '準備進入第 3 局', null, {
+            gameMode: '5P',
+            gameRound: 2,
+            players: [
+                { id: 'SM_1', name: '我方', type: '時魔', roleCard: '時魔幼體 1', score: 8, gearCards: 3, isEjected: false },
+                { id: 'SM_2', name: '隊友', type: '時魔', roleCard: '時魔幼體 2', score: 5, gearCards: 2, hasEverBeenEjected: true },
+                { id: 'SM_3', name: '時魔3', type: '時魔', roleCard: '時魔幼體 3', score: 4, gearCards: 1, isEjected: false },
+                { id: 'sin', name: '時之惡', type: '時之惡', roleCard: '時之惡', score: 6, gearCards: 3, isEjected: false },
+                { id: 'SCZ', name: '受詛者', type: '受詛者', roleCard: '受詛者', score: 7, gearCards: 2, isEjected: false }
+            ],
+            lastRoundSummary: [
+                { id: 'SM_1', name: '我方', type: '時魔', roleCard: '時魔幼體 1', wasEjected: false, roundScore: 3, totalScore: 8 },
+                { id: 'SCZ', name: '受詛者', type: '受詛者', roleCard: '受詛者', wasEjected: false, roundScore: 2, totalScore: 7 },
+                { id: 'sin', name: '時之惡', type: '時之惡', roleCard: '時之惡', wasEjected: false, roundScore: 3, totalScore: 6 },
+                { id: 'SM_2', name: '隊友', type: '時魔', roleCard: '時魔幼體 2', wasEjected: true, roundScore: 0, totalScore: 5 },
+                { id: 'SM_3', name: '時魔3', type: '時魔', roleCard: '時魔幼體 3', wasEjected: false, roundScore: 1, totalScore: 4 }
+            ],
+            clockFace: [{ position: 1, cards: [{ isPrecious: true, isLocked: true }, { isPrecious: true, isLocked: true }] }]
+        });
+        assert(rrScoreEl.innerHTML.includes('round-ready-focus-grid'), '[情境 20] 5P 結算應包含 .round-ready-focus-grid');
+        assert.equal((rrScoreEl.innerHTML.match(/rr-focus-card /g) || []).length, 3, '[情境 20] 結算總覽應含 3 張焦點卡');
+        assert(rrScoreEl.innerHTML.includes('鎖卡 2/12') && rrScoreEl.innerHTML.includes('狩獵 1/3'), '[情境 20] 5P 第 3 張焦點卡應含鎖卡與狩獵進度');
+
+        rrWin.showRoundReadyModal('第 1 局結算', '準備進入第 2 局', null, {
+            gameMode: '3P',
+            gameRound: 1,
+            players: [
+                { id: 'SM_1', name: '時針', type: '時魔', roleCard: '時針', score: 6, gearCards: 3, isEjected: false },
+                { id: 'MIN', name: '分針', type: '時魔', roleCard: '分針', score: 9, gearCards: 4, isEjected: false },
+                { id: 'SEC', name: '秒針', type: '時魔', roleCard: '秒針', score: 4, gearCards: 2, isEjected: false }
+            ],
+            lastRoundSummary: [
+                { id: 'SM_1', name: '時針', type: '時魔', roleCard: '時針', wasEjected: false, roundScore: 3, totalScore: 6 },
+                { id: 'MIN', name: '分針', type: '時魔', roleCard: '分針', wasEjected: false, roundScore: 4, totalScore: 9 },
+                { id: 'SEC', name: '秒針', type: '時魔', roleCard: '秒針', wasEjected: false, roundScore: 2, totalScore: 4 }
+            ]
+        });
+        assert(rrScoreEl.innerHTML.includes('距第 1 名 -3 分'), '[情境 20] 3P 第 3 張焦點卡應顯示與領先者分差');
+
+        // 19) Phase 3：雙入口線上大廳三區工作流與摺疊低頻區結構檢核
+        for (const htmlRel of ['index.html', 'classic.html']) {
+            const htmlTxt = readProjectFile(htmlRel);
+            assert(htmlTxt.includes('online-lobby-zone is-quick'), `[情境 20] ${htmlRel} 缺少快速配對區`);
+            assert(htmlTxt.includes('online-lobby-zone is-public'), `[情境 20] ${htmlRel} 缺少公開房區`);
+            assert(htmlTxt.includes('online-lobby-zone is-room'), `[情境 20] ${htmlRel} 缺少指定房號區`);
+            const advTag = htmlTxt.match(/<details\s+[^>]*class=["'][^"']*online-advanced-drawer[^"']*["'][^>]*>/i);
+            assert(advTag && !/\bopen\b/i.test(advTag[0]), `[情境 20] ${htmlRel} 的伺服器網址進階抽屜應預設摺疊`);
+            assert(htmlTxt.includes('id="online-server-url"'), `[情境 20] ${htmlRel} 應保留 #online-server-url`);
+        }
+        const emoteTag = idxHtml.match(/<details\s+[^>]*class=["'][^"']*online-emote-drawer[^"']*["'][^>]*>/i);
+        assert(emoteTag && !/\bopen\b/i.test(emoteTag[0]), '[情境 20] index.html 的房間快捷表情抽屜應預設摺疊');
+        assert(!idxHtml.includes('style="margin-top:8px;">純競標模式'), '[情境 20] index.html 應移除純競標模式標題的行內 margin-top');
     }
 
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;

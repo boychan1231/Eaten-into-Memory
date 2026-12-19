@@ -790,6 +790,116 @@ function renderGameEndReviewHtml(gs, humanId) {
 // --- 局數準備彈窗邏輯（同時展示分數詳情） ---
 let nextRoundCallback = null;
 
+function renderRoundReadyFocusHtml(gs, sorted, humanId, prevRankMap, esc) {
+    if (!gs || !Array.isArray(sorted) || sorted.length === 0) return '';
+    const humanIdx = sorted.findIndex(p => p && p.id === humanId);
+    const human = humanIdx >= 0 ? sorted[humanIdx] : sorted[0];
+    if (!human) return '';
+
+    const t = (key, params, fallback) => {
+        if (window.i18n && typeof window.i18n.t === 'function') {
+            const val = window.i18n.t(key, params);
+            if (val && val !== key) return val;
+        }
+        return fallback;
+    };
+
+    const roundLabel = t('ui.round_ready.focus_round_score', null, '本局得分');
+    const standingLabel = t('ui.round_ready.focus_standing', null, '累計排名');
+    const rawRole = human.roleCard || human.type || '';
+    const localizedRole = window.i18n && typeof window.i18n.getRoleName === 'function'
+        ? window.i18n.getRoleName(rawRole)
+        : rawRole;
+    const isDevouredLoss = Boolean(human.isEjected && human.type !== '天使');
+    const roundGainText = isDevouredLoss
+        ? t('ui.round_ready.focus_devoured', null, '本局被吞噬')
+        : `+${typeof human.roundScore === 'number' ? human.roundScore : 0}`;
+    const rankNum = (humanIdx >= 0 ? humanIdx : 0) + 1;
+    let deltaHtml = '';
+    if (prevRankMap && prevRankMap.has(human.id)) {
+        const diff = prevRankMap.get(human.id) - (humanIdx >= 0 ? humanIdx : 0);
+        if (diff > 0) deltaHtml = `<span class="rank-delta is-up">▲ +${diff}</span>`;
+        else if (diff < 0) deltaHtml = `<span class="rank-delta is-down">▼ ${diff}</span>`;
+        else deltaHtml = `<span class="rank-delta is-flat">—</span>`;
+    }
+    const ptsText = t('ui.round_ready.pts_total', { pts: human.score }, `${human.score} 分`);
+
+    const gm = String(gs.gameMode || '');
+    const isPure = gm.startsWith('PURE');
+    const hasSpecialRoles = !isPure && Array.isArray(gs.players) && gs.players.some(p => p && (p.type === '時之惡' || p.type === '受詛者'));
+
+    let thirdLabel = '';
+    let thirdVal = '';
+    let thirdSub = '';
+    if (hasSpecialRoles) {
+        thirdLabel = t('ui.round_ready.focus_special', null, '特殊勝利進度');
+        const parts = [];
+        const sczPlayer = gs.players.find(p => p && p.type === '受詛者');
+        if (sczPlayer) {
+            let lockedCount = 0;
+            (gs.clockFace || []).forEach(spot => {
+                if (spot && Array.isArray(spot.cards)) {
+                    spot.cards.forEach(c => {
+                        if (c && c.isPrecious && c.isLocked) lockedCount++;
+                    });
+                }
+            });
+            parts.push(`鎖卡 ${lockedCount}/12`);
+        }
+        const sinPlayer = gs.players.find(p => p && p.type === '時之惡');
+        const demons = gs.players.filter(p => p && p.type === '時魔');
+        if (sinPlayer && gs.players.length === 5 && demons.length > 0) {
+            const hunted = demons.filter(d => d.hasEverBeenEjected || d.isEjected).length;
+            parts.push(`狩獵 ${hunted}/${demons.length}`);
+        }
+        if (sinPlayer) {
+            parts.push(sinPlayer.isEjected ? '時之惡 已吞噬' : `時之惡 ${sinPlayer.gearCards} GP`);
+        }
+        thirdVal = parts[0] || '—';
+        thirdSub = parts.slice(1).join(' · ');
+    } else {
+        thirdLabel = t('ui.round_ready.focus_gap', null, '與領先者差距');
+        const topScore = sorted[0] ? (sorted[0].score || 0) : 0;
+        const secondScore = sorted[1] ? (sorted[1].score || 0) : 0;
+        const myScore = human.score || 0;
+        if (myScore === topScore) {
+            const tiedCount = sorted.filter(p => p && (p.score || 0) === topScore).length;
+            if (tiedCount > 1) {
+                thirdVal = t('ui.round_ready.focus_tied_lead', null, '並列第 1 名');
+                thirdSub = ptsText;
+            } else {
+                const leadGap = topScore - secondScore;
+                thirdVal = t('ui.round_ready.focus_leading', { gap: leadGap }, `領先 +${leadGap} 分`);
+                thirdSub = `#1 / ${sorted.length}`;
+            }
+        } else {
+            const behindGap = topScore - myScore;
+            thirdVal = t('ui.round_ready.focus_behind', { gap: behindGap }, `距第 1 名 -${behindGap} 分`);
+            thirdSub = `#1: ${topScore}`;
+        }
+    }
+
+    return `
+        <div class="round-ready-focus-grid" role="region" aria-label="${esc(standingLabel)}">
+            <div class="rr-focus-card ${isDevouredLoss ? 'is-danger' : 'is-gain'}">
+                <div class="rr-focus-label">${esc(roundLabel)}</div>
+                <div class="rr-focus-value">${esc(roundGainText)}</div>
+                <div class="rr-focus-sub">${esc(localizedRole)}</div>
+            </div>
+            <div class="rr-focus-card is-rank">
+                <div class="rr-focus-label">${esc(standingLabel)}</div>
+                <div class="rr-focus-value">#${rankNum} / ${sorted.length} ${deltaHtml}</div>
+                <div class="rr-focus-sub">${esc(ptsText)}</div>
+            </div>
+            <div class="rr-focus-card is-progress">
+                <div class="rr-focus-label">${esc(thirdLabel)}</div>
+                <div class="rr-focus-value rr-focus-value--sm">${esc(thirdVal)}</div>
+                ${thirdSub ? `<div class="rr-focus-sub">${esc(thirdSub)}</div>` : ''}
+            </div>
+        </div>
+    `;
+}
+
 window.showRoundReadyModal = function (titleText, subtitleText, callback, gameState) {
     const overlay = document.getElementById('round-ready-overlay');
     const titleEl = document.getElementById('round-ready-title');
@@ -866,7 +976,9 @@ window.showRoundReadyModal = function (titleText, subtitleText, callback, gameSt
                 }
             }
 
+            const focusGridHtml = renderRoundReadyFocusHtml(gs, sorted, humanId, prevRankMap, esc);
             let html = `
+                ${focusGridHtml}
                 ${catchUpBannerHtml}
                 <table class="round-score-table">
                     <thead>

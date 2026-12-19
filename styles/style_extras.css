@@ -4781,3 +4781,173 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
         padding: 2px 7px;
     }
 }
+
+/* ============================================================
+   Phase 3：局末結算三焦點總覽 (.round-ready-focus-grid)
+   ============================================================ */
+.round-ready-focus-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 12px 0;
+}
+.rr-focus-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: #10172b;
+    border: 1px solid rgba(196, 208, 232, 0.24);
+    text-align: center;
+    box-sizing: border-box;
+    min-width: 0;
+}
+.rr-focus-card.is-gain {
+    border-color: rgba(16, 185, 129, 0.42);
+}
+.rr-focus-card.is-danger {
+    border-color: rgba(255, 107, 129, 0.55);
+    background: #23111c;
+}
+.rr-focus-card.is-rank {
+    border-color: rgba(255, 210, 127, 0.42);
+}
+.rr-focus-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #9fb0cf;
+    letter-spacing: 0.02em;
+}
+.rr-focus-value {
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #f3f6ff;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+}
+.rr-focus-value--sm {
+    font-size: 0.94rem;
+}
+.rr-focus-card.is-danger .rr-focus-value {
+    color: #ff9eb0;
+}
+.rr-focus-card.is-gain .rr-focus-value {
+    color: #86efac;
+}
+.rr-focus-card.is-rank .rr-focus-value {
+    color: #ffe29e;
+}
+.rr-focus-sub {
+    font-size: 0.74rem;
+    color: #b7c4dc;
+    line-height: 1.25;
+}
+
+/* ============================================================
+   Phase 3：線上大廳三區工作流與低頻區摺疊
+   ============================================================ */
+.online-lobby-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.online-lobby-zone {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #10172b;
+    border: 1px solid rgba(196, 208, 232, 0.2);
+    box-sizing: border-box;
+}
+.online-lobby-zone.is-quick {
+    border-color: rgba(255, 210, 127, 0.36);
+}
+.online-zone-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.online-quick-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: end;
+}
+.online-quick-cta {
+    min-height: 38px;
+    padding-inline: 16px;
+    white-space: nowrap;
+}
+.online-mini-btn {
+    padding: 3px 10px;
+    font-size: 0.76rem;
+    min-height: 28px;
+    white-space: nowrap;
+}
+.online-public-rooms {
+    max-height: 132px;
+    overflow-y: auto;
+}
+.online-sub-label--spaced {
+    margin-top: 8px;
+}
+.online-advanced-drawer,
+.online-emote-drawer {
+    border-radius: 9px;
+    border: 1px solid rgba(196, 208, 232, 0.2);
+    background: rgba(14, 20, 38, 0.72);
+    padding: 6px 10px;
+    box-sizing: border-box;
+}
+.online-emote-drawer {
+    margin-top: 10px;
+}
+.online-drawer-summary {
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #b7c4dc;
+    user-select: none;
+}
+.online-drawer-summary:hover,
+.online-drawer-summary:focus-visible {
+    color: #ffe29e;
+    outline: none;
+}
+.online-advanced-drawer[open] .online-drawer-body,
+.online-emote-drawer[open] .online-lobby-emote-bar {
+    margin-top: 8px;
+}
+
+@media (max-width: 640px) {
+    .round-ready-focus-grid {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+    .rr-focus-card {
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 7px 10px;
+        text-align: left;
+    }
+    .rr-focus-value {
+        font-size: 0.96rem;
+    }
+    .online-quick-row {
+        grid-template-columns: 1fr;
+    }
+    .online-quick-cta {
+        width: 100%;
+        min-height: 42px;
+    }
+    .online-lobby-zone .online-btn-row > button {
+        flex: 1 1 auto;
+        min-height: 40px;
+    }
+}

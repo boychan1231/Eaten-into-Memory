@@ -290,6 +290,14 @@
             prebid_strip: {
                 label: 'Pre-Bid Skills'
             },
+            online_lobby: {
+                zone_quick: 'Quick Start',
+                zone_public: 'Open Public Rooms',
+                zone_room: 'Create or Join by Room Code',
+                advanced_server: 'Advanced: Custom Server URL',
+                emotes_drawer: 'Room Quick Emotes',
+                pure_modes_label: 'Pure Bidding (No Roles or Abilities)'
+            },
             round_ready: {
                 title: 'Game {round} Summary',
                 subtitle: 'Hands redealt, preparing for Game {nextRound}',
@@ -302,6 +310,14 @@
                 pts_gear: '+{gear} GP',
                 pts_total: '{pts} pts',
                 ejected: '(Devoured)',
+                focus_round_score: 'Round Gain',
+                focus_standing: 'Standing',
+                focus_special: 'Special Victory',
+                focus_gap: 'Gap to Leader',
+                focus_leading: 'Leading by +{gap}',
+                focus_tied_lead: 'Tied for #1',
+                focus_behind: '-{gap} behind #1',
+                focus_devoured: 'Devoured',
                 review: {
                     title: 'Round Review (Game {round})',
                     high_clock_penalty: 'High-position penalties {count} time(s){positions}',

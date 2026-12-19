@@ -290,6 +290,14 @@
             prebid_strip: {
                 label: '出牌前能力'
             },
+            online_lobby: {
+                zone_quick: '快速開始',
+                zone_public: '公開等待房間',
+                zone_room: '指定房號建房／加入',
+                advanced_server: '進階：自訂伺服器網址',
+                emotes_drawer: '房間快捷表情',
+                pure_modes_label: '純競標模式（無角色與特殊能力）'
+            },
             round_ready: {
                 title: '第 {round} 局結算',
                 subtitle: '已重新分配手牌，準備進入第 {nextRound} 局',
@@ -302,6 +310,14 @@
                 pts_gear: '+{gear} 齒',
                 pts_total: '{pts} 分',
                 ejected: '(被吞噬)',
+                focus_round_score: '本局得分',
+                focus_standing: '累計排名',
+                focus_special: '特殊勝利進度',
+                focus_gap: '與領先者差距',
+                focus_leading: '領先 +{gap} 分',
+                focus_tied_lead: '並列第 1 名',
+                focus_behind: '距第 1 名 -{gap} 分',
+                focus_devoured: '本局被吞噬',
                 review: {
                     title: '本局回顧（第 {round} 局）',
                     high_clock_penalty: '高刻度受罰 {count} 次{positions}',
