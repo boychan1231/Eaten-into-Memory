@@ -65,6 +65,13 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-19
+- **`fix(story,audio,tests): 校正幼年故事繁中錯漏字、對齊並補齊英文 #1–#6 全文、#4/#5 同步套用情緒 BGM`**
+  - **問題原因**：`8f8b753` 重排繁中 `幼年` `#4`～`#6` 後，英文 `en-US` 未同步調整導致 `child[4]`～`child[6]` 編號錯位，且 `child[1]`～`child[3]` 僅為單句引文；繁中 `#2`～`#5` 亦有多處錯漏字與「鐘錶匠／錶匠」稱謂不一；`StoryBgmMap` 僅對 `#4` 套用 `SFX/BGM_emotional.mp3`。
+  - **修改目標**：修正 `locales/stories_data.js` 繁中 `#2`～`#5` 錯漏字並統一稱謂為「錶匠」；重排英文 `child[4]`（亞麻布／海綿蛋糕篇）與 `child[6]`（嬰孩出生篇），補齊 `child[1]`～`child[3]` 與 `child[5]`（夫人訪工坊／司康／車站回憶篇）完整英文翻譯；依使用者指示於 `js/core/audio.js` 的 `StoryBgmMap` 同步將 `#4` 與 `#5` 設為 `SFX/BGM_emotional.mp3`（含 `少年` 相容項）；於 `scripts/checks/stage6_ui.js` 情境 15 新增 `#5` 情緒 BGM 與中英文 `1..6` 故事對應回歸斷言。
+  - **改動檔案**：`locales/stories_data.js`、`js/core/audio.js`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 每次調整故事篇章順序時，必須同步更新 `en-US` 對應編號並通過 `stage6_ui.js` 情境 15 的關鍵字對應斷言（`child[4]` 亞麻布／海綿蛋糕、`child[5]` 司康／車站、`child[6]` 嬰孩出生），避免中英文脫節。
+  - **驗證結果**：`npm run verify` 全 12 道自動化驗證關卡通過（含關卡 1 語法、關卡 2 雙語 431 鍵對齊／0 禁用詞／0 Emoji、關卡 6 情境 15 新增故事對應與 `#4`／`#5` 情緒 BGM 斷言）。
 - **`chore(release,docs,deps): 對齊受詛者與天使規則文件、統一品牌與 v1.0.0 版本、精簡根目錄依賴並補齊 lockfile 與正式服務冒煙測試`**
   - **問題原因**：(1) `docs/ARCHITECTURE.md` 仍記載受詛者守護為「同格或相鄰」，且 `locales/zh-TW.js`／`locales/en-US.js` 的遊戲內規則詳頁仍留有舊版受詛者距離限制與天使基礎佔位說明，與 `docs/GAMEPLAY.md` 及 `js/core/penalty.js`（`getProtectableZeroGearDemons`：已鎖定珍貴回憶格、跨格遠距守護）不一致；(2) `package.json`（`0.0.0`）、`server/package.json`（`0.1.0`）與雙入口日期制 `Build Ver` 尚未統一為 `1.0.0` 版本策略，且需明確統一正式品牌名稱為 `Eaten into Memory`；(3) 根目錄載有多項未使用的 React／Express／Tailwind 等套件且缺少 `package-lock.json`，導致開發安裝版本難以重現；(4) `docs/IMPROVEMENT_PLAN.md` Phase 7 尚缺正式 Cloud Run 服務的健康檢查與多人 WebSocket 冒煙實測紀錄。
   - **修改目標**：對齊受詛者遠距守護與天使完整機制的文件與雙語遊戲內規則卡；統一正式品牌為 `Eaten into Memory`（保留既有外部 GitHub Pages／Cloud Run 識別碼）並升級至 `v1.0.0`；移除根目錄未使用依賴與 `tsconfig.json` 無用 JSX 選項，產生精簡版根目錄 `package-lock.json`；對正式 Cloud Run 服務執行 `/health` 與雙真人 WebSocket 冒煙測試並據實更新 `docs/IMPROVEMENT_PLAN.md`。

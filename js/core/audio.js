@@ -22,9 +22,11 @@ const AudioConfig = {
 const StoryBgmMap = {
     '幼年': {
         4: 'SFX/BGM_emotional.mp3',  // 幼年 4 號專屬音樂
+        5: 'SFX/BGM_emotional.mp3',  // 幼年 5 號專屬音樂
     },
     '少年': {
         4: 'SFX/BGM_emotional.mp3',  // 保留相容
+        5: 'SFX/BGM_emotional.mp3',  // 保留相容
     },
     '青年': {
         // 12: 'SFX/bgm_young_12.mp3'

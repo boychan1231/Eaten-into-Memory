@@ -1422,6 +1422,26 @@ export function stage6UiModulesSmokeTest() {
 
             audioWin.gameAudio.switchBGM('story', { ageGroup: '幼年', number: 4, isPrecious: false }, 0, 0);
             assert.equal(audioWin.gameAudio.bgm.src, 'SFX/BGM_emotional.mp3', '[情境 15] 幼年 4 號故事應切換至 BGM_emotional.mp3');
+
+            audioWin.gameAudio.switchBGM('main', null, 0, 0);
+            assert.equal(audioWin.gameAudio.bgm.src, 'SFX/BGM.mp3', '[情境 15] 切換回主 BGM');
+            audioWin.gameAudio.switchBGM('story', { ageGroup: '幼年', number: 5, isPrecious: false }, 0, 0);
+            assert.equal(audioWin.gameAudio.bgm.src, 'SFX/BGM_emotional.mp3', '[情境 15] 幼年 5 號故事應切換至 BGM_emotional.mp3');
+
+            const storyWin = {};
+            const storyCtx = vm.createContext({ window: storyWin });
+            vm.runInContext(readProjectFile('locales/stories_data.js'), storyCtx);
+            const zhChild = storyWin.HOUR_STORIES_DATA['zh-TW']['幼年'];
+            const enChild = storyWin.HOUR_STORIES_DATA['en-US']['child'];
+            for (let n = 1; n <= 6; n++) {
+                assert.equal(typeof zhChild[n], 'string', `[情境 15] 繁中幼年 #${n} 應為字串`);
+                assert(zhChild[n].length > 200, `[情境 15] 繁中幼年 #${n} 內容過短`);
+                assert.equal(typeof enChild[n], 'string', `[情境 15] 英文 child #${n} 應為字串`);
+                assert(enChild[n].length > 200, `[情境 15] 英文 child #${n} 內容過短`);
+            }
+            assert(/linen/i.test(enChild[4]) && /sponge cake/i.test(enChild[4]), '[情境 15] 英文 child #4 應對應亞麻布／海綿蛋糕篇');
+            assert(/scone/i.test(enChild[5]) && /train/i.test(enChild[5]), '[情境 15] 英文 child #5 應對應司康／車站回憶篇');
+            assert(/baby was born/i.test(enChild[6]), '[情境 15] 英文 child #6 應對應嬰孩出生篇');
         }
 
         // 情境 16：第四、五批改良回歸驗證（modern_board、ui_settings、ui_panel_score、天使文案、EffectQueue、戰報、棄牌 XSS 與 classic.html）
