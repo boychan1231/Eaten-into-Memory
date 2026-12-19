@@ -975,8 +975,9 @@
             }
             if (r === 6) {
                 if ((humanPlayer?.hourHandMoveCount || 0) < 1) {
-                    openEvoDrawerIfCollapsed();
-                    const moveBtn = document.querySelector('#evolution-progress-area .evo-btn') || document.getElementById('evolution-progress-area');
+                    const stripBtn = document.querySelector('#prebid-ability-strip:not(.is-empty) .prebid-ability-btn');
+                    if (!stripBtn) openEvoDrawerIfCollapsed();
+                    const moveBtn = stripBtn || document.querySelector('#evolution-progress-area .evo-btn') || document.getElementById('evolution-progress-area');
                     const msg = `<strong>R6：操作「時針」異能移走大牌！</strong><br>進化為時針後，能力面板會預知下一張牌庫頂為高危 <strong>12（死亡）</strong>！<br>▸ 請先點擊能力面板的 <strong>「1 MP 將頂牌移至底部」</strong> 把毒牌移走！`;
                     showTutorialPointer(moveBtn, msg, 'top');
                     return;
@@ -1270,11 +1271,13 @@
                     !shownSteps.has('step_hour_ability')
                 ) {
                     shownSteps.add('step_hour_ability');
-                    openEvoDrawerIfCollapsed();
+                    const stripBtn = document.querySelector('#prebid-ability-strip:not(.is-empty) .prebid-ability-btn');
+                    if (!stripBtn) openEvoDrawerIfCollapsed();
                     const msg = window.i18n
                         ? window.i18n.t('tutorial.step_hour_ability')
                         : '<strong>時針能力（出牌前可用）：</strong>可先檢視上方「牌庫頂」小時卡，若為高危牌可點擊按鈕消耗 1 MP 將頂牌移至牌庫底，或直接出分鐘卡略過。';
-                    const target = document.querySelector('#evolution-progress-area .evo-btn')
+                    const target = stripBtn
+                        || document.querySelector('#evolution-progress-area .evo-btn')
                         || document.getElementById('evolution-progress-area')
                         || '#human-hand';
                     showTutorialPointer(target, turnPrefix + msg, 'top');
@@ -1291,11 +1294,13 @@
                     !shownSteps.has('step_sin_ability')
                 ) {
                     shownSteps.add('step_sin_ability');
-                    openEvoDrawerIfCollapsed();
+                    const stripBtn = document.querySelector('#prebid-ability-strip:not(.is-empty) .prebid-ability-btn');
+                    if (!stripBtn) openEvoDrawerIfCollapsed();
                     const msg = window.i18n
                         ? window.i18n.t('tutorial.step_sin_ability')
                         : '<strong>時之惡能力（出牌前可用）：</strong>可點擊發動【惡之牽引 (2 MP)】改為處決距離自己最近者，或【封鎖時魔 (3 MP)】封印本回合所有時魔能力；亦可直接出分鐘卡略過。';
-                    const target = document.querySelector('#evolution-progress-area .evo-btn')
+                    const target = stripBtn
+                        || document.querySelector('#evolution-progress-area .evo-btn')
                         || document.getElementById('evolution-progress-area')
                         || '#human-hand';
                     showTutorialPointer(target, turnPrefix + msg, 'top');
@@ -1317,12 +1322,14 @@
                     !shownSteps.has('step_sec_ability_intro')
                 ) {
                     shownSteps.add('step_sec_ability_intro');
-                    openEvoDrawerIfCollapsed();
+                    const stripBtn = document.querySelector('#prebid-ability-strip:not(.is-empty) .prebid-ability-btn');
+                    if (!stripBtn) openEvoDrawerIfCollapsed();
                     const rawMsg = window.i18n
                         ? window.i18n.t('tutorial.step_sec_ability_intro')
                         : `<strong>秒針能力（出牌前可用）：</strong>MP 足夠時可點擊按鈕消耗 ${secAbilityCost} MP 改蓋 2 張分鐘卡，等全場翻牌後再二選一；亦可直接出 1 張分鐘卡。`;
                     const msg = String(rawMsg).replace(/\b3\s*MP\b/g, `${secAbilityCost} MP`);
-                    const target = document.querySelector('#evolution-progress-area .evo-btn')
+                    const target = stripBtn
+                        || document.querySelector('#evolution-progress-area .evo-btn')
                         || document.getElementById('evolution-progress-area')
                         || '#human-hand';
                     showTutorialPointer(target, turnPrefix + msg, 'top');

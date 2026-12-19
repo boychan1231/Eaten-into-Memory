@@ -65,6 +65,14 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-20
+- **`feat(ui,css,locales): Phase 2 拆離出牌前主動異能條並整併單側統一 L2 情報中樞`**
+  - **問題原因**：現行 `#evo-panel-details` 混放「出牌前主動異能按鈕」與「被動進化／任務進度」，迫使右側抽屜開局常駐展開形成左右雙欄夾擊中央鐘面；行動端收合後亦易漏看主動異能；且行動端 `mobile_bar.played` 文案與左下「出牌記錄」混淆。
+  - **修改目標**：完成審訂版 UI 注意力計劃書 **Phase 2**：(1) 新增實色 `#0e1426`、無 `backdrop-filter`／`transform` 動畫的 `#prebid-ability-strip`，於 `data-prebid-ability-strip="true"` 期間呈現時針頂牌預知與鏡像 `button[data-prebid-action="true"]`（委派觸發原 `.evo-btn`，共用同一份 MP／封印／連線邏輯）；(2) 將 `#evo-panel-details` 與 `#played-panel-details` 併入左側 `.hud-drawer-left.has-intel-hub` 並移除空的 `.hud-drawer-right`，徹底釋放鐘面右側空間；(3) 新增桌機分頁列 `#intel-hub-tabs` 與即時名次／總分徽章 `#hud-score-quick-pill`，開局預設全數收合且輪到本人絕不強制關閉已展開抽屜；(4) 統一修正 `mobile_bar.played` 為「本回合（`This Turn`）」釐清與左下 `#discard-pile-zone` 分工。
+  - **改動檔案**：`locales/zh-TW.js`、`locales/en-US.js`、`index.html`、`js/ui/ui_panel_abilities.js`、`js/ui/ui_stage.js`、`js/ui/ui_components.js`、`js/ui/ui.js`、`js/modern/modern_board.js`、`js/ui/tutorial_mode.js`、`styles/modern.css`、`styles/style_extras.css`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 單一邏輯來源：`#prebid-ability-strip` 以事件委派觸發 `#evolution-progress-area button[data-prebid-action="true"]`，絕不複製 MP／封印／線上封包判定，杜絕雙套狀態不同步。
+    2. 視口分流：桌機（`>768px` 且 `height > 520px`）隱藏未展開抽屜交由 `#intel-hub-tabs` 切換並由 `syncDesktopDrawerMaxHeights()` 回收完整高度；手機／極矮橫屏隱藏 `#intel-hub-tabs`，沿用既有 Bottom Sheet＋4 路關閉閉環；`classic.html` 維持 Phase 1 結構。
+  - **驗證結果**：`npm run verify` 全 12 道自動化驗證關卡通過（雙語 442 鍵 100% 對齊、0 禁用詞、關卡 3 教學流程、關卡 5 雙入口與 26 圖示、關卡 6 情境 20 新增 Phase 2 斷言）；並以無頭 Chrome CDP 實測 `index.html` 6 組視口與 `classic.html` ＋ `file://` 雙協議。
 - **`feat(ui,css,locales): Phase 1 低風險視覺降噪、戰報 3.5 秒自動歸靜與手牌壓縮列`**
   - **問題原因**：頂部 `#deck-info` 五項權重相同、未展開抽屜與流程欄常駐金框、戰報色塊長期停留及 `.status-pulse-dot` 常駐閃爍造成視覺噪音；進入揭曉比牌／挑小時／放牌後異能／處決結算期間，`#human-hand` 仍全高佔底壓縮鐘面視野。
   - **修改目標**：完成審訂版 UI 注意力計劃書 **Phase 1**：(1) 新增由 `data-hand-mode` 驅動的實色單行 `#hand-compact-bar`（顯示已出分鐘卡點數、餘牌張數與 `#btn-hand-peek-toggle` 窺視切換；`bid`／`angel_open_bid`／`sin_pre_discard` 維持全展開並自動重置窺視態）；(2) `#major-event-bar`（`MajorEventBanner`）於 3.5 秒後自動套用 `.is-settled` 降回中性單行條（懸停／聚焦暫停，永久保留開日誌入口）；(3) 弱化 `#deck-info` 模式徽章與牌庫餘數權重，未展開抽屜與 `.round-phase-tracker` 改中性灰藍框，停用 `.status-pulse-dot` 常駐閃爍。

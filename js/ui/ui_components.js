@@ -208,9 +208,16 @@ function updateUI(gameState) {
         else if (String(gm).startsWith('PURE_')) modeLabel = `純競標 ${gm.replace('PURE_', '')}`;
         modeBadgeEl.textContent = gameState.isOnlineMatch ? `連線 · ${modeLabel}` : modeLabel;
     }
-    const rightDrawerEl = document.querySelector('.hud-drawer-right');
-    if (rightDrawerEl) {
-        rightDrawerEl.style.display = isPureMode ? 'none' : '';
+    // 純競標模式：隱藏「進度（能力與進化）」抽屜與其分頁入口，保留積分／角色／本回合
+    const evoDrawerEl = document.getElementById('evo-panel-details');
+    if (evoDrawerEl) {
+        if (isPureMode && evoDrawerEl.open) evoDrawerEl.open = false;
+        if (evoDrawerEl.style) evoDrawerEl.style.display = isPureMode ? 'none' : '';
+    }
+    if (typeof document.querySelectorAll === 'function') {
+        document.querySelectorAll('[data-drawer-target="evo-panel-details"]').forEach(btn => {
+            if (btn && btn.style) btn.style.display = isPureMode ? 'none' : '';
+        });
     }
 
     // 2. 計算等待狀態 (Flags)
@@ -234,9 +241,7 @@ function updateUI(gameState) {
     const syncStageFn = (typeof syncUiStageAttributes === 'function')
         ? syncUiStageAttributes
         : (typeof window !== 'undefined' && typeof window.syncUiStageAttributes === 'function' ? window.syncUiStageAttributes : null);
-    if (syncStageFn) {
-        syncStageFn(gameState, { humanId, flags });
-    }
+    const currentUiStage = syncStageFn ? syncStageFn(gameState, { humanId, flags }) : null;
 
     // 如果遊戲結束，顯示結算面板 (只顯示一次，避免重複彈出)
     if (gameState.gameEnded && !gameState.hasShownGameOverPanel) {
@@ -256,6 +261,18 @@ function updateUI(gameState) {
     renderHumanPlayerArea(gameState, humanPlayer, flags); // D. 人類操作區 (手牌/數據)
     renderDrawnHourCards(gameState, flags);        // E. 中央小時卡
     renderEvolutionPanel(gameState, humanPlayer);  // F. 進化/能力/任務面板
+    const renderStripFn = (typeof renderPreBidAbilityStrip === 'function')
+        ? renderPreBidAbilityStrip
+        : (typeof window !== 'undefined' && typeof window.renderPreBidAbilityStrip === 'function' ? window.renderPreBidAbilityStrip : null);
+    if (renderStripFn) {
+        renderStripFn(gameState, humanPlayer, currentUiStage);
+    }
+    const renderScorePillFn = (typeof renderScoreQuickPill === 'function')
+        ? renderScoreQuickPill
+        : (typeof window !== 'undefined' && typeof window.renderScoreQuickPill === 'function' ? window.renderScoreQuickPill : null);
+    if (renderScorePillFn) {
+        renderScorePillFn(gameState, humanPlayer);
+    }
     renderAngelOpenBidUI(gameState, humanPlayer, flags); // F-2. 天使明牌展示視窗與常駐標示
     syncDeathSealNotice(gameState);                // G. 12 死亡能力封鎖彈出提示
     if (window.OnlineLobbyClient && typeof window.OnlineLobbyClient.syncEmoteVisibility === 'function') {

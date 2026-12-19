@@ -499,6 +499,86 @@ details.hud-drawer:not([open]) > .side-panel-summary {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42) !important;
 }
 
+/* Phase 2：單側統一 L2 情報切換列 (#intel-hub-tabs) */
+.intel-hub-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    width: clamp(206px, 19vw, 242px);
+    max-width: min(46vw, 750px);
+    pointer-events: auto;
+    box-sizing: border-box;
+}
+.intel-hub-tab {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 5px 8px;
+    border-radius: 999px;
+    background: #0e1426;
+    border: 1px solid rgba(196, 208, 232, 0.24);
+    color: #d4def2;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+    transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+.intel-hub-tab .material-symbols-outlined {
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+.intel-hub-tab .intel-tab-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.intel-hub-tab:hover,
+.intel-hub-tab:focus-visible {
+    border-color: rgba(255, 210, 127, 0.56);
+    background: #141c33;
+    color: #fff3d1;
+    outline: none;
+}
+.intel-hub-tab.is-active {
+    border-color: rgba(255, 210, 127, 0.72);
+    background: rgba(255, 210, 127, 0.16);
+    color: #ffe29e;
+}
+.hud-score-quick-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba(255, 210, 127, 0.14);
+    border: 1px solid rgba(255, 210, 127, 0.3);
+    color: #ffe29e;
+    font-size: 0.68rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+.hud-score-quick-pill:empty {
+    display: none;
+}
+
+@media (min-width: 769px) and (min-height: 521px) {
+    /* 桌機統一情報中樞：未展開抽屜僅透過 #intel-hub-tabs 切換，釋放單側可用高度 */
+    .hud-drawer-left.has-intel-hub > details.hud-drawer:not([open]) {
+        display: none;
+    }
+}
+@media (max-width: 768px), (max-height: 520px) {
+    /* 手機與極矮橫屏沿用 #mobile-bottom-shortcut-bar 切換，隱藏桌機分頁列 */
+    .intel-hub-tabs {
+        display: none;
+    }
+}
+
 @media (min-width: 769px) and (min-height: 521px) {
     details.hud-drawer[open] {
         display: flex;

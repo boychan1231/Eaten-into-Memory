@@ -239,8 +239,8 @@
 					<!-- 抽屜全螢幕背景遮罩（行動端點擊收合） -->
 					<div id="hud-drawer-backdrop" class="hud-drawer-backdrop" aria-hidden="true"></div>
 
-					<!-- 左側懸浮抽屜群：對局情報（不擠壓中央鐘面） -->
-					<div class="hud-drawer-stack hud-drawer-left">
+					<!-- 左側懸浮抽屜群：Phase 2 統一單側 L2 情報中樞（不擠壓中央鐘面） -->
+					<div class="hud-drawer-stack hud-drawer-left has-intel-hub">
 						<!-- 0. 本回合行動序列與競標階段進度條 (常駐進度組件 - 左側欄第一項) -->
 						<div id="round-phase-tracker" class="round-phase-tracker" role="region" aria-label="本回合行動序列進度條">
 							<button type="button" id="phase-tracker-toggle-btn" class="phase-tracker-toggle-btn" title="收合/展開流程提示" aria-label="收合/展開流程提示">
@@ -288,6 +288,27 @@
 									<span class="major-event-open-icon material-symbols-outlined" aria-hidden="true">open_in_new</span>
 								</span>
 								<span id="major-event-text" class="major-event-text">尚未發生重大戰局變化（點擊查看詳細日誌）</span>
+							</button>
+						</div>
+
+						<!-- 1-2. Phase 2 統一 L2 情報切換列（桌機單側非遮蔽分頁） -->
+						<div id="intel-hub-tabs" class="intel-hub-tabs" role="tablist" aria-label="對局情報切換">
+							<button type="button" class="intel-hub-tab" data-drawer-target="scores-panel-details" aria-expanded="false">
+								<span class="material-symbols-outlined">trophy</span>
+								<span class="intel-tab-label" data-i18n="ui.intel_hub.scores">積分</span>
+								<span id="hud-score-quick-pill" class="hud-score-quick-pill" aria-live="polite"></span>
+							</button>
+							<button type="button" class="intel-hub-tab" data-drawer-target="players-panel-details" aria-expanded="false">
+								<span class="material-symbols-outlined">group</span>
+								<span class="intel-tab-label" data-i18n="ui.intel_hub.players">角色</span>
+							</button>
+							<button type="button" class="intel-hub-tab" data-drawer-target="evo-panel-details" aria-expanded="false">
+								<span class="material-symbols-outlined">bolt</span>
+								<span class="intel-tab-label" data-i18n="ui.intel_hub.progress">進度</span>
+							</button>
+							<button type="button" class="intel-hub-tab" data-drawer-target="played-panel-details" aria-expanded="false">
+								<span class="material-symbols-outlined">swords</span>
+								<span class="intel-tab-label" data-i18n="ui.intel_hub.current_turn">本回合</span>
 							</button>
 						</div>
 
@@ -350,31 +371,9 @@
 								</div>
 							</div>
 						</details>
-					</div>
 
-					<!-- 中央全視野動態星芒鐘面 -->
-					<section class="clock-panel">
-						<div class="clock-section">
-							<div id="clock-face">
-								<div id="modern-board"></div>
-								<div class="clock-center"></div>
-							</div>
-							<!-- 鐘面快捷縮放與置中控制列 -->
-							<div class="clock-zoom-controls" id="clock-zoom-controls">
-								<button id="clock-zoom-in-btn" class="clock-zoom-btn" type="button" aria-label="放大鐘面" title="放大鐘面 (Tap or Wheel)">+</button>
-								<button id="clock-zoom-out-btn" class="clock-zoom-btn" type="button" aria-label="縮小鐘面" title="縮小鐘面 (Tap or Wheel)">−</button>
-								<button id="clock-recenter-btn" class="clock-zoom-btn clock-recenter-btn" type="button" aria-label="置中鐘面" title="鐘面視角置中（或雙擊鐘面空白處）">
-									<span class="recenter-icon material-symbols-outlined">filter_center_focus</span>
-									<span class="recenter-text" data-i18n="ui.buttons.recenter">置中</span>
-								</button>
-							</div>
-						</div>
-					</section>
-
-					<!-- 右側懸浮抽屜群：自身決策（不擠壓中央鐘面） -->
-					<div class="hud-drawer-stack hud-drawer-right">
-						<!-- 1. 能力與進化（預設展開） -->
-						<details id="evo-panel-details" class="side-panel-group hud-drawer" open>
+						<!-- 4. 進度（能力與進化；已併入單側情報中樞，預設收合） -->
+						<details id="evo-panel-details" class="side-panel-group hud-drawer">
 							<summary class="side-panel-summary">
 								<span class="summary-label"><span class="material-symbols-outlined icon-inline">bolt</span><span data-i18n="ui.drawers.evolution">能力與進化</span></span>
 								<span class="drawer-size-btn-group">
@@ -393,7 +392,7 @@
 							</div>
 						</details>
 
-						<!-- 2. ⚔️ 本回合出牌 -->
+						<!-- 5. 本回合出牌（已併入單側情報中樞） -->
 						<details id="played-panel-details" class="side-panel-group hud-drawer">
 							<summary class="side-panel-summary">
 								<span class="summary-label"><span class="material-symbols-outlined icon-inline">swords</span><span data-i18n="ui.drawers.played_cards">本回合出牌</span></span>
@@ -416,6 +415,25 @@
 							</div>
 						</details>
 					</div>
+
+					<!-- 中央全視野動態星芒鐘面 -->
+					<section class="clock-panel">
+						<div class="clock-section">
+							<div id="clock-face">
+								<div id="modern-board"></div>
+								<div class="clock-center"></div>
+							</div>
+							<!-- 鐘面快捷縮放與置中控制列 -->
+							<div class="clock-zoom-controls" id="clock-zoom-controls">
+								<button id="clock-zoom-in-btn" class="clock-zoom-btn" type="button" aria-label="放大鐘面" title="放大鐘面 (Tap or Wheel)">+</button>
+								<button id="clock-zoom-out-btn" class="clock-zoom-btn" type="button" aria-label="縮小鐘面" title="縮小鐘面 (Tap or Wheel)">−</button>
+								<button id="clock-recenter-btn" class="clock-zoom-btn clock-recenter-btn" type="button" aria-label="置中鐘面" title="鐘面視角置中（或雙擊鐘面空白處）">
+									<span class="recenter-icon material-symbols-outlined">filter_center_focus</span>
+									<span class="recenter-text" data-i18n="ui.buttons.recenter">置中</span>
+								</button>
+							</div>
+						</div>
+					</section>
 				</div>
 
 				<!-- 底部無框懸浮手牌塢 -->
@@ -481,6 +499,8 @@
 						</div>
 					</div>
 					
+					<div id="prebid-ability-strip" class="prebid-ability-strip is-empty" role="region" aria-label="出牌前能力"></div>
+
 					<div class="human-tabs">
 						<div class="human-tab-panels">
 							<div id="human-tab-hand" class="human-tab-panel active">
@@ -541,7 +561,7 @@
 					<nav id="mobile-bottom-shortcut-bar" class="mobile-bottom-shortcut-bar" aria-label="快捷抽屜">
 						<button type="button" class="mobile-shortcut-btn" data-drawer-target="played-panel-details" aria-expanded="false">
 							<span class="material-symbols-outlined">swords</span>
-							<span data-i18n="ui.mobile_bar.played">棄牌記錄</span>
+							<span data-i18n="ui.mobile_bar.played">本回合</span>
 						</button>
 						<button type="button" class="mobile-shortcut-btn" data-drawer-target="scores-panel-details" aria-expanded="false">
 							<span class="material-symbols-outlined">trophy</span>

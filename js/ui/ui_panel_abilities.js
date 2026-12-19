@@ -307,6 +307,7 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
 
         const btn = document.createElement('button');
         btn.className = 'evo-btn';
+        btn.setAttribute('data-prebid-action', 'true');
 
         if (isAbilityLocked) {
             // 封鎖狀態樣式
@@ -356,6 +357,7 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
             canUseHourHandSwapTopCard(gameState, humanPlayer);
         const swapTopBtn = document.createElement('button');
         swapTopBtn.className = 'evo-btn';
+        swapTopBtn.setAttribute('data-prebid-action', 'true');
         swapTopBtn.style.marginTop = '6px';
         if (isAbilityLocked) {
             swapTopBtn.innerHTML = `<span class="material-symbols-outlined icon-inline">block</span> ` + (window.i18n ? window.i18n.t('abilities.locked_btn') : '能力被封鎖');
@@ -498,6 +500,7 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
         } else {
             const btn = document.createElement('button');
             btn.className = 'evo-btn';
+            btn.setAttribute('data-prebid-action', 'true');
 
             if (isAbilityLocked) {
                 // 封鎖狀態樣式
@@ -508,6 +511,7 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
             } else {
                 // 正常 / 取消選擇狀態
                 if (uiState.isSecondHandSelectingTwo) {
+                    btn.classList.add('is-active');
                     btn.style.backgroundColor = '#ff6b6b';
                     btn.style.color = '#fff';
                     btn.textContent = window.i18n ? window.i18n.t('abilities.sec_btn_cancel') : '取消選擇';
@@ -552,6 +556,7 @@ function renderEvolvedAbilityPanel(gameState, humanPlayer, parent) {
                 const makeSwapBtn = (fromVal, toVal, enabled) => {
                     const sBtn = document.createElement('button');
                     sBtn.className = 'evo-btn';
+                    sBtn.setAttribute('data-prebid-action', 'true');
                     sBtn.style.backgroundColor = '#00a8a8';
                     sBtn.style.fontSize = '0.82rem';
                     sBtn.innerHTML = window.i18n
@@ -665,6 +670,7 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
     const pullCost = window.GAME_DATA?.ABILITY_COSTS?.SIN_PULL || 2;
     const btnPull = document.createElement('button');
     btnPull.className = 'evo-btn';
+    btnPull.setAttribute('data-prebid-action', 'true');
     btnPull.style.flex = '1';
     btnPull.style.backgroundColor = '#feca57';
     btnPull.style.color = '#000';
@@ -712,6 +718,7 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
     const sealCost = window.GAME_DATA?.ABILITY_COSTS?.SIN_SEAL || 3;
     const btnSeal = document.createElement('button');
     btnSeal.className = 'evo-btn';
+    btnSeal.setAttribute('data-prebid-action', 'true');
     btnSeal.style.flex = '1';
     btnSeal.style.backgroundColor = '#ff6b6b';
     btnSeal.style.color = '#fff';
@@ -785,6 +792,7 @@ function renderSczMissionPanel(gameState, humanPlayer, parent) {
     );
     const shieldBtn = document.createElement('button');
     shieldBtn.className = 'evo-btn';
+    shieldBtn.setAttribute('data-prebid-action', 'true');
     shieldBtn.style.cssText = 'width:100%; margin-bottom:8px; background:#54a0ff; color:#000;';
     if (isAbilityLocked) {
         shieldBtn.innerHTML = `${window.i18n ? window.i18n.t('abilities.locked_btn') : '✕ 能力被封鎖'}${makeAbilityReasonTag('已封印')}`;
@@ -1107,6 +1115,7 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
         moveBtn.textContent = isAbilityLocked
             ? tr('abilities.locked_btn', null, '✕ 能力被封鎖')
             : tr('abilities.angel_hour_move_btn', { cost: currentCost, left: leftCount }, `${currentCost} MP：將頂牌移至底部（剩 ${leftCount} 次）`);
+        moveBtn.setAttribute('data-prebid-action', 'true');
         moveBtn.disabled = !canMove;
         moveBtn.onclick = () => {
             if (typeof hourHandMoveTopToBottom === 'function') {
@@ -1123,8 +1132,10 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
         const canSecret = !isAbilityLocked && isWaitingMinute && Boolean(gameState.waitingAngelHumanBidFirst) && (humanPlayer.mana || 0) >= secretCost;
         const secretBtn = document.createElement('button');
         secretBtn.className = 'evo-btn';
+        secretBtn.setAttribute('data-prebid-action', 'true');
         secretBtn.style.marginBottom = '6px';
         const isSecretOn = Boolean(gameState.angelWantSecretBid && canSecret);
+        if (isSecretOn) secretBtn.classList.add('is-active');
         secretBtn.style.backgroundColor = isSecretOn ? '#ffd27f' : '#00d2d3';
         secretBtn.style.color = '#000';
         secretBtn.textContent = isAbilityLocked
@@ -1149,6 +1160,7 @@ function renderAngelAbilityPanel(gameState, humanPlayer, parent) {
             ].forEach(({ from, to, enabled }) => {
                 const sBtn = document.createElement('button');
                 sBtn.className = 'evo-btn';
+                sBtn.setAttribute('data-prebid-action', 'true');
                 sBtn.style.cssText = 'background-color:#00a8a8; font-size:0.82rem; margin-top:4px;';
                 sBtn.textContent = tr('abilities.sec_btn_swap', { cost: swapCost, from, to }, `${swapCost} MP：將 [${from}] 當成 [${to}] 打出`);
                 sBtn.disabled = !enabled;

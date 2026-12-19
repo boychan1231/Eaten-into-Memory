@@ -35,7 +35,7 @@
                 resize_grip: 'Drag to resize (Double click to reset)'
             },
             mobile_bar: {
-                played: 'Card History',
+                played: 'This Turn',
                 scores: 'Scores',
                 log: 'Log',
                 players: 'Roles',
@@ -279,6 +279,16 @@
                 remaining: '{count} left',
                 peek: 'Peek Hand',
                 collapse: 'Hide Hand'
+            },
+            intel_hub: {
+                scores: 'Scores',
+                players: 'Roles',
+                progress: 'Progress',
+                current_turn: 'Turn',
+                top_card_peek: 'Top {num} ({age})'
+            },
+            prebid_strip: {
+                label: 'Pre-Bid Skills'
             },
             round_ready: {
                 title: 'Game {round} Summary',

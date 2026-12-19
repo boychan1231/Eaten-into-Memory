@@ -4675,3 +4675,109 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
         padding: 2px 7px;
     }
 }
+
+/* ============================================================
+   Phase 2：出牌前主動異能條 (#prebid-ability-strip)
+   嚴守 WebGL 合成安全規範：實色 #0e1426、無 backdrop-filter、無 transform 進場動畫
+   ============================================================ */
+.prebid-ability-strip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: min(92vw, 760px);
+    padding: 4px 10px;
+    margin: 0 auto 2px auto;
+    border-radius: 999px;
+    background: #0e1426;
+    border: 1px solid rgba(196, 208, 232, 0.28);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.52);
+    pointer-events: auto;
+    box-sizing: border-box;
+}
+.prebid-ability-strip.is-empty {
+    display: none;
+}
+.prebid-peek-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(196, 208, 232, 0.12);
+    border: 1px solid rgba(196, 208, 232, 0.3);
+    color: #e6ecfb;
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.prebid-peek-chip.is-precious {
+    color: #ffe29e;
+    border-color: rgba(255, 210, 127, 0.52);
+    background: rgba(255, 210, 127, 0.14);
+}
+.prebid-ability-btn {
+    appearance: none;
+    cursor: pointer;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(148, 168, 206, 0.16);
+    border: 1px solid rgba(196, 208, 232, 0.38);
+    color: #eef3ff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.25;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+.prebid-ability-btn:hover:not(:disabled),
+.prebid-ability-btn:focus-visible:not(:disabled) {
+    background: rgba(255, 210, 127, 0.2);
+    border-color: rgba(255, 210, 127, 0.65);
+    outline: none;
+}
+.prebid-ability-btn.is-active {
+    background: rgba(255, 210, 127, 0.22);
+    border-color: #ffd27f;
+    color: #fff2c6;
+}
+.prebid-ability-btn:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+    .prebid-ability-strip {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        max-width: calc(100vw - 16px);
+        padding: 3px 8px;
+        gap: 5px;
+    }
+    .prebid-ability-btn,
+    .prebid-peek-chip {
+        flex: 0 0 auto;
+        font-size: 0.72rem;
+        padding: 2px 8px;
+    }
+}
+
+@media (max-height: 520px) {
+    .prebid-ability-strip {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-width: calc(100vw - 24px);
+        padding: 2px 8px;
+        gap: 4px;
+    }
+    .prebid-ability-btn,
+    .prebid-peek-chip {
+        flex: 0 0 auto;
+        font-size: 0.7rem;
+        padding: 2px 7px;
+    }
+}

@@ -359,9 +359,118 @@ function syncUiStageAttributes(gameState, uiCtx = {}) {
     return derived;
 }
 
+function extractAbilityButtonText(node) {
+    if (!node) return '';
+    if (node.nodeType === 3) return node.nodeValue || '';
+    if (String(node.tagName || '').toUpperCase() === 'BR') return ' ';
+    if (node.childNodes && node.childNodes.length > 0) {
+        let out = '';
+        for (let i = 0; i < node.childNodes.length; i++) {
+            out += extractAbilityButtonText(node.childNodes[i]);
+        }
+        return out;
+    }
+    return typeof node.textContent === 'string' ? node.textContent : '';
+}
+
+function normalizeAbilityButtonLabel(btn) {
+    if (!btn) return '';
+    const raw = extractAbilityButtonText(btn);
+    return raw.replace(/\s+/g, ' ').trim();
+}
+
+function renderPreBidAbilityStrip(gameState, humanPlayer, derived) {
+    if (typeof document === 'undefined' || !document || typeof document.getElementById !== 'function') return;
+    const strip = document.getElementById('prebid-ability-strip');
+    if (!strip) return;
+
+    strip.innerHTML = '';
+    const progressArea = document.getElementById('evolution-progress-area');
+    const safeDerived = derived || deriveUiStage(gameState);
+
+    if (!safeDerived || !safeDerived.showPreBidAbilityStrip || !humanPlayer || humanPlayer.isEjected) {
+        if (strip.classList) strip.classList.add('is-empty');
+        return;
+    }
+
+    const isHourLike = (
+        humanPlayer.roleCard === '時針' ||
+        (humanPlayer.type === '天使' && humanPlayer.angelAwakenedRole === '時針')
+    );
+    if (
+        isHourLike &&
+        !gameState.abilityMarker &&
+        Array.isArray(gameState.hourDeck) &&
+        gameState.hourDeck.length > 0 &&
+        typeof document.createElement === 'function'
+    ) {
+        const topCard = gameState.hourDeck[gameState.hourDeck.length - 1];
+        if (topCard) {
+            const chip = document.createElement('span');
+            chip.className = 'prebid-peek-chip' + (topCard.isPrecious ? ' is-precious' : '');
+            const ageText = topCard.ageGroup || '';
+            const star = topCard.isPrecious ? ' ★' : '';
+            chip.textContent = getHandCompactText(
+                'ui.intel_hub.top_card_peek',
+                { num: topCard.number, age: ageText },
+                `頂牌 ${topCard.number} (${ageText})`
+            ) + star;
+            strip.appendChild(chip);
+        }
+    }
+
+    if (progressArea && typeof progressArea.querySelectorAll === 'function' && typeof document.createElement === 'function') {
+        const sourceButtons = Array.from(progressArea.querySelectorAll('button[data-prebid-action="true"]'));
+        sourceButtons.forEach(srcBtn => {
+            if (!srcBtn) return;
+            const mirror = document.createElement('button');
+            mirror.type = 'button';
+            mirror.className = 'prebid-ability-btn';
+            if (srcBtn.classList && srcBtn.classList.contains('is-active')) {
+                mirror.classList.add('is-active');
+            }
+            mirror.textContent = normalizeAbilityButtonLabel(srcBtn);
+            mirror.disabled = Boolean(srcBtn.disabled);
+            if (srcBtn.title) {
+                mirror.title = srcBtn.title;
+            }
+            if (typeof mirror.addEventListener === 'function') {
+                mirror.addEventListener('click', () => {
+                    if (!srcBtn.disabled && typeof srcBtn.click === 'function') {
+                        srcBtn.click();
+                    }
+                });
+            }
+            strip.appendChild(mirror);
+        });
+    }
+
+    const childCount = strip.children ? strip.children.length : 0;
+    if (strip.classList) {
+        strip.classList.toggle('is-empty', childCount === 0);
+    }
+}
+
+function renderScoreQuickPill(gameState, humanPlayer) {
+    if (typeof document === 'undefined' || !document || typeof document.getElementById !== 'function') return;
+    const pill = document.getElementById('hud-score-quick-pill');
+    if (!pill) return;
+
+    if (!gameState || !humanPlayer || !Array.isArray(gameState.players) || gameState.players.length === 0) {
+        pill.textContent = '';
+        return;
+    }
+
+    const myScore = typeof humanPlayer.score === 'number' ? humanPlayer.score : 0;
+    const rank = 1 + gameState.players.filter(p => p && (typeof p.score === 'number' ? p.score : 0) > myScore).length;
+    pill.textContent = `#${rank} · ${myScore}`;
+}
+
 if (typeof window !== 'undefined') {
     window.deriveUiStage = deriveUiStage;
     window.syncUiStageAttributes = syncUiStageAttributes;
     window.renderHandCompactBar = renderHandCompactBar;
     window.toggleHandPeekMode = toggleHandPeekMode;
+    window.renderPreBidAbilityStrip = renderPreBidAbilityStrip;
+    window.renderScoreQuickPill = renderScoreQuickPill;
 }

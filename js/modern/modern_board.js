@@ -1786,13 +1786,16 @@
             } else {
                 document.body.classList.remove('mobile-drawer-open');
             }
-            document.querySelectorAll('#mobile-bottom-shortcut-bar .mobile-shortcut-btn').forEach(btn => {
+            document.querySelectorAll('#mobile-bottom-shortcut-bar .mobile-shortcut-btn, #intel-hub-tabs .intel-hub-tab').forEach(btn => {
                 const targetId = btn.dataset ? btn.dataset.drawerTarget : btn.getAttribute('data-drawer-target');
                 const target = targetId ? document.getElementById(targetId) : null;
                 const isOpen = !!(target && target.open);
                 if (btn.classList) btn.classList.toggle('is-active', isOpen);
                 if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
             });
+            if (curMode === 'desktop') {
+                syncDesktopDrawerMaxHeights();
+            }
         };
 
         // 視窗縮放或手機旋轉切換裝置模式時：進入極矮／行動模式立即自動收合所有抽屜，避免預設展開的能力面板遮擋畫面
@@ -1827,8 +1830,8 @@
             });
         }
 
-        // 綁定行動端底部拇指友善抽屜捷徑列
-        document.querySelectorAll('#mobile-bottom-shortcut-bar .mobile-shortcut-btn').forEach(btn => {
+        // 綁定行動端底部拇指友善抽屜捷徑列 ＋ 桌機統一情報切換列 (#intel-hub-tabs)
+        document.querySelectorAll('#mobile-bottom-shortcut-bar .mobile-shortcut-btn, #intel-hub-tabs .intel-hub-tab').forEach(btn => {
             if (btn._mobileBarBound) return;
             btn._mobileBarBound = true;
             btn.addEventListener('click', (e) => {

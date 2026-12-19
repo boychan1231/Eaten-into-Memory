@@ -35,7 +35,7 @@
                 resize_grip: '拖曳調整大小'
             },
             mobile_bar: {
-                played: '出牌記錄',
+                played: '本回合',
                 scores: '積分',
                 log: '日誌',
                 players: '角色',
@@ -279,6 +279,16 @@
                 remaining: '餘 {count} 張',
                 peek: '檢視手牌',
                 collapse: '收起手牌'
+            },
+            intel_hub: {
+                scores: '積分',
+                players: '角色',
+                progress: '進度',
+                current_turn: '本回合',
+                top_card_peek: '頂牌 {num} ({age})'
+            },
+            prebid_strip: {
+                label: '出牌前能力'
             },
             round_ready: {
                 title: '第 {round} 局結算',

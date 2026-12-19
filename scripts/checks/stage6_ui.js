@@ -2788,6 +2788,118 @@ export function stage6UiModulesSmokeTest() {
             assert(!/\bstyle\s*=/i.test(barTag[0]), `[情境 20] ${htmlRel} 的 #hand-compact-bar 不可寫死行內 style`);
             assert(!/\bstyle\s*=/i.test(btnTag[0]), `[情境 20] ${htmlRel} 的 #btn-hand-peek-toggle 不可寫死行內 style`);
         }
+
+        // 16) Phase 2：#prebid-ability-strip 鏡像委派與 #hud-score-quick-pill 計算
+        const stripChildren = [];
+        const stripClasses = new Set();
+        const stripMock = {
+            _html: '',
+            get innerHTML() { return this._html; },
+            set innerHTML(v) { this._html = v; if (v === '') stripChildren.length = 0; },
+            children: stripChildren,
+            classList: {
+                add: (c) => stripClasses.add(c),
+                remove: (c) => stripClasses.delete(c),
+                toggle: (c, f) => (f ? stripClasses.add(c) : stripClasses.delete(c)),
+                contains: (c) => stripClasses.has(c)
+            },
+            appendChild: (el) => { stripChildren.push(el); return el; }
+        };
+        let srcClickCount = 0;
+        const srcPrebidBtn = {
+            textContent: '1 MP\n將頂牌移至底部',
+            disabled: false,
+            title: '移動頂牌',
+            classList: { contains: (c) => c === 'is-active' },
+            click: () => { srcClickCount++; }
+        };
+        const progAreaMock = {
+            querySelectorAll: (sel) => (sel === 'button[data-prebid-action="true"]' ? [srcPrebidBtn] : [])
+        };
+        const scorePillMock = { textContent: '' };
+        const p2Win = {
+            GAME_CONFIG: { enableAbilities: true },
+            getEffectiveHumanPlayerId: () => 'HOUR',
+            i18n: ctx.window.i18n
+        };
+        const p2Doc = {
+            getElementById: (id) => {
+                if (id === 'prebid-ability-strip') return stripMock;
+                if (id === 'evolution-progress-area') return progAreaMock;
+                if (id === 'hud-score-quick-pill') return scorePillMock;
+                return null;
+            },
+            createElement: (tag) => {
+                const classes = new Set();
+                const listeners = {};
+                return {
+                    tagName: tag.toUpperCase(),
+                    type: '',
+                    className: '',
+                    textContent: '',
+                    disabled: false,
+                    title: '',
+                    classList: {
+                        add: (c) => classes.add(c),
+                        contains: (c) => classes.has(c)
+                    },
+                    addEventListener: (ev, fn) => { listeners[ev] = fn; },
+                    _trigger: (ev) => { if (listeners[ev]) listeners[ev](); }
+                };
+            }
+        };
+        const p2Ctx = vm.createContext({ window: p2Win, document: p2Doc });
+        vm.runInContext(readProjectFile('js/ui/ui_stage.js'), p2Ctx);
+        p2Win.i18n.setLanguage('zh-TW');
+        const hourHuman = { id: 'HOUR', type: '時魔', roleCard: '時針', isEjected: false, score: 8 };
+        const hourGs = {
+            gameMode: '3P',
+            enableAbilities: true,
+            phase: 'preMinute',
+            currentRoundAIChoices: {},
+            abilityMarker: null,
+            hourDeck: [{ number: 12, ageGroup: '死亡', isPrecious: true }],
+            players: [
+                { id: 'MIN', score: 12 },
+                hourHuman,
+                { id: 'SEC', score: 8 }
+            ]
+        };
+        const hourDerived = p2Win.deriveUiStage(hourGs, { humanId: 'HOUR' });
+        p2Win.renderPreBidAbilityStrip(hourGs, hourHuman, hourDerived);
+        assert.equal(stripClasses.has('is-empty'), false, '[情境 20] 時針 bid 應顯示 #prebid-ability-strip');
+        assert.equal(stripChildren.length, 2, '[情境 20] 時針應含頂牌預知 chip + 1 顆鏡像按鈕');
+        assert(stripChildren[0].textContent.includes('12') && stripChildren[0].textContent.includes('★'), '[情境 20] 頂牌 chip 應顯示牌號與珍貴標記');
+        assert.equal(stripChildren[1].textContent, '1 MP 將頂牌移至底部', '[情境 20] 鏡像按鈕應收合為單行文案');
+        assert.equal(stripChildren[1].classList.contains('is-active'), true, '[情境 20] 鏡像按鈕應同步 is-active 態');
+        stripChildren[1]._trigger('click');
+        assert.equal(srcClickCount, 1, '[情境 20] 點擊鏡像按鈕應委派觸發原 .evo-btn');
+
+        // 封鎖或非出牌階段自動隱藏
+        p2Win.renderPreBidAbilityStrip({ ...hourGs, abilityMarker: true }, hourHuman, p2Win.deriveUiStage({ ...hourGs, abilityMarker: true }, { humanId: 'HOUR' }));
+        assert.equal(stripClasses.has('is-empty'), true, '[情境 20] 封印時應隱藏 #prebid-ability-strip');
+        assert.equal(stripChildren.length, 0, '[情境 20] 封印時應清空鏡像按鈕');
+
+        // 即時積分徽章
+        p2Win.renderScoreQuickPill(hourGs, hourHuman);
+        assert.equal(scorePillMock.textContent, '#2 · 8', '[情境 20] 並列第 2 名應顯示 #2 · 8');
+
+        // 17) Phase 2：index.html 單側情報中樞結構檢核
+        const idxHtml = readProjectFile('index.html');
+        assert(!idxHtml.includes('hud-drawer-right'), '[情境 20] index.html 應已移除空的 .hud-drawer-right');
+        const hubTag = idxHtml.match(/<div\s+[^>]*id=["']intel-hub-tabs["'][^>]*>/i);
+        const stripTag = idxHtml.match(/<div\s+[^>]*id=["']prebid-ability-strip["'][^>]*>/i);
+        assert(hubTag && !/\bstyle\s*=/i.test(hubTag[0]), '[情境 20] index.html 應含無行內 style 的 #intel-hub-tabs');
+        assert(stripTag && !/\bstyle\s*=/i.test(stripTag[0]), '[情境 20] index.html 應含無行內 style 的 #prebid-ability-strip');
+        assert(idxHtml.includes('id="hud-score-quick-pill"'), '[情境 20] index.html 應含 #hud-score-quick-pill');
+        for (const dId of ['scores-panel-details', 'players-panel-details', 'evo-panel-details', 'played-panel-details']) {
+            assert(idxHtml.includes(`id="${dId}"`), `[情境 20] index.html 應保留 #${dId}`);
+        }
+        const evoIdx = idxHtml.indexOf('id="evo-panel-details"');
+        const clockIdx = idxHtml.indexOf('class="clock-panel"');
+        assert(evoIdx > 0 && clockIdx > evoIdx, '[情境 20] #evo-panel-details 應已移入鐘面左側單側情報中樞');
+        assert.equal(ctx.window.I18N_LOCALES['zh-TW'].ui.mobile_bar.played, '本回合', '[情境 20] mobile_bar.played 應與本回合出牌一致');
+        assert.equal(ctx.window.I18N_LOCALES['en-US'].ui.mobile_bar.played, 'This Turn', '[情境 20] 英文 mobile_bar.played 應為 This Turn');
     }
 
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;

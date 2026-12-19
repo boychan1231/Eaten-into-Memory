@@ -725,25 +725,19 @@ document.addEventListener('DOMContentLoaded', () => {
         globalGameState.needsHandDealAnimation = true;
 
         // 遊戲開始時：
-        // 手機版（<= 768px）：全部預設關閉，確保鐘面完全露出，不產生重疊
-        // 桌機版：左側抽屜（含遊戲日誌）預設關閉，由玩家按需自行打開；右側「能力與進化」預設打開
+        // Phase 2 統一單側情報中樞：預設收合全部 L2 抽屜，徹底釋放中央鐘面空間（桌機由 #intel-hub-tabs 按需開啟、手機由底部捷徑列開啟）
         const isMobileScreen = (typeof window !== 'undefined' && window.innerWidth <= 768);
-        const leftDrawers = document.querySelectorAll('.hud-drawer-left > details.hud-drawer');
-        if (leftDrawers.length > 0) {
-            leftDrawers.forEach(d => {
-                d.open = false;
-            });
-        }
+        document.querySelectorAll('details.hud-drawer').forEach(d => {
+            d.open = false;
+        });
         const classicLogDetails = document.getElementById('log-panel-details');
         if (classicLogDetails && isMobileScreen) {
             classicLogDetails.open = false;
         }
-        const rightDrawers = document.querySelectorAll('.hud-drawer-right > details.hud-drawer');
-        if (rightDrawers.length > 0) {
-            rightDrawers.forEach(d => {
-                d.open = !isMobileScreen && (d.id === 'evo-panel-details');
-            });
-        }
+        document.querySelectorAll('#intel-hub-tabs .intel-hub-tab').forEach(tab => {
+            if (tab.classList) tab.classList.remove('is-active');
+            if (typeof tab.setAttribute === 'function') tab.setAttribute('aria-expanded', 'false');
+        });
 
         updateUI(globalGameState);
         bindNextStepButton();
