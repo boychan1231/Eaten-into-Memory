@@ -461,6 +461,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Phase 1：手牌壓縮列一鍵檢視／收起剩餘手牌切換
+    const handPeekToggleBtn = document.getElementById('btn-hand-peek-toggle');
+    if (handPeekToggleBtn) {
+        handPeekToggleBtn.addEventListener('click', () => {
+            if (typeof window.toggleHandPeekMode === 'function') {
+                window.toggleHandPeekMode();
+            }
+        });
+    }
+
     // 分針主畫面浮動跳格按鈕
     const minFloatCcw = document.getElementById('minute-float-ccw-btn');
     const minFloatCw = document.getElementById('minute-float-cw-btn');

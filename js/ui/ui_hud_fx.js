@@ -476,6 +476,28 @@ const MajorEventBanner = (() => {
         return null;
     }
 
+    const SETTLE_DELAY_MS = 3500;
+    let settleTimer = null;
+    let settlePaused = false;
+
+    function clearSettleTimer() {
+        if (settleTimer !== null) {
+            clearTimeout(settleTimer);
+            settleTimer = null;
+        }
+    }
+
+    function scheduleSettle(bar) {
+        clearSettleTimer();
+        if (settlePaused || !bar || !lastEvent || lastEvent.level === 'idle') return;
+        settleTimer = setTimeout(() => {
+            settleTimer = null;
+            if (!settlePaused && bar.classList) {
+                bar.classList.add('is-settled');
+            }
+        }, SETTLE_DELAY_MS);
+    }
+
     function updateSpaceVisibility() {
         if (typeof document === 'undefined' || typeof window === 'undefined') return;
         const bar = document.getElementById('major-event-bar');
@@ -509,6 +531,24 @@ const MajorEventBanner = (() => {
         bound = true;
 
         // 點擊事件由 ui.js 的 .game-log-open-btn 事件委派統一開啟 #game-log-modal-overlay，避免重複觸發
+        if (typeof bar.addEventListener === 'function') {
+            bar.addEventListener('mouseenter', () => {
+                settlePaused = true;
+                clearSettleTimer();
+            });
+            bar.addEventListener('focusin', () => {
+                settlePaused = true;
+                clearSettleTimer();
+            });
+            const resumeSettle = () => {
+                settlePaused = false;
+                if (lastEvent && lastEvent.level !== 'idle' && bar.classList && !bar.classList.contains('is-settled')) {
+                    scheduleSettle(bar);
+                }
+            };
+            bar.addEventListener('mouseleave', resumeSettle);
+            bar.addEventListener('focusout', resumeSettle);
+        }
         if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
             window.addEventListener('resize', updateSpaceVisibility);
         }
@@ -539,10 +579,17 @@ const MajorEventBanner = (() => {
             : `[${evt.tag}] ${evt.text}${evt.roundLabel ? ` (${evt.roundLabel})` : ''}｜點擊開啟完整遊戲日誌`;
         bar.setAttribute('title', fullTip);
 
+        clearSettleTimer();
+        if (bar.classList) {
+            bar.classList.remove('is-settled');
+        }
         if (shouldFlash && bar.classList) {
             bar.classList.remove('is-flash');
             void bar.offsetWidth;
             bar.classList.add('is-flash');
+        }
+        if (shouldFlash && evt.level && evt.level !== 'idle') {
+            scheduleSettle(bar);
         }
         updateSpaceVisibility();
     }
@@ -582,6 +629,7 @@ const MajorEventBanner = (() => {
     }
 
     return {
+        SETTLE_DELAY_MS,
         push,
         parseAndPushFromLog,
         classifyLogMessage,

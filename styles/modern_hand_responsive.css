@@ -1053,6 +1053,11 @@
         justify-self: stretch !important;
     }
 
+    .human-play-row > .hand-compact-bar {
+        grid-area: hand;
+        justify-self: center;
+    }
+
     .human-play-row > #human-controls.hand-controls {
         justify-self: end !important;
         align-items: flex-end !important;
@@ -1064,7 +1069,7 @@
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
-        display: flex !important;
+        display: flex;
         flex-direction: row !important;
         flex-wrap: nowrap !important;
         justify-content: flex-start !important;
@@ -3042,6 +3047,39 @@
     0% { transform: scale(0.97); filter: brightness(1.45); }
     45% { transform: scale(1.015); filter: brightness(1.18); }
     100% { transform: scale(1); filter: brightness(1); }
+}
+
+/* Phase 1：重大戰報顯示 3.5 秒後自動歸靜為低對比中性單行條，滑鼠懸停／聚焦恢復全亮度 */
+#major-event-bar.major-event-bar.is-settled {
+    background: #0e1426;
+    border-color: rgba(196, 208, 232, 0.2);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    padding: 6px 10px;
+    gap: 3px;
+}
+#major-event-bar.major-event-bar.is-settled .major-event-icon {
+    color: rgba(203, 213, 240, 0.72);
+}
+#major-event-bar.major-event-bar.is-settled .major-event-tag {
+    color: #cbd5ec;
+    background: rgba(196, 208, 232, 0.1);
+    border-color: rgba(196, 208, 232, 0.22);
+}
+#major-event-bar.major-event-bar.is-settled .major-event-text {
+    -webkit-line-clamp: 1;
+    color: rgba(220, 228, 245, 0.8);
+    font-size: 0.84rem;
+    font-weight: 500;
+}
+#major-event-bar.major-event-bar.is-settled:hover,
+#major-event-bar.major-event-bar.is-settled:focus-visible {
+    background: rgba(16, 21, 38, 0.96);
+    border-color: rgba(255, 210, 127, 0.65);
+    box-shadow: 0 6px 20px rgba(255, 210, 127, 0.2);
+}
+#major-event-bar.major-event-bar.is-settled:hover .major-event-text,
+#major-event-bar.major-event-bar.is-settled:focus-visible .major-event-text {
+    color: #eef2ff;
 }
 
 /* 桌機空間不足：收合內文保留單列標頭，確保仍可一鍵開啟詳細日誌 */

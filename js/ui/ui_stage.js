@@ -232,6 +232,110 @@ function deriveUiStage(gameState, uiCtx = {}) {
     };
 }
 
+function resolveHumanPlayedMinuteValue(gameState, humanId, humanPlayer) {
+    if (!gameState) return null;
+    if (Array.isArray(gameState.currentMinuteChoices)) {
+        const hit = gameState.currentMinuteChoices.find(c => c && c.playerId === humanId && c.card && typeof c.card.value === 'number');
+        if (hit) return hit.card.value;
+    }
+    if (gameState.angelRevealedBid && gameState.angelRevealedBid.playerId === humanId && typeof gameState.angelRevealedBid.value === 'number') {
+        return gameState.angelRevealedBid.value;
+    }
+    if (humanPlayer && humanPlayer.lastPlayedMinuteCard && typeof humanPlayer.lastPlayedMinuteCard.value === 'number') {
+        return humanPlayer.lastPlayedMinuteCard.value;
+    }
+    if (humanPlayer && humanPlayer.playedMinuteCard && typeof humanPlayer.playedMinuteCard.value === 'number') {
+        return humanPlayer.playedMinuteCard.value;
+    }
+    return null;
+}
+
+function getHandCompactText(key, params, fallback) {
+    if (typeof window !== 'undefined' && window.i18n && typeof window.i18n.t === 'function') {
+        const val = window.i18n.t(key, params);
+        if (val && val !== key) return val;
+    }
+    return fallback;
+}
+
+function renderHandCompactBar(gameState, derived, uiCtx = {}) {
+    if (typeof document === 'undefined' || !document || typeof document.getElementById !== 'function') return;
+    const root = document.getElementById('game-content');
+    const playedEl = document.getElementById('hand-compact-played');
+    const remainingEl = document.getElementById('hand-compact-remaining');
+    const peekBtn = document.getElementById('btn-hand-peek-toggle');
+
+    const safeDerived = derived || deriveUiStage(gameState, uiCtx);
+    const hasWindow = typeof window !== 'undefined' && window;
+    const humanId = (uiCtx && uiCtx.humanId) ||
+        (gameState && gameState.onlineHumanId) ||
+        (hasWindow && typeof window.getEffectiveHumanPlayerId === 'function'
+            ? window.getEffectiveHumanPlayerId()
+            : 'SM_1');
+    const humanPlayer = (gameState && Array.isArray(gameState.players))
+        ? gameState.players.find(p => p && p.id === humanId) || null
+        : null;
+
+    const remainingCount = (humanPlayer && Array.isArray(humanPlayer.hand)) ? humanPlayer.hand.length : 0;
+
+    if (root && typeof root.setAttribute === 'function') {
+        if (safeDerived.handMode !== 'compact' || remainingCount === 0) {
+            root.setAttribute('data-hand-peek', 'false');
+        }
+    }
+
+    const isPeeking = Boolean(
+        root &&
+        typeof root.getAttribute === 'function' &&
+        root.getAttribute('data-hand-peek') === 'true' &&
+        safeDerived.handMode === 'compact' &&
+        remainingCount > 0
+    );
+
+    if (playedEl) {
+        const playedVal = resolveHumanPlayedMinuteValue(gameState, humanId, humanPlayer);
+        playedEl.textContent = (typeof playedVal === 'number')
+            ? getHandCompactText('ui.hand_compact.played', { value: playedVal }, `已出 ${playedVal}`)
+            : getHandCompactText('ui.hand_compact.standby', null, '本回合待命');
+    }
+    if (remainingEl) {
+        remainingEl.textContent = getHandCompactText('ui.hand_compact.remaining', { count: remainingCount }, `餘 ${remainingCount} 張`);
+    }
+    if (peekBtn) {
+        peekBtn.textContent = isPeeking
+            ? getHandCompactText('ui.hand_compact.collapse', null, '收起手牌')
+            : getHandCompactText('ui.hand_compact.peek', null, '檢視手牌');
+        if (typeof peekBtn.setAttribute === 'function') {
+            peekBtn.setAttribute('aria-expanded', isPeeking ? 'true' : 'false');
+        }
+        peekBtn.disabled = remainingCount === 0;
+    }
+}
+
+function toggleHandPeekMode() {
+    if (typeof document === 'undefined' || !document || typeof document.getElementById !== 'function') return false;
+    const root = document.getElementById('game-content');
+    if (!root || typeof root.getAttribute !== 'function' || typeof root.setAttribute !== 'function') return false;
+    if (root.getAttribute('data-hand-mode') !== 'compact') return false;
+
+    const nextPeek = root.getAttribute('data-hand-peek') !== 'true';
+    root.setAttribute('data-hand-peek', nextPeek ? 'true' : 'false');
+
+    const peekBtn = document.getElementById('btn-hand-peek-toggle');
+    if (peekBtn) {
+        peekBtn.textContent = nextPeek
+            ? getHandCompactText('ui.hand_compact.collapse', null, '收起手牌')
+            : getHandCompactText('ui.hand_compact.peek', null, '檢視手牌');
+        if (typeof peekBtn.setAttribute === 'function') {
+            peekBtn.setAttribute('aria-expanded', nextPeek ? 'true' : 'false');
+        }
+    }
+    if (typeof window !== 'undefined' && window.gameAudio && typeof window.gameAudio.playClick === 'function') {
+        window.gameAudio.playClick();
+    }
+    return nextPeek;
+}
+
 function syncUiStageAttributes(gameState, uiCtx = {}) {
     const derived = deriveUiStage(gameState, uiCtx);
 
@@ -249,6 +353,7 @@ function syncUiStageAttributes(gameState, uiCtx = {}) {
             root.setAttribute('data-prebid-ability-strip', String(derived.showPreBidAbilityStrip));
             root.setAttribute('data-urgent-timer', String(derived.urgentTimer));
         }
+        renderHandCompactBar(gameState, derived, uiCtx);
     }
 
     return derived;
@@ -257,4 +362,6 @@ function syncUiStageAttributes(gameState, uiCtx = {}) {
 if (typeof window !== 'undefined') {
     window.deriveUiStage = deriveUiStage;
     window.syncUiStageAttributes = syncUiStageAttributes;
+    window.renderHandCompactBar = renderHandCompactBar;
+    window.toggleHandPeekMode = toggleHandPeekMode;
 }

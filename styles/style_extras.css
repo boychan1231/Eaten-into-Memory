@@ -2021,7 +2021,7 @@
         overflow-x: auto !important;
         overflow-y: hidden !important;
         -webkit-overflow-scrolling: touch !important;
-        display: flex !important;
+        display: flex;
         flex-wrap: nowrap !important;
         justify-content: flex-start !important;
         padding: 6px 10px !important;
@@ -2158,8 +2158,9 @@
     height: 6px;
     border-radius: 50%;
     background: #ffd27f;
-    box-shadow: 0 0 6px #ffd27f;
-    animation: statusDotPulse 1.6s infinite ease-in-out;
+    box-shadow: none;
+    opacity: 0.72;
+    animation: none;
 }
 
 @keyframes statusDotPulse {
@@ -4559,5 +4560,118 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
         top: 42px;
         font-size: 0.74rem;
         padding: 3px 9px;
+    }
+}
+
+/* ============================================================
+   Phase 1：手牌壓縮列 (#hand-compact-bar) — 由 data-hand-mode 驅動
+   嚴守 WebGL 合成安全規範：實色 #0e1426、無 backdrop-filter、無 transform 進場動畫
+   ============================================================ */
+.hand-compact-bar {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    padding: 5px 12px;
+    margin: 0 auto;
+    border-radius: 999px;
+    background: #0e1426;
+    border: 1px solid rgba(196, 208, 232, 0.28);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    color: #e2e8f5;
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: auto;
+    box-sizing: border-box;
+}
+
+#game-content[data-hand-mode="compact"] .hand-compact-bar {
+    display: inline-flex;
+}
+
+#game-content[data-hand-mode="compact"]:not([data-hand-peek="true"]) #human-hand {
+    display: none;
+}
+
+#game-content[data-hand-mode="hidden"] #human-hand,
+#game-content[data-hand-mode="hidden"] .hand-compact-bar {
+    display: none;
+}
+
+.hand-compact-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(196, 208, 232, 0.2);
+    color: #dce4f5;
+    font-size: 0.8rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.hand-compact-chip.is-played {
+    color: #ffe29e;
+    border-color: rgba(255, 210, 127, 0.34);
+    background: rgba(255, 210, 127, 0.09);
+}
+
+.hand-compact-peek-btn {
+    appearance: none;
+    cursor: pointer;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(148, 168, 206, 0.14);
+    border: 1px solid rgba(196, 208, 232, 0.36);
+    color: #edf2ff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.hand-compact-peek-btn:hover:not(:disabled),
+.hand-compact-peek-btn:focus-visible:not(:disabled) {
+    background: rgba(255, 210, 127, 0.18);
+    border-color: rgba(255, 210, 127, 0.6);
+    outline: none;
+}
+
+.hand-compact-peek-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+    .hand-compact-bar {
+        gap: 6px;
+        padding: 4px 10px;
+        font-size: 0.78rem;
+        max-width: calc(100vw - 20px);
+    }
+
+    .hand-compact-chip,
+    .hand-compact-peek-btn {
+        font-size: 0.74rem;
+        padding: 2px 8px;
+    }
+}
+
+@media (max-height: 520px) {
+    .hand-compact-bar {
+        gap: 5px;
+        padding: 3px 9px;
+        font-size: 0.74rem;
+    }
+
+    .hand-compact-chip,
+    .hand-compact-peek-btn {
+        font-size: 0.72rem;
+        padding: 2px 7px;
     }
 }

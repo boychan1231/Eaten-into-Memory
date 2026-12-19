@@ -2673,6 +2673,121 @@ export function stage6UiModulesSmokeTest() {
         assert.equal(sAttrs.get('data-board-interactive'), 'true');
         assert.equal(sAttrs.get('data-prebid-ability-strip'), 'true');
         assert.equal(sAttrs.get('data-urgent-timer'), 'true');
+
+        // 13) Phase 1：手牌壓縮列 #hand-compact-bar 渲染、窺視切換與切回 bid 自動重置
+        const playedEl = { textContent: '' };
+        const remainEl = { textContent: '' };
+        const peekAttrs = new Map();
+        const peekBtn = {
+            textContent: '',
+            disabled: false,
+            setAttribute: (k, v) => peekAttrs.set(k, v),
+            getAttribute: (k) => peekAttrs.get(k)
+        };
+        const pWin = {
+            GAME_CONFIG: { enableAbilities: true },
+            getEffectiveHumanPlayerId: () => 'SM_1',
+            i18n: ctx.window.i18n
+        };
+        const pDoc = {
+            getElementById: (id) => {
+                if (id === 'game-content') return gameContentMock;
+                if (id === 'hand-compact-played') return playedEl;
+                if (id === 'hand-compact-remaining') return remainEl;
+                if (id === 'btn-hand-peek-toggle') return peekBtn;
+                return null;
+            }
+        };
+        const pCtx = vm.createContext({ window: pWin, document: pDoc });
+        vm.runInContext(readProjectFile('js/ui/ui_stage.js'), pCtx);
+        pWin.i18n.setLanguage('zh-TW');
+        const compactGs = {
+            ...baseGs,
+            currentRoundAIChoices: null,
+            waitingHourChoice: true,
+            waitingHourChoicePlayerId: 'SM_1',
+            hourPickOrder: ['SM_1'],
+            currentMinuteChoices: [{ playerId: 'SM_1', card: { value: 37 } }],
+            players: [{ id: 'SM_1', type: '時魔', isEjected: false, hand: [{ value: 12 }, { value: 24 }, { value: 50 }] }]
+        };
+        pWin.syncUiStageAttributes(compactGs, { humanId: 'SM_1' });
+        assert.equal(sAttrs.get('data-hand-mode'), 'compact', '[情境 20] pick_hour 應啟用 compact 手牌列');
+        assert.equal(sAttrs.get('data-hand-peek'), 'false', '[情境 20] 預設不開啟窺視');
+        assert.equal(playedEl.textContent, '已出 37', '[情境 20] 壓縮列應顯示已出分鐘卡點數');
+        assert.equal(remainEl.textContent, '餘 3 張', '[情境 20] 壓縮列應顯示剩餘手牌數');
+        assert.equal(peekBtn.textContent, '檢視手牌', '[情境 20] 窺視鈕初始應為檢視手牌');
+        assert.equal(peekAttrs.get('aria-expanded'), 'false', '[情境 20] aria-expanded 初始應為 false');
+        assert.equal(pWin.toggleHandPeekMode(), true, '[情境 20] 點擊應開啟窺視');
+        assert.equal(sAttrs.get('data-hand-peek'), 'true', '[情境 20] 開啟窺視應設 data-hand-peek=true');
+        assert.equal(peekBtn.textContent, '收起手牌', '[情境 20] 開啟窺視後按鈕文字應為收起手牌');
+        assert.equal(peekAttrs.get('aria-expanded'), 'true', '[情境 20] aria-expanded 開啟後應為 true');
+        pWin.syncUiStageAttributes({ ...baseGs, players: [{ id: 'SM_1', type: '時魔', isEjected: false, hand: [{ value: 12 }] }] }, { humanId: 'SM_1' });
+        assert.equal(sAttrs.get('data-hand-mode'), 'full', '[情境 20] 切回 bid 必須維持 full');
+        assert.equal(sAttrs.get('data-hand-peek'), 'false', '[情境 20] 切回 bid 應自動重置 data-hand-peek=false');
+
+        // 14) Phase 1：MajorEventBanner 3.5 秒自動歸靜 (.is-settled) 與懸停暫停／離開重排程
+        const fakeTimers = [];
+        let fakeTimerId = 1;
+        const barClasses = new Set();
+        const barListeners = {};
+        const barMock = {
+            offsetWidth: 100,
+            setAttribute: noop,
+            getAttribute: () => '',
+            classList: {
+                add: (c) => barClasses.add(c),
+                remove: (c) => barClasses.delete(c),
+                toggle: (c, f) => (f ? barClasses.add(c) : barClasses.delete(c)),
+                contains: (c) => barClasses.has(c)
+            },
+            addEventListener: (ev, fn) => { barListeners[ev] = fn; }
+        };
+        const evtWin = { innerWidth: 1280, innerHeight: 800, addEventListener: noop };
+        const evtDoc = {
+            readyState: 'complete',
+            getElementById: (id) => (id === 'major-event-bar' ? barMock : null),
+            querySelector: () => null,
+            addEventListener: noop
+        };
+        const evtCtx = vm.createContext({
+            window: evtWin,
+            document: evtDoc,
+            setTimeout: (fn, ms) => {
+                const entry = { id: fakeTimerId++, fn, ms, cleared: false };
+                fakeTimers.push(entry);
+                return entry.id;
+            },
+            clearTimeout: (id) => {
+                const hit = fakeTimers.find(t => t.id === id);
+                if (hit) hit.cleared = true;
+            }
+        });
+        vm.runInContext(readProjectFile('js/ui/ui_hud_fx.js'), evtCtx);
+        assert.equal(evtWin.MajorEventBanner.SETTLE_DELAY_MS, 3500, '[情境 20] 戰報自動歸靜延遲應為 3500ms');
+        evtWin.MajorEventBanner.push({ level: 'danger', tag: '吞噬', text: '測試重大戰報' });
+        assert.equal(barClasses.has('is-settled'), false, '[情境 20] 新事件觸發時不應處於歸靜狀態');
+        const firstTimer = fakeTimers[fakeTimers.length - 1];
+        assert.equal(firstTimer.ms, 3500, '[情境 20] 應排程 3500ms 歸靜計時器');
+        barListeners.mouseenter();
+        assert.equal(firstTimer.cleared, true, '[情境 20] 滑鼠懸停應暫停並取消歸靜計時器');
+        barListeners.mouseleave();
+        const secondTimer = fakeTimers[fakeTimers.length - 1];
+        assert(secondTimer !== firstTimer && !secondTimer.cleared && secondTimer.ms === 3500, '[情境 20] 滑鼠移開應重新排程 3500ms 歸靜');
+        secondTimer.fn();
+        assert.equal(barClasses.has('is-settled'), true, '[情境 20] 計時到期應加上 is-settled');
+        evtWin.MajorEventBanner.push({ level: 'gold', tag: '進化', text: '再次觸發' });
+        assert.equal(barClasses.has('is-settled'), false, '[情境 20] 新戰報應清除 is-settled 重新高亮');
+
+        // 15) 雙入口 HTML 包含 #hand-compact-bar 且無行內尺寸 style
+        for (const htmlRel of ['index.html', 'classic.html']) {
+            const htmlTxt = readProjectFile(htmlRel);
+            const barTag = htmlTxt.match(/<div\s+[^>]*id=["']hand-compact-bar["'][^>]*>/i);
+            const btnTag = htmlTxt.match(/<button\s+[^>]*id=["']btn-hand-peek-toggle["'][^>]*>/i);
+            assert(barTag, `[情境 20] ${htmlRel} 缺少 #hand-compact-bar`);
+            assert(btnTag, `[情境 20] ${htmlRel} 缺少 #btn-hand-peek-toggle`);
+            assert(!/\bstyle\s*=/i.test(barTag[0]), `[情境 20] ${htmlRel} 的 #hand-compact-bar 不可寫死行內 style`);
+            assert(!/\bstyle\s*=/i.test(btnTag[0]), `[情境 20] ${htmlRel} 的 #btn-hand-peek-toggle 不可寫死行內 style`);
+        }
     }
 
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;

@@ -273,6 +273,13 @@
                 minimize: '縮小',
                 expand: '展開'
             },
+            hand_compact: {
+                played: '已出 {value}',
+                standby: '本回合待命',
+                remaining: '餘 {count} 張',
+                peek: '檢視手牌',
+                collapse: '收起手牌'
+            },
             round_ready: {
                 title: '第 {round} 局結算',
                 subtitle: '已重新分配手牌，準備進入第 {nextRound} 局',

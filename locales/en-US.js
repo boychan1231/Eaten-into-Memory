@@ -273,6 +273,13 @@
                 minimize: 'Compact',
                 expand: 'Expand'
             },
+            hand_compact: {
+                played: 'Played {value}',
+                standby: 'Standby',
+                remaining: '{count} left',
+                peek: 'Peek Hand',
+                collapse: 'Hide Hand'
+            },
             round_ready: {
                 title: 'Game {round} Summary',
                 subtitle: 'Hands redealt, preparing for Game {nextRound}',

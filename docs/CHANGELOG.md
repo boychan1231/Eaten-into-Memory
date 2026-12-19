@@ -65,6 +65,15 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-20
+- **`feat(ui,css,locales): Phase 1 低風險視覺降噪、戰報 3.5 秒自動歸靜與手牌壓縮列`**
+  - **問題原因**：頂部 `#deck-info` 五項權重相同、未展開抽屜與流程欄常駐金框、戰報色塊長期停留及 `.status-pulse-dot` 常駐閃爍造成視覺噪音；進入揭曉比牌／挑小時／放牌後異能／處決結算期間，`#human-hand` 仍全高佔底壓縮鐘面視野。
+  - **修改目標**：完成審訂版 UI 注意力計劃書 **Phase 1**：(1) 新增由 `data-hand-mode` 驅動的實色單行 `#hand-compact-bar`（顯示已出分鐘卡點數、餘牌張數與 `#btn-hand-peek-toggle` 窺視切換；`bid`／`angel_open_bid`／`sin_pre_discard` 維持全展開並自動重置窺視態）；(2) `#major-event-bar`（`MajorEventBanner`）於 3.5 秒後自動套用 `.is-settled` 降回中性單行條（懸停／聚焦暫停，永久保留開日誌入口）；(3) 弱化 `#deck-info` 模式徽章與牌庫餘數權重，未展開抽屜與 `.round-phase-tracker` 改中性灰藍框，停用 `.status-pulse-dot` 常駐閃爍。
+  - **改動檔案**：`locales/zh-TW.js`、`locales/en-US.js`、`index.html`、`classic.html`、`js/ui/ui_stage.js`、`js/ui/ui.js`、`js/ui/ui_hud_fx.js`、`styles/style_extras.css`、`styles/modern.css`、`styles/modern_components.css`、`styles/modern_hand_responsive.css`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. WebGL 合成層安全：`#hand-compact-bar` 與 `#major-event-bar.is-settled` 皆採實色 `#0e1426`、無 `backdrop-filter`、無 `transform` 進場動畫，且 HTML 不寫死行內尺寸。
+    2. 操作入口零隱藏：`compact`／`hidden` 僅收合 `#human-hand`，`#human-controls`（含 `#next-step-btn`、線上投票與浮動能力列）保持可見可點；未動及 `.step-title` 與行動端橫屏手牌控制列寬度規則。
+    3. 移除行動端 `.hand-display`／`#human-hand.hand-display` 冗餘 `display: flex !important`，使 `data-hand-mode="compact"` 於 `375×667` 直屏以語意屬性選擇器無 `!important` 正確收合手牌。
+  - **驗證結果**：`npm run verify` 全 12 道自動化驗證關卡通過（雙語 436 鍵 100% 對齊、0 禁用詞、情境 20 擴充驗證壓縮列／窺視重置／戰報 3.5 秒歸靜與懸停暫停／雙入口無行內 style）；另以本機無頭 Chrome CDP 實測 6 組視口（`1920×1080`、`1280×600`、`1024×680`、`375×667`、`844×390`、`900×480`）：`index.html` 全數通過且無重疊／實色 `#0e1426`／無 `backdrop-filter`／`375×667` 收合正常；`classic.html` 全數視口可壓縮與窺視且零 `pageerror`／零資源 404（捲動式排版）；`file://` 雙入口皆正常載入。
 - **`feat(ui): Phase 0 新增唯讀階段推導層 ui_stage.js 與 #game-content 語意屬性掛鉤`**
   - **問題原因**：現行介面依據 `js/core/game.js` 中 10 餘項 `waiting*` 旗標與線上 `pendingOnlineActionType` 散落判斷顯隱，缺少單一唯讀階段推導來源，直接改動後續降噪與手牌壓縮 CSS 容易造成狀態衝突與回歸缺陷。
   - **修改目標**：依審訂版 UI 注意力計劃書完成 **Phase 0**（零視覺改動）：新增無副作用的純函式 `deriveUiStage(gameState, uiCtx)` 與 `syncUiStageAttributes(gameState, uiCtx)`，統一輸出 `idle`、`sin_pre_discard`、`angel_open_bid`、`bid`、`second_hand_final`、`reveal`、`pick_hour`、`post_ability`、`resolve`、`round_end_or_vote` 狀態並寫入 `#game-content` 的 6 項 `data-*` 語意屬性，為 Phase 1～3 提供穩定驅動基礎。

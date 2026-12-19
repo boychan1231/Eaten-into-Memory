@@ -187,9 +187,9 @@ header {
     padding: 4px 16px !important;
     margin: 0 !important;
     background: rgba(8, 9, 14, 0.78) !important;
-    border: 1px solid rgba(255, 210, 127, 0.24) !important;
+    border: 1px solid rgba(196, 208, 232, 0.22) !important;
     border-radius: 999px !important;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5) !important;
     backdrop-filter: blur(12px);
     white-space: nowrap !important;
     max-width: 100% !important;
@@ -219,10 +219,15 @@ header {
     white-space: nowrap !important;
 }
 .hud-stat-sep {
-    color: rgba(255, 210, 127, 0.22) !important;
+    color: rgba(196, 208, 232, 0.24) !important;
     font-size: 0.75rem !important;
     user-select: none;
     flex-shrink: 0 !important;
+}
+/* Phase 1：弱化模式徽章與牌庫餘數權重，凸顯局次／回合與受罰規則 */
+#deck-info #hud-mode-badge-wrap,
+#deck-info .hud-stat-item:has(#deck-count-num) {
+    opacity: 0.78;
 }
 #deck-info .deck-count {
     font-size: 0.92rem !important;
@@ -486,6 +491,12 @@ details.hud-drawer:not([open]) {
 details.hud-drawer:not([open]) .hud-drawer-resizer,
 details.hud-drawer:not([open]) .drawer-size-btn-group {
     display: none !important;
+}
+/* Phase 1：未展開抽屜採低干擾中性邊框，將強調色保留給已展開抽屜與主操作鈕 */
+details.hud-drawer:not([open]) > .side-panel-summary {
+    border-color: rgba(196, 208, 232, 0.22) !important;
+    color: #cfd8ec !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42) !important;
 }
 
 @media (min-width: 769px) and (min-height: 521px) {
