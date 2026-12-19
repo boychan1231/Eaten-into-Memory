@@ -19,6 +19,7 @@ export function stage5HtmlLoadOrderCheck() {
         'js/core/ai_engine.js',
         'js/core/penalty.js',
         'js/core/game.js',
+        'js/ui/ui_stage.js',
         'js/ui/ui_components.js',
         'js/ui/ui_animations.js',
         'js/ui/ui_panels.js',

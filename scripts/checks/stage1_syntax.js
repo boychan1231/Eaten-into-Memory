@@ -22,6 +22,7 @@ export function stage1SyntaxCheck() {
         'js/core/save_code.js',
         'js/core/game.js',
         'js/ui/ui_modals.js',
+        'js/ui/ui_stage.js',
         'js/ui/ui_components.js',
         'js/ui/ui_animations.js',
         'js/ui/ui_panels.js',

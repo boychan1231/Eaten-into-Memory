@@ -75,6 +75,7 @@ export function stage6UiModulesSmokeTest() {
         'js/core/i18n.js',
         'js/core/config.js',
         'js/ui/ui_modals.js',
+        'js/ui/ui_stage.js',
         'js/ui/ui_components.js',
         'js/ui/ui_animations.js',
         'js/ui/ui_panels.js',
@@ -100,6 +101,8 @@ export function stage6UiModulesSmokeTest() {
     assert(windowMock.EffectQueue && typeof windowMock.EffectQueue === 'object', '缺少 window.EffectQueue 導出');
 
     const expectedFunctions = [
+        'deriveUiStage',
+        'syncUiStageAttributes',
         'updateUI',
         'createGearChainHtml',
         'createManaGaugeHtml',
@@ -2517,6 +2520,159 @@ export function stage6UiModulesSmokeTest() {
             assert.equal(aNodes['angel-open-bid-badge'].classList.contains('hidden'), false, '[情境 19] RESUMED 重連進 1B 應恢復常駐標籤');
             assert.equal(aNodes['angel-open-bid-badge'].textContent, '明牌 29', '[情境 19] RESUMED 重連恢復常駐標籤數值正確');
         }
+    }
+
+    // 情境 20：Phase 0 唯讀階段推導層 deriveUiStage 與 syncUiStageAttributes 完整單元測試
+    {
+        const sAttrs = new Map();
+        const gameContentMock = {
+            setAttribute: (k, v) => sAttrs.set(k, v),
+            getAttribute: (k) => sAttrs.get(k)
+        };
+        const sWin = {
+            GAME_CONFIG: { enableAbilities: true },
+            getEffectiveHumanPlayerId: () => 'SM_1'
+        };
+        const sDoc = {
+            getElementById: (id) => (id === 'game-content' ? gameContentMock : null)
+        };
+        const sCtx = vm.createContext({ window: sWin, document: sDoc });
+        vm.runInContext(readProjectFile('js/ui/ui_stage.js'), sCtx);
+        assert.equal(typeof sWin.deriveUiStage, 'function', '[情境 20] 應導出 window.deriveUiStage');
+        assert.equal(typeof sWin.syncUiStageAttributes, 'function', '[情境 20] 應導出 window.syncUiStageAttributes');
+
+        // 1) 空狀態與 idle
+        assert.deepEqual(
+            JSON.parse(JSON.stringify(sWin.deriveUiStage(null))),
+            { stage: 'idle', isMyTurn: false, boardInteractive: true, handMode: 'full', showPreBidAbilityStrip: false, urgentTimer: false },
+            '[情境 20] null 狀態應回傳 idle'
+        );
+        assert.equal(sWin.deriveUiStage({ phase: 'idle', players: [] }).stage, 'idle', '[情境 20] phase=idle 應回傳 idle');
+
+        const basePlayers = [
+            { id: 'SM_1', type: '時魔', isEjected: false, hasPlayedMinute: false },
+            { id: 'ANGEL', type: '天使', isEjected: false, hasPlayedMinute: false },
+            { id: 'sin', type: '時之惡', isEjected: false, hasPlayedMinute: false }
+        ];
+        const baseGs = {
+            gameMode: '5P_ANGEL',
+            enableAbilities: true,
+            players: basePlayers,
+            abilityMarker: null,
+            phase: 'minute',
+            currentRoundAIChoices: {},
+            gameEnded: false,
+            roundEnded: false
+        };
+
+        // 2) sin_pre_discard
+        const sinDiscardGs = { ...baseGs, waitingSinPreRoundDiscard: true, waitingSinPreRoundDiscardPlayerId: 'sin' };
+        const sinDiscardRes = sWin.deriveUiStage(sinDiscardGs, { humanId: 'sin' });
+        assert.equal(sinDiscardRes.stage, 'sin_pre_discard', '[情境 20] 4P 局初棄牌階段');
+        assert.equal(sinDiscardRes.handMode, 'full', '[情境 20] 棄牌階段不可收起手牌');
+        assert.equal(sinDiscardRes.isMyTurn, true, '[情境 20] 時之惡本人棄牌應為 isMyTurn');
+        assert.equal(sWin.deriveUiStage(sinDiscardGs, { humanId: 'SM_1' }).isMyTurn, false, '[情境 20] 非棄牌對象不應為 isMyTurn');
+
+        // 3) angel_open_bid（天使 vs 非天使）
+        const angelGs = { ...baseGs, waitingAngelHumanBidFirst: true };
+        const angelSelf = sWin.deriveUiStage(angelGs, { humanId: 'ANGEL' });
+        assert.equal(angelSelf.stage, 'angel_open_bid', '[情境 20] 天使先出明牌階段');
+        assert.equal(angelSelf.handMode, 'full', '[情境 20] 天使出明牌階段不可收起手牌');
+        assert.equal(angelSelf.isMyTurn, true, '[情境 20] 天使本人應為 isMyTurn');
+        assert.equal(angelSelf.showPreBidAbilityStrip, true, '[情境 20] 未封鎖時應顯示出牌前主動異能條');
+        const angelOther = sWin.deriveUiStage(angelGs, { humanId: 'SM_1' });
+        assert.equal(angelOther.isMyTurn, false, '[情境 20] 非天使在 1A 不應為 isMyTurn');
+        assert.equal(angelOther.showPreBidAbilityStrip, false, '[情境 20] 非天使在 1A 不顯示主動異能條');
+
+        // 4) bid（單機本人、線上已出牌等待、純競標與封鎖）
+        const bidSelf = sWin.deriveUiStage(baseGs, { humanId: 'SM_1' });
+        assert.equal(bidSelf.stage, 'bid', '[情境 20] 暗拍階段');
+        assert.equal(bidSelf.handMode, 'full', '[情境 20] 暗拍階段不可收起手牌');
+        assert.equal(bidSelf.boardInteractive, true, '[情境 20] 暗拍階段鐘面必須維持可互動');
+        assert.equal(bidSelf.isMyTurn, true, '[情境 20] 單機暗拍應為 isMyTurn');
+        assert.equal(bidSelf.showPreBidAbilityStrip, true, '[情境 20] 異能開啟且未封鎖應顯示主動異能條');
+        assert.equal(sWin.deriveUiStage({ ...baseGs, gameMode: 'PURE_5P' }, { humanId: 'SM_1' }).showPreBidAbilityStrip, false, '[情境 20] 純競標不顯示主動異能條');
+        assert.equal(sWin.deriveUiStage({ ...baseGs, abilityMarker: true }, { humanId: 'SM_1' }).showPreBidAbilityStrip, false, '[情境 20] 封印時不顯示主動異能條');
+        const onlineAlreadyBid = sWin.deriveUiStage({
+            ...baseGs,
+            isOnlineMatch: true,
+            pendingOnlineActionType: 'PLAY_MINUTE_CARD',
+            players: [{ id: 'SM_1', type: '時魔', isEjected: false, hasPlayedMinute: true }]
+        }, { humanId: 'SM_1' });
+        assert.equal(onlineAlreadyBid.stage, 'bid', '[情境 20] 線上已出牌仍維持 bid 脈絡');
+        assert.equal(onlineAlreadyBid.isMyTurn, false, '[情境 20] 線上已出牌等待對手應為 isMyTurn=false');
+
+        // 5) second_hand_final
+        const shGs = { ...baseGs, waitingSecondHandFinalChoice: true, waitingSecondHandFinalChoicePlayerId: 'SM_1' };
+        assert.equal(sWin.deriveUiStage(shGs, { humanId: 'SM_1' }).stage, 'second_hand_final', '[情境 20] 秒針二選一階段');
+        assert.equal(sWin.deriveUiStage(shGs, { humanId: 'SM_1' }).handMode, 'compact', '[情境 20] 秒針二選一手牌應壓縮');
+
+        // 6) reveal
+        const revRes = sWin.deriveUiStage({ ...baseGs, isPlayingMinuteClash: true }, { humanId: 'SM_1' });
+        assert.equal(revRes.stage, 'reveal', '[情境 20] 揭曉比牌階段');
+        assert.equal(revRes.handMode, 'compact', '[情境 20] 揭曉比牌手牌應壓縮');
+        assert.equal(revRes.isMyTurn, false, '[情境 20] 揭曉比牌非輪到玩家操作');
+
+        // 7) pick_hour（本人 vs 對手）
+        const pickGs = { ...baseGs, currentRoundAIChoices: null, waitingHourChoice: true, waitingHourChoicePlayerId: 'SM_1', hourPickOrder: ['SM_1', 'ANGEL'] };
+        assert.equal(sWin.deriveUiStage(pickGs, { humanId: 'SM_1' }).stage, 'pick_hour', '[情境 20] 挑選小時卡階段');
+        assert.equal(sWin.deriveUiStage(pickGs, { humanId: 'SM_1' }).isMyTurn, true, '[情境 20] 本人挑卡應為 isMyTurn');
+        assert.equal(sWin.deriveUiStage(pickGs, { humanId: 'ANGEL' }).isMyTurn, false, '[情境 20] 對手挑卡時應為 isMyTurn=false');
+        assert.equal(sWin.deriveUiStage(pickGs, { humanId: 'SM_1' }).handMode, 'compact', '[情境 20] 挑小時卡手牌應壓縮');
+
+        // 8) post_ability（分針、受詛者守護、天使守護、天使飛翔）
+        for (const [flagKey, ownerKey] of [
+            ['waitingMinuteHandChoice', 'waitingMinuteHandChoicePlayerId'],
+            ['waitingCursedProtectChoice', 'waitingCursedProtectPlayerId'],
+            ['waitingAngelProtectChoice', 'waitingAngelProtectPlayerId'],
+            ['waitingAngelFlightChoice', 'waitingAngelFlightPlayerId']
+        ]) {
+            const paGs = { ...baseGs, currentRoundAIChoices: null, [flagKey]: true, [ownerKey]: 'SM_1' };
+            const paRes = sWin.deriveUiStage(paGs, { humanId: 'SM_1' });
+            assert.equal(paRes.stage, 'post_ability', `[情境 20] ${flagKey} 應推導為 post_ability`);
+            assert.equal(paRes.boardInteractive, true, `[情境 20] ${flagKey} 鐘面維持可互動`);
+            assert.equal(paRes.handMode, 'compact', `[情境 20] ${flagKey} 手牌應壓縮`);
+            assert.equal(paRes.isMyTurn, true, `[情境 20] ${flagKey} 本人應為 isMyTurn`);
+        }
+
+        // 9) resolve（預設結算後備）
+        const resolveRes = sWin.deriveUiStage({ ...baseGs, phase: 'resolve', currentRoundAIChoices: null }, { humanId: 'SM_1', isResolvingPenalty: true });
+        assert.equal(resolveRes.stage, 'resolve', '[情境 20] 處決結算階段');
+        assert.equal(resolveRes.handMode, 'compact', '[情境 20] 處決結算手牌應壓縮');
+        assert.equal(resolveRes.isMyTurn, false, '[情境 20] 動畫結算中 isMyTurn 應為 false');
+
+        // 10) round_end_or_vote（終局＋線上投票）
+        const endRes = sWin.deriveUiStage({ ...baseGs, gameEnded: true }, { humanId: 'SM_1' });
+        assert.equal(endRes.stage, 'round_end_or_vote', '[情境 20] 終局階段');
+        assert.equal(endRes.handMode, 'hidden', '[情境 20] 終局應隱藏手牌');
+        assert.equal(endRes.boardInteractive, false, '[情境 20] 終局不開放鐘面互動');
+        const voteBefore = sWin.deriveUiStage({ ...baseGs, isOnlineMatch: true, pendingOnlineActionType: 'NEXT_ROUND', nextRoundVote: { votedByMe: false } }, { humanId: 'SM_1' });
+        const voteAfter = sWin.deriveUiStage({ ...baseGs, isOnlineMatch: true, pendingOnlineActionType: 'NEXT_ROUND', nextRoundVote: { votedByMe: true } }, { humanId: 'SM_1' });
+        assert.equal(voteBefore.isMyTurn, true, '[情境 20] 尚未投票應為 isMyTurn');
+        assert.equal(voteAfter.isMyTurn, false, '[情境 20] 已投票應為 isMyTurn=false');
+
+        // 11) 邊界：已出局玩家 & 逾時倒數 10 秒門檻
+        const ejectedRes = sWin.deriveUiStage({
+            ...baseGs,
+            players: [{ id: 'SM_1', type: '時魔', isEjected: true, hasPlayedMinute: false }]
+        }, { humanId: 'SM_1', remainingTimeoutSec: 5 });
+        assert.equal(ejectedRes.isMyTurn, false, '[情境 20] 已出局玩家不應為 isMyTurn');
+        assert.equal(ejectedRes.urgentTimer, false, '[情境 20] 非本人回合不應觸發 urgentTimer');
+        assert.equal(sWin.deriveUiStage(baseGs, { humanId: 'SM_1', remainingTimeoutSec: 11 }).urgentTimer, false, '[情境 20] 剩餘 11 秒不應標記緊急倒數');
+        assert.equal(sWin.deriveUiStage(baseGs, { humanId: 'SM_1', remainingTimeoutSec: 10 }).urgentTimer, true, '[情境 20] 剩餘 10 秒應標記緊急倒數');
+
+        // 12) syncUiStageAttributes 寫入 6 項 data-* 屬性且不變動 gameState
+        const snapshotBefore = JSON.stringify(baseGs);
+        const synced = sWin.syncUiStageAttributes(baseGs, { humanId: 'SM_1', remainingTimeoutSec: 8 });
+        assert.equal(JSON.stringify(baseGs), snapshotBefore, '[情境 20] deriveUiStage/syncUiStageAttributes 不得修改 gameState');
+        assert.equal(synced.stage, 'bid');
+        assert.equal(sWin.__currentUiStage.stage, 'bid');
+        assert.equal(sAttrs.get('data-ui-stage'), 'bid');
+        assert.equal(sAttrs.get('data-hand-mode'), 'full');
+        assert.equal(sAttrs.get('data-is-my-turn'), 'true');
+        assert.equal(sAttrs.get('data-board-interactive'), 'true');
+        assert.equal(sAttrs.get('data-prebid-ability-strip'), 'true');
+        assert.equal(sAttrs.get('data-urgent-timer'), 'true');
     }
 
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;

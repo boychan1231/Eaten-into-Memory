@@ -230,6 +230,14 @@ function updateUI(gameState) {
         gameEnded: gameState.gameEnded
     };
 
+    // Phase 0：唯讀推導當前人類視角 UI 階段並同步 #game-content 語意屬性
+    const syncStageFn = (typeof syncUiStageAttributes === 'function')
+        ? syncUiStageAttributes
+        : (typeof window !== 'undefined' && typeof window.syncUiStageAttributes === 'function' ? window.syncUiStageAttributes : null);
+    if (syncStageFn) {
+        syncStageFn(gameState, { humanId, flags });
+    }
+
     // 如果遊戲結束，顯示結算面板 (只顯示一次，避免重複彈出)
     if (gameState.gameEnded && !gameState.hasShownGameOverPanel) {
         renderGameOverPanel(gameState);

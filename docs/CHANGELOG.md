@@ -64,6 +64,16 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-20
+- **`feat(ui): Phase 0 新增唯讀階段推導層 ui_stage.js 與 #game-content 語意屬性掛鉤`**
+  - **問題原因**：現行介面依據 `js/core/game.js` 中 10 餘項 `waiting*` 旗標與線上 `pendingOnlineActionType` 散落判斷顯隱，缺少單一唯讀階段推導來源，直接改動後續降噪與手牌壓縮 CSS 容易造成狀態衝突與回歸缺陷。
+  - **修改目標**：依審訂版 UI 注意力計劃書完成 **Phase 0**（零視覺改動）：新增無副作用的純函式 `deriveUiStage(gameState, uiCtx)` 與 `syncUiStageAttributes(gameState, uiCtx)`，統一輸出 `idle`、`sin_pre_discard`、`angel_open_bid`、`bid`、`second_hand_final`、`reveal`、`pick_hour`、`post_ability`、`resolve`、`round_end_or_vote` 狀態並寫入 `#game-content` 的 6 項 `data-*` 語意屬性，為 Phase 1～3 提供穩定驅動基礎。
+  - **改動檔案**：新增 `js/ui/ui_stage.js`；修改 `index.html`、`classic.html`、`js/ui/ui_components.js`、`scripts/checks/stage1_syntax.js`、`scripts/checks/stage5_html.js`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 嚴格唯讀零副作用：`deriveUiStage` 與 `syncUiStageAttributes` 絕不修改 `gameState`、規則或連線協定，並對無頭模擬與簡化 DOM Mock 做好存在性防護。
+    2. 雙入口與驗證同步：`index.html` 與 `classic.html` 同步將 `js/ui/ui_stage.js` 載入於 `ui_modals.js` 與 `ui_components.js` 之間，並同步納入 Stage 1／5／6 自動化檢查與情境 20 單元測試。
+  - **驗證結果**：`npm run verify` 全 12 道自動化驗證關卡通過（含關卡 1 32 份核心 JS 語法、關卡 2 雙語 431 鍵對齊／0 禁用詞、關卡 5 雙入口載入順序與資源檢查、關卡 6 情境 20 全階段／邊界單元測試）。
+
 ### 2026-12-19
 - **`fix(story,audio,tests): 校正幼年故事繁中錯漏字、對齊並補齊英文 #1–#6 全文、#4/#5 同步套用情緒 BGM`**
   - **問題原因**：`8f8b753` 重排繁中 `幼年` `#4`～`#6` 後，英文 `en-US` 未同步調整導致 `child[4]`～`child[6]` 編號錯位，且 `child[1]`～`child[3]` 僅為單句引文；繁中 `#2`～`#5` 亦有多處錯漏字與「鐘錶匠／錶匠」稱謂不一；`StoryBgmMap` 僅對 `#4` 套用 `SFX/BGM_emotional.mp3`。
