@@ -59,12 +59,20 @@
     - **現行規格**：勝率與模擬統計僅用於診斷問題，不是強行拉齊的目標；任何規則與能力修改皆須基於玩法體驗、互動博弈與角色定位的設計理據，不得僅為了讓角色勝率相同而改規則。
 19. **零建置、雙擊即玩底線**：
     - **現行規格**：任何新功能與修改前必檢三項：(1) `file://` 直接雙擊開啟仍可完整遊玩；(2) `classic.html` 經典版仍可正常執行；(3) 中英文語系鍵值（`locales/zh-TW.js`／`locales/en-US.js`）維持 100% 對齊。
+20. **PixiJS 節點銷毀安全規範（防 `pixi.min.js:529` 空 `transform` 崩潰）**：
+    - **原因**：PixiJS v7 在 `DisplayObject.destroy()` 時會將 `this.transform` 設為 `null`；若仍有進行中的 GSAP tween 持續寫入 `.x` / `.y`，或在 `pointerup` 事件回呼棧內同步銷毀觸發節點，就會觸發 `Cannot read properties of null (reading 'position')`。
+    - **現行規格**：銷毀鐘面節點一律經由 `ModernBoard.safeDestroyNode()` 先行中止 `gsap` tween 與事件監聽再 `destroy`；`pointerup` 觸發選卡重繪一律以 `setTimeout(..., 0)` 推遲出當前 PixiJS 事件傳播棧；所有 `onTick`／`pointerover`／`pointerout`／`shakeToken` 存取座標與縮放前皆須檢查 `!obj.destroyed && obj.transform`。
 
 ---
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-20
+- **`fix(modern): 修復 PixiJS 已銷毀節點存取 position 觸發 pixi.min.js:529 TypeError 崩潰`**
+  - **問題原因**：PixiJS v7 執行 `DisplayObject.destroy()` 會將 `this.transform` 設為 `null`，後續任何 `.x`／`.y`／`.position` 讀寫都會在 `pixi.min.js:529` 拋出 `Cannot read properties of null (reading 'position')`。主要觸發途徑包含：(1) `shakeToken()` 的 GSAP timeline 仍在動畫中時，`syncTokens()` 因角色被吞噬／進化重建直接呼叫 `node.c.destroy()` 而未先中止 tween；(2) `drawSpots()` 與 `drawCenter()` 在 `pointerup` 回呼內同步觸發重繪並銷毀正在派發事件的節點；(3) `onTick()` 與 `pointerover`／`pointerout` 缺少 `.destroyed || !transform` 防護。
+  - **修改目標**：於 `modern_board.js` 新增統一銷毀函式 `safeDestroyNode()`（先 `gsap.killTweensOf` 與清除監聽再 `destroy`）、於 `shakeToken()` 追蹤 `node.shakeTl` 與 `onUpdate` 自毀守衛、將選卡 `pointerup` 重繪以 `setTimeout(..., 0)` 移出 PixiJS 事件棧，並於 `modern_board.js` 與 `modern_intro.js` 的 `onTick()` 及指標回呼全面補齊 `.destroyed || !transform` 守衛。
+  - **改動檔案**：`js/modern/modern_board.js`、`js/modern/modern_intro.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：凡銷毀 PixiJS 節點必須經由 `safeDestroyNode()` 先清 GSAP tween，且不可在 PixiJS 指標事件棧內同步銷毀當前派發目標。
 - **`feat(ui,settings,css,locales): 手牌改回全階段常駐顯示，左側欄僅保留進化與日誌常駐其餘 4 項改為設定開關（預設關閉）`**
   - **問題原因**：依玩家操作回饋，出牌後自動收合手牌會中斷檢視剩餘牌組節奏，且現代版左側欄同時出現流程進度條、積分、角色與本回合出牌會造成畫面偏雜。
   - **修改目標**：(1) `ui_stage.js` 的 `deriveUiStage()` 全階段統一維持 `handMode: 'full'`，確保手牌 `#human-hand` 在出牌後與所有階段常駐顯示不消失；(2) 左側欄保留「進化與能力（`#evo-panel-details`）」與「遊戲日誌（`#log-panel-details`／`#major-event-bar`）」常駐，其餘 4 項（本回合流程進度條、積分、角色、本回合出牌）於設定頁提供各自獨立開關且預設皆關閉（持久化至 `localStorage`，並同步控制手機底部快捷列按鈕）；(3) 補齊中英雙語字典鍵值與 `stage6_ui.js` 情境 20／21 回歸測試。

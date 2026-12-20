@@ -162,7 +162,7 @@
         },
 
         syncStageTransform() {
-            if (!this.stage) return;
+            if (!this.stage || this.stage.destroyed || !this.stage.transform) return;
             const m = this.getStageMetrics();
             this.stage.scale.set(m.scale);
             this.stage.position.set(m.stageX, m.stageY);
@@ -180,7 +180,7 @@
         },
 
         getSpotScreenPosition(clockPos) {
-            if (!this.stage || !this.app || !this.app.view || !window.PIXI) return null;
+            if (!this.stage || this.stage.destroyed || !this.stage.transform || !this.app || !this.app.view || !window.PIXI) return null;
             try {
                 const p = this.polar(clockPos);
                 const globalPos = this.stage.toGlobal(new PIXI.Point(p.x, p.y));
@@ -792,8 +792,27 @@
                  .endFill();
             }
         },
+        safeDestroyNode(obj) {
+            if (!obj || obj.destroyed) return;
+            if (typeof gsap !== 'undefined' && typeof gsap.killTweensOf === 'function') {
+                try {
+                    gsap.killTweensOf(obj);
+                    if (obj.transform) {
+                        if (obj.position) gsap.killTweensOf(obj.position);
+                        if (obj.scale) gsap.killTweensOf(obj.scale);
+                    }
+                } catch (_) {}
+            }
+            try {
+                if ('eventMode' in obj) obj.eventMode = 'none';
+                obj.interactiveChildren = false;
+                if (typeof obj.removeAllListeners === 'function') obj.removeAllListeners();
+                obj.destroy({ children: true });
+            } catch (_) {}
+        },
         clear(layer) {
-            layer.children.slice().forEach(c => c.destroy({ children: true }));
+            if (!layer || !Array.isArray(layer.children)) return;
+            layer.children.slice().forEach(c => this.safeDestroyNode(c));
         },
 
         // ---------- 主渲染入口（每次 updateUI 調用） ----------
@@ -976,17 +995,21 @@
                         const now = Date.now();
                         if (now - (this._lastHourPickTs || 0) < 120) return;
                         this._lastHourPickTs = now;
-                        const gsNow = this.gs || window.globalGameState || (typeof gameState !== 'undefined' ? gameState : null);
-                        const cards = (gsNow && gsNow.currentDrawnHourCards) || [];
-                        const idx = cards.findIndex(c => c.number === spot.position);
-                        if (idx >= 0) {
-                            const fn = (typeof window.handleHumanHourCardChoice === 'function')
-                                ? window.handleHumanHourCardChoice
-                                : (typeof handleHumanHourCardChoice === 'function' ? handleHumanHourCardChoice : null);
-                            if (!fn || !gsNow) return;
-
-                            fn(gsNow, idx);
-                        }
+                        const targetPos = spot.position;
+                        // 推遲至當前 PixiJS pointerup 事件傳播結束後再觸發重繪與節點銷毀，避免 EventBoundary 存取已銷毀節點 transform
+                        setTimeout(() => {
+                            const gsNow = this.gs || window.globalGameState || (typeof gameState !== 'undefined' ? gameState : null);
+                            if (!gsNow || !gsNow.waitingHourChoice) return;
+                            const cards = gsNow.currentDrawnHourCards || [];
+                            const idx = cards.findIndex(c => c.number === targetPos);
+                            if (idx >= 0) {
+                                const fn = (typeof window.handleHumanHourCardChoice === 'function')
+                                    ? window.handleHumanHourCardChoice
+                                    : (typeof handleHumanHourCardChoice === 'function' ? handleHumanHourCardChoice : null);
+                                if (!fn) return;
+                                fn(gsNow, idx);
+                            }
+                        }, 0);
                     };
                     node.on('pointerup', (e) => {
                         const matchesPtr = (downPointerId === null || e.pointerId === undefined || e.pointerId === downPointerId);
@@ -996,8 +1019,8 @@
                         if (dist < 10) triggerSpotChoice();
                     });
                     node.on('pointerupoutside', () => { downPointerId = null; });
-                    node.on('pointerover', () => { if (!this.pan.isDragging) node.scale.set(1.1); });
-                    node.on('pointerout', () => node.scale.set(1));
+                    node.on('pointerover', () => { if (!node.destroyed && node.transform && !this.pan.isDragging) node.scale.set(1.1); });
+                    node.on('pointerout', () => { if (!node.destroyed && node.transform) node.scale.set(1); });
                     this.pulses.push(g);
                 } else if (isTarget && !isSpotAllowed) {
                     node.alpha = 0.35;
@@ -1089,13 +1112,20 @@
                             const now = Date.now();
                             if (now - (this._lastHourPickTs || 0) < 120) return;
                             this._lastHourPickTs = now;
-                            const gsNow = this.gs || window.globalGameState || (typeof gameState !== 'undefined' ? gameState : null);
-                            const fn = (typeof window.handleHumanHourCardChoice === 'function')
-                                ? window.handleHumanHourCardChoice
-                                : (typeof handleHumanHourCardChoice === 'function' ? handleHumanHourCardChoice : null);
-                            if (!fn || !gsNow) return;
-
-                            fn(gsNow, i);
+                            const cardNumber = card.number;
+                            const fallbackIdx = i;
+                            // 推遲至當前 PixiJS pointerup 事件傳播結束後再觸發重繪與節點銷毀
+                            setTimeout(() => {
+                                const gsNow = this.gs || window.globalGameState || (typeof gameState !== 'undefined' ? gameState : null);
+                                if (!gsNow || !gsNow.waitingHourChoice) return;
+                                const fn = (typeof window.handleHumanHourCardChoice === 'function')
+                                    ? window.handleHumanHourCardChoice
+                                    : (typeof handleHumanHourCardChoice === 'function' ? handleHumanHourCardChoice : null);
+                                if (!fn) return;
+                                const cards = gsNow.currentDrawnHourCards || [];
+                                const resolvedIdx = cards.findIndex(item => item && item.number === cardNumber);
+                                fn(gsNow, resolvedIdx >= 0 ? resolvedIdx : fallbackIdx);
+                            }, 0);
                         };
                         c.on('pointerup', (e) => {
                             const matchesPtr = (downPointerId === null || e.pointerId === undefined || e.pointerId === downPointerId);
@@ -1105,8 +1135,8 @@
                             if (dist < 10) triggerCardChoice();
                         });
                         c.on('pointerupoutside', () => { downPointerId = null; });
-                        c.on('pointerover', () => { if (!this.pan.isDragging) c.scale.set(1.07); });
-                        c.on('pointerout', () => c.scale.set(1));
+                        c.on('pointerover', () => { if (!c.destroyed && c.transform && !this.pan.isDragging) c.scale.set(1.07); });
+                        c.on('pointerout', () => { if (!c.destroyed && c.transform) c.scale.set(1); });
                     }
                 }
                 L.addChild(c);
@@ -1327,10 +1357,10 @@
             c.eventMode = 'static';
             c.cursor = 'pointer';
             c.on('pointerover', () => {
-                if (!this.pan.isDragging) c.scale.set(1.15 * (c.targetScale || 1));
+                if (!c.destroyed && c.transform && !this.pan.isDragging) c.scale.set(1.15 * (c.targetScale || 1));
             });
             c.on('pointerout', () => {
-                c.scale.set(c.targetScale || 1);
+                if (!c.destroyed && c.transform) c.scale.set(c.targetScale || 1);
             });
 
             c.zIndex = isHuman ? 10 : 1;
@@ -1445,8 +1475,14 @@
                     const shouldPlayEvolveFx = isEvolving || !!p.justEvolvedFx;
                     if (p.justEvolvedFx) delete p.justEvolvedFx;
 
-                    if (forceRebuild || !node || node.key !== key) {
-                        if (node) node.c.destroy({ children: true });
+                    if (forceRebuild || !node || !node.c || node.c.destroyed || !node.c.transform || node.key !== key) {
+                        if (node) {
+                            if (node.shakeTl && typeof node.shakeTl.kill === 'function') {
+                                try { node.shakeTl.kill(); } catch (_) {}
+                                node.shakeTl = null;
+                            }
+                            this.safeDestroyNode(node.c);
+                        }
                         node = this.makeToken(p, isHuman, key);
                         node.c.position.set(tx, ty);
                         node.currentScale = layout.scale;
@@ -1465,7 +1501,11 @@
 
             this.tokens.forEach((node, id) => {
                 if (!alive.has(id)) {
-                    node.c.destroy({ children: true });
+                    if (node.shakeTl && typeof node.shakeTl.kill === 'function') {
+                        try { node.shakeTl.kill(); } catch (_) {}
+                        node.shakeTl = null;
+                    }
+                    this.safeDestroyNode(node.c);
                     this.tokens.delete(id);
                 }
             });
@@ -1478,7 +1518,7 @@
             const frames = this.fxFrames && this.fxFrames.hitSpark;
             if (!frames || !frames.length) return;
             const node = this.tokens.get(playerId);
-            if (!node || !node.c || node.c.destroyed) return;
+            if (!node || !node.c || node.c.destroyed || !node.c.transform) return;
 
             const spark = new PIXI.AnimatedSprite(frames);
             spark.anchor.set(0.5);
@@ -1499,7 +1539,7 @@
         // ---------- 取得角色棋子在螢幕視窗上的像素座標 ----------
         getTokenScreenPosition(playerId) {
             const node = this.tokens.get(playerId);
-            if (!node || !node.c || !this.app || !this.app.view) return null;
+            if (!node || !node.c || node.c.destroyed || !node.c.transform || !this.app || !this.app.view) return null;
             try {
                 const globalPos = node.c.toGlobal(new PIXI.Point(0, 0));
                 const rect = this.app.view.getBoundingClientRect();
@@ -1515,14 +1555,30 @@
         // ---------- 角色棋子受擊震動與受罰回饋 ----------
         shakeToken(playerId, isDamage = true) {
             const node = this.tokens.get(playerId);
-            if (!node || !node.c) return;
+            if (!node || !node.c || node.c.destroyed || !node.c.transform) return;
             if (typeof gsap !== 'undefined') {
-                const origX = node.tx || node.c.x;
-                const origY = node.ty || node.c.y;
+                const origX = (typeof node.tx === 'number') ? node.tx : node.c.x;
+                const origY = (typeof node.ty === 'number') ? node.ty : node.c.y;
+                if (node.shakeTl && typeof node.shakeTl.kill === 'function') {
+                    try { node.shakeTl.kill(); } catch (_) {}
+                    node.shakeTl = null;
+                }
                 gsap.killTweensOf(node.c);
-                gsap.timeline()
-                    .to(node.c, { x: origX + (Math.random() > 0.5 ? 9 : -9), duration: 0.05, yoyo: true, repeat: 4 })
-                    .to(node.c, { x: origX, y: origY, duration: 0.05 });
+                const targetContainer = node.c;
+                const tl = gsap.timeline({
+                    onUpdate: () => {
+                        if (!targetContainer || targetContainer.destroyed || !targetContainer.transform) {
+                            tl.kill();
+                            if (node.shakeTl === tl) node.shakeTl = null;
+                        }
+                    },
+                    onComplete: () => {
+                        if (node.shakeTl === tl) node.shakeTl = null;
+                    }
+                });
+                node.shakeTl = tl;
+                tl.to(targetContainer, { x: origX + (Math.random() > 0.5 ? 9 : -9), duration: 0.05, yoyo: true, repeat: 4 })
+                  .to(targetContainer, { x: origX, y: origY, duration: 0.05 });
             }
         },
 
@@ -1546,6 +1602,7 @@
 
         drawSinLines() {
             const g = this.lineG;
+            if (!g || g.destroyed) return;
             g.clear();
             const N = 10, off = (this.t * 0.4) % 1;
             this.sinPairs.forEach(([a, b]) => {
@@ -1586,11 +1643,12 @@
             this.gearBoost += (1 - this.gearBoost) * 0.06;
             const effectiveGearScale = this.gearSpeedScale * this.gearBoost;
             this.gears.forEach(gr => {
+                if (!gr || !gr.node || gr.node.destroyed || !gr.node.transform) return;
                 gr.node.rotation += gr.speed * gr.dir * deltaSec * effectiveGearScale;
             });
 
             // 2. 背景鐘擺簡諧擺動
-            if (this.pendulumArm) {
+            if (this.pendulumArm && !this.pendulumArm.destroyed && this.pendulumArm.transform) {
                 this.pendulumArm.rotation = Math.sin(this.t * 2.1) * 0.24;
             }
 
@@ -1617,17 +1675,22 @@
                 const targetMin = (m / 60) * Math.PI * 2;
                 const targetHour = (h / 12) * Math.PI * 2;
 
-                if (this.hands.sec) {
+                if (this.hands.sec && !this.hands.sec.destroyed && this.hands.sec.transform) {
                     this.hands.sec.rotation = targetSec;
                 }
-                const diffMin = Math.atan2(Math.sin(targetMin - this.hands.min.rotation), Math.cos(targetMin - this.hands.min.rotation));
-                const diffHour = Math.atan2(Math.sin(targetHour - this.hands.hour.rotation), Math.cos(targetHour - this.hands.hour.rotation));
-                this.hands.min.rotation += diffMin * 0.15;
-                this.hands.hour.rotation += diffHour * 0.1;
+                if (this.hands.min && !this.hands.min.destroyed && this.hands.min.transform) {
+                    const diffMin = Math.atan2(Math.sin(targetMin - this.hands.min.rotation), Math.cos(targetMin - this.hands.min.rotation));
+                    this.hands.min.rotation += diffMin * 0.15;
+                }
+                if (this.hands.hour && !this.hands.hour.destroyed && this.hands.hour.transform) {
+                    const diffHour = Math.atan2(Math.sin(targetHour - this.hands.hour.rotation), Math.cos(targetHour - this.hands.hour.rotation));
+                    this.hands.hour.rotation += diffHour * 0.1;
+                }
             }
 
             // 4. 星塵緩慢漂浮
             this.dusts.forEach(d => {
+                if (!d || !d.node || d.node.destroyed || !d.node.transform) return;
                 d.angle += d.speed * dt;
                 d.node.x = CX + Math.cos(d.angle) * d.dist;
                 d.node.y = CY + Math.sin(d.angle) * d.dist;
@@ -1635,7 +1698,12 @@
             });
 
             // 5. 棋子平滑移動補間、同格多角色自適應縮放與靈魂微光浮動特效
-            this.tokens.forEach(n => {
+            const deadTokenIds = [];
+            this.tokens.forEach((n, id) => {
+                if (!n || !n.c || n.c.destroyed || !n.c.transform) {
+                    deadTokenIds.push(id);
+                    return;
+                }
                 n.c.x += (n.tx - n.c.x) * 0.16;
                 n.c.y += (n.ty - n.c.y) * 0.16;
 
@@ -1645,25 +1713,30 @@
                 n.c.scale.set(n.currentScale);
 
                 // 靈魂微浮動與呼吸脈動特效（乘以 baseScale，鎖定標準 25.2px 基準尺寸）
-                if (n.sprite) {
+                if (n.sprite && !n.sprite.destroyed && n.sprite.transform) {
                     const breath = 1 + 0.045 * Math.sin(this.t * 2.8 + n.phase);
                     n.sprite.scale.set((n.baseScale || 1) * breath);
                     // 微幅上下浮動 1.2px
                     n.sprite.y = Math.sin(this.t * 2.2 + n.phase) * 1.2;
                 }
-                if (n.auraG) {
+                if (n.auraG && !n.auraG.destroyed) {
                     // 光環微透光度呼吸 (0.85 ~ 1.0)
                     n.auraG.alpha = 0.88 + 0.12 * Math.sin(this.t * 3.2 + n.phase);
                 }
-                if (n.youTag) {
+                if (n.youTag && !n.youTag.destroyed && n.youTag.transform) {
                     // 棋子標籤隨呼吸輕微上下浮動
                     n.youTag.y = -23 + Math.sin(this.t * 3.5 + n.phase) * 0.8;
                 }
             });
+            if (deadTokenIds.length > 0) {
+                deadTokenIds.forEach(id => this.tokens.delete(id));
+            }
 
             // 6. 可選時辰格脈動與時之惡牽引線
             const pulse = 0.75 + 0.25 * Math.sin(this.t * 4);
-            this.pulses.forEach(g => { g.alpha = pulse; });
+            this.pulses.forEach(g => {
+                if (g && !g.destroyed) g.alpha = pulse;
+            });
 
             this.drawSinLines();
         },

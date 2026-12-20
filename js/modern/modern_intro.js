@@ -434,14 +434,14 @@
             arm.hitArea = new PIXI.Circle(0, rodLen, 75);
 
             arm.on('pointerover', () => {
-                if (this.state === 'IDLE') {
+                if (this.state === 'IDLE' && bob && !bob.destroyed && bob.transform) {
                     this.isHoveringBob = true;
                     bob.scale.set(1.08);
                     this.spawnShockwave(0, pivotY + rodLen, PAL.gold, 85, 0.65);
                 }
             });
             arm.on('pointerout', () => {
-                if (this.state === 'IDLE') {
+                if (this.state === 'IDLE' && bob && !bob.destroyed && bob.transform) {
                     this.isHoveringBob = false;
                     bob.scale.set(1.0);
                 }
@@ -538,7 +538,7 @@
 
         // ---------- 7. 每幀動畫更新 ----------
         onTick(dt) {
-            if (this.state === 'DONE') return;
+            if (this.state === 'DONE' || !this.app || !this.scene || this.scene.destroyed || !this.scene.transform) return;
             const deltaSec = dt / 60;
             this.totalTime += deltaSec;
             this.stateTime += deltaSec;
@@ -552,6 +552,7 @@
 
             // 星塵粒子漂浮
             this.dusts.forEach(d => {
+                if (!d || !d.node || d.node.destroyed || !d.node.transform) return;
                 const speedMult = this.state === 'IDLE' ? 0.35 : 1.4;
                 d.angle += d.speed * speedMult * dt;
                 d.node.x = Math.cos(d.angle) * d.dist;
@@ -681,9 +682,12 @@
             // 階段 5：齒輪鐘面組合完成後的無縫轉場
             if (this.state === 'ENTERING') {
                 const ep = easeInOutCubic(this.stateTime / 0.68);
-                this.clockStage.scale.set(1.0 + ep * 0.12);
-                this.clockStage.alpha = Math.max(0, 1.0 - ep);
+                if (this.clockStage && !this.clockStage.destroyed && this.clockStage.transform) {
+                    this.clockStage.scale.set(1.0 + ep * 0.12);
+                    this.clockStage.alpha = Math.max(0, 1.0 - ep);
+                }
                 this.gears.forEach(gr => {
+                    if (!gr || !gr.node || gr.node.destroyed || !gr.node.transform) return;
                     gr.node.rotation += gr.speed * gr.dir * deltaSec * (1 + ep * 4);
                 });
             }
@@ -691,6 +695,10 @@
             // 更新波紋特效
             for (let i = this.ripples.length - 1; i >= 0; i--) {
                 const rp = this.ripples[i];
+                if (!rp || !rp.node || rp.node.destroyed || !rp.node.transform) {
+                    this.ripples.splice(i, 1);
+                    continue;
+                }
                 rp.elapsed += deltaSec;
                 const p = rp.elapsed / rp.duration;
                 if (p >= 1) {
@@ -707,6 +715,10 @@
             // 更新尾跡粒子
             for (let i = this.trailParticles.length - 1; i >= 0; i--) {
                 const tp = this.trailParticles[i];
+                if (!tp || !tp.node || tp.node.destroyed || !tp.node.transform) {
+                    this.trailParticles.splice(i, 1);
+                    continue;
+                }
                 tp.life -= deltaSec * 1.4;
                 if (tp.life <= 0) {
                     tp.node.destroy();
