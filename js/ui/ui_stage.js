@@ -67,7 +67,7 @@ function deriveUiStage(gameState, uiCtx = {}) {
             stage: 'round_end_or_vote',
             isMyTurn,
             boardInteractive: false,
-            handMode: 'hidden',
+            handMode: 'full',
             showPreBidAbilityStrip: false,
             urgentTimer: false
         };
@@ -108,7 +108,7 @@ function deriveUiStage(gameState, uiCtx = {}) {
             stage: 'post_ability',
             isMyTurn,
             boardInteractive: true,
-            handMode: 'compact',
+            handMode: 'full',
             showPreBidAbilityStrip: false,
             urgentTimer: Boolean(isMyTurn && hasUrgentRemaining)
         };
@@ -125,7 +125,7 @@ function deriveUiStage(gameState, uiCtx = {}) {
             stage: 'second_hand_final',
             isMyTurn,
             boardInteractive: true,
-            handMode: 'compact',
+            handMode: 'full',
             showPreBidAbilityStrip: false,
             urgentTimer: Boolean(isMyTurn && hasUrgentRemaining)
         };
@@ -137,7 +137,7 @@ function deriveUiStage(gameState, uiCtx = {}) {
             stage: 'reveal',
             isMyTurn: false,
             boardInteractive: true,
-            handMode: 'compact',
+            handMode: 'full',
             showPreBidAbilityStrip: false,
             urgentTimer: false
         };
@@ -158,7 +158,7 @@ function deriveUiStage(gameState, uiCtx = {}) {
             stage: 'pick_hour',
             isMyTurn,
             boardInteractive: true,
-            handMode: 'compact',
+            handMode: 'full',
             showPreBidAbilityStrip: false,
             urgentTimer: Boolean(isMyTurn && hasUrgentRemaining)
         };
@@ -226,7 +226,7 @@ function deriveUiStage(gameState, uiCtx = {}) {
         stage: 'resolve',
         isMyTurn: Boolean(!isHumanEjected && !isOnline && !ctx.isResolvingPenalty),
         boardInteractive: true,
-        handMode: 'compact',
+        handMode: 'full',
         showPreBidAbilityStrip: false,
         urgentTimer: false
     };

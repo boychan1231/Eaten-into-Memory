@@ -65,6 +65,13 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-20
+- **`feat(ui,settings,css,locales): 手牌改回全階段常駐顯示，左側欄僅保留進化與日誌常駐其餘 4 項改為設定開關（預設關閉）`**
+  - **問題原因**：依玩家操作回饋，出牌後自動收合手牌會中斷檢視剩餘牌組節奏，且現代版左側欄同時出現流程進度條、積分、角色與本回合出牌會造成畫面偏雜。
+  - **修改目標**：(1) `ui_stage.js` 的 `deriveUiStage()` 全階段統一維持 `handMode: 'full'`，確保手牌 `#human-hand` 在出牌後與所有階段常駐顯示不消失；(2) 左側欄保留「進化與能力（`#evo-panel-details`）」與「遊戲日誌（`#log-panel-details`／`#major-event-bar`）」常駐，其餘 4 項（本回合流程進度條、積分、角色、本回合出牌）於設定頁提供各自獨立開關且預設皆關閉（持久化至 `localStorage`，並同步控制手機底部快捷列按鈕）；(3) 補齊中英雙語字典鍵值與 `stage6_ui.js` 情境 20／21 回歸測試。
+  - **改動檔案**：`js/ui/ui_stage.js`、`index.html`、`js/ui/ui_settings.js`、`js/ui/ui_components.js`、`styles/modern.css`、`styles/modern_hand_responsive.css`、`styles/style_extras.css`、`locales/zh-TW.js`、`locales/en-US.js`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 不使用無條件 `!important` 隱藏：移除 `styles/modern_hand_responsive.css` 中 `.mobile-shortcut-btn` 既有的 `display: inline-flex !important`，改以明確狀態 class `body.hide-sidebar-*` 與精準選擇器控制顯示。
+    2. 關閉任一抽屜開關時立即自動收合 `open` 狀態、清除 `mobile-drawer-open` 並重算 `syncDesktopDrawerMaxHeights()`，純競標且 4 開關皆關閉時自動加上 `#intel-hub-tabs.is-all-hidden`；`classic.html` 不受影響。
 - **`fix(ui,locales): 修補時針覺醒天使頂牌預知、線上佔位卡守衛、已出牌後備與結算焦點卡雙語／快照口徑`**
   - **問題原因**：(1) `ui_stage.js` `renderPreBidAbilityStrip()` 誤讀未定義欄位 `humanPlayer.angelAwakenedRole`（全專案統一為 `angelAwakening`），導致時針覺醒天使漏顯頂牌預知 chip；(2) 頂牌預知直接顯示原始中文 `topCard.ageGroup` 且未檢查 `typeof topCard.number === 'number'`，線上 `{ hidden: true }` 佔位卡會渲染異常；(3) `resolveHumanPlayedMinuteValue()` 未涵蓋核心層實際寫入的 `gameState.lastPlayedCard`；(4) `ui_settlement.js` `renderRoundReadyFocusHtml()` 硬編碼繁中「鎖卡／狩獵／時之惡」字串、直接讀下一局已重置的 `sinPlayer.gearCards` 且負數局分會印出 `+-`。
   - **修改目標**：修正 `angelAwakening` 欄位名、補齊線上佔位頂牌數值守衛與時代翻譯、`resolveHumanPlayedMinuteValue()` 補上同局同回合 `lastPlayedCard` 後備，並新增 4 組雙語鍵值統一結算第 3 張焦點卡與快照口徑／負數格式。

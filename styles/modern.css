@@ -501,8 +501,8 @@ details.hud-drawer:not([open]) > .side-panel-summary {
 
 /* Phase 2：單側統一 L2 情報切換列 (#intel-hub-tabs) */
 .intel-hub-tabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 5px;
     width: clamp(206px, 19vw, 242px);
     max-width: min(46vw, 750px);
@@ -512,6 +512,7 @@ details.hud-drawer:not([open]) > .side-panel-summary {
 .intel-hub-tab {
     appearance: none;
     display: inline-flex;
+    flex: 1 1 calc(50% - 3px);
     align-items: center;
     justify-content: center;
     gap: 4px;
@@ -577,6 +578,24 @@ details.hud-drawer:not([open]) > .side-panel-summary {
     .intel-hub-tabs {
         display: none;
     }
+}
+
+/* 左側欄顯示開關（現代版；進化與能力、遊戲日誌常駐，其餘 4 項預設由 body.hide-sidebar-* 隱藏） */
+body.hide-sidebar-phase-tracker .hud-drawer-left #round-phase-tracker,
+body.hide-sidebar-scores .hud-drawer-left #scores-panel-details,
+body.hide-sidebar-scores .hud-drawer-left details#scores-panel-details[open],
+body.hide-sidebar-scores #intel-hub-tabs .intel-hub-tab[data-drawer-target="scores-panel-details"],
+body.hide-sidebar-scores #mobile-bottom-shortcut-bar .mobile-shortcut-btn[data-drawer-target="scores-panel-details"],
+body.hide-sidebar-players .hud-drawer-left #players-panel-details,
+body.hide-sidebar-players .hud-drawer-left details#players-panel-details[open],
+body.hide-sidebar-players #intel-hub-tabs .intel-hub-tab[data-drawer-target="players-panel-details"],
+body.hide-sidebar-players #mobile-bottom-shortcut-bar .mobile-shortcut-btn[data-drawer-target="players-panel-details"],
+body.hide-sidebar-played .hud-drawer-left #played-panel-details,
+body.hide-sidebar-played .hud-drawer-left details#played-panel-details[open],
+body.hide-sidebar-played #intel-hub-tabs .intel-hub-tab[data-drawer-target="played-panel-details"],
+body.hide-sidebar-played #mobile-bottom-shortcut-bar .mobile-shortcut-btn[data-drawer-target="played-panel-details"],
+#intel-hub-tabs.is-all-hidden {
+    display: none;
 }
 
 @media (min-width: 769px) and (min-height: 521px) {

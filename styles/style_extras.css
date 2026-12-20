@@ -4951,3 +4951,27 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
         min-height: 40px;
     }
 }
+
+/* ============================================================
+   左側欄顯示項目設定群組（現代版；進化與能力、遊戲日誌常駐）
+   ============================================================ */
+.sidebar-visibility-group {
+    margin: 10px 0 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(16, 23, 43, 0.72);
+    border: 1px solid rgba(196, 208, 232, 0.22);
+    box-sizing: border-box;
+}
+.sidebar-visibility-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #ffe29e;
+    margin-bottom: 4px;
+}
+.sidebar-visibility-desc {
+    margin: 0 0 10px;
+    font-size: 0.84rem;
+    color: #b7c4dc;
+    line-height: 1.45;
+}

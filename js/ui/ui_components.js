@@ -219,6 +219,9 @@ function updateUI(gameState) {
             if (btn && btn.style) btn.style.display = isPureMode ? 'none' : '';
         });
     }
+    if (typeof window !== 'undefined' && typeof window.syncLeftSidebarVisibility === 'function') {
+        window.syncLeftSidebarVisibility();
+    }
 
     // 2. 計算等待狀態 (Flags)
     const isHourSelectionActive = !!(

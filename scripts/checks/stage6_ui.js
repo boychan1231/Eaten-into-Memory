@@ -2605,12 +2605,12 @@ export function stage6UiModulesSmokeTest() {
         // 5) second_hand_final
         const shGs = { ...baseGs, waitingSecondHandFinalChoice: true, waitingSecondHandFinalChoicePlayerId: 'SM_1' };
         assert.equal(sWin.deriveUiStage(shGs, { humanId: 'SM_1' }).stage, 'second_hand_final', '[情境 20] 秒針二選一階段');
-        assert.equal(sWin.deriveUiStage(shGs, { humanId: 'SM_1' }).handMode, 'compact', '[情境 20] 秒針二選一手牌應壓縮');
+        assert.equal(sWin.deriveUiStage(shGs, { humanId: 'SM_1' }).handMode, 'full', '[情境 20] 秒針二選一手牌常駐顯示');
 
         // 6) reveal
         const revRes = sWin.deriveUiStage({ ...baseGs, isPlayingMinuteClash: true }, { humanId: 'SM_1' });
         assert.equal(revRes.stage, 'reveal', '[情境 20] 揭曉比牌階段');
-        assert.equal(revRes.handMode, 'compact', '[情境 20] 揭曉比牌手牌應壓縮');
+        assert.equal(revRes.handMode, 'full', '[情境 20] 揭曉比牌手牌常駐顯示');
         assert.equal(revRes.isMyTurn, false, '[情境 20] 揭曉比牌非輪到玩家操作');
 
         // 7) pick_hour（本人 vs 對手）
@@ -2618,7 +2618,7 @@ export function stage6UiModulesSmokeTest() {
         assert.equal(sWin.deriveUiStage(pickGs, { humanId: 'SM_1' }).stage, 'pick_hour', '[情境 20] 挑選小時卡階段');
         assert.equal(sWin.deriveUiStage(pickGs, { humanId: 'SM_1' }).isMyTurn, true, '[情境 20] 本人挑卡應為 isMyTurn');
         assert.equal(sWin.deriveUiStage(pickGs, { humanId: 'ANGEL' }).isMyTurn, false, '[情境 20] 對手挑卡時應為 isMyTurn=false');
-        assert.equal(sWin.deriveUiStage(pickGs, { humanId: 'SM_1' }).handMode, 'compact', '[情境 20] 挑小時卡手牌應壓縮');
+        assert.equal(sWin.deriveUiStage(pickGs, { humanId: 'SM_1' }).handMode, 'full', '[情境 20] 挑小時卡手牌常駐顯示');
 
         // 8) post_ability（分針、受詛者守護、天使守護、天使飛翔）
         for (const [flagKey, ownerKey] of [
@@ -2631,20 +2631,20 @@ export function stage6UiModulesSmokeTest() {
             const paRes = sWin.deriveUiStage(paGs, { humanId: 'SM_1' });
             assert.equal(paRes.stage, 'post_ability', `[情境 20] ${flagKey} 應推導為 post_ability`);
             assert.equal(paRes.boardInteractive, true, `[情境 20] ${flagKey} 鐘面維持可互動`);
-            assert.equal(paRes.handMode, 'compact', `[情境 20] ${flagKey} 手牌應壓縮`);
+            assert.equal(paRes.handMode, 'full', `[情境 20] ${flagKey} 手牌常駐顯示`);
             assert.equal(paRes.isMyTurn, true, `[情境 20] ${flagKey} 本人應為 isMyTurn`);
         }
 
         // 9) resolve（預設結算後備）
         const resolveRes = sWin.deriveUiStage({ ...baseGs, phase: 'resolve', currentRoundAIChoices: null }, { humanId: 'SM_1', isResolvingPenalty: true });
         assert.equal(resolveRes.stage, 'resolve', '[情境 20] 處決結算階段');
-        assert.equal(resolveRes.handMode, 'compact', '[情境 20] 處決結算手牌應壓縮');
+        assert.equal(resolveRes.handMode, 'full', '[情境 20] 處決結算手牌常駐顯示');
         assert.equal(resolveRes.isMyTurn, false, '[情境 20] 動畫結算中 isMyTurn 應為 false');
 
         // 10) round_end_or_vote（終局＋線上投票）
         const endRes = sWin.deriveUiStage({ ...baseGs, gameEnded: true }, { humanId: 'SM_1' });
         assert.equal(endRes.stage, 'round_end_or_vote', '[情境 20] 終局階段');
-        assert.equal(endRes.handMode, 'hidden', '[情境 20] 終局應隱藏手牌');
+        assert.equal(endRes.handMode, 'full', '[情境 20] 終局手牌維持常駐顯示');
         assert.equal(endRes.boardInteractive, false, '[情境 20] 終局不開放鐘面互動');
         const voteBefore = sWin.deriveUiStage({ ...baseGs, isOnlineMatch: true, pendingOnlineActionType: 'NEXT_ROUND', nextRoundVote: { votedByMe: false } }, { humanId: 'SM_1' });
         const voteAfter = sWin.deriveUiStage({ ...baseGs, isOnlineMatch: true, pendingOnlineActionType: 'NEXT_ROUND', nextRoundVote: { votedByMe: true } }, { humanId: 'SM_1' });
@@ -2711,13 +2711,16 @@ export function stage6UiModulesSmokeTest() {
             players: [{ id: 'SM_1', type: '時魔', isEjected: false, hand: [{ value: 12 }, { value: 24 }, { value: 50 }] }]
         };
         pWin.syncUiStageAttributes(compactGs, { humanId: 'SM_1' });
-        assert.equal(sAttrs.get('data-hand-mode'), 'compact', '[情境 20] pick_hour 應啟用 compact 手牌列');
-        assert.equal(sAttrs.get('data-hand-peek'), 'false', '[情境 20] 預設不開啟窺視');
-        assert.equal(playedEl.textContent, '已出 37', '[情境 20] 壓縮列應顯示已出分鐘卡點數');
-        assert.equal(remainEl.textContent, '餘 3 張', '[情境 20] 壓縮列應顯示剩餘手牌數');
+        assert.equal(sAttrs.get('data-hand-mode'), 'full', '[情境 20] pick_hour 出牌後手牌必須維持常駐 full');
+        assert.equal(sAttrs.get('data-hand-peek'), 'false', '[情境 20] 常駐手牌模式不應開啟窺視');
+        assert.equal(playedEl.textContent, '已出 37', '[情境 20] 輔助列應正確計算已出分鐘卡點數');
+        assert.equal(remainEl.textContent, '餘 3 張', '[情境 20] 輔助列應正確計算剩餘手牌數');
         assert.equal(peekBtn.textContent, '檢視手牌', '[情境 20] 窺視鈕初始應為檢視手牌');
         assert.equal(peekAttrs.get('aria-expanded'), 'false', '[情境 20] aria-expanded 初始應為 false');
-        assert.equal(pWin.toggleHandPeekMode(), true, '[情境 20] 點擊應開啟窺視');
+        assert.equal(pWin.toggleHandPeekMode(), false, '[情境 20] handMode=full 時不應進入壓縮窺視切換');
+        pWin.renderHandCompactBar(compactGs, { handMode: 'compact' }, { humanId: 'SM_1' });
+        sAttrs.set('data-hand-mode', 'compact');
+        assert.equal(pWin.toggleHandPeekMode(), true, '[情境 20] 手動切至 compact 時仍可正常切換窺視');
         assert.equal(sAttrs.get('data-hand-peek'), 'true', '[情境 20] 開啟窺視應設 data-hand-peek=true');
         assert.equal(peekBtn.textContent, '收起手牌', '[情境 20] 開啟窺視後按鈕文字應為收起手牌');
         assert.equal(peekAttrs.get('aria-expanded'), 'true', '[情境 20] aria-expanded 開啟後應為 true');
@@ -3069,6 +3072,121 @@ export function stage6UiModulesSmokeTest() {
         } finally {
             p2Win.i18n = prevP2I18n;
             ctx.window.i18n.setLanguage(prevLang);
+        }
+
+        // 21) 左側欄 4 組設定開關：預設皆關閉（進化與能力／遊戲日誌常駐）、持久化、自動收合已展開抽屜與純競標隱藏空切換列
+        {
+            const sbStorage = new Map();
+            const bodyClassSet = new Set();
+            const hubClassSet = new Set();
+            const sbToggles = {};
+            const sbListeners = {};
+            let maxHCallCount = 0;
+
+            for (const tid of [
+                'sidebar-phase-tracker-toggle',
+                'sidebar-scores-toggle',
+                'sidebar-players-toggle',
+                'sidebar-played-toggle'
+            ]) {
+                sbToggles[tid] = {
+                    checked: false,
+                    addEventListener: (ev, fn) => { sbListeners[`${tid}:${ev}`] = fn; }
+                };
+            }
+            const scoresDrawerMock = { open: true };
+            const evoDrawerMock = { open: false, style: { display: '' } };
+            const hubMock = {
+                classList: {
+                    add: (c) => hubClassSet.add(c),
+                    remove: (c) => hubClassSet.delete(c),
+                    toggle: (c, f) => (f ? hubClassSet.add(c) : hubClassSet.delete(c)),
+                    contains: (c) => hubClassSet.has(c)
+                }
+            };
+            const tabBtnClasses = new Set(['is-active']);
+            const tabBtnMock = {
+                classList: { remove: (c) => tabBtnClasses.delete(c) },
+                setAttribute: noop
+            };
+            const sbWin = {
+                UI_CONFIG: {},
+                GAME_CONFIG: {},
+                globalGameState: { gameMode: '5P' },
+                syncDesktopDrawerMaxHeights: () => { maxHCallCount++; },
+                document: null
+            };
+            const sbDoc = {
+                body: {
+                    classList: {
+                        add: (c) => bodyClassSet.add(c),
+                        remove: (c) => bodyClassSet.delete(c),
+                        toggle: (c, f) => (f ? bodyClassSet.add(c) : bodyClassSet.delete(c)),
+                        contains: (c) => bodyClassSet.has(c)
+                    }
+                },
+                getElementById: (id) => {
+                    if (sbToggles[id]) return sbToggles[id];
+                    if (id === 'scores-panel-details') return scoresDrawerMock;
+                    if (id === 'evo-panel-details') return evoDrawerMock;
+                    if (id === 'intel-hub-tabs') return hubMock;
+                    return null;
+                },
+                querySelector: () => null,
+                querySelectorAll: (sel) => (sel.includes('scores-panel-details') ? [tabBtnMock] : [])
+            };
+            sbWin.document = sbDoc;
+            const sbCtx = vm.createContext({
+                window: sbWin,
+                document: sbDoc,
+                console, setTimeout, clearTimeout,
+                appLogger: { log: noop, warn: noop, error: noop },
+                globalGameState: sbWin.globalGameState,
+                localStorage: {
+                    getItem: (k) => (sbStorage.has(k) ? sbStorage.get(k) : null),
+                    setItem: (k, v) => { sbStorage.set(k, String(v)); }
+                }
+            });
+            vm.runInContext(readProjectFile('js/ui/ui_settings.js'), sbCtx);
+            sbCtx.initSettingsPanel();
+
+            for (const cls of [
+                'hide-sidebar-phase-tracker',
+                'hide-sidebar-scores',
+                'hide-sidebar-players',
+                'hide-sidebar-played'
+            ]) {
+                assert.equal(bodyClassSet.has(cls), true, `[情境 21] 預設應加上 ${cls}`);
+            }
+            assert.equal(scoresDrawerMock.open, false, '[情境 21] 隱藏積分面板時若原本開啟應自動收合');
+            assert.equal(tabBtnClasses.has('is-active'), false, '[情境 21] 自動收合後應移除按鈕 is-active');
+            assert.equal(hubClassSet.has('is-all-hidden'), false, '[情境 21] 5P 模式仍有常駐「進度（進化與能力）」分頁，不應隱藏切換列');
+            assert(maxHCallCount >= 1, '[情境 21] 套用左側欄開關後應重算 syncDesktopDrawerMaxHeights');
+
+            // 切換開啟積分面板 -> 應立即移除 hide-sidebar-scores 並寫入 localStorage
+            sbToggles['sidebar-scores-toggle'].checked = true;
+            sbListeners['sidebar-scores-toggle:change']({ target: sbToggles['sidebar-scores-toggle'] });
+            assert.equal(bodyClassSet.has('hide-sidebar-scores'), false, '[情境 21] 開啟積分開關後應移除 hide-sidebar-scores');
+            assert.equal(sbStorage.get('eaten_sidebar_show_scores'), 'true', '[情境 21] 應將顯示偏好持久化至 localStorage');
+
+            // 關閉積分面板並切至純競標模式 -> #intel-hub-tabs 應加上 is-all-hidden
+            sbToggles['sidebar-scores-toggle'].checked = false;
+            sbListeners['sidebar-scores-toggle:change']({ target: sbToggles['sidebar-scores-toggle'] });
+            sbWin.globalGameState = { gameMode: 'PURE_5P' };
+            sbWin.syncLeftSidebarVisibility();
+            assert.equal(hubClassSet.has('is-all-hidden'), true, '[情境 21] 純競標且 4 開關皆關時應隱藏空切換列');
+
+            // 檢核 index.html 包含 4 組未預設勾選的 checkbox，且不含行內 style
+            for (const tid of [
+                'sidebar-phase-tracker-toggle',
+                'sidebar-scores-toggle',
+                'sidebar-players-toggle',
+                'sidebar-played-toggle'
+            ]) {
+                const inputMatch = idxHtml.match(new RegExp(`<input[^>]*id=["']${tid}["'][^>]*>`, 'i'));
+                assert(inputMatch, `[情境 21] index.html 應包含 #${tid}`);
+                assert(!/\bchecked\b/i.test(inputMatch[0]), `[情境 21] index.html 的 #${tid} 預設必須為關閉（無 checked）`);
+            }
         }
     }
 

@@ -214,6 +214,102 @@ function initSettingsPanel() {
         });
     }
 
+    // 監聽設定頁中的左側欄顯示項目開關（現代版；進化與能力、遊戲日誌常駐，其餘 4 項預設關閉）
+    const LEFT_SIDEBAR_TOGGLES = [
+        { key: 'phaseTracker', toggleId: 'sidebar-phase-tracker-toggle', storageKey: 'eaten_sidebar_show_phase_tracker', bodyClass: 'hide-sidebar-phase-tracker', drawerId: null, label: '本回合流程進度條' },
+        { key: 'scores', toggleId: 'sidebar-scores-toggle', storageKey: 'eaten_sidebar_show_scores', bodyClass: 'hide-sidebar-scores', drawerId: 'scores-panel-details', label: '積分面板' },
+        { key: 'players', toggleId: 'sidebar-players-toggle', storageKey: 'eaten_sidebar_show_players', bodyClass: 'hide-sidebar-players', drawerId: 'players-panel-details', label: '角色面板' },
+        { key: 'played', toggleId: 'sidebar-played-toggle', storageKey: 'eaten_sidebar_show_played', bodyClass: 'hide-sidebar-played', drawerId: 'played-panel-details', label: '本回合出牌面板' }
+    ];
+
+    const applyLeftSidebarVisibility = () => {
+        window.UI_CONFIG = window.UI_CONFIG || {};
+        const vis = (window.UI_CONFIG.LEFT_SIDEBAR_VISIBILITY && typeof window.UI_CONFIG.LEFT_SIDEBAR_VISIBILITY === 'object')
+            ? window.UI_CONFIG.LEFT_SIDEBAR_VISIBILITY
+            : (window.UI_CONFIG.LEFT_SIDEBAR_VISIBILITY = {});
+
+        let closedAnyDrawer = false;
+        LEFT_SIDEBAR_TOGGLES.forEach(item => {
+            const visible = Boolean(vis[item.key]);
+            if (document.body && document.body.classList) {
+                document.body.classList.toggle(item.bodyClass, !visible);
+            }
+            const toggleEl = document.getElementById(item.toggleId);
+            if (toggleEl) toggleEl.checked = visible;
+
+            if (!visible && item.drawerId) {
+                const drawerEl = document.getElementById(item.drawerId);
+                if (drawerEl && drawerEl.open) {
+                    drawerEl.open = false;
+                    closedAnyDrawer = true;
+                }
+                if (typeof document.querySelectorAll === 'function') {
+                    document.querySelectorAll(`[data-drawer-target="${item.drawerId}"]`).forEach(btn => {
+                        if (btn && btn.classList) btn.classList.remove('is-active');
+                        if (btn && typeof btn.setAttribute === 'function') btn.setAttribute('aria-expanded', 'false');
+                    });
+                }
+            }
+        });
+
+        if (closedAnyDrawer && document.body && document.body.classList && typeof document.querySelector === 'function') {
+            if (!document.querySelector('details.hud-drawer[open]')) {
+                document.body.classList.remove('mobile-drawer-open');
+            }
+        }
+
+        const hubEl = document.getElementById('intel-hub-tabs');
+        if (hubEl && hubEl.classList) {
+            const evoEl = document.getElementById('evo-panel-details');
+            const isPureMode = Boolean(
+                (window.globalGameState && String(window.globalGameState.gameMode || '').startsWith('PURE')) ||
+                (evoEl && evoEl.style && evoEl.style.display === 'none')
+            );
+            const anyDrawerToggleVisible = LEFT_SIDEBAR_TOGGLES.some(item => item.drawerId && Boolean(vis[item.key]));
+            hubEl.classList.toggle('is-all-hidden', !(anyDrawerToggleVisible || !isPureMode));
+        }
+
+        if (typeof window.syncDesktopDrawerMaxHeights === 'function') {
+            window.syncDesktopDrawerMaxHeights();
+        }
+    };
+
+    window.UI_CONFIG = window.UI_CONFIG || {};
+    window.UI_CONFIG.LEFT_SIDEBAR_VISIBILITY = window.UI_CONFIG.LEFT_SIDEBAR_VISIBILITY || {};
+    LEFT_SIDEBAR_TOGGLES.forEach(item => {
+        let initialVisible = false;
+        try {
+            const saved = localStorage.getItem(item.storageKey);
+            if (saved !== null) {
+                initialVisible = (saved === 'true');
+            } else if (typeof window.UI_CONFIG.LEFT_SIDEBAR_VISIBILITY[item.key] === 'boolean') {
+                initialVisible = window.UI_CONFIG.LEFT_SIDEBAR_VISIBILITY[item.key];
+            }
+        } catch (_) {}
+        window.UI_CONFIG.LEFT_SIDEBAR_VISIBILITY[item.key] = initialVisible;
+
+        const toggleEl = document.getElementById(item.toggleId);
+        if (toggleEl && !toggleEl._sidebarToggleBound) {
+            toggleEl._sidebarToggleBound = true;
+            toggleEl.checked = initialVisible;
+            toggleEl.addEventListener('change', (e) => {
+                const isEnabled = Boolean(e && e.target ? e.target.checked : toggleEl.checked);
+                window.UI_CONFIG = window.UI_CONFIG || {};
+                window.UI_CONFIG.LEFT_SIDEBAR_VISIBILITY = window.UI_CONFIG.LEFT_SIDEBAR_VISIBILITY || {};
+                window.UI_CONFIG.LEFT_SIDEBAR_VISIBILITY[item.key] = isEnabled;
+                try {
+                    localStorage.setItem(item.storageKey, String(isEnabled));
+                } catch (_) {}
+                applyLeftSidebarVisibility();
+                if (typeof appLogger !== 'undefined' && appLogger && typeof appLogger.log === 'function') {
+                    appLogger.log(`[System] 左側欄「${item.label}」已${isEnabled ? '顯示' : '隱藏'}`);
+                }
+            });
+        }
+    });
+    window.syncLeftSidebarVisibility = applyLeftSidebarVisibility;
+    applyLeftSidebarVisibility();
+
     const modeCloseBtnEl = document.getElementById('game-mode-close-btn');
     const modeOverlayEl = document.getElementById('game-mode-overlay');
     if (modeCloseBtnEl && modeOverlayEl) {
