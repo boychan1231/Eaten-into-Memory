@@ -68,6 +68,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-20
+- **`feat(dev,tutorial): 新增暫時開發模式啟動選單並抑制實戰教學主動彈出教學指南視窗`**
+  - **問題原因**：開發階段每次開啟遊戲需經過開場動畫與手動切換設定才能分別測試「教學指南」、「實戰教學」與「一般遊戲」；且 `[實戰教學]` 模式原先會每步主動彈出 `#tutorial-pointer-tooltip`（教學指南視窗）並將 `tutorialMode` 設為 `true`，導致實戰教學與教學指南視窗混疊。
+  - **修改目標**：(1) 新增完全自包含的獨立檔案 `js/ui/dev_mode_picker.js` 並於 `index.html`／`classic.html` 掛載，開局即刻呈現三模式快速啟動選單（未來移除僅需刪除此檔與 2 處 `<script>` 標籤）；(2) `[實戰教學]` 改為設定 `tutorialMode = false`，自動推進時僅顯示頂部 `#tutorial-progress-banner`、手牌高亮與鐘面光圈 `#tutorial-spot-ring` 而不主動彈出 `#tutorial-pointer-tooltip`（手動點「提示」才單次顯示當前步驟，且第 2 局 R1 於頂部進度條補上「✦ 完成教學」按鈕）；(3) 順帶修補 `modern_intro.js` `launchInteractiveTutorial()` 原先誤選 `'5P'` 導致 `interactiveTutorial` 被重設為 `false` 的問題。
+  - **改動檔案**：`js/ui/dev_mode_picker.js`、`js/ui/tutorial_mode.js`、`js/modern/modern_intro.js`、`js/ui/ui.js`、`styles/style_extras.css`、`index.html`、`classic.html`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：`dev_mode_picker.js` 採零外部 CSS／語系鍵值侵入設計，並支援 `window.DEV_MODE_PICKER_ENABLED = false` 或網址參數 `?noDevPicker=1` 跳過，確保未來移除或自動化腳本不留殘留。
 - **`fix(modern): 修復 PixiJS 已銷毀節點存取 position 觸發 pixi.min.js:529 TypeError 崩潰`**
   - **問題原因**：PixiJS v7 執行 `DisplayObject.destroy()` 會將 `this.transform` 設為 `null`，後續任何 `.x`／`.y`／`.position` 讀寫都會在 `pixi.min.js:529` 拋出 `Cannot read properties of null (reading 'position')`。主要觸發途徑包含：(1) `shakeToken()` 的 GSAP timeline 仍在動畫中時，`syncTokens()` 因角色被吞噬／進化重建直接呼叫 `node.c.destroy()` 而未先中止 tween；(2) `drawSpots()` 與 `drawCenter()` 在 `pointerup` 回呼內同步觸發重繪並銷毀正在派發事件的節點；(3) `onTick()` 與 `pointerover`／`pointerout` 缺少 `.destroyed || !transform` 防護。
   - **修改目標**：於 `modern_board.js` 新增統一銷毀函式 `safeDestroyNode()`（先 `gsap.killTweensOf` 與清除監聽再 `destroy`）、於 `shakeToken()` 追蹤 `node.shakeTl` 與 `onUpdate` 自毀守衛、將選卡 `pointerup` 重繪以 `setTimeout(..., 0)` 移出 PixiJS 事件棧，並於 `modern_board.js` 與 `modern_intro.js` 的 `onTick()` 及指標回呼全面補齊 `.destroyed || !transform` 守衛。

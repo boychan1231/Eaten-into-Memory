@@ -3799,6 +3799,22 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
     white-space: nowrap;
 }
 
+.tutorial-progress-banner .tut-finish-btn {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    border: 1px solid #ffd166;
+    color: #fff;
+    border-radius: 999px;
+    padding: 2px 11px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.tutorial-progress-banner .tut-finish-btn:hover {
+    filter: brightness(1.08);
+}
+
 .tutorial-progress-banner .tut-skip-btn {
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.25);

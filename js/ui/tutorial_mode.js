@@ -585,8 +585,8 @@
 
     // 將動態氣泡提示框指向目標 DOM 元素（納入歷史記錄佇列供回溯閱覽）
     function showTutorialPointer(targetSelector, messageText, preferredPlacement = 'auto', options = {}) {
-        // 若玩家停用教學模式，不動作
-        if (window.GAME_CONFIG && window.GAME_CONFIG.tutorialMode === false) {
+        // 若玩家停用教學模式且非手動強制顯示（例如實戰教學手動點「提示」），不動作
+        if (!(options && options.forceShow) && window.GAME_CONFIG && window.GAME_CONFIG.tutorialMode === false) {
             clearTutorialPointers();
             return;
         }
@@ -756,7 +756,7 @@
         if (banner) banner.remove();
     }
 
-    function ensureInteractiveProgressBanner(stepNum, totalSteps, titleText) {
+    function ensureInteractiveProgressBanner(stepNum, totalSteps, titleText, opts = {}) {
         let banner = document.getElementById('tutorial-progress-banner');
         if (!banner) {
             banner = document.createElement('div');
@@ -765,9 +765,17 @@
             banner.innerHTML = `
                 <span class="tut-badge">實戰教學 <strong id="tut-step-counter">1/${totalSteps}</strong></span>
                 <span id="tut-step-title" class="tut-step-title"></span>
+                <button type="button" id="tut-banner-finish-btn" class="tut-finish-btn" style="display:none;">✦ 完成教學</button>
                 <button type="button" id="tut-skip-all-btn" class="tut-skip-btn">跳過教學</button>
             `;
             document.body.appendChild(banner);
+            const finishBtn = banner.querySelector('#tut-banner-finish-btn');
+            if (finishBtn) {
+                finishBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    showTutorialCompleteModal();
+                });
+            }
             const skipBtn = banner.querySelector('#tut-skip-all-btn');
             if (skipBtn) {
                 skipBtn.addEventListener('click', (e) => {
@@ -778,8 +786,10 @@
         }
         const counterEl = banner.querySelector('#tut-step-counter');
         const titleEl = banner.querySelector('#tut-step-title');
+        const finishBtn = banner.querySelector('#tut-banner-finish-btn');
         if (counterEl) counterEl.textContent = `${stepNum}/${totalSteps}`;
         if (titleEl) titleEl.textContent = titleText || '';
+        if (finishBtn) finishBtn.style.display = opts.showFinishBtn ? '' : 'none';
     }
 
     function exitInteractiveTutorialToMenu() {
@@ -888,21 +898,42 @@
         const humanId = humanPlayer ? humanPlayer.id : 'SM_1';
         const nextBtn = document.getElementById('next-step-btn');
 
+        // 實戰教學模式預設不主動彈出 [教學指南] 視窗；僅在手動點「提示」(force === true) 時單次顯示，
+        // 並在同階段內保留手動開啟的氣泡直到玩家關閉或推進至下一階段。
+        const showInteractiveManualHint = (target, msg, placement, stageKey, extraOpts = {}) => {
+            showTutorialPointer(target, msg, placement, Object.assign({}, extraOpts, { forceShow: true }));
+            setActiveTutorialContext('interactive_manual', stageKey, gameState);
+        };
+        const suppressAutoTooltip = (stageKey) => {
+            if (
+                activeTutorialContext &&
+                activeTutorialContext.stepId === 'interactive_manual' &&
+                isKeepingActiveStep(stageKey, gameState)
+            ) {
+                return;
+            }
+            clearTutorialPointers();
+        };
+
         // 第 2 局 R1：新一局設置與受詛者跨局鎖定保留說明 → 結業
         if (gameState.gameRound >= 2) {
             hideSpotRing();
-            ensureInteractiveProgressBanner(13, 13, '第 2 局 R1：新一局設置與跨局記憶保留');
+            ensureInteractiveProgressBanner(13, 13, '第 2 局 R1：新一局設置與跨局記憶保留', { showFinishBtn: true });
             const lockedSpots = (gameState.clockFace || [])
                 .filter(s => s && Array.isArray(s.cards) && s.cards.some(c => c.isLocked))
                 .map(s => s.position);
             if (lockedSpots.length > 0) showSpotRing(lockedSpots[0]);
+            if (!force) {
+                suppressAutoTooltip('r2_finish');
+                return;
+            }
             const msg = `
                 <strong>【第 2 局 R1：新一局設置說明】</strong><br>
                 • <strong>手牌與資源重置：</strong>新局開始時，全體玩家依座位順時針輪替接手下一副手牌，並依新手牌重新計算起始 <strong>GP</strong> 與 <strong>MP</strong>；本局 MP 上限固定為開局 GP 數，局內 GP 下降不會降低 MP 上限。<br>
                 • <strong>跨局鎖定保留：</strong>第 1 局被<strong>受詛者</strong>踩中鎖定的珍貴小時卡（刻度 <strong>${lockedSpots.join('、') || '1、6、8'}</strong> 外圈寶石），會<strong>跨局永久留在鐘面上</strong>！<br><br>
                 <button type="button" id="tut-finish-btn" class="tut-inline-finish-btn">✦ 完成互動教學</button>
             `;
-            showTutorialPointer('#clock-face', msg, 'center-right');
+            showInteractiveManualHint('#clock-face', msg, 'center-right', 'r2_finish');
             setTimeout(() => {
                 const finishBtn = document.getElementById('tut-finish-btn');
                 if (finishBtn && !finishBtn._bound) {
@@ -931,7 +962,7 @@
             11: '分針「跳躍移動」移位避險',
             12: '打出最後分鐘卡與齒輪結算'
         };
-        ensureInteractiveProgressBanner(r, 13, `第 1 局 R${r}：${roundTitles[r] || ''}`);
+        ensureInteractiveProgressBanner(r, 13, `第 1 局 R${r}：${roundTitles[r] || ''}`, { showFinishBtn: false });
         hideSpotRing();
 
         const roundScript = getInteractiveRoundScript(gameState);
@@ -940,80 +971,92 @@
 
         // 1. 開局 R1 尚未翻牌
         if (r === 1 && !isWaitingBid && !isHumanHourTurn && nextBtn && !nextBtn.disabled && isElementVisible(nextBtn)) {
+            if (!force) {
+                suppressAutoTooltip('opening');
+                return;
+            }
             const msg = `<strong>歡迎來到《蝕入記憶》互動實戰教學！</strong><br>本關卡共 1 局 12 回合 ＋ 第 2 局開局示範，帶您親手操作所有核心規則。<br>請點擊「<strong>下一回合</strong>」翻開第 1 回合的小時卡！`;
-            showTutorialPointer(nextBtn, msg, 'center-right', { showBounceArrow: true });
+            showInteractiveManualHint(nextBtn, msg, 'center-right', 'opening', { showBounceArrow: true });
             return;
         }
 
         // 2. 出牌階段
         if (isWaitingBid) {
             const forcedBid = roundScript?.humanForcedBid;
+            if (r === 6 && (humanPlayer?.hourHandMoveCount || 0) < 1) {
+                const stripBtn = document.querySelector('#prebid-ability-strip:not(.is-empty) .prebid-ability-btn');
+                if (!stripBtn) openEvoDrawerIfCollapsed();
+                if (!force) {
+                    suppressAutoTooltip('bid_r6_ability');
+                    return;
+                }
+                const moveBtn = stripBtn || document.querySelector('#evolution-progress-area .evo-btn') || document.getElementById('evolution-progress-area');
+                const msg = `<strong>R6：操作「時針」異能移走大牌！</strong><br>進化為時針後，能力面板會預知下一張牌庫頂為高危 <strong>12（死亡）</strong>！<br>▸ 請先點擊能力面板的 <strong>「1 MP 將頂牌移至底部」</strong> 把毒牌移走！`;
+                showInteractiveManualHint(moveBtn, msg, 'top', 'bid_r6_ability');
+                return;
+            }
+            if (!force) {
+                suppressAutoTooltip('bid');
+                return;
+            }
             if (r === 1) {
                 const msg = `<strong>R1：認識鐘面與手牌</strong><br>• <strong>中央鐘面 (1～12)：</strong>每回合翻出 2 張小時卡，結算時最接近 <strong>12</strong> 的刻度會受罰扣 GP。<br>• <strong>下方手牌 (1～60)：</strong>數字越大越容易搶到前 2 名優先選卡權；牌面齒輪則決定起始 GP 與本局 MP 上限。<br>▸ 請拖曳或點擊亮起的手牌 <strong>[${forcedBid}]</strong> 確認出牌！`;
-                showTutorialPointer('#human-hand', msg, 'top');
+                showInteractiveManualHint('#human-hand', msg, 'top', 'bid');
                 return;
             }
             if (r === 2) {
                 const msg = `<strong>R2：故意輸牌與避險保命</strong><br>場上翻出了 <strong>11</strong> 與 <strong>12</strong> 兩張高危毒牌！<br>▸ 請打出最小牌 <strong>[${forcedBid}]</strong> 落入第 3 名之後，不進入鐘面，可避開落到新的高危刻度；但上一回合的位置還在，仍可能受罰！`;
-                showTutorialPointer('#human-hand', msg, 'top');
+                showInteractiveManualHint('#human-hand', msg, 'top', 'bid');
                 return;
             }
             if (r === 3) {
                 const msg = `<strong>R3：競標出牌與進入鐘面</strong><br>場上出現了安全的 <strong>2 號（幼年 ★ 珍貴）</strong>！<br>▸ 請打出大牌 <strong>[${forcedBid}]</strong> 奪取第 1 名，搶先進入鐘面挑選這張珍貴記憶！`;
-                showTutorialPointer('#human-hand', msg, 'top');
+                showInteractiveManualHint('#human-hand', msg, 'top', 'bid');
                 return;
             }
             if (r === 4) {
                 const msg = `<strong>R4：跨時代蒐集 ＋ 認識「小時時代」</strong><br>小時卡分為 <strong>幼年、少年、青年、中年、死亡</strong> 五個時代。幼體時魔只要集滿「<strong>3 個不同時代 ＋ 1 張珍貴卡</strong>」即可進化！<br>▸ 請打出 <strong>[${forcedBid}]</strong> 搶下 <strong>6 號（少年時代）</strong>！`;
-                showTutorialPointer('#human-hand', msg, 'top');
+                showInteractiveManualHint('#human-hand', msg, 'top', 'bid');
                 return;
             }
             if (r === 5) {
                 const msg = `<strong>R5：湊齊配方・進化「時針」！</strong><br>您已持有「幼年★」與「少年」，只差最後 1 個時代！<br>▸ 請打出 <strong>[${forcedBid}]</strong> 搶下 <strong>5 號（中年）</strong>，回合末將覺醒進化為 <strong>【時針】</strong>！`;
-                showTutorialPointer('#human-hand', msg, 'top');
+                showInteractiveManualHint('#human-hand', msg, 'top', 'bid');
                 return;
             }
             if (r === 6) {
-                if ((humanPlayer?.hourHandMoveCount || 0) < 1) {
-                    const stripBtn = document.querySelector('#prebid-ability-strip:not(.is-empty) .prebid-ability-btn');
-                    if (!stripBtn) openEvoDrawerIfCollapsed();
-                    const moveBtn = stripBtn || document.querySelector('#evolution-progress-area .evo-btn') || document.getElementById('evolution-progress-area');
-                    const msg = `<strong>R6：操作「時針」異能移走大牌！</strong><br>進化為時針後，能力面板會預知下一張牌庫頂為高危 <strong>12（死亡）</strong>！<br>▸ 請先點擊能力面板的 <strong>「1 MP 將頂牌移至底部」</strong> 把毒牌移走！`;
-                    showTutorialPointer(moveBtn, msg, 'top');
-                    return;
-                }
                 const msg = `<strong>R6：成功移走毒牌！</strong><br>牌庫頂的死亡卡已被移至底部。<br>▸ 現在請打出 <strong>[${forcedBid}]</strong> 搶下安全的 <strong>3（少年★）</strong>！`;
-                showTutorialPointer('#human-hand', msg, 'top');
+                showInteractiveManualHint('#human-hand', msg, 'top', 'bid');
                 return;
             }
             if (r === 7) {
                 const msg = `<strong>R7：時之惡改變罰則！</strong><br>注意！<strong>時之惡</strong>發動了 <strong>【惡之牽引 (2 MP)】</strong>，本回合改為處決「<strong>距離時之惡最近者</strong>」！<br>▸ 請打出 <strong>[${forcedBid}]</strong> 留在鐘面外避開他的狩獵範圍！`;
-                showTutorialPointer('#human-hand', msg, 'top');
+                showInteractiveManualHint('#human-hand', msg, 'top', 'bid');
                 return;
             }
             if (r === 8) {
                 const msg = `<strong>R8：受詛者鎖定珍貴小時卡</strong><br>觀察<strong>受詛者</strong>的行動：當他踩中帶有【★】的珍貴小時卡時，會將該卡永久鎖定在鐘面上！<br>▸ 請打出 <strong>[${forcedBid}]</strong> 觀戰。`;
-                showTutorialPointer('#human-hand', msg, 'top');
+                showInteractiveManualHint('#human-hand', msg, 'top', 'bid');
                 return;
             }
             if (r === 9) {
                 const msg = `<strong>R9：其餘時魔進化為分針與秒針</strong><br>場上另外兩位幼體時魔也即將湊齊記憶碎片！<br>▸ 請打出 <strong>[${forcedBid}]</strong> 完成本回合，見證 <strong>分針</strong> 與 <strong>秒針</strong> 誕生！`;
-                showTutorialPointer('#human-hand', msg, 'top');
+                showInteractiveManualHint('#human-hand', msg, 'top', 'bid');
                 return;
             }
             if (r === 10) {
                 const msg = `<strong>R10：秒針「雙牌伏擊」示範</strong><br><strong>秒針</strong>剛才消耗 3 MP 暗蓋了 2 張牌，等全場翻牌後才二選一決定出牌！<br>▸ 請打出 <strong>[${forcedBid}]</strong> 觀看揭牌對決。`;
-                showTutorialPointer('#human-hand', msg, 'top');
+                showInteractiveManualHint('#human-hand', msg, 'top', 'bid');
                 return;
             }
             if (r === 11) {
                 const msg = `<strong>R11：分針「跳躍移動」移位</strong><br>本回合請打出 <strong>[${forcedBid}]</strong>，觀察 <strong>分針</strong> 落子高危格後如何消耗 2 MP 跳格逃生！`;
-                showTutorialPointer('#human-hand', msg, 'top');
+                showInteractiveManualHint('#human-hand', msg, 'top', 'bid');
                 return;
             }
             if (r === 12) {
                 const msg = `<strong>R12：打出最後分鐘卡與齒輪結算</strong><br>這是第 1 局最後一張手牌！<br>▸ 請打出 <strong>[${forcedBid}]</strong> 完成第 12 回合，進入局末齒輪結算！`;
-                showTutorialPointer('#human-hand', msg, 'top');
+                showInteractiveManualHint('#human-hand', msg, 'top', 'bid');
                 return;
             }
         }
@@ -1024,13 +1067,21 @@
             if (typeof forcedHour === 'number') {
                 showSpotRing(forcedHour);
             }
+            if (!force) {
+                suppressAutoTooltip('pick');
+                return;
+            }
             const msg = `<strong>點擊鐘面上的 ${forcedHour || ''} 號發光小時格！</strong><br>您的角色棋子將移動至該刻度，並取得該張小時卡。`;
-            showTutorialPointer('#clock-face', msg, 'center-right');
+            showInteractiveManualHint('#clock-face', msg, 'center-right', 'pick');
             return;
         }
 
         // 4. 回合結算完畢（等待按下「下一回合」）
         if (nextBtn && !nextBtn.disabled && isElementVisible(nextBtn)) {
+            if (!force) {
+                suppressAutoTooltip('resolve');
+                return;
+            }
             const roundDoneHints = {
                 2: '<strong>R2 避險成功！</strong>搶進 12 點的對手已扣除 1 GP，您留在鐘面外毫髮無傷！點擊「<strong>下一回合</strong>」繼續。',
                 5: '<strong>✦ 恭喜進化為【時針】！</strong>您已湊齊「久遠一生」3 個不同時代！點擊「<strong>下一回合</strong>」體驗時針異能。',
@@ -1039,7 +1090,7 @@
                 11: '<strong>▸ 分針成功躍遷避險！</strong>分針消耗 2 MP 跳離了高危刻度 11！點擊「<strong>下一回合</strong>」進入最後第 12 回合。'
             };
             const msg = roundDoneHints[r] || `<strong>第 ${r} 回合結算完畢！</strong>請點擊「<strong>下一回合</strong>」繼續。`;
-            showTutorialPointer(nextBtn, msg, 'left', { showBounceArrow: true });
+            showInteractiveManualHint(nextBtn, msg, 'left', 'resolve', { showBounceArrow: true });
             return;
         }
 
@@ -1646,17 +1697,19 @@
         const gs = gameState || window.globalGameState;
         if (!gs) return;
 
-        // 若先前已關閉教學模式，點擊提示按鈕自動重啟
-        if (window.GAME_CONFIG) {
-            window.GAME_CONFIG.tutorialMode = true;
+        // 實戰教學中手動點「提示」僅單次開啟當前步驟說明，不重開一般教學指南自動彈窗
+        if (!gs.isInteractiveTutorial) {
+            if (window.GAME_CONFIG) {
+                window.GAME_CONFIG.tutorialMode = true;
+            }
+            if (typeof GAME_CONFIG !== 'undefined') {
+                GAME_CONFIG.tutorialMode = true;
+            }
+            const toggleEl = document.getElementById('tutorial-toggle');
+            if (toggleEl) toggleEl.checked = true;
+            const introToggleEl = document.getElementById('intro-tutorial-chk');
+            if (introToggleEl) introToggleEl.checked = true;
         }
-        if (typeof GAME_CONFIG !== 'undefined') {
-            GAME_CONFIG.tutorialMode = true;
-        }
-        const toggleEl = document.getElementById('tutorial-toggle');
-        if (toggleEl) toggleEl.checked = true;
-        const introToggleEl = document.getElementById('intro-tutorial-chk');
-        if (introToggleEl) introToggleEl.checked = true;
 
         if (window.gameAudio && typeof window.gameAudio.playClick === 'function') {
             window.gameAudio.playClick();
@@ -1670,6 +1723,8 @@
         }
 
         updateTutorialPointers(gs, true);
+
+        if (gs.isInteractiveTutorial) return;
 
         const tooltip = document.getElementById('tutorial-pointer-tooltip');
         if (!tooltip || tooltip.classList.contains('hidden')) {
@@ -1761,6 +1816,8 @@
 
     // 首次觸發處決懲罰時以 Spotlight 聚光燈聚焦並給予 1 至 2 句行動指引
     function showPenaltySpotlight(targets, penaltyType, gameState) {
+        const activeGs = gameState || (typeof window !== 'undefined' ? window.globalGameState : null);
+        if (activeGs && activeGs.isInteractiveTutorial) return;
         if (!isTutorialModeEnabled() || shownSteps.has('step_penalty_spotlight')) return;
         shownSteps.add('step_penalty_spotlight');
         const penaltyMsg = (window.i18n ? window.i18n.t('tutorial.step_penalty_spotlight') : '<strong>處決受罰提醒：</strong>刻度最高或最接近時之惡者受罰！時魔直接扣 GP，時之惡與受詛者先扣護盾抵消。');

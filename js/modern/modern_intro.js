@@ -955,18 +955,23 @@
                 window.GAME_CONFIG.interactiveTutorial = true;
                 window.GAME_CONFIG.gameMode = '5P';
                 window.GAME_CONFIG.enableAbilities = true;
-                window.GAME_CONFIG.tutorialMode = true;
+                window.GAME_CONFIG.tutorialMode = false;
             }
-            const pickHiddenOption = (groupName, value) => {
-                const btn = document.querySelector(`[data-selection-group="${groupName}"] .selection-btn[data-value="${value}"]`);
-                if (btn) btn.click();
-            };
-            pickHiddenOption('start-game-mode', '5P');
-            pickHiddenOption('start-five-player-role', 'SM_1');
-            const modeConfirmBtn = document.getElementById('game-mode-confirm');
-            const roleConfirmBtn = document.getElementById('role-choice-confirm');
-            if (modeConfirmBtn) modeConfirmBtn.click();
-            if (roleConfirmBtn) roleConfirmBtn.click();
+            const tutToggle = document.getElementById('tutorial-toggle');
+            if (tutToggle) tutToggle.checked = false;
+            const introTutChk = document.getElementById('intro-tutorial-chk');
+            if (introTutChk) introTutChk.checked = false;
+            const navTutBtn = document.getElementById('nav-interactive-tutorial-btn');
+            if (navTutBtn) {
+                navTutBtn.click();
+            } else {
+                const tutModeBtn = document.querySelector('[data-selection-group="start-game-mode"] .selection-btn[data-value="TUTORIAL"]');
+                const modeConfirmBtn = document.getElementById('game-mode-confirm');
+                if (tutModeBtn && modeConfirmBtn) {
+                    tutModeBtn.click();
+                    modeConfirmBtn.click();
+                }
+            }
 
             if (window.gameAudio) {
                 if (typeof window.gameAudio.playConfirm === 'function') window.gameAudio.playConfirm();

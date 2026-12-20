@@ -817,12 +817,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     window.GAME_CONFIG = window.GAME_CONFIG || {};
                     window.GAME_CONFIG.interactiveTutorial = true;
                     if (typeof GAME_CONFIG !== 'undefined') GAME_CONFIG.interactiveTutorial = true;
+                    if (tutorialToggleEl) tutorialToggleEl.checked = false;
                     applyStartConfig({
                         selectedMode: '5P',
                         selectedThreePRole: '時針',
                         cfgEnableAbilities: true,
                         cfgTestMode: false,
-                        cfgTutorialMode: true
+                        cfgTutorialMode: false
                     });
                     if (gameModeOverlay) closeModal(gameModeOverlay);
                     startWithRole('SM_1');
@@ -869,12 +870,14 @@ document.addEventListener('DOMContentLoaded', () => {
             window.GAME_CONFIG = window.GAME_CONFIG || {};
             window.GAME_CONFIG.interactiveTutorial = true;
             if (typeof GAME_CONFIG !== 'undefined') GAME_CONFIG.interactiveTutorial = true;
+            const tutorialToggleEl = document.getElementById('tutorial-toggle');
+            if (tutorialToggleEl) tutorialToggleEl.checked = false;
             applyStartConfig({
                 selectedMode: '5P',
                 selectedThreePRole: '時針',
                 cfgEnableAbilities: true,
                 cfgTestMode: false,
-                cfgTutorialMode: true
+                cfgTutorialMode: false
             });
             startWithRole('SM_1');
         });
