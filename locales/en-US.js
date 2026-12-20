@@ -318,6 +318,10 @@
                 focus_tied_lead: 'Tied for #1',
                 focus_behind: '-{gap} behind #1',
                 focus_devoured: 'Devoured',
+                focus_locked: 'Locked {count}/12',
+                focus_hunted: 'Hunted {hunted}/{total}',
+                focus_sin_devoured: 'Time Sin Devoured',
+                focus_sin_gp: 'Time Sin {gp} GP',
                 review: {
                     title: 'Round Review (Game {round})',
                     high_clock_penalty: 'High-position penalties {count} time(s){positions}',

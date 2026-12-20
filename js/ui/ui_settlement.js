@@ -811,9 +811,10 @@ function renderRoundReadyFocusHtml(gs, sorted, humanId, prevRankMap, esc) {
         ? window.i18n.getRoleName(rawRole)
         : rawRole;
     const isDevouredLoss = Boolean(human.isEjected && human.type !== '天使');
+    const rawRoundScore = typeof human.roundScore === 'number' ? human.roundScore : 0;
     const roundGainText = isDevouredLoss
         ? t('ui.round_ready.focus_devoured', null, '本局被吞噬')
-        : `+${typeof human.roundScore === 'number' ? human.roundScore : 0}`;
+        : (rawRoundScore >= 0 ? `+${rawRoundScore}` : `${rawRoundScore}`);
     const rankNum = (humanIdx >= 0 ? humanIdx : 0) + 1;
     let deltaHtml = '';
     if (prevRankMap && prevRankMap.has(human.id)) {
@@ -844,16 +845,23 @@ function renderRoundReadyFocusHtml(gs, sorted, humanId, prevRankMap, esc) {
                     });
                 }
             });
-            parts.push(`鎖卡 ${lockedCount}/12`);
+            parts.push(t('ui.round_ready.focus_locked', { count: lockedCount }, `鎖卡 ${lockedCount}/12`));
         }
         const sinPlayer = gs.players.find(p => p && p.type === '時之惡');
         const demons = gs.players.filter(p => p && p.type === '時魔');
         if (sinPlayer && gs.players.length === 5 && demons.length > 0) {
             const hunted = demons.filter(d => d.hasEverBeenEjected || d.isEjected).length;
-            parts.push(`狩獵 ${hunted}/${demons.length}`);
+            parts.push(t('ui.round_ready.focus_hunted', { hunted, total: demons.length }, `狩獵 ${hunted}/${demons.length}`));
         }
         if (sinPlayer) {
-            parts.push(sinPlayer.isEjected ? '時之惡 已吞噬' : `時之惡 ${sinPlayer.gearCards} GP`);
+            const sinSnap = sorted.find(p => p && p.id === sinPlayer.id);
+            const sinEjected = sinSnap ? Boolean(sinSnap.isEjected) : Boolean(sinPlayer.isEjected);
+            const sinGp = sinSnap && typeof sinSnap.roundScore === 'number'
+                ? sinSnap.roundScore
+                : (typeof sinPlayer.gearCards === 'number' ? sinPlayer.gearCards : 0);
+            parts.push(sinEjected
+                ? t('ui.round_ready.focus_sin_devoured', null, '時之惡 已吞噬')
+                : t('ui.round_ready.focus_sin_gp', { gp: sinGp }, `時之惡 ${sinGp} GP`));
         }
         thirdVal = parts[0] || '—';
         thirdSub = parts.slice(1).join(' · ');
@@ -1016,7 +1024,8 @@ window.showRoundReadyModal = function (titleText, subtitleText, callback, gameSt
                 const earnedGears = (typeof p.roundScore === 'number')
                     ? p.roundScore
                     : (p.type === '天使' ? Math.max(0, p.deductedGearCount || 0) : (p.isEjected ? 0 : p.gearCards));
-                const gearText = window.i18n ? window.i18n.t('ui.round_ready.pts_gear', { gear: earnedGears }) : `+${earnedGears} 齒`;
+                const rawGearText = window.i18n ? window.i18n.t('ui.round_ready.pts_gear', { gear: earnedGears }) : `+${earnedGears} 齒`;
+                const gearText = earnedGears < 0 ? rawGearText.replace('+-', '-') : rawGearText;
                 const ptsText = window.i18n ? window.i18n.t('ui.round_ready.pts_total', { pts: p.score }) : `${p.score} 分`;
 
                 html += `

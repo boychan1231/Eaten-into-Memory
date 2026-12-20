@@ -318,6 +318,10 @@
                 focus_tied_lead: '並列第 1 名',
                 focus_behind: '距第 1 名 -{gap} 分',
                 focus_devoured: '本局被吞噬',
+                focus_locked: '鎖卡 {count}/12',
+                focus_hunted: '狩獵 {hunted}/{total}',
+                focus_sin_devoured: '時之惡 已吞噬',
+                focus_sin_gp: '時之惡 {gp} GP',
                 review: {
                     title: '本局回顧（第 {round} 局）',
                     high_clock_penalty: '高刻度受罰 {count} 次{positions}',

@@ -241,6 +241,15 @@ function resolveHumanPlayedMinuteValue(gameState, humanId, humanPlayer) {
     if (gameState.angelRevealedBid && gameState.angelRevealedBid.playerId === humanId && typeof gameState.angelRevealedBid.value === 'number') {
         return gameState.angelRevealedBid.value;
     }
+    if (
+        gameState.lastPlayedCard &&
+        gameState.lastPlayedCard.playerId === humanId &&
+        typeof gameState.lastPlayedCard.value === 'number' &&
+        (gameState.lastPlayedCard.gameRound === undefined || gameState.lastPlayedCard.gameRound === gameState.gameRound) &&
+        (gameState.lastPlayedCard.roundMarker === undefined || gameState.lastPlayedCard.roundMarker === gameState.roundMarker)
+    ) {
+        return gameState.lastPlayedCard.value;
+    }
     if (humanPlayer && humanPlayer.lastPlayedMinuteCard && typeof humanPlayer.lastPlayedMinuteCard.value === 'number') {
         return humanPlayer.lastPlayedMinuteCard.value;
     }
@@ -395,7 +404,7 @@ function renderPreBidAbilityStrip(gameState, humanPlayer, derived) {
 
     const isHourLike = (
         humanPlayer.roleCard === '時針' ||
-        (humanPlayer.type === '天使' && humanPlayer.angelAwakenedRole === '時針')
+        (humanPlayer.type === '天使' && humanPlayer.angelAwakening === '時針')
     );
     if (
         isHourLike &&
@@ -405,10 +414,13 @@ function renderPreBidAbilityStrip(gameState, humanPlayer, derived) {
         typeof document.createElement === 'function'
     ) {
         const topCard = gameState.hourDeck[gameState.hourDeck.length - 1];
-        if (topCard) {
+        if (topCard && typeof topCard.number === 'number') {
             const chip = document.createElement('span');
             chip.className = 'prebid-peek-chip' + (topCard.isPrecious ? ' is-precious' : '');
-            const ageText = topCard.ageGroup || '';
+            const rawAge = topCard.ageGroup || '';
+            const ageText = (typeof window !== 'undefined' && window.i18n && typeof window.i18n.getAgeGroupName === 'function' && rawAge)
+                ? window.i18n.getAgeGroupName(rawAge)
+                : rawAge;
             const star = topCard.isPrecious ? ' ★' : '';
             chip.textContent = getHandCompactText(
                 'ui.intel_hub.top_card_peek',

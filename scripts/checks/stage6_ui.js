@@ -2981,6 +2981,95 @@ export function stage6UiModulesSmokeTest() {
         const emoteTag = idxHtml.match(/<details\s+[^>]*class=["'][^"']*online-emote-drawer[^"']*["'][^>]*>/i);
         assert(emoteTag && !/\bopen\b/i.test(emoteTag[0]), '[情境 20] index.html 的房間快捷表情抽屜應預設摺疊');
         assert(!idxHtml.includes('style="margin-top:8px;">純競標模式'), '[情境 20] index.html 應移除純競標模式標題的行內 margin-top');
+
+        // 20) 審查修補回歸：時針覺醒天使頂牌預知、線上佔位頂牌守衛、lastPlayedCard 後備與結算焦點卡 i18n／快照／負數格式
+        const prevP2I18n = p2Win.i18n;
+        const prevLang = ctx.window.i18n.getLanguage ? ctx.window.i18n.getLanguage() : 'zh-TW';
+        try {
+            p2Win.i18n = ctx.window.i18n;
+            ctx.window.i18n.setLanguage('en-US');
+
+            // 20-a) 時針覺醒天使（angelAwakening === '時針'）在英文語系下應渲染翻譯後的頂牌預知 chip
+            const angelHourHuman = { id: 'ANGEL', type: '天使', roleCard: '天使', angelAwakening: '時針', isEjected: false, mana: 3, score: 2 };
+            const angelHourGs = {
+                gameMode: '5P_ANGEL',
+                enableAbilities: true,
+                abilityMarker: false,
+                waitingAngelHumanBidFirst: true,
+                currentRoundAIChoices: [],
+                hourDeck: [{ number: 3, ageGroup: '幼年', isPrecious: false }],
+                players: [angelHourHuman]
+            };
+            p2Win.renderPreBidAbilityStrip(angelHourGs, angelHourHuman, p2Win.deriveUiStage(angelHourGs, { humanId: 'ANGEL' }));
+            assert(stripChildren.length >= 1, '[情境 20] 時針覺醒天使應渲染頂牌預知 chip');
+            assert(stripChildren[0].textContent.includes('3'), '[情境 20] 時針覺醒天使頂牌 chip 應顯示牌號 3');
+            assert(!stripChildren[0].textContent.includes('幼年'), '[情境 20] 英文語系頂牌 chip 不得殘留原始中文「幼年」');
+
+            // 20-b) 線上未揭露佔位頂牌 { hidden: true }（無數值 number）不得渲染 undefined chip
+            const hiddenTopGs = { ...angelHourGs, isOnlineMatch: true, hourDeck: [{ hidden: true }] };
+            p2Win.renderPreBidAbilityStrip(hiddenTopGs, angelHourHuman, p2Win.deriveUiStage(hiddenTopGs, { humanId: 'ANGEL' }));
+            const hasUndefinedChip = stripChildren.some(ch => ch && ch.className && ch.className.includes('prebid-peek-chip'));
+            assert.equal(hasUndefinedChip, false, '[情境 20] 線上佔位頂牌 { hidden: true } 不得渲染頂牌預知 chip');
+
+            // 20-c) renderHandCompactBar 於 currentMinuteChoices=null 時應能由 gameState.lastPlayedCard 顯示已出點數
+            const playedMock = { textContent: '' };
+            const remMock = { textContent: '' };
+            const peekMock = { textContent: '', disabled: false, setAttribute: noop };
+            const origP2GetId = p2Doc.getElementById;
+            p2Doc.getElementById = (id) => {
+                if (id === 'hand-compact-played') return playedMock;
+                if (id === 'hand-compact-remaining') return remMock;
+                if (id === 'btn-hand-peek-toggle') return peekMock;
+                return origP2GetId(id);
+            };
+            try {
+                p2Win.renderHandCompactBar(
+                    {
+                        gameMode: '5P',
+                        gameRound: 2,
+                        roundMarker: 4,
+                        currentMinuteChoices: null,
+                        lastPlayedCard: { playerId: 'ANGEL', value: 44, gameRound: 2, roundMarker: 4 },
+                        players: [{ id: 'ANGEL', type: '天使', hand: [{ value: 12 }] }]
+                    },
+                    { handMode: 'compact' },
+                    { humanId: 'ANGEL' }
+                );
+                assert(playedMock.textContent.includes('44'), '[情境 20] currentMinuteChoices=null 時應能從 lastPlayedCard 回顯已出 44');
+            } finally {
+                p2Doc.getElementById = origP2GetId;
+            }
+
+            // 20-d) 英文語系下 5P 結算第 3 張焦點卡不得殘留中文，且時之惡 GP 應優先讀取 lastRoundSummary 快照而非重置後 gearCards
+            rrWin.i18n.setLanguage('en-US');
+            rrWin.showRoundReadyModal('Game 2 Complete', 'Ready for Game 3', null, {
+                gameMode: '5P',
+                gameRound: 2,
+                players: [
+                    { id: 'SM_1', name: 'Me', type: '時魔', roleCard: '時魔幼體 1', score: 8, gearCards: 5, isEjected: false },
+                    { id: 'SM_2', name: 'Ally', type: '時魔', roleCard: '時魔幼體 2', score: 5, gearCards: 5, hasEverBeenEjected: true },
+                    { id: 'SM_3', name: 'Demon3', type: '時魔', roleCard: '時魔幼體 3', score: 4, gearCards: 5, isEjected: false },
+                    { id: 'sin', name: 'Sin', type: '時之惡', roleCard: '時之惡', score: 6, gearCards: 5, isEjected: false },
+                    { id: 'SCZ', name: 'Cursed', type: '受詛者', roleCard: '受詛者', score: 7, gearCards: 5, isEjected: false }
+                ],
+                lastRoundSummary: [
+                    { id: 'SM_1', name: 'Me', type: '時魔', roleCard: '時魔幼體 1', wasEjected: false, roundScore: -2, totalScore: 8 },
+                    { id: 'SCZ', name: 'Cursed', type: '受詛者', roleCard: '受詛者', wasEjected: false, roundScore: 2, totalScore: 7 },
+                    { id: 'sin', name: 'Sin', type: '時之惡', roleCard: '時之惡', wasEjected: false, roundScore: 3, totalScore: 6 },
+                    { id: 'SM_2', name: 'Ally', type: '時魔', roleCard: '時魔幼體 2', wasEjected: true, roundScore: 0, totalScore: 5 },
+                    { id: 'SM_3', name: 'Demon3', type: '時魔', roleCard: '時魔幼體 3', wasEjected: false, roundScore: 1, totalScore: 4 }
+                ],
+                clockFace: [{ position: 1, cards: [{ isPrecious: true, isLocked: true }, { isPrecious: true, isLocked: true }] }]
+            });
+            assert(rrScoreEl.innerHTML.includes('Locked 2/12'), '[情境 20] 英文語系結算焦點卡應顯示 Locked 2/12');
+            assert(rrScoreEl.innerHTML.includes('Hunted 1/3'), '[情境 20] 英文語系結算焦點卡應顯示 Hunted 1/3');
+            assert(rrScoreEl.innerHTML.includes('Time Sin 3 GP'), '[情境 20] 結算焦點卡應優先讀 lastRoundSummary 快照 3 GP 而非重置後 5 GP');
+            assert(!rrScoreEl.innerHTML.includes('鎖卡') && !rrScoreEl.innerHTML.includes('狩獵') && !rrScoreEl.innerHTML.includes('時之惡'), '[情境 20] 英文語系結算焦點卡不得殘留硬編碼中文');
+            assert(rrScoreEl.innerHTML.includes('>-2<') && !rrScoreEl.innerHTML.includes('+-2'), '[情境 20] 負數局分應顯示 -2 而非 +-2');
+        } finally {
+            p2Win.i18n = prevP2I18n;
+            ctx.window.i18n.setLanguage(prevLang);
+        }
     }
 
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;

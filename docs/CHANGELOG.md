@@ -65,6 +65,11 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-20
+- **`fix(ui,locales): 修補時針覺醒天使頂牌預知、線上佔位卡守衛、已出牌後備與結算焦點卡雙語／快照口徑`**
+  - **問題原因**：(1) `ui_stage.js` `renderPreBidAbilityStrip()` 誤讀未定義欄位 `humanPlayer.angelAwakenedRole`（全專案統一為 `angelAwakening`），導致時針覺醒天使漏顯頂牌預知 chip；(2) 頂牌預知直接顯示原始中文 `topCard.ageGroup` 且未檢查 `typeof topCard.number === 'number'`，線上 `{ hidden: true }` 佔位卡會渲染異常；(3) `resolveHumanPlayedMinuteValue()` 未涵蓋核心層實際寫入的 `gameState.lastPlayedCard`；(4) `ui_settlement.js` `renderRoundReadyFocusHtml()` 硬編碼繁中「鎖卡／狩獵／時之惡」字串、直接讀下一局已重置的 `sinPlayer.gearCards` 且負數局分會印出 `+-`。
+  - **修改目標**：修正 `angelAwakening` 欄位名、補齊線上佔位頂牌數值守衛與時代翻譯、`resolveHumanPlayedMinuteValue()` 補上同局同回合 `lastPlayedCard` 後備，並新增 4 組雙語鍵值統一結算第 3 張焦點卡與快照口徑／負數格式。
+  - **改動檔案**：`js/ui/ui_stage.js`、`js/ui/ui_settlement.js`、`locales/zh-TW.js`、`locales/en-US.js`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：結算彈窗所有欄位皆須優先讀取 `lastRoundSummary` 快照（避免讀到 `endGameRound()` 重置後的下一局起手資源）；凡顯示小時牌庫頂牌前必檢查 `typeof topCard.number === 'number'` 防範線上遮罩佔位物件。
 - **`feat(ui,css,locales): Phase 3 局末結算三焦點總覽與線上大廳三區工作流`**
   - **問題原因**：局末結算彈窗直接呈現 5 欄明細表與長段回顧，缺少玩家自身「本局得分／累計排名升降／特殊勝利進度」一眼總覽；線上大廳將一般玩家不須修改的伺服器網址欄置頂，導致手機直屏將快速配對與公開房推到捲動區下方，且房間內快捷表情列夾在成員與開局鈕之間分散焦點。
   - **修改目標**：完成審訂版 UI 注意力計劃書 **Phase 3**：(1) 於 `showRoundReadyModal()` 表格上方新增 `.round-ready-focus-grid` 三焦點總覽卡（本局得分、累計排名與升降、特殊勝利進度／與領先者分差），保留既有排名表與 `renderPostGameReviewHtml` 回顧三數字定義不更動；(2) 雙入口（`index.html`／`classic.html`）線上大廳重組為三區清晰動線（快速開始主 CTA、公開等待房間列表、指定房號建房／加入），保留全部既有 `id` 與伺服器協定；(3) 將 `#online-server-url` 與 `#online-lobby-emote-bar` 分別收進預設摺疊的 `details.online-advanced-drawer`／`details.online-emote-drawer`，並移除 `index.html` 純競標模式標題行內 `style="margin-top:8px;"`。
