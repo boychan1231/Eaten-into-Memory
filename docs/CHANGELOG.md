@@ -67,6 +67,12 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-22
+- **`test(verify): 修復關卡 6 情境 16 推遲選卡斷言並補齊 PixiJS 銷毀安全與開發選單條件語法檢查`**
+  - **問題原因**：提交 `4cfb33b` 為修復 PixiJS `pointerup` 事件棧內同步銷毀節點崩潰，將 `modern_board.js` 小時格與中央小時卡選卡改為 `setTimeout(..., 0)` 非同步執行，但未同步調整 `stage6_ui.js` 情境 16，導致同步斷言 `0 !== 1` 失敗並中斷關卡 6 後續情境 17–21；另新增的暫時開發啟動選單 `js/ui/dev_mode_picker.js` 尚未納入關卡 1 條件語法檢查。
+  - **修改目標**：(1) 強化 `stage6_ui.js` 情境 16 的 `MockPixiContainer` 以模擬 PixiJS v7 `destroyed`/`transform=null` 與 `removeAllListeners()` 行為，注入可控佇列式 `setTimeout`／`clearTimeout` 驗證選卡確已推遲出事件棧且單擊僅觸發一次；(2) 補齊 `safeDestroyNode()`、`onTick()` 清理已銷毀節點與 `shakeToken()` 防回歸斷言；(3) 將 `js/ui/dev_mode_picker.js` 加入 `stage1_syntax.js` 的 `optionalSplitFiles`，兼顧現行語法檢查與未來刪檔免改腳本。
+  - **改動檔案**：`scripts/checks/stage6_ui.js`、`scripts/checks/stage1_syntax.js`、`docs/CHANGELOG.md`。
+
 ### 2026-12-20
 - **`feat(dev,tutorial): 新增暫時開發模式啟動選單並抑制實戰教學主動彈出教學指南視窗`**
   - **問題原因**：開發階段每次開啟遊戲需經過開場動畫與手動切換設定才能分別測試「教學指南」、「實戰教學」與「一般遊戲」；且 `[實戰教學]` 模式原先會每步主動彈出 `#tutorial-pointer-tooltip`（教學指南視窗）並將 `tutorialMode` 設為 `true`，導致實戰教學與教學指南視窗混疊。

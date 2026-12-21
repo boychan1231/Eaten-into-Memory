@@ -1480,13 +1480,20 @@ export function stage6UiModulesSmokeTest() {
                     this.scale = { x: 1, y: 1, set(v) { this.x = v; this.y = v; } };
                     this.alpha = 1;
                     this.worldTransform = { apply: (pt) => pt };
+                    this.destroyed = false;
+                    this.transform = {};
                     this._listeners = {};
                 }
                 addChild(...items) { this.children.push(...items); }
                 on(ev, fn) { (this._listeners[ev] = this._listeners[ev] || []).push(fn); }
                 emit(ev, payload) { (this._listeners[ev] || []).forEach(fn => fn(payload)); }
+                removeAllListeners() { this._listeners = {}; }
                 toGlobal(pt) { return { x: pt.x, y: pt.y }; }
-                destroy() { this.children = []; }
+                destroy() {
+                    this.destroyed = true;
+                    this.transform = null;
+                    this.children = [];
+                }
             }
             class MockPixiText extends MockPixiContainer {
                 constructor(str, style) {
@@ -1579,13 +1586,30 @@ export function stage6UiModulesSmokeTest() {
                 handleHumanHourCardChoice: () => { hourPickCallCount++; }
             };
             mbWin.window = mbWin;
+            const mbTimers = [];
+            let mbTimerSeq = 1;
+            const mockSetTimeout = (fn) => {
+                const id = mbTimerSeq++;
+                mbTimers.push({ id, fn });
+                return id;
+            };
+            const mockClearTimeout = (id) => {
+                const idx = mbTimers.findIndex(t => t.id === id);
+                if (idx >= 0) mbTimers.splice(idx, 1);
+            };
+            const flushMbTimers = () => {
+                while (mbTimers.length > 0) {
+                    const timer = mbTimers.shift();
+                    timer.fn();
+                }
+            };
             const mbCtx = {
                 window: mbWin,
                 document: mbDoc,
                 PIXI: mbWin.PIXI,
                 localStorage: mbWin.localStorage,
                 navigator: { maxTouchPoints: 0 },
-                console, setTimeout, clearTimeout,
+                console, setTimeout: mockSetTimeout, clearTimeout: mockClearTimeout,
                 getEffectiveHumanPlayerId: mbWin.getEffectiveHumanPlayerId,
                 handleHumanHourCardChoice: mbWin.handleHumanHourCardChoice
             };
@@ -1635,6 +1659,8 @@ export function stage6UiModulesSmokeTest() {
             spot3Node.emit('pointerup', { global: { x: 20, y: 20 }, pointerId: 1 });
             spot3Node.emit('pointertap', {});
             spot3Node.emit('click', {});
+            assert.equal(hourPickCallCount, 0, '[情境 16] 小時格選卡應推遲出 PixiJS pointerup 事件棧後執行');
+            flushMbTimers();
             assert.equal(hourPickCallCount, 1, '[情境 16] 單擊鐘面小時格應僅觸發一次選卡');
 
             mbWin.Board._lastHourPickTs = 0;
@@ -1644,10 +1670,32 @@ export function stage6UiModulesSmokeTest() {
             assert.equal(typeof centerCardBorder, 'number', '[情境 16] 中央小時卡外框應有定義 PAL 色彩數值而非 undefined');
             centerCard.emit('pointerdown', { global: { x: 30, y: 30 }, pointerId: 2 });
             centerCard.emit('pointerup', { global: { x: 30, y: 30 }, pointerId: 2 });
+            assert.equal(hourPickCallCount, 1, '[情境 16] 中央小時卡選卡應推遲出 PixiJS pointerup 事件棧後執行');
+            flushMbTimers();
             assert.equal(hourPickCallCount, 2, '[情境 16] 單擊中央小時卡應僅觸發一次選卡');
 
             const spotRect = mbWin.Board.getSpotScreenRect(3);
             assert(spotRect && spotRect.width > 72, '[情境 16] getSpotScreenRect 應依 stage.scale.x 正確縮放');
+
+            // 驗證 4cfb33b PixiJS 銷毀節點安全防護（safeDestroyNode、onTick 清理、shakeToken 守衛）
+            mbWin.Board.safeDestroyNode(spot3Node);
+            assert.equal(spot3Node.destroyed, true, '[情境 16] safeDestroyNode 應將節點標記為 destroyed');
+            assert.equal(spot3Node.transform, null, '[情境 16] safeDestroyNode 銷毀後應將 transform 設為 null');
+
+            const deadContainer = new MockPixiContainer();
+            deadContainer.destroy();
+            mbWin.Board.gears = [];
+            mbWin.Board.dusts = [];
+            mbWin.Board.pulses = [];
+            mbWin.Board.sinPairs = [];
+            mbWin.Board.lineG = null;
+            mbWin.Board.tokens = new Map([['DEAD_T', { c: deadContainer }]]);
+            mbWin.Board.onTick(1);
+            assert.equal(mbWin.Board.tokens.has('DEAD_T'), false, '[情境 16] onTick 應安全略過並清理已銷毀棋子節點');
+            mbWin.Board.shakeToken('DEAD_T');
+            mbWin.Board.tokens.set('DEAD_T2', { c: deadContainer });
+            mbWin.Board.shakeToken('DEAD_T2');
+            mbWin.Board.tokens.delete('DEAD_T2');
 
             // 測試抽屜預設尺寸 L 按鈕在 600px 矮視窗會進行夾限並加上 has-custom-size
             mbWin.document.addEventListener = () => {};

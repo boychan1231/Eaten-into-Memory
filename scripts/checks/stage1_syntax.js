@@ -45,7 +45,8 @@ export function stage1SyntaxCheck() {
     ];
 
     const optionalSplitFiles = [
-        'js/core/game_resolution.js'
+        'js/core/game_resolution.js',
+        'js/ui/dev_mode_picker.js'
     ];
 
     const targets = coreFiles.concat(optionalSplitFiles.filter(fileExists));
