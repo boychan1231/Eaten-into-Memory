@@ -1733,8 +1733,8 @@ function endGameRound(gameState) {
                 // 此時畫面才會瞬間刷新成下一局的狀態，手牌直接動態發牌飛入！
                 gameState.needsHandDealAnimation = true;
                 if (typeof updateUI === 'function') updateUI(gameState);
-                if (typeof window !== 'undefined' && window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.scheduleOpeningStart === 'function') {
-                    window.AutoNextRoundTimer.scheduleOpeningStart(gameState, { source: 'round_ready', delayMs: 350 });
+                if (typeof window !== 'undefined' && window.GameOpeningCoordinator && typeof window.GameOpeningCoordinator.notify === 'function') {
+                    window.GameOpeningCoordinator.notify('round_ready_confirmed', gameState);
                 }
             },
             gameState

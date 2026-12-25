@@ -1050,10 +1050,9 @@
                     window.TutorialModeManager.updateTutorialPointers(window.globalGameState);
                 }
 
-                // 若剛完成開場進入遊戲且未切換到非遊戲分頁，由此通知統一開局排程進入 R1
-                const isAway = (typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame());
-                if (window.globalGameState && !isAway && window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.scheduleOpeningStart === 'function') {
-                    window.AutoNextRoundTimer.scheduleOpeningStart(window.globalGameState, { source: 'intro_done', delayMs: 450 });
+                // 進場動畫完全結束後，通知單一開局協調器開場已退場
+                if (window.GameOpeningCoordinator && typeof window.GameOpeningCoordinator.notify === 'function') {
+                    window.GameOpeningCoordinator.notify('intro_closed', window.globalGameState);
                 }
             }, 680);
         },

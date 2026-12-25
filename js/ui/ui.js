@@ -731,19 +731,9 @@ document.addEventListener('DOMContentLoaded', () => {
         updateUI(globalGameState);
         bindNextStepButton();
 
-        // 單一開局排程入口：若無進行中的開場動畫，立即交由 AutoNextRoundTimer 排程進入 R1；
-        // 若開場動畫仍在顯示中，則統一交由 ModernIntro.closeIntroOverlay() 於淡出後觸發
-        const introOverlayEl = document.getElementById('modern-intro-overlay');
-        const introStillVisible = Boolean(
-            (window.ModernIntro && window.ModernIntro.state !== 'DONE') ||
-            (introOverlayEl && (
-                typeof window.getComputedStyle === 'function'
-                    ? window.getComputedStyle(introOverlayEl).display !== 'none'
-                    : (introOverlayEl.style ? introOverlayEl.style.display !== 'none' : false)
-            ))
-        );
-        if (!introStillVisible && window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.scheduleOpeningStart === 'function') {
-            window.AutoNextRoundTimer.scheduleOpeningStart(globalGameState, { source: 'init', delayMs: 350 });
+        // 僅通知單一開局協調器初始化完成，是否立即排程 R1 或等待開場退場由 coordinator 統一決策
+        if (window.GameOpeningCoordinator && typeof window.GameOpeningCoordinator.notify === 'function') {
+            window.GameOpeningCoordinator.notify('initialized', globalGameState);
         }
     };
 

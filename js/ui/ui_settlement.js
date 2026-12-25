@@ -492,6 +492,9 @@ window.AutoNextRoundTimer = {
     timerId: null,
     uiRefreshTimerId: null,
     openingTimerId: null,
+    openingDeadlineAt: null,
+    openingRemainingMs: 0,
+    isOpeningPending: false,
     cancelEffectWait: null,
     deadlineAt: null,
     remainingMs: 0,
@@ -707,6 +710,48 @@ window.AutoNextRoundTimer = {
         this._beginCountdown(gameState, gen);
     },
 
+    _armOpeningTimer(gameState, gen, waitMs) {
+        if (this.openingTimerId !== null) {
+            clearTimeout(this.openingTimerId);
+            this.openingTimerId = null;
+        }
+        const safeWaitMs = Math.max(50, Math.round(waitMs));
+        this.isOpeningPending = true;
+        this.isPaused = false;
+        this.openingRemainingMs = safeWaitMs;
+        this.openingDeadlineAt = Date.now() + safeWaitMs;
+
+        this.openingTimerId = setTimeout(() => {
+            this.openingTimerId = null;
+            this.openingDeadlineAt = null;
+            if (gen !== this.generationId) return;
+            const currentGs = (typeof window !== 'undefined' && window.globalGameState) ? window.globalGameState : gameState;
+            if (!currentGs || currentGs.isOnlineMatch || currentGs.gameEnded) {
+                this.stop();
+                return;
+            }
+            if (currentGs.phase !== 'idle' || currentGs.roundMarker !== 1 || currentGs.gameRound !== this.targetGameRound) {
+                this.stop();
+                return;
+            }
+            if (this.hasPendingTurnAction(currentGs)) {
+                this.stop();
+                return;
+            }
+            if (this.shouldPauseForContext(currentGs)) {
+                this.isPaused = true;
+                this.openingRemainingMs = 150;
+                return;
+            }
+
+            this.stop();
+            if (typeof window !== 'undefined' && typeof window.startRound === 'function') {
+                window.startRound(currentGs);
+                if (typeof updateUI === 'function') updateUI(currentGs);
+            }
+        }, safeWaitMs);
+    },
+
     scheduleOpeningStart(gameState, options = {}) {
         const opts = (options && typeof options === 'object') ? options : {};
         const delayMs = (typeof opts.delayMs === 'number' && opts.delayMs >= 0) ? Math.round(opts.delayMs) : 350;
@@ -746,28 +791,30 @@ window.AutoNextRoundTimer = {
         this.targetGameRound = gameState.gameRound;
         this.pausedGameState = gameState;
 
-        this.openingTimerId = setTimeout(() => {
-            this.openingTimerId = null;
-            if (gen !== this.generationId) return;
-            const currentGs = (typeof window !== 'undefined' && window.globalGameState) ? window.globalGameState : gameState;
-            if (!currentGs || currentGs.isOnlineMatch || currentGs.gameEnded) return;
-            if (currentGs.phase !== 'idle' || currentGs.roundMarker !== 1) return;
-            if (currentGs.gameRound !== this.targetGameRound) return;
-            if (this.hasPendingTurnAction(currentGs)) return;
-            if (this.shouldPauseForContext(currentGs)) return;
+        const safeWaitMs = Math.max(50, delayMs);
+        if (this.shouldPauseForContext(gameState)) {
+            this.isOpeningPending = true;
+            this.isPaused = true;
+            this.openingRemainingMs = safeWaitMs;
+            this.openingDeadlineAt = null;
+            return;
+        }
 
-            this.stop();
-            if (typeof window !== 'undefined' && typeof window.startRound === 'function') {
-                window.startRound(currentGs);
-                if (typeof updateUI === 'function') updateUI(currentGs);
-            }
-        }, delayMs);
+        this._armOpeningTimer(gameState, gen, safeWaitMs);
     },
 
     pause() {
         if (this.openingTimerId !== null) {
+            if (typeof this.openingDeadlineAt === 'number') {
+                this.openingRemainingMs = Math.max(50, this.openingDeadlineAt - Date.now());
+            }
             clearTimeout(this.openingTimerId);
             this.openingTimerId = null;
+            this.openingDeadlineAt = null;
+            this.isOpeningPending = true;
+            this.isPaused = true;
+            this._resetButtonLabel();
+            return;
         }
         if (this.isCountdownActive && typeof this.deadlineAt === 'number') {
             this.remainingMs = Math.max(100, this.deadlineAt - Date.now());
@@ -797,6 +844,13 @@ window.AutoNextRoundTimer = {
         if (this.shouldPauseForContext(currentGs)) return;
 
         this.isPaused = false;
+        if (this.isOpeningPending) {
+            const waitMs = (typeof this.openingRemainingMs === 'number' && this.openingRemainingMs > 0)
+                ? this.openingRemainingMs
+                : 150;
+            this._armOpeningTimer(currentGs, this.generationId, waitMs);
+            return;
+        }
         if (this.isWaitingEffects) {
             return;
         }
@@ -812,7 +866,7 @@ window.AutoNextRoundTimer = {
             window.MajorEventBanner.isReading()
         );
         if (isReading) {
-            if (this.isCountdownActive || this.isWaitingEffects || this.openingTimerId !== null) {
+            if (this.isCountdownActive || this.isWaitingEffects || this.isOpeningPending || this.openingTimerId !== null) {
                 this.pause();
             }
         } else if (this.isPaused) {
@@ -831,6 +885,9 @@ window.AutoNextRoundTimer = {
             clearTimeout(this.openingTimerId);
             this.openingTimerId = null;
         }
+        this.openingDeadlineAt = null;
+        this.openingRemainingMs = 0;
+        this.isOpeningPending = false;
         this._clearCountdownTimers();
         this.isPaused = false;
         this.isWaitingEffects = false;
@@ -840,6 +897,71 @@ window.AutoNextRoundTimer = {
         this.remainingMs = 0;
         this.remainingSeconds = 0;
         this._resetButtonLabel();
+    }
+};
+
+// 單一開局排程協調責任點：其他啟動／動畫／結算入口僅送出事件通知，由此統一決策是否排程 R1
+window.GameOpeningCoordinator = {
+    pendingGameState: null,
+
+    _isIntroActive() {
+        const introOverlay = (typeof document !== 'undefined' && typeof document.getElementById === 'function')
+            ? document.getElementById('modern-intro-overlay')
+            : null;
+        return Boolean(
+            (typeof window !== 'undefined' && window.ModernIntro && window.ModernIntro.state !== 'DONE') ||
+            (introOverlay && (
+                typeof window !== 'undefined' && typeof window.getComputedStyle === 'function'
+                    ? window.getComputedStyle(introOverlay).display !== 'none'
+                    : (introOverlay.style ? introOverlay.style.display !== 'none' : false)
+            ))
+        );
+    },
+
+    notify(eventType, gameState) {
+        const gs = gameState || (typeof window !== 'undefined' ? window.globalGameState : null);
+        if (eventType === 'initialized') {
+            if (!gs) return false;
+            this.pendingGameState = gs;
+            if (this._isIntroActive()) {
+                return false;
+            }
+            this.pendingGameState = null;
+            if (window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.scheduleOpeningStart === 'function') {
+                window.AutoNextRoundTimer.scheduleOpeningStart(gs, { source: 'init', delayMs: 350 });
+                return true;
+            }
+            return false;
+        }
+
+        if (eventType === 'intro_closed') {
+            const targetGs = this.pendingGameState || gs;
+            this.pendingGameState = null;
+            if (!targetGs) return false;
+            const isAway = (typeof window !== 'undefined' && typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame());
+            if (isAway) return false;
+            if (window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.scheduleOpeningStart === 'function') {
+                window.AutoNextRoundTimer.scheduleOpeningStart(targetGs, { source: 'intro_done', delayMs: 450 });
+                return true;
+            }
+            return false;
+        }
+
+        if (eventType === 'round_ready_confirmed') {
+            this.pendingGameState = null;
+            if (!gs) return false;
+            if (window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.scheduleOpeningStart === 'function') {
+                window.AutoNextRoundTimer.scheduleOpeningStart(gs, { source: 'round_ready', delayMs: 350 });
+                return true;
+            }
+            return false;
+        }
+
+        return false;
+    },
+
+    reset() {
+        this.pendingGameState = null;
     }
 };
 

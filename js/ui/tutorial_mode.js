@@ -846,8 +846,8 @@
                 if (typeof window.initializeGame === 'function') {
                     window.globalGameState = window.initializeGame('5P');
                     if (typeof window.updateUI === 'function') window.updateUI(window.globalGameState);
-                    if (window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.scheduleOpeningStart === 'function') {
-                        window.AutoNextRoundTimer.scheduleOpeningStart(window.globalGameState, { source: 'init', delayMs: 350 });
+                    if (window.GameOpeningCoordinator && typeof window.GameOpeningCoordinator.notify === 'function') {
+                        window.GameOpeningCoordinator.notify('initialized', window.globalGameState);
                     }
                 } else {
                     window.location.reload();

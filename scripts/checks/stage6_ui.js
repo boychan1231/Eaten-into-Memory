@@ -3411,6 +3411,18 @@ export function stage6UiModulesSmokeTest() {
         assert(wdResult && wdResult.timedOut === true, '[情境 22c] Watchdog 到 4000ms 應安全解除等待並回報 timedOut:true');
         assert.equal(eq.activeVisualEffects.size, 0, '[情境 22c] Watchdog 逾時後應清除殘留視覺鎖');
 
+        // 視覺兜底計時器隨 pause() 凍結，resume() 依剩餘毫秒釋放
+        eq.beginVisualEffect(600);
+        advanceFakeClock(200);
+        eq.pause();
+        advanceFakeClock(5000);
+        assert.equal(eq.activeVisualEffects.size, 1, '[情境 22c] EffectQueue 暫停期間視覺兜底計時器不得提前釋放');
+        eq.resume();
+        advanceFakeClock(399);
+        assert.equal(eq.activeVisualEffects.size, 1, '[情境 22c] EffectQueue 恢復後 399ms 尚未滿剩餘 400ms 不應釋放');
+        advanceFakeClock(1);
+        assert.equal(eq.activeVisualEffects.size, 0, '[情境 22c] EffectQueue 恢復後滿剩餘 400ms 應安全釋放視覺鎖');
+
         // (d) AutoNextRoundTimer 毫秒級排程、暫停恢復、戰報閱讀暫停與單一開局入口
         let startedRounds = 0;
         let readingBanner = false;
@@ -3532,6 +3544,46 @@ export function stage6UiModulesSmokeTest() {
         timer.scheduleOpeningStart(openNormGs, { source: 'init', delayMs: 350 });
         advanceFakeClock(350);
         assert.equal(startedRounds, 1, '[情境 22d] 一般遊戲模式開局應於 350ms 自動進入 R1');
+
+        // 開局排程期間暫停／恢復（不得遺失開局排程）
+        startedRounds = 0;
+        const openPauseGs = makeTimerGs({ gameRound: 1, roundMarker: 1, isInteractiveTutorial: false });
+        timerWin.globalGameState = openPauseGs;
+        timer.scheduleOpeningStart(openPauseGs, { source: 'init', delayMs: 350 });
+        advanceFakeClock(150);
+        readingBanner = true;
+        timer.syncReadingPause();
+        advanceFakeClock(5000);
+        assert.equal(startedRounds, 0, '[情境 22d] 開局等待期間進入戰報閱讀應暫停進入 R1');
+        readingBanner = false;
+        timer.syncReadingPause();
+        advanceFakeClock(199);
+        assert.equal(startedRounds, 0, '[情境 22d] 開局恢復後 199ms 尚未滿剩餘 200ms 不應啟動 R1');
+        advanceFakeClock(1);
+        assert.equal(startedRounds, 1, '[情境 22d] 開局恢復後應於剩餘 200ms 精準啟動 R1');
+
+        // GameOpeningCoordinator 單一開局責任點驗證
+        startedRounds = 0;
+        timerWin.ModernIntro = { state: 'SWINGING' };
+        const coord = timerWin.GameOpeningCoordinator;
+        assert(coord && typeof coord.notify === 'function', '[情境 22d] 應匯出 GameOpeningCoordinator.notify');
+        const coordGs = makeTimerGs({ gameRound: 1, roundMarker: 1, isInteractiveTutorial: false });
+        timerWin.globalGameState = coordGs;
+        assert.equal(coord.notify('initialized', coordGs), false, '[情境 22d] 開場動畫進行中 notify(initialized) 不應立即排程');
+        advanceFakeClock(1000);
+        assert.equal(startedRounds, 0, '[情境 22d] 開場動畫未結束前不得偷跑 R1');
+        timerWin.ModernIntro.state = 'DONE';
+        assert.equal(coord.notify('intro_closed', coordGs), true, '[情境 22d] 開場動畫退場後 notify(intro_closed) 應由協調器統一排程');
+        advanceFakeClock(449);
+        assert.equal(startedRounds, 0, '[情境 22d] intro_closed 排程 449ms 不應提前觸發');
+        advanceFakeClock(1);
+        assert.equal(startedRounds, 1, '[情境 22d] intro_closed 應於 450ms 恰好啟動 R1 一次');
+
+        // 確認外部模組不得再繞過 GameOpeningCoordinator 直接呼叫 scheduleOpeningStart
+        for (const rel of ['js/core/game.js', 'js/ui/ui.js', 'js/modern/modern_intro.js', 'js/ui/dev_mode_picker.js', 'js/ui/tutorial_mode.js']) {
+            const src = readProjectFile(rel);
+            assert(!src.includes('scheduleOpeningStart('), `[情境 22d] ${rel} 不得直接呼叫 scheduleOpeningStart，應統一經由 GameOpeningCoordinator.notify`);
+        }
     }
 
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;

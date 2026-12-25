@@ -266,8 +266,8 @@
             if (typeof window.updateUI === 'function' && window.globalGameState) {
                 window.updateUI(window.globalGameState);
             }
-            if (window.globalGameState && window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.scheduleOpeningStart === 'function') {
-                window.AutoNextRoundTimer.scheduleOpeningStart(window.globalGameState, { source: 'init', delayMs: 350 });
+            if (window.GameOpeningCoordinator && typeof window.GameOpeningCoordinator.notify === 'function') {
+                window.GameOpeningCoordinator.notify('initialized', window.globalGameState);
             }
         }
 

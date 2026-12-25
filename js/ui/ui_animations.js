@@ -301,9 +301,28 @@ const EffectQueue = {
      * 註冊一項進行中的視覺動畫（GSAP / CSS / Pixi），回傳冪等 done() 函式
      * 讓 whenIdle() 同時等待「佇列工作」與「視覺動畫」皆真正結束
      */
+    _armVisualFallback(entry) {
+        if (!entry || entry.released || this.isPaused || entry.fallbackTimer !== null) return;
+        const ms = Math.max(50, Math.round(entry.remainingFallbackMs));
+        entry.remainingFallbackMs = ms;
+        entry.fallbackDeadlineAt = Date.now() + ms;
+        const tid = setTimeout(entry.done, ms);
+        entry.fallbackTimer = tid;
+        if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+            AnimationController.pendingTimers.add(tid);
+        }
+    },
+
     beginVisualEffect(maxDurationMs = 800) {
         const token = this._nextVisualToken++;
-        const entry = { fallbackTimer: null, released: false };
+        const safeMax = (typeof maxDurationMs === 'number' && maxDurationMs > 0) ? Math.round(maxDurationMs) : 800;
+        const entry = {
+            fallbackTimer: null,
+            remainingFallbackMs: safeMax,
+            fallbackDeadlineAt: null,
+            released: false,
+            done: null
+        };
         this.activeVisualEffects.set(token, entry);
 
         const done = () => {
@@ -316,16 +335,13 @@ const EffectQueue = {
                 }
                 entry.fallbackTimer = null;
             }
+            entry.fallbackDeadlineAt = null;
             this.activeVisualEffects.delete(token);
             this.notifyIdleIfReady();
         };
+        entry.done = done;
 
-        const safeMax = (typeof maxDurationMs === 'number' && maxDurationMs > 0) ? maxDurationMs : 800;
-        entry.fallbackTimer = setTimeout(done, safeMax);
-        if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
-            AnimationController.pendingTimers.add(entry.fallbackTimer);
-        }
-
+        this._armVisualFallback(entry);
         return done;
     },
 
@@ -341,6 +357,7 @@ const EffectQueue = {
                 }
                 entry.fallbackTimer = null;
             }
+            entry.fallbackDeadlineAt = null;
         });
     },
 
@@ -482,6 +499,19 @@ const EffectQueue = {
         this.isRunning = false;
 
         const now = Date.now();
+        this.activeVisualEffects.forEach(entry => {
+            if (entry.fallbackTimer !== null) {
+                clearTimeout(entry.fallbackTimer);
+                if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+                    AnimationController.pendingTimers.delete(entry.fallbackTimer);
+                }
+                entry.fallbackTimer = null;
+                if (typeof entry.fallbackDeadlineAt === 'number') {
+                    entry.remainingFallbackMs = Math.max(50, entry.fallbackDeadlineAt - now);
+                }
+                entry.fallbackDeadlineAt = null;
+            }
+        });
         this.idleWaiters.forEach(waiter => {
             if (waiter.watchdogTimer !== null) {
                 clearTimeout(waiter.watchdogTimer);
@@ -499,6 +529,11 @@ const EffectQueue = {
     resume() {
         if (!this.isPaused) return;
         this.isPaused = false;
+        this.activeVisualEffects.forEach(entry => {
+            if (!entry.released) {
+                this._armVisualFallback(entry);
+            }
+        });
         if (!this.isRunning && this.queue.length > 0) {
             this.processNext();
         }

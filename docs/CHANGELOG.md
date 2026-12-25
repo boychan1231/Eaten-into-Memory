@@ -68,6 +68,14 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-25
+- **`fix(flow,ui): 第一階段規格收斂修補——單一開局協調器 GameOpeningCoordinator、開局與視覺兜底暫停恢復及 file:// 雙入口實機驗證`**
+  - **問題原因**：複查第一階段提交 `8e49123` 與審訂文件後發現 3 項細節缺口：(1) 雖統一呼叫 `AutoNextRoundTimer.scheduleOpeningStart()`，但仍有 5 處直接傳參呼叫，未收斂為單一開局協調責任點；(2) `AutoNextRoundTimer.pause()` 清除 `openingTimerId` 時未保留 `isOpeningPending` 與剩餘毫秒，若玩家於開局 350ms 內開啟彈窗或懸停戰報欄，關閉後會遺失自動進入 R1；(3) `EffectQueue.beginVisualEffect()` 內部的兜底計時器未隨 `pause()` 凍結，暫停超過 600ms～1200ms 會提前釋放視覺鎖。此外尚缺 `file://` 雙入口真實瀏覽器執行期驗證。
+  - **修改目標**：(1) 新增唯一開局協調責任點 `window.GameOpeningCoordinator`，其餘 5 處（`ui.js`、`modern_intro.js`、`dev_mode_picker.js`、`tutorial_mode.js`、`game.js`）改為僅送出 `notify(...)` 事件通知；(2) `AutoNextRoundTimer` 補齊 `isOpeningPending`、`openingDeadlineAt`、`openingRemainingMs` 與 `_armOpeningTimer()` 支援開局暫停／恢復不遺失；(3) `EffectQueue` 的 `beginVisualEffect()` 兜底計時器納入 `pause()`／`resume()` 凍結與恢復剩餘毫秒；(4) 補齊 `stage6_ui.js` 情境 22 斷言並以無頭 Chrome CDP 實測 `file://` 雙入口。
+  - **改動檔案**：`js/ui/ui_settlement.js`、`js/ui/ui_animations.js`、`js/ui/ui.js`、`js/modern/modern_intro.js`、`js/ui/dev_mode_picker.js`、`js/ui/tutorial_mode.js`、`js/core/game.js`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 外部模組一律透過 `GameOpeningCoordinator.notify('initialized' | 'intro_closed' | 'round_ready_confirmed', gs)` 通知狀態完成，禁止直接呼叫 `AutoNextRoundTimer.scheduleOpeningStart()`（已由 `stage6_ui.js` 情境 22d 靜態斷言把關）。
+    2. 暫停保護須同時覆蓋「開局排程」、「EffectQueue 視覺兜底」、「EffectQueue Watchdog」與「回合末倒數」四種計時器，避免玩家開啟彈窗或閱讀戰報期間任何一層計時器偷跑或提早解除。
+  - **驗證結果**：`npm run verify` 全 12 道自動化驗證關卡通過（雙語 467 鍵 100% 對齊、0 禁用詞、情境 22c／22d 全過）；無頭 Chrome CDP 實測 4 項 `file://` 情境全數通過（`index.html` 一般模式自動進 R1、`index.html` 教學指南保留歡迎詞、`index.html` 開局開啟日誌暫停並於關閉後自動恢復進 R1、`classic.html` 一般模式自動進 R1 並成功出牌），0 `pageerror`／0 `console error`。
 - **`feat(flow,ui): 第一階段單機流程改良——分針略過分離、單一開局自動進 R1 與事件驅動毫秒級回合自動推進`**
   - **問題原因**：(1) `#next-step-btn` 在分針選擇階段兼任「略過能力」並同步呼叫 `startRound()`，混雜能力選擇與開始新回合兩個階段，可能跳過處決結算；(2) 開局與換局按「準備完成」後仍停在 `phase: 'idle'` 要求額外補按「下一回合」；(3) 回合末 `AutoNextRoundTimer` 固定 `setInterval(..., 1000)` 倒數 7 秒，未等待視覺動畫真正播畢、亦無法精準控制 2.0s / 2.5s 毫秒級停留；(4) 純競標提前結束局次由 `postMinute` 直接進 `endGameRound()`，若未在準備新局完成後歸回 `phase = 'idle'`，新增的 `startRound()` 階段防重入檢查會誤擋新局。
   - **修改目標**：依審訂後三階段計劃完成第一階段（不更動遊戲規則、角色能力與 AI 策略）：(1) 徹底分離分針略過與 `#next-step-btn`，分針等待期間禁用 `#next-step-btn` 並提示決定移動（由浮動列／異能面板的「略過」按鈕單獨處理）；(2) `startRound()` 補齊 `gameEnded` 與 `phase !== 'idle'` 防重入檢查、`endGameRound()` 新局初始化完畢後歸回 `phase = 'idle'`，並透過單一開局排程入口 `AutoNextRoundTimer.scheduleOpeningStart()` 在一般遊戲、互動實戰教學與所有換局「準備完成」後自動進 R1（保留教學指南模式第 1 局歡迎詞不搶跑，且不改動純核心 `initializeGame()`）；(3) 擴充 `EffectQueue` 新增 `beginVisualEffect()` 與 `whenIdle(..., { maxWaitMs: 4000 })` 同時追蹤佇列工作與浮字／受擊／火花視覺動畫完成並附逾時保護；(4) 重構 `AutoNextRoundTimer` 為 `generationId`＋毫秒級 `deadlineAt`/`setTimeout` 排程（`smooth` 預設一般回合 2.0s、含吞噬或進化／天使覺醒之重大事件 2.5s，`relaxed` 3.5s/5.0s，`manual` 不自動），並整合彈窗／分頁、戰報欄懸停聚焦（`MajorEventBanner.isReading()`）與教學指南（`TutorialModeManager.isBlockingAutoAdvance()`）暫停恢復保護。
