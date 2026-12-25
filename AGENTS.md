@@ -36,7 +36,7 @@
 | **鐘面與開場** | [`js/modern/modern_board.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/modern/modern_board.js), [`js/modern/modern_intro.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/modern/modern_intro.js) | PixiJS 鐘面刻度、角色棋子 Token、高危光圈、視窗縮放適配與動態開場。 |
 | **教學系統** | [`js/ui/tutorial_mode.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/tutorial_mode.js) | 新手教學聚光燈高亮、引導泡泡與步驟推進。 |
 | **雙語多國語系** | [`js/core/i18n.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/i18n.js), [`locales/zh-TW.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/locales/zh-TW.js), [`locales/en-US.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/locales/en-US.js) | 中英文 UI 文案、故事回憶、規則手冊文字字典。 |
-| **樣式與入口** | [`index.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/index.html), [`classic.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/classic.html), [`styles/style.css`](file:///home/antigravity/boychan1231/Eaten-into-Memory/styles/style.css), [`styles/modern.css`](file:///home/antigravity/boychan1231/Eaten-into-Memory/styles/modern.css) | DOM 結構、內嵌規則說明、星芒視覺與經典樣式表。 |
+| **樣式與入口** | [`index.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/index.html), [`styles/style.css`](file:///home/antigravity/boychan1231/Eaten-into-Memory/styles/style.css), [`styles/modern.css`](file:///home/antigravity/boychan1231/Eaten-into-Memory/styles/modern.css) | 唯一正式入口（現代 PixiJS 版）DOM 結構、內嵌規則說明、共用基礎樣式與星芒視覺樣式表；[`modern.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/modern.html) 僅作舊連結相容跳轉。 |
 | **文件與驗證** | [`docs/ARCHITECTURE.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/ARCHITECTURE.md), [`docs/GAMEPLAY.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/GAMEPLAY.md), [`docs/CHANGELOG.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/CHANGELOG.md), [`scripts/verify.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/verify.js), [`scripts/balance_report.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/balance_report.js) | 架構技術規格、玩法手冊、變更日誌與防踩雷決策清單、`npm run verify` 自動化驗證與 `npm run balance` 勝率模擬腳本。 |
 
 ---
@@ -67,8 +67,8 @@
    - 任何規則、異能或角色調整都必須提出明確的**設計理據**（玩法體驗、互動博弈、機制定位與決策深度），不得為了讓各角色勝率數字趨同而硬改規則。
 8. **零建置、雙擊即玩底線（三項必檢）**：
    - 嚴禁引入破壞「免建置、直接雙擊開啟即可遊玩」架構的硬依賴；任何新功能與改動在規劃與驗收前都必須確認三件事：
-     1. 以 `file://` 直接雙擊開啟是否仍能完整遊玩？
-     2. 經典版入口（[`classic.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/classic.html)）是否仍能正常載入與執行？
+     1. 以 `file://` 直接雙擊開啟 [`index.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/index.html) 是否仍能完整遊玩？
+     2. 舊連結相容跳轉頁（[`modern.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/modern.html)）是否仍能正確轉向 [`index.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/index.html)？
      3. 中英文語系字典（[`locales/zh-TW.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/locales/zh-TW.js)／[`locales/en-US.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/locales/en-US.js)）鍵值是否 100% 對齊？
 
 ---
@@ -90,9 +90,9 @@
 5. **同側堆疊資料欄高度上限必須動態扣減同側元件，拖曳記憶須隨視口自限**：
    - 凡於 `.hud-drawer-left`／`.hud-drawer-right` 新增、搬移或調整常駐元件，必須由實測扣減計算可用最大高度（[`syncDesktopDrawerMaxHeights`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/modern/modern_board.js)），不可寫死 `calc(100vh - 固定值)`。
    - 凡寫入 `localStorage` 的手動拖曳尺寸，於 `resize` 必須即時重夾限，縮入行動端／極矮模式必須自動清除自訂尺寸。
-6. **修改任何 UI 前，必須先核對近期變更紀錄與雙入口一致性**：
+6. **修改任何 UI 前，必須先核對近期變更紀錄與 `index.html` 單一正式入口一致性**：
    - 動工前必讀 [`docs/CHANGELOG.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/CHANGELOG.md) 防踩雷清單與近期紀錄，確認新改動不與先前需求互相抵銷。
-   - 凡調整共用彈窗或控制項結構，必須同步核對 [`index.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/index.html) 與 [`classic.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/classic.html)。
+   - [`index.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/index.html) 為唯一正式遊戲入口（`classic.html` 已退役）；不得誤刪仍被 `index.html` 引用的共用樣式（`styles/style*.css`）或共用 UI 模組，亦須保留 [`modern.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/modern.html) 舊連結轉向。
 7. **每次 UI 改動必須通過「5 組視口矩陣」與「3 類邊界」檢核**：
    - **5 組必檢視口**：寬桌機（`1920×1080`）、矮筆電（`1280×600`）、中寬視窗（`1024×680`）、手機直屏（`375×667`）、手機／極矮橫屏（`844×390`、`900×480`）。
    - **3 類必檢邊界**：(1) 標題、關閉鈕與主操作鈕全程可見可點不被遮擋；(2) `resize`／旋轉螢幕後展開中的抽屜、彈窗與拖曳尺寸皆自動收斂不卡死；(3) WebGL 畫布上方元素嚴守合成規範（如 `#tutorial-pointer-tooltip` 絕不加半透明、`backdrop-filter` 或 `transform` 動畫）。

@@ -20,7 +20,7 @@ async function main() {
         [2, '關卡 2/12｜雙語字典、標籤、Emoji 與規範檢查', stage2LocaleAndFormatCheck],
         [3, '關卡 3/12｜新手教學系統行為測試', stage3TutorialBehaviorTest],
         [4, '關卡 4/12｜多模式無頭對戰壓力測試 (56 場)', stage4HeadlessStressTest],
-        [5, '關卡 5/12｜雙入口 HTML Script 載入順序檢查', stage5HtmlLoadOrderCheck],
+        [5, '關卡 5/12｜單一入口 HTML Script 載入順序檢查', stage5HtmlLoadOrderCheck],
         [6, '關卡 6/12｜UI 拆分模組載入與符號完整性測試', stage6UiModulesSmokeTest],
         [7, '關卡 7/12｜多模式開局、卡牌與 AI 決策不變量測試', stage7GameplayInvariantTest],
         [8, '關卡 8/12｜勝利條件、終局結算與線上結果一致性測試', stage8VictoryAccountingTest],

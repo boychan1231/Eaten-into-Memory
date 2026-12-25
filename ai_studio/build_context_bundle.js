@@ -38,7 +38,6 @@ const CORE_FILES = [
     'modern_board.js',
     'modern_intro.js',
     'index.html',
-    'classic.html',
     'modern.css',
     'style.css',
     'locales/stories_data.js'

@@ -230,10 +230,10 @@ export function stage6UiModulesSmokeTest() {
     assert.equal(windowMock.applyHandFanLayout(hand12), false, '手機端應保持平列不啟用扇形');
     assert.equal(hand12.classList.contains('hand-fan-layout'), false);
 
-    // 4) 經典版 (無現代版 DOM 標識) 不應套用扇形
+    // 4) 缺少現代版 DOM 標識時不應套用扇形（防禦性守衛）
     hasModernOverlay = false;
     windowMock.innerWidth = 1280;
-    assert.equal(windowMock.applyHandFanLayout(hand12), false, '經典版不應套用扇形');
+    assert.equal(windowMock.applyHandFanLayout(hand12), false, '缺少現代版 DOM 標識時不應套用扇形');
     assert.equal(hand12.classList.contains('hand-fan-layout'), false);
 
     // 5) next-step-btn 提示與禁用狀態機回歸測試 (9 種狀態)
@@ -862,8 +862,8 @@ export function stage6UiModulesSmokeTest() {
 
         // 情境 13：無障礙彈窗 ARIA、焦點管理、Focus Trap、Esc 關閉與 Reduced Motion 回歸測試
         {
-            // 1) 靜態檢核雙入口 HTML 所有 .modal-overlay 均具 role="dialog"、aria-modal="true" 及 aria-labelledby/aria-label
-            for (const htmlFile of ['index.html', 'classic.html']) {
+            // 1) 靜態檢核單一正式入口 (index.html) 所有 .modal-overlay 均具 role="dialog"、aria-modal="true" 及 aria-labelledby/aria-label
+            for (const htmlFile of ['index.html']) {
                 const html = readProjectFile(htmlFile);
                 const modalTags = html.match(/<div\b[^>]*class="[^"]*\bmodal-overlay\b[^"]*"[^>]*>/g) || [];
                 assert(modalTags.length >= 10, `[情境 13] ${htmlFile} 應包含至少 10 個 .modal-overlay`);
@@ -1447,7 +1447,7 @@ export function stage6UiModulesSmokeTest() {
             assert(/baby was born/i.test(enChild[6]), '[情境 15] 英文 child #6 應對應嬰孩出生篇');
         }
 
-        // 情境 16：第四、五批改良回歸驗證（modern_board、ui_settings、ui_panel_score、天使文案、EffectQueue、戰報、棄牌 XSS 與 classic.html）
+        // 情境 16：第四、五批改良回歸驗證（modern_board、ui_settings、ui_panel_score、天使文案、EffectQueue、戰報、棄牌 XSS 與 index.html 必要元件）
         {
             // 1) modern_board.js：3P 受罰標示、記憶晶石／計數器非 NaN、外框調色盤、小時卡單擊防連發、預設尺寸夾限
             let hourPickCallCount = 0;
@@ -1893,10 +1893,10 @@ export function stage6UiModulesSmokeTest() {
                 documentMock.createElement = origCe16b;
             }
 
-            // 8) classic.html 雙入口元件補齊檢查
-            const classicHtml = readProjectFile('classic.html');
+            // 8) index.html 單一入口必要元件補齊檢查
+            const indexHtml16 = readProjectFile('index.html');
             ['sin-discard-overlay', 'one-sixty-status-pill', 'second-hand-swap-inline-btn', 'export-save-code-btn', 'import-save-code-btn'].forEach(reqId => {
-                assert(classicHtml.includes(`id="${reqId}"`), `[情境 16] classic.html 應包含 #${reqId}`);
+                assert(indexHtml16.includes(`id="${reqId}"`), `[情境 16] index.html 應包含 #${reqId}`);
             });
         }
 
@@ -2020,8 +2020,8 @@ export function stage6UiModulesSmokeTest() {
             closeListeners.click();
             assert.equal(closedModal, modalOverlayMock, '[情境 17] 點擊關閉鈕應關閉 #hour-deck-overlay');
 
-            // 5) index.html 與 classic.html 雙入口結構一致性檢查
-            for (const htmlFile of ['index.html', 'classic.html']) {
+            // 5) 單一入口 (index.html) 結構一致性檢查
+            for (const htmlFile of ['index.html']) {
                 const html = readProjectFile(htmlFile);
                 assert(html.includes('id="hour-deck-overlay"'), `[情境 17] ${htmlFile} 應包含 #hour-deck-overlay`);
                 assert(html.includes('id="hour-deck-close-btn"'), `[情境 17] ${htmlFile} 應包含 #hour-deck-close-btn`);
@@ -2499,8 +2499,8 @@ export function stage6UiModulesSmokeTest() {
             assert.equal(aNodes['angel-open-bid-hand-badge'].textContent, '', '[情境 19] 暗標時手牌區不得含任何數值');
             assert.equal(collectHtmlTree(aNodes['players-section']).includes('angel-open-bid-seat-badge'), false, '[情境 19] 暗標時對手卡不得顯示明牌標籤');
 
-            // 5) 雙入口 HTML 與樣式防踩雷靜態檢核
-            for (const htmlFile of ['index.html', 'classic.html']) {
+            // 5) 單一入口 (index.html) HTML 與樣式防踩雷靜態檢核
+            for (const htmlFile of ['index.html']) {
                 const html = readProjectFile(htmlFile);
                 for (const reqId of ['angel-open-bid-panel', 'angel-open-bid-toggle-btn', 'angel-open-bid-compact-val', 'angel-open-bid-badge', 'angel-open-bid-hand-badge']) {
                     assert(html.includes(`id="${reqId}"`), `[情境 19] ${htmlFile} 應包含 #${reqId}`);
@@ -2829,8 +2829,8 @@ export function stage6UiModulesSmokeTest() {
         evtWin.MajorEventBanner.push({ level: 'gold', tag: '進化', text: '再次觸發' });
         assert.equal(barClasses.has('is-settled'), false, '[情境 20] 新戰報應清除 is-settled 重新高亮');
 
-        // 15) 雙入口 HTML 包含 #hand-compact-bar 且無行內尺寸 style
-        for (const htmlRel of ['index.html', 'classic.html']) {
+        // 15) 單一入口 (index.html) 包含 #hand-compact-bar 且無行內尺寸 style
+        for (const htmlRel of ['index.html']) {
             const htmlTxt = readProjectFile(htmlRel);
             const barTag = htmlTxt.match(/<div\s+[^>]*id=["']hand-compact-bar["'][^>]*>/i);
             const btnTag = htmlTxt.match(/<button\s+[^>]*id=["']btn-hand-peek-toggle["'][^>]*>/i);
@@ -3019,8 +3019,8 @@ export function stage6UiModulesSmokeTest() {
         });
         assert(rrScoreEl.innerHTML.includes('距第 1 名 -3 分'), '[情境 20] 3P 第 3 張焦點卡應顯示與領先者分差');
 
-        // 19) Phase 3：雙入口線上大廳三區工作流與摺疊低頻區結構檢核
-        for (const htmlRel of ['index.html', 'classic.html']) {
+        // 19) Phase 3：單一入口 (index.html) 線上大廳三區工作流與摺疊低頻區結構檢核
+        for (const htmlRel of ['index.html']) {
             const htmlTxt = readProjectFile(htmlRel);
             assert(htmlTxt.includes('online-lobby-zone is-quick'), `[情境 20] ${htmlRel} 缺少快速配對區`);
             assert(htmlTxt.includes('online-lobby-zone is-public'), `[情境 20] ${htmlRel} 缺少公開房區`);

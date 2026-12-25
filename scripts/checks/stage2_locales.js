@@ -43,7 +43,7 @@ export function stage2LocaleAndFormatCheck() {
 
     // 檢查 Emoji 殘留
     const emojiRe = /[\u{1F300}-\u{1FAFF}\u26A0]/gu;
-    for (const rel of ['index.html', 'classic.html', 'js/ui/tutorial_mode.js', 'locales/zh-TW.js', 'locales/en-US.js']) {
+    for (const rel of ['index.html', 'js/ui/tutorial_mode.js', 'locales/zh-TW.js', 'locales/en-US.js']) {
         const content = readProjectFile(rel);
         const matches = content.match(emojiRe) || [];
         assert.equal(matches.length, 0, `${rel} 仍殘留 ${matches.length} 個 Emoji (${matches.join(' ')})`);

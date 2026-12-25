@@ -48,8 +48,8 @@
 14. **同側堆疊資料欄高度上限必須動態扣減同側常駐元件，拖曳記憶須隨視口自限**：
     - **原因**：左側移入 `#major-event-bar` 後抽屜仍沿用固定 `calc(100vh - 220px)`，在 `521px～700px` 高度視窗展開時被靜默裁切。
     - **現行規格**：桌機左右側欄由 `js/modern/modern_board.js` 的 `syncDesktopDrawerMaxHeights()` 實測扣減並寫入 `--drawer-avail-max-h`／`--drawer-body-max-h`；所有 `localStorage` 手動拖曳尺寸於 `resize` 必重夾限、進入行動端／極矮模式自動清除。
-15. **修改任何 UI 前必須先核對近期變更紀錄與雙入口一致性**：
-    - **現行規格**：動工前必讀本文件防踩雷清單與近期紀錄防改動互打；凡改動共用彈窗 DOM／CSS，須同步核對 `index.html` 與 `classic.html`。
+15. **修改任何 UI 前必須先核對近期變更紀錄與 `index.html` 單一正式入口一致性**：
+    - **現行規格**：動工前必讀本文件防踩雷清單與近期紀錄防改動互打；`classic.html` 已退役，`index.html` 為唯一正式入口（原雙入口一致性要求已由單一 PixiJS 入口決策取代）。
 16. **UI 改動必檢「5 組視口矩陣」與「3 類邊界」**：
     - **現行規格**：每次 UI 修改須核對寬桌機（`1920×1080`）、矮筆電（`1280×600`）、中寬視窗（`1024×680`）、手機直屏（`375×667`）、手機／極矮橫屏（`844×390`、`900×480`），並驗證頭尾與主按鈕可見、`resize`／旋轉不卡死及 WebGL 合成安全。
 17. **禁用詞增量位置檢查守則**：
@@ -58,19 +58,31 @@
 18. **設計理據優先（不以勝率綁架設計）**：
     - **現行規格**：勝率與模擬統計僅用於診斷問題，不是強行拉齊的目標；任何規則與能力修改皆須基於玩法體驗、互動博弈與角色定位的設計理據，不得僅為了讓角色勝率相同而改規則。
 19. **零建置、雙擊即玩底線**：
-    - **現行規格**：任何新功能與修改前必檢三項：(1) `file://` 直接雙擊開啟仍可完整遊玩；(2) `classic.html` 經典版仍可正常執行；(3) 中英文語系鍵值（`locales/zh-TW.js`／`locales/en-US.js`）維持 100% 對齊。
+    - **現行規格**：任何新功能與修改前必檢三項：(1) `file://` 直接雙擊開啟 `index.html` 仍可完整遊玩；(2) `modern.html` 舊連結仍可正確轉向 `index.html`（原 `classic.html` 經典版已由單一 PixiJS 入口決策退役）；(3) 中英文語系鍵值（`locales/zh-TW.js`／`locales/en-US.js`）維持 100% 對齊。
 20. **PixiJS 節點銷毀安全規範（防 `pixi.min.js:529` 空 `transform` 崩潰）**：
     - **原因**：PixiJS v7 在 `DisplayObject.destroy()` 時會將 `this.transform` 設為 `null`；若仍有進行中的 GSAP tween 持續寫入 `.x` / `.y`，或在 `pointerup` 事件回呼棧內同步銷毀觸發節點，就會觸發 `Cannot read properties of null (reading 'position')`。
     - **現行規格**：銷毀鐘面節點一律經由 `ModernBoard.safeDestroyNode()` 先行中止 `gsap` tween 與事件監聽再 `destroy`；`pointerup` 觸發選卡重繪一律以 `setTimeout(..., 0)` 推遲出當前 PixiJS 事件傳播棧；所有 `onTick`／`pointerover`／`pointerout`／`shakeToken` 存取座標與縮放前皆須檢查 `!obj.destroyed && obj.transform`。
 21. **附條件同意與分階段二次確認規範**：
     - **原因**：代理曾將「原則同意＋補充條件（文末提及可先推進第一階段）」誤判為已放行修改，跳過了補齊修訂規格並再次確認的程序。
     - **現行規格**：凡使用者對修改計劃回覆「原則同意但附帶補充條件、修正意見或待釐清規格」，一律視為尚未放行修改（即使文末提到可先推進某階段亦同）；代理必須先輸出逐條納入所有條件的修訂版實施規格（含改動檔案、函式與驗收標準），待使用者再次明確確認後方可開始修改任何檔案。分階段任務進入下一階段前亦同。
+22. **單一 PixiJS 入口退役防踩雷規範**：
+    - **原因**：為減少未來開發時的分支判斷、雙入口同步與重複驗收，已退役 `classic.html` 並以 `index.html` 作為唯一正式入口。
+    - **現行規格**：保留 `modern.html`（舊連結相容跳轉至 `index.html`）以及仍被 `index.html` 引用的共用樣式（`styles/style.css`、`styles/style_modals_fx.css`、`styles/style_extras.css`）與共用 UI 模組；不得誤刪共用檔案，亦不得於正式入口或授權頁回流 `classic.html` 切換連結。
 
 ---
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-25
+- **`refactor(entry,tests,docs): 子階段 0 退役經典 DOM 版並確立 index.html 單一 PixiJS 正式入口`**
+  - **問題原因**：長期同時維護現代 PixiJS 版（`index.html`）與經典 DOM 版（`classic.html`）增加分支判斷、雙入口同步成本與重複驗收負擔；依專案新決策正式退役 `classic.html`，只保留 `index.html` 作為唯一正式入口（保留 `modern.html` 舊連結相容跳轉）。
+  - **修改目標**：(1) 刪除 `classic.html` 並移除 `index.html` 設定頁切換入口、`credits.html` `?from=classic` 返回分支、`vite.config.ts` 複製項目、`README.md` 雙軌描述、`dev_mode_picker.js` 經典版備援分支（改為找不到 `#nav-interactive-tutorial-btn` 時安全警示返回不拋未處理錯誤）；(2) 更新 `scripts/verify.js`、`stage2_locales.js`、`stage5_html.js`、`stage6_ui.js` 為單一入口檢查，並於 `stage5_html.js` 新增退役防回歸斷言（不攔截 `modern.html` 合法跳轉）；(3) 同步更新 `AGENTS.md`、`docs/ARCHITECTURE.md`、`docs/PROJECT_HANDOVER_NOTES.md`、`docs/ANGEL_DESIGN.md`、`docs/IMPROVEMENT_PLAN.md`、`ai_studio/AI_STUDIO_SYSTEM_PROMPT.md`、`ai_studio/build_context_bundle.js` 與本文件防踩雷清單（第 15、19、22 條）。
+  - **改動檔案**：刪除 `classic.html`；修改 `index.html`、`credits.html`、`vite.config.ts`、`js/ui/dev_mode_picker.js`、`README.md`、`scripts/verify.js`、`scripts/checks/stage2_locales.js`、`scripts/checks/stage5_html.js`、`scripts/checks/stage6_ui.js`、`AGENTS.md`、`docs/CHANGELOG.md`、`docs/ARCHITECTURE.md`、`docs/PROJECT_HANDOVER_NOTES.md`、`docs/ANGEL_DESIGN.md`、`docs/IMPROVEMENT_PLAN.md`、`ai_studio/AI_STUDIO_SYSTEM_PROMPT.md`、`ai_studio/build_context_bundle.js`（共 18 檔；確認未觸碰 `modern.html`、`styles/style*.css`、`js/ui/ui_animations.js`、`js/ui/ui_components.js`）。
+  - **防踩雷決策**：
+    1. 保留 `modern.html` 相容跳轉頁，並在 `stage5_html.js` 明文確認其維持跳轉至 `index.html`。
+    2. 保留仍被 `index.html` 引用的共用樣式（`styles/style.css`、`styles/style_modals_fx.css`、`styles/style_extras.css`）與共用 UI 模組，避免誤刪。
+    3. `stage5_html.js` 保留 `--hand-bg-image` 防 `/styles/assets/` 404 斷言，僅移除經典版 DOM 棋子專用斷言。
+  - **驗證結果**：`npm run verify` 全 12 道自動化驗證關卡通過（33 個 JS 語法、雙語 467 鍵 100% 對齊、0 禁用詞、關卡 5 單一入口與 `modern.html` 跳轉檢查通過、關卡 6 全情境通過、關卡 11–12 通過）；無頭 Chrome CDP 實測 3 項 `file://` 情境全數通過（`index.html` PixiJS 畫布／自動進 R1／出牌／設定頁無經典版切換、`modern.html` 自動轉向 `index.html`、`credits.html?from=classic` 返回連結固定指向 `index.html`），0 `pageerror`／0 `console error`。
 - **`docs(agents): 新增「附條件同意必先補齊規格再二次確認」與分階段逐段確認專案守則`**
   - **問題原因**：[`AGENTS.md`](file:///d:/MyGameProject/Eaten-into-Memory/AGENTS.md) 原第 4 條未明文界定「原則同意但附帶補充條件／待釐清規格」屬於尚未放行狀態，導致代理誤判直接進入改檔，跳過修訂規格的二次確認。
   - **修改目標**：於 `AGENTS.md` 第 4 條補列兩項子條款（附條件同意必先補齊規格再二次確認、分階段任務逐段確認），並同步寫入本文件防踩雷清單第 21 條。

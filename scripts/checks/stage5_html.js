@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { ROOT_DIR, readProjectFile, fileExists, collectLocaleKeys } from './utils.js';
 
 // =========================================================
-// 關卡 5：雙入口 HTML Script 存在性與載入順序檢查
+// 關卡 5：單一入口 HTML Script 存在性與載入順序檢查
 // =========================================================
 export function stage5HtmlLoadOrderCheck() {
     const requiredOrder = [
@@ -36,7 +36,7 @@ export function stage5HtmlLoadOrderCheck() {
 
     let assetRefsChecked = 0;
 
-    for (const htmlFile of ['index.html', 'classic.html']) {
+    for (const htmlFile of ['index.html']) {
         const html = readProjectFile(htmlFile);
         const scripts = [];
         const scriptRe = /<script\s+[^>]*src=["']([^"']+)["']/gi;
@@ -88,7 +88,7 @@ export function stage5HtmlLoadOrderCheck() {
 
     assert(fileExists('credits.html'), '缺少素材名單與授權頁: credits.html');
 
-    // 檢查雙入口 HTML 與雙語字典的標籤健康度及 26 張 game-icons 完整度
+    // 檢查單一入口 HTML 與雙語字典的標籤健康度及 26 張 game-icons 完整度
     const EXPECTED_GAME_ICONS = [
         'all-seeing-eye',
         'astrolabe',
@@ -129,7 +129,7 @@ export function stage5HtmlLoadOrderCheck() {
     const imgInCommentRe = /<!--(?:(?!-->)[\s\S])*?<img/i;
     const gameIconRefRe = /assets\/icons\/game-icons\/([a-z0-9-]+)\.svg/gi;
 
-    for (const rel of ['index.html', 'classic.html', 'locales/zh-TW.js', 'locales/en-US.js']) {
+    for (const rel of ['index.html', 'locales/zh-TW.js', 'locales/en-US.js']) {
         const content = readProjectFile(rel);
         assert(!nestedImgRe.test(content), `${rel} 含巢狀 <img> 損毀標籤`);
         assert(!imgInAttrRe.test(content), `${rel} 的 HTML 屬性內誤嵌 <img> 標籤`);
@@ -164,19 +164,30 @@ export function stage5HtmlLoadOrderCheck() {
         }
     }
 
-    // 經典版 --hand-bg-image 由 styles/style.css 解析，不可使用相對於根目錄的 url('assets/...') 造成 /styles/assets/ 404
+    // 單一 PixiJS 入口退役防回歸斷言（不攔截 modern.html 的合法跳轉）
+    assert(!fileExists('classic.html'), 'classic.html 已退役，不應再存在於專案根目錄');
+    assert(fileExists('modern.html'), '缺少舊連結相容跳轉頁: modern.html');
+    const modernHtmlSrc = readProjectFile('modern.html');
+    assert(
+        /url=index\.html/i.test(modernHtmlSrc) && /location\.replace\(\s*['"]index\.html['"]\s*\)/i.test(modernHtmlSrc),
+        'modern.html 必須維持合法轉向 index.html'
+    );
+    const indexHtmlSrc = readProjectFile('index.html');
+    assert(!/classic\.html/i.test(indexHtmlSrc), 'index.html 不應殘留 classic.html 切換連結或參照');
+    const creditsHtmlSrc = readProjectFile('credits.html');
+    assert(
+        !/classic\.html|from['"]?\s*\)\s*===\s*['"]classic/i.test(creditsHtmlSrc),
+        'credits.html 不應殘留 classic.html 返回分支'
+    );
+
+    // --hand-bg-image 由 styles/style.css 解析，不可使用相對於根目錄的 url('assets/...') 造成 /styles/assets/ 404
     const handDragSrc = readProjectFile('js/ui/ui_hand_drag.js');
     assert(
         !/bgUrl\s*=\s*["']url\(["']?assets\//i.test(handDragSrc),
-        'js/ui/ui_hand_drag.js 的 --hand-bg-image 不得使用 url("assets/...")（請改用 ../assets/ 或 Data URI 以免經典版 404）'
+        'js/ui/ui_hand_drag.js 的 --hand-bg-image 不得使用 url("assets/...")（請改用 ../assets/ 或 Data URI 以免 /styles/assets/ 404）'
     );
 
-    // 經典版 5P_ANGEL 棋子樣式防漏檢核
-    const styleCssSrc = readProjectFile('styles/style.css');
-    assert(styleCssSrc.includes('.token-angel'), 'styles/style.css 缺少經典版 .token-angel 天使棋子樣式');
-    assert(styleCssSrc.includes('.token-player-angel'), 'styles/style.css 缺少經典版 .token-player-angel 玩家天使棋子樣式');
-
-    return `index.html 與 classic.html 載入順序與 DOM 結構正確，26 張規則圖示完整且 ${assetRefsChecked} 筆 HTML/CSS 資源路徑無斷鏈`;
+    return `index.html 單一入口（含 modern.html 相容跳轉）載入順序與 DOM 結構正確，26 張規則圖示完整且 ${assetRefsChecked} 筆 HTML/CSS 資源路徑無斷鏈`;
 }
 
 function assertDivBalanceAndHierarchy(htmlFile, html) {

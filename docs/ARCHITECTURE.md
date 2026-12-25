@@ -4,16 +4,16 @@
 
 ---
 
-## 1. 系統總覽與雙軌架構 (System Overview)
+## 1. 系統總覽與單一 PixiJS 入口架構 (System Overview)
 
-《蝕入記憶》(Eaten into Memory) 為**零建置、雙擊 `file://` 即玩**的純前端（Vanilla JS + HTML5 + CSS3）暗拍策略桌遊網頁應用；單機對戰無需任何後端伺服器或打包工具即可直接於瀏覽器開啟。另提供可選的 Node.js WebSocket 多人伺服器（[`server/`](file:///home/antigravity/boychan1231/Eaten-into-Memory/server/index.js)）支援線上房間對戰。專案採用**雙軌入口渲染架構**：
+《蝕入記憶》(Eaten into Memory) 為**零建置、雙擊 `file://` 即玩**的純前端（Vanilla JS + HTML5 + CSS3）暗拍策略桌遊網頁應用；單機對戰無需任何後端伺服器或打包工具即可直接於瀏覽器開啟。另提供可選的 Node.js WebSocket 多人伺服器（[`server/`](file:///home/antigravity/boychan1231/Eaten-into-Memory/server/index.js)）支援線上房間對戰。專案已退役經典 DOM 版並採用**單一現代 PixiJS 入口架構**：
 
-- **現代動態星芒版（預設入口）**：[`index.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/index.html) + [`styles/modern.css`](file:///home/antigravity/boychan1231/Eaten-into-Memory/styles/modern.css)（含 `modern_components.css`、`modern_hand_responsive.css`）+ [`js/modern/modern_board.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/modern/modern_board.js)（PixiJS 畫布 + GSAP 動畫）+ [`js/modern/modern_intro.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/modern/modern_intro.js)（`defer`）。
-- **經典 DOM 備援版**：[`classic.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/classic.html) + [`styles/style.css`](file:///home/antigravity/boychan1231/Eaten-into-Memory/styles/style.css)（含 `style_modals_fx.css`、`style_extras.css`，純 DOM 圓形鐘面，不載入 PixiJS 與 `js/modern/*`）。
+- **唯一正式入口（現代動態星芒版）**：[`index.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/index.html) + [`styles/style.css`](file:///home/antigravity/boychan1231/Eaten-into-Memory/styles/style.css)（共用基礎樣式，含 `style_modals_fx.css`、`style_extras.css`）+ [`styles/modern.css`](file:///home/antigravity/boychan1231/Eaten-into-Memory/styles/modern.css)（含 `modern_components.css`、`modern_hand_responsive.css`）+ [`js/modern/modern_board.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/modern/modern_board.js)（PixiJS 畫布 + GSAP 動畫）+ [`js/modern/modern_intro.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/modern/modern_intro.js)（`defer`）。
+- **舊連結相容跳轉頁**：[`modern.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/modern.html) 僅負責自動轉向至 `index.html`，非獨立遊戲介面。
 
 ### 1.1 Script 載入順序與模組依賴 (Load Order & Dependencies)
 
-所有核心腳本採傳統 `<script>` 以全域物件（`window.*`）共享狀態（已定案維持方案 A，確保 `file://` 直接雙擊可玩），載入順序不可任意調換（依 [`index.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/index.html) 實檔順序；[`classic.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/classic.html) 省略第 1 項 `pixi.min.js` 與第 30 項 `js/modern/*`）：
+所有核心腳本採傳統 `<script>` 以全域物件（`window.*`）共享狀態（已定案維持方案 A，確保 `file://` 直接雙擊可玩），載入順序不可任意調換（依 [`index.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/index.html) 實檔順序）：
 
 | 載入序 | 檔案路徑 | 核心職責與關鍵全域導出 |
 | :---: | :--- | :--- |
@@ -263,7 +263,7 @@ stateDiagram-v2
 1. **專案守則 ([`AGENTS.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/AGENTS.md))**：
    - 嚴禁掃描隔離目錄（`SFX/`、`assets/`、`vendor/`、`node_modules/`、`ai_studio/AI_STUDIO_CONTEXT_BUNDLE.md`）。
    - 術語統一：**吞噬 / 被吞噬**、**MP**、**GP**；禁用詞遵守**增量位置檢查守則**（只在新增／修改文字位置檢查）。
-   - **設計理據優先**（勝率僅作診斷，不以勝率綁架設計）與**零建置雙擊即玩底線**（必檢 `file://`、`classic.html`、雙語鍵值）。
+   - **設計理據優先**（勝率僅作診斷，不以勝率綁架設計）與**零建置雙擊即玩底線**（必檢 `file://` 直開 `index.html`、`modern.html` 舊連結轉向、雙語鍵值）。
    - 任何修改須先提計劃經確認後執行，驗證完成後同步更新 [`docs/CHANGELOG.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/CHANGELOG.md) 並 `git commit` + `git push origin main`。
 2. **標準驗證與工具指令**：
    - **一鍵 12 關完整驗證**：`npm run verify`（入口 [`scripts/verify.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/verify.js)，支援 `node scripts/verify.js --stage=N` 單關執行與 `VERIFY_SEED=<數字>` 固定種子）：
@@ -271,7 +271,7 @@ stateDiagram-v2
      - `Stage 2` ([`stage2_locales.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage2_locales.js))：雙語鍵值 100% 對齊、HTML 標籤成對、0 Emoji、單一歡迎箭頭、增量 diff 禁用詞檢查。
      - `Stage 3` ([`stage3_tutorial.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage3_tutorial.js))：新手教學流程、雙篇幼體指南與邊界保護。
      - `Stage 4` ([`stage4_stress.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage4_stress.js))：多模式無頭對戰壓力測試（56 場，涵蓋 `5P`、`5P_ANGEL`、`4P`、`3P`、`PURE`）。
-     - `Stage 5` ([`stage5_html.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage5_html.js))：`index.html` 與 `classic.html` 雙入口 `<script>` 載入順序與資源斷鏈檢查。
+     - `Stage 5` ([`stage5_html.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage5_html.js))：`index.html` 單一入口 `<script>` 載入順序、資源斷鏈與退役防回歸檢查（含確認 `modern.html` 合法轉向）。
      - `Stage 6` ([`stage6_ui.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage6_ui.js))：UI 拆分模組載入、符號完整性、按鈕狀態、XSS 轉義回歸與無障礙彈窗／Reduced Motion 測試。
      - `Stage 7` ([`stage7_gameplay_invariants.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage7_gameplay_invariants.js))：7 種模式開局資料、卡牌完整性與 AI 決策不變量。
      - `Stage 8` ([`stage8_victory_accounting.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage8_victory_accounting.js))：勝利條件、終局結算與線上結果一致性。

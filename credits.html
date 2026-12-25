@@ -65,14 +65,6 @@ table{width:100%;border-collapse:collapse;margin:1em 0}th,td{border:1px solid #3
     var langToggle = document.getElementById('lang-toggle');
     var zhSection = document.getElementById('zh');
     var enSection = document.getElementById('en');
-    if (backLink) {
-        try {
-            var params = new URLSearchParams(window.location.search);
-            if (params.get('from') === 'classic') {
-                backLink.href = 'classic.html';
-            }
-        } catch (_) {}
-    }
     var en = false;
     try {
         en = localStorage.getItem('eaten_into_memory_lang') === 'en-US';

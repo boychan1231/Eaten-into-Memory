@@ -45,7 +45,7 @@
    - 驗收通過：於 `scripts/checks/stage6_ui.js` 新增情境 12 XSS 轉義回歸測試（涵蓋 6 個渲染函式），`npm run verify` 全 12 道關卡通過。（同日亦完成 PR #30 補修並關閉，`4cb7dec`）
 
 2. **完成無障礙基礎檢查（已完成）**
-   - 雙入口 `index.html`（11 彈窗）與 `classic.html`（10 彈窗）全數具備 `role="dialog"`、`aria-modal="true"` 及 `aria-labelledby`/`aria-label`。
+   - （歷史紀錄）當時雙入口 `index.html`（11 彈窗）與 `classic.html`（10 彈窗）全數具備 `role="dialog"`、`aria-modal="true"` 及 `aria-labelledby`/`aria-label`；經典版已於後續單一 PixiJS 入口決策退役。
    - `js/ui/ui_modals.js` 已補齊無可聚焦子元素之 `tabindex="-1"` 備援聚焦與巢狀彈窗關閉焦點還原；`js/ui/ui.js` 與 `styles/style_extras.css` 支援 `prefers-reduced-motion` 即時變更追蹤及手動覆寫。
    - 驗收通過：Stage 6 情境 13 涵蓋彈窗 ARIA、Focus Trap、`Esc`／`data-no-esc`、焦點還原及 Reduced Motion 測試，中英文鍵值 100% 對齊。
 
@@ -79,7 +79,7 @@
    - 確認 HUD 浮動效果已由 `js/ui/ui_hud_fx.js` 承載並將 `lastSpawnOffsets` 歸位；將設定面板全套開關與 `initCustomFontUploader()` 抽離至 `js/ui/ui_settings.js`，保留 `ui.js` 作為事件綁定、日誌佇列與生命週期入口。
 
 8. **每次模組拆分的同步驗收（已完成）**
-   - 已同步更新 `index.html`、`classic.html`、`scripts/checks/stage5_html.js`、`scripts/checks/stage6_ui.js`、`AGENTS.md`、`docs/ARCHITECTURE.md` 與 `docs/CHANGELOG.md`。
+   - （歷史紀錄）已同步更新 `index.html`、`classic.html`（已退役）、`scripts/checks/stage5_html.js`、`scripts/checks/stage6_ui.js`、`AGENTS.md`、`docs/ARCHITECTURE.md` 與 `docs/CHANGELOG.md`。
    - 全部既有全域 API、事件委派與初始化順序原封保留，未混入無關 UI 改版，`npm run verify` 全 12 關通過。
 
 ### Phase 4｜防卡關、首屏效能及使用體驗
@@ -93,7 +93,7 @@
 
 10. **開場動畫與非首屏資源延遲初始化**
     - 先量測首屏可互動時間及初始化依賴，再評估 `modern_intro.js`、PixiJS／GSAP 的延後載入或按需啟動。
-    - 不可在遊戲主畫面尚未完成必要初始化時移除其依賴；經典版及 `file://` 開啟行為須納入相容性檢查。
+    - 不可在遊戲主畫面尚未完成必要初始化時移除其依賴；`index.html` 的 `file://` 開啟行為與 `modern.html` 舊連結轉向須納入相容性檢查。
     - 驗收：開場動畫正常、主畫面可操作時間有可量測改善，且無載入順序錯誤。
 
 11. **行動裝置回歸檢查**
@@ -103,9 +103,9 @@
 
 ### Phase 5｜已定案：維持傳統 `<script>` 架構（方案 A，長期凍結 ESM 轉換）
 
-> **狀態：已定案維持方案 A（`e5f0e6f`）。** 依 [`AGENTS.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/AGENTS.md) 第 3 節第 8 條「零建置、雙擊即玩底線」，專案確認長期保留 `file://` 直接雙擊開啟能力與 [`classic.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/classic.html) 經典版相容性，因此採方案 A 並凍結 ESM 大規模遷移。
+> **狀態：已定案維持方案 A（`e5f0e6f`）。** 依 [`AGENTS.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/AGENTS.md) 第 3 節第 8 條「零建置、雙擊即玩底線」，專案確認長期保留 `file://` 直接雙擊開啟能力（`index.html` 為唯一正式入口，原 `classic.html` 經典版已由單一 PixiJS 入口決策退役），因此採方案 A 並凍結 ESM 大規模遷移。
 
-- **方案 A（維持現狀，已採用）**：保留傳統 `<script>` 載入，由 Stage 5／Stage 6 自動化驗證檢查雙入口載入順序與全域符號，持續支援 `file://` 離線直開與免建置體驗。
+- **方案 A（維持現狀，已採用）**：保留傳統 `<script>` 載入，由 Stage 5／Stage 6 自動化驗證檢查 `index.html` 載入順序與全域符號（含 `modern.html` 相容跳轉），持續支援 `file://` 離線直開與免建置體驗。
 - **方案 B（漸進式 ESM，備查不執行）**：若未來政策改為放棄 `file://` 直開才需評估；現階段不執行。
 - **方案 C（全面 ESM＋Vite，備查不執行）**：會破壞免建置雙擊即玩底線；現階段不執行。
 
@@ -176,7 +176,7 @@
 2. 涉及程式碼、樣式、語系或文件修改，必須先說明原因及完整計劃，取得使用者明確確認後才可執行。
 3. 每次實作完成後更新 `docs/CHANGELOG.md`，記錄問題原因、修改目標、改動檔案、防踩雷決策及驗證結果。
 4. **設計理據優先（不以勝率綁架設計）**：規則、角色與 AI 調整依玩法體驗、互動博弈、角色原始設計及固定情境測試作判斷；勝率及多種子統計僅作診斷資料，絕非數值強行拉齊的目標。
-5. **零建置、雙擊即玩底線**：任何新功能與改動前必檢三項——(1) `file://` 直接雙擊開啟仍可完整遊玩；(2) `classic.html` 經典版仍可正常載入執行；(3) 中英文語系鍵值（`locales/zh-TW.js`／`locales/en-US.js`）維持 100% 對齊。
-6. UI 修改遵守 CHANGELOG 的雙入口一致性、5 組視口矩陣及 WebGL 合成層規範。
+5. **零建置、雙擊即玩底線**：任何新功能與改動前必檢三項——(1) `file://` 直接雙擊開啟 `index.html` 仍可完整遊玩；(2) `modern.html` 舊連結仍可正確轉向 `index.html`；(3) 中英文語系鍵值（`locales/zh-TW.js`／`locales/en-US.js`）維持 100% 對齊。
+6. UI 修改遵守 CHANGELOG 的單一正式入口一致性、5 組視口矩陣及 WebGL 合成層規範。
 7. 每個階段可按實際依賴拆成多次小型變更；不得為追求完成項目數而將未驗證工作標示為完成。
 8. 完成驗證後依 AGENTS.md 提交至 `main`，Commit 內文須包含問題原因、修改目標、改動摘要及驗證結果。

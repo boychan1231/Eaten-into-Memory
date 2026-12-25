@@ -14,7 +14,6 @@ function copyStaticGameFilesPlugin() {
       }
 
       const filesToCopy = [
-        'classic.html',
         'modern.html',
         'credits.html'
       ];

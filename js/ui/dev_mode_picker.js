@@ -1,7 +1,7 @@
 // js/ui/dev_mode_picker.js
 // 【暫時開發工具 — 將來正式版會移除】
 // 進入遊戲當下展示快速模式選擇視窗：[教學指南]模式、[實戰教學]模式、一般遊戲模式。
-// 未來移除方式：刪除本檔案，並移除 index.html 與 classic.html 中對應的 1 行 <script> 標籤即可。
+// 未來移除方式：刪除本檔案，並移除 index.html 中對應的 1 行 <script> 標籤即可。
 (function () {
     'use strict';
 
@@ -249,26 +249,13 @@
         if (navTutBtn) {
             navTutBtn.click();
         } else {
-            // classic.html 備援路徑（無 #nav-interactive-tutorial-btn）
-            if (window.GAME_CONFIG) {
-                window.GAME_CONFIG.gameMode = '5P';
-                window.GAME_CONFIG.enableAbilities = true;
+            const msg = '[DevModePicker] 找不到 #nav-interactive-tutorial-btn，已略過實戰教學啟動以避免未處理錯誤。';
+            if (window.appLogger && typeof window.appLogger.log === 'function') {
+                window.appLogger.log(msg);
+            } else if (typeof console !== 'undefined' && typeof console.warn === 'function') {
+                console.warn(msg);
             }
-            if (typeof window.setHumanPlayerId === 'function') {
-                window.setHumanPlayerId('SM_1');
-            }
-            if (window.TutorialModeManager && typeof window.TutorialModeManager.resetTutorialProgress === 'function') {
-                window.TutorialModeManager.resetTutorialProgress();
-            }
-            if (typeof window.initializeGame === 'function') {
-                window.globalGameState = window.initializeGame('5P');
-            }
-            if (typeof window.updateUI === 'function' && window.globalGameState) {
-                window.updateUI(window.globalGameState);
-            }
-            if (window.GameOpeningCoordinator && typeof window.GameOpeningCoordinator.notify === 'function') {
-                window.GameOpeningCoordinator.notify('initialized', window.globalGameState);
-            }
+            return;
         }
 
         // 雙重確認實戰教學不主動彈出 [教學指南] 視窗
