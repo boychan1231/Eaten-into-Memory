@@ -106,9 +106,6 @@ function startRound(gameState) {
 		window.OnlineLobbyClient.sendAction({ type: 'NEXT_ROUND' });
 		return;
 	}
-	if (window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.stop === 'function') {
-		window.AutoNextRoundTimer.stop();
-	}
 	if (!gameState || gameState.gameEnded) {
 		appLogger.log("[Game] 遊戲已結束或狀態無效，不能開始下一回合。");
 		return;
@@ -144,6 +141,15 @@ function startRound(gameState) {
     if (hasPending) {
         appLogger.log("[Game] 仍在等待操作（出牌/比牌動畫/小時卡挑選/能力/秒針最終選擇），不能開始下一回合。");
         return;
+    }
+
+    // 確認通過全部防呆後，才通知 Timer 開始新回合（僅停用 opening 與 roundEnd，保留進行中的快進）
+    if (typeof window !== 'undefined' && window.AutoNextRoundTimer) {
+        if (typeof window.AutoNextRoundTimer.onRoundStarting === 'function') {
+            window.AutoNextRoundTimer.onRoundStarting(gameState);
+        } else if (typeof window.AutoNextRoundTimer.stop === 'function') {
+            window.AutoNextRoundTimer.stop();
+        }
     }
 
     // 重置本回合天使、時針頂牌置換暫存旗標與重大事件標記
@@ -1011,21 +1017,50 @@ function resolveMinuteCardSelection(gameState, choices, options = {}) {
     gameState.waitingHourChoice = false;
     gameState.waitingHourChoicePlayerId = null;
 
-    // 若處於瀏覽器互動模式且存在「分鐘卡比大小與次序排列動畫」播放器，先演繹三階段比大小動畫再進入選小時卡
-    if (typeof window !== 'undefined' && typeof window.playMinuteClashAnimation === 'function') {
+    // 比牌三段分離：(1) 核心已完成排序與 hourPickOrder；(2) 單次完成交接；(3) 視覺動畫（快進中略過演出）
+    let clashCompleted = false;
+    const completeMinuteClashPhase = () => {
+        if (clashCompleted) return;
+        clashCompleted = true;
+        gameState.isPlayingMinuteClash = false;
+        processNextHourPicker(gameState);
+    };
+
+    const isFastForwarding = Boolean(
+        typeof window !== 'undefined' &&
+        window.AutoNextRoundTimer &&
+        typeof window.AutoNextRoundTimer.isFastForwardActive === 'function' &&
+        window.AutoNextRoundTimer.isFastForwardActive()
+    );
+
+    if (!isFastForwarding && typeof window !== 'undefined' && typeof window.playMinuteClashAnimation === 'function') {
         const clashEl = document.getElementById('minute-clash-overlay');
         if (clashEl && clashEl.nodeType === 1) {
+            const clashCfg = (window.UI_CONFIG && window.UI_CONFIG.MINUTE_CLASH_TIMING) || {
+                stageEndSec: 4.25,
+                normal: { tailSec: 2.0, totalSec: 6.25, watchdogMs: 8500 },
+                spectator: { tailSec: 0.8, totalSec: 5.05, watchdogMs: 7500 }
+            };
+            const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : HUMAN_PLAYER_ID;
+            const spec = (typeof window.getHumanSpectatorStatus === 'function')
+                ? window.getHumanSpectatorStatus(gameState, humanId)
+                : null;
+            const profile = (spec && spec.canAccelerate) ? clashCfg.spectator : clashCfg.normal;
+            const timingOpts = {
+                stageEndSec: clashCfg.stageEndSec,
+                tailSec: profile.tailSec,
+                totalSec: profile.totalSec,
+                watchdogMs: profile.watchdogMs
+            };
+
             gameState.isPlayingMinuteClash = true;
             if (typeof updateUI === 'function') updateUI(gameState);
-            window.playMinuteClashAnimation(gameState, preSortChoices, choices, () => {
-                gameState.isPlayingMinuteClash = false;
-                processNextHourPicker(gameState);
-            });
+            window.playMinuteClashAnimation(gameState, preSortChoices, choices, completeMinuteClashPhase, timingOpts);
             return;
         }
     }
 
-    processNextHourPicker(gameState);
+    completeMinuteClashPhase();
 }
 
 
@@ -1052,6 +1087,9 @@ function processNextHourPicker(gameState) {
         gameState.waitingHourChoice = true;
         gameState.waitingHourChoicePlayerId = player.id;
         appLogger.log(`▶ ${player.name} 請在右側選擇一張小時卡。`);
+        if (typeof window !== 'undefined' && window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.onHumanPromptOpened === 'function') {
+            window.AutoNextRoundTimer.onHumanPromptOpened(gameState, 'hour_selection');
+        }
         if (typeof updateUI === 'function') {
             updateUI(gameState);
         }
@@ -1072,9 +1110,17 @@ function processNextHourPicker(gameState) {
     }
 
     gameState.nextHourPickerIndex++;
-    const pickDelay = (typeof window !== 'undefined' && window.EffectQueue && window.EffectQueue.isEnabled())
-        ? (window.EffectQueue.getIntervalMs() || 260)
-        : 50;
+    const isFastForwarding = Boolean(
+        typeof window !== 'undefined' &&
+        window.AutoNextRoundTimer &&
+        typeof window.AutoNextRoundTimer.isFastForwardActive === 'function' &&
+        window.AutoNextRoundTimer.isFastForwardActive()
+    );
+    const pickDelay = isFastForwarding
+        ? 0
+        : ((typeof window !== 'undefined' && window.EffectQueue && window.EffectQueue.isEnabled())
+            ? (window.EffectQueue.getIntervalMs() || 260)
+            : 50);
     GameScheduler.schedule(() => {
         processNextHourPicker(gameState);
     }, pickDelay); 
@@ -1339,6 +1385,9 @@ function finishHourSelection(gameState) {
         
         appLogger.log(`⧖【分針觸發】條件達成 (取得小時卡 ${humanPlayer.pickedHourCardThisTurnNumber})，暫停遊戲，顯示能力面板。`);
 
+        if (typeof window !== 'undefined' && window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.onHumanPromptOpened === 'function') {
+            window.AutoNextRoundTimer.onHumanPromptOpened(gameState, 'minute_hand_move');
+        }
         if (typeof updateUI === 'function') updateUI(gameState);
         return; // 暫停流程，等待玩家操作
     }
@@ -1392,8 +1441,12 @@ function moveRoundMarker(gameState) {
     } else {
         appLogger.log(`--- 回合結束，準備進入第 ${gameState.roundMarker} 回合 ---`);
         if (typeof updateUI === 'function') updateUI(gameState);
-        if (window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.start === 'function') {
-            window.AutoNextRoundTimer.start(gameState);
+        if (typeof window !== 'undefined' && window.AutoNextRoundTimer) {
+            if (typeof window.AutoNextRoundTimer.onTurnCompleted === 'function') {
+                window.AutoNextRoundTimer.onTurnCompleted(gameState);
+            } else if (typeof window.AutoNextRoundTimer.start === 'function') {
+                window.AutoNextRoundTimer.start(gameState);
+            }
         }
     }
 }
@@ -1416,6 +1469,9 @@ function checkSCZMissionSuccess(gameState) {
 }
 
 function endGameRound(gameState) {
+    if (typeof window !== 'undefined' && window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.onRoundEnded === 'function') {
+        window.AutoNextRoundTimer.onRoundEnded(gameState);
+    }
     appLogger.log(`=== 第 ${gameState.gameRound} 局結束 ===`);
     const numPlayers = gameState.players.length;
     const isPure = typeof gameState?.gameMode === 'string' && gameState.gameMode.startsWith('PURE');
@@ -1792,6 +1848,9 @@ function getFinalScoreWinnerIds(gameState, isPure) {
 
 function endGame(gameState) {
     if (!gameState || gameState.endGameFinalized) return;
+    if (typeof window !== 'undefined' && window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.onGameEnded === 'function') {
+        window.AutoNextRoundTimer.onGameEnded(gameState);
+    }
     appLogger.log("=== 遊戲結束 ===");
     const isPure = typeof gameState?.gameMode === 'string' && gameState.gameMode.startsWith('PURE');
     if (gameState.gameMode !== '3P' && !isPure) {

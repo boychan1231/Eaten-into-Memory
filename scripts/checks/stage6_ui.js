@@ -3586,6 +3586,428 @@ export function stage6UiModulesSmokeTest() {
         }
     }
 
+    // 情境 23：第二階段（單一 PixiJS 入口）— 觀戰四態／阻擋分類、EffectQueue、三排程、快進狀態機、比牌外部時序與設定頁
+    {
+        // --- 23a: getHumanSpectatorStatus & getFastForwardBlockReason ---
+        const cfgWin = { GAME_CONFIG: { enableAbilities: true, defaultHumanId: 'SM_1' }, UI_CONFIG: {}, GAME_DATA: {} };
+        const cfgCtx = { window: cfgWin, console, Math, Number, Array, Object, String, Boolean };
+        cfgCtx.GAME_CONFIG = cfgWin.GAME_CONFIG;
+        cfgCtx.UI_CONFIG = cfgWin.UI_CONFIG;
+        cfgCtx.GAME_DATA = cfgWin.GAME_DATA;
+        vm.createContext(cfgCtx);
+        vm.runInContext(readProjectFile('js/core/config.js'), cfgCtx);
+
+        assert.equal(cfgWin.UI_CONFIG.SPECTATOR_AUTO_NEXT_MS, 900, '[情境 23a] SPECTATOR_AUTO_NEXT_MS 應為 900');
+        assert.equal(cfgWin.UI_CONFIG.MINUTE_CLASH_TIMING.normal.tailSec, 2.0, '[情境 23a] 一般比牌尾段應為 2.0s');
+        assert.equal(cfgWin.UI_CONFIG.MINUTE_CLASH_TIMING.normal.watchdogMs, 8500, '[情境 23a] 一般比牌 Watchdog 應為 8500ms');
+        assert.equal(cfgWin.UI_CONFIG.MINUTE_CLASH_TIMING.spectator.tailSec, 0.8, '[情境 23a] 觀戰比牌尾段應為 0.8s');
+        assert.equal(cfgWin.UI_CONFIG.MINUTE_CLASH_TIMING.spectator.watchdogMs, 7500, '[情境 23a] 觀戰比牌 Watchdog 應為 7500ms');
+
+        const mkGs = (overrides, players) => Object.assign({
+            gameMode: '5P',
+            gameRound: 1,
+            roundMarker: 2,
+            phase: 'idle',
+            gameEnded: false,
+            endGameFinalized: false,
+            isOnlineMatch: false,
+            hourDeck: [{ number: 5, ageGroup: '少年', isPrecious: false }],
+            currentRoundAIChoices: null,
+            currentDrawnHourCards: [],
+            hourPickOrder: [],
+            waitingHourChoice: false,
+            waitingHourChoicePlayerId: null,
+            isPlayingMinuteClash: false,
+            players: players || [{ id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', isEjected: false, hand: [], mana: 0, d6Die: 0 }]
+        }, overrides || {});
+
+        // 終局 / 無效狀態
+        assert.equal(cfgWin.getHumanSpectatorStatus(mkGs({ gameEnded: true }), 'SM_1').status, 'ended', '[情境 23a] 終局應回傳 ended');
+        assert.equal(cfgWin.getFastForwardBlockReason(mkGs({ gameEnded: true }), 'SM_1').category, 'terminal', '[情境 23a] 終局阻擋分類應為 terminal');
+        assert.equal(cfgWin.getHumanSpectatorStatus(null, 'SM_1').status, 'invalid', '[情境 23a] null 狀態應回傳 invalid');
+        assert.equal(cfgWin.getFastForwardBlockReason(mkGs({ isOnlineMatch: true }), 'SM_1').category, 'invalid_state', '[情境 23a] 連線對局應回傳 invalid_state');
+        assert.equal(cfgWin.getHumanSpectatorStatus(mkGs({}, [{ id: 'OTHER', type: '時魔', roleCard: '時針', hand: [], isEjected: false }]), 'SM_1').status, 'invalid', '[情境 23a] 缺少人類應回傳 invalid');
+
+        // 被吞噬 + 殘留過期旗標 vs 僅殘留 ID
+        const ejectedGs = mkGs({}, [{ id: 'SM_1', type: '時魔', roleCard: '時針', isEjected: true, hand: [{ value: 10 }], mana: 3 }]);
+        assert.equal(cfgWin.getHumanSpectatorStatus(ejectedGs, 'SM_1').status, 'ejected', '[情境 23a] 被吞噬應回傳 ejected');
+        assert.equal(cfgWin.getFastForwardBlockReason(ejectedGs, 'SM_1'), null, '[情境 23a] 乾淨被吞噬玩家應可快進');
+        const staleIdOnlyGs = mkGs({ waitingHourChoice: false, waitingHourChoicePlayerId: 'SM_1' }, [{ id: 'SM_1', type: '時魔', roleCard: '時針', isEjected: true, hand: [], mana: 0 }]);
+        assert.equal(cfgWin.getFastForwardBlockReason(staleIdOnlyGs, 'SM_1'), null, '[情境 23a] 僅殘留過期 playerId (boolean=false) 不應阻擋');
+        const staleBoolGs = mkGs({ waitingHourChoice: true, waitingHourChoicePlayerId: 'SM_1' }, [{ id: 'SM_1', type: '時魔', roleCard: '時針', isEjected: true, hand: [], mana: 0 }]);
+        const staleBlock = cfgWin.getFastForwardBlockReason(staleBoolGs, 'SM_1');
+        assert(staleBlock && staleBlock.category === 'invalid_state' && staleBlock.code === 'stale_prompt_for_ejected_human', '[情境 23a] 已吞噬且布林待決旗標為 true 應回傳 invalid_state (stale_prompt_for_ejected_human)');
+
+        // 核心忙碌 (非 human_input)
+        const coreBusyGs = mkGs({ phase: 'postMinute', isPlayingMinuteClash: true }, [{ id: 'SM_1', type: '時魔', roleCard: '時針', isEjected: true, hand: [], mana: 0 }]);
+        assert.equal(cfgWin.getFastForwardBlockReason(coreBusyGs, 'SM_1').category, 'core_busy', '[情境 23a] 比牌中應歸類為 core_busy');
+        const aiPickGs = mkGs({ hourPickOrder: [{ playerId: 'SM_2' }], waitingHourChoice: false }, [{ id: 'SM_1', type: '時魔', roleCard: '時針', isEjected: true, hand: [], mana: 0 }]);
+        assert.equal(cfgWin.getFastForwardBlockReason(aiPickGs, 'SM_1').category, 'core_busy', '[情境 23a] AI 挑小時卡應歸類為 core_busy 而非 human_input');
+
+        // 7 類角色 0 手牌資格表
+        assert.equal(cfgWin.getHumanSpectatorStatus(mkGs({ gameMode: 'PURE_3P' }, [{ id: 'P1', type: 'pure', roleCard: 'pure', isEjected: false, hand: [], mana: 0 }]), 'P1').status, 'no_actions_left', '[情境 23a] 純競標 0 手牌應為 no_actions_left');
+        assert.equal(cfgWin.getHumanSpectatorStatus(mkGs({}, [{ id: 'SM_1', type: '時魔', roleCard: '分針', isEjected: false, hand: [], mana: 5 }]), 'SM_1').status, 'no_actions_left', '[情境 23a] 分針 0 手牌即使有 MP 亦為 no_actions_left');
+        assert.equal(cfgWin.getHumanSpectatorStatus(mkGs({}, [{ id: 'SM_1', type: '時魔', roleCard: '秒針', isEjected: false, hand: [], mana: 5 }]), 'SM_1').status, 'no_actions_left', '[情境 23a] 秒針 0 手牌即使有 MP 亦為 no_actions_left');
+        assert.equal(cfgWin.getHumanSpectatorStatus(mkGs({}, [{ id: 'SM_1', type: '時魔', roleCard: '時針', isEjected: false, hand: [], mana: 1 }]), 'SM_1').status, 'active_without_hand', '[情境 23a] 時針 0 手牌但有 MP+牌庫應保守回傳 active_without_hand');
+        assert.equal(cfgWin.getHumanSpectatorStatus(mkGs({ hourDeck: [] }, [{ id: 'SM_1', type: '時魔', roleCard: '時針', isEjected: false, hand: [], mana: 3 }]), 'SM_1').status, 'no_actions_left', '[情境 23a] 時針 0 手牌且牌庫空應回傳 no_actions_left');
+        assert.equal(cfgWin.getHumanSpectatorStatus(mkGs({}, [{ id: 'sin', type: '時之惡', roleCard: '時之惡', isEjected: false, hand: [], mana: 4 }]), 'sin').status, 'no_actions_left', '[情境 23a] 時之惡 0 手牌於現行引擎不會暫停，應為 no_actions_left');
+        // 受詛者守護不受 enableAbilities 限制
+        cfgWin.GAME_CONFIG.enableAbilities = false;
+        assert.equal(cfgWin.getHumanSpectatorStatus(mkGs({}, [
+            { id: 'SCZ', type: '受詛者', roleCard: '受詛者', isEjected: false, hand: [], mana: 0, d6Die: 2 },
+            { id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', isEjected: false, hand: [] }
+        ]), 'SCZ').status, 'active_without_hand', '[情境 23a] 受詛者即使關閉異能，只要有護盾與存活時魔仍為 active_without_hand');
+        assert.equal(cfgWin.getHumanSpectatorStatus(mkGs({}, [
+            { id: 'SCZ', type: '受詛者', roleCard: '受詛者', isEjected: false, hand: [], mana: 0, d6Die: 0 },
+            { id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', isEjected: false, hand: [] }
+        ]), 'SCZ').status, 'no_actions_left', '[情境 23a] 受詛者無護盾 0 手牌應為 no_actions_left');
+        cfgWin.GAME_CONFIG.enableAbilities = true;
+        // 天使 0 手牌
+        assert.equal(cfgWin.getHumanSpectatorStatus(mkGs({ gameMode: '5P_ANGEL' }, [
+            { id: 'ANGEL', type: '天使', roleCard: '天使', angelAwakening: null, isEjected: false, hand: [], mana: 1, currentClockPosition: 3 },
+            { id: 'SM_1', type: '時魔', roleCard: '時針', isEjected: false, hand: [] }
+        ]), 'ANGEL').status, 'active_without_hand', '[情境 23a] 天使在鐘面有 MP>=1 且有隊友應為 active_without_hand');
+        assert.equal(cfgWin.getHumanSpectatorStatus(mkGs({ gameMode: '5P_ANGEL' }, [
+            { id: 'ANGEL', type: '天使', roleCard: '天使', angelAwakening: null, isEjected: false, hand: [], mana: 0, currentClockPosition: 3 },
+            { id: 'SM_1', type: '時魔', roleCard: '時針', isEjected: false, hand: [] }
+        ]), 'ANGEL').status, 'no_actions_left', '[情境 23a] 天使 MP=0 且 0 手牌應為 no_actions_left');
+        // 資料殘缺保守回傳
+        assert.equal(cfgWin.getHumanSpectatorStatus(mkGs({}, [{ id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', isEjected: false, hand: 'bad' }]), 'SM_1').status, 'active_without_hand', '[情境 23a] hand 非陣列應保守回傳 active_without_hand');
+        assert.equal(cfgWin.getHumanSpectatorStatus(mkGs({ hourDeck: null }, [{ id: 'SM_1', type: '時魔', roleCard: '時針', isEjected: false, hand: [], mana: 2 }]), 'SM_1').status, 'active_without_hand', '[情境 23a] hourDeck 異常應保守回傳 active_without_hand');
+
+        // --- 23b: EffectQueue scheduleVisualTimer / cancelVisualEffects / whenIdle 5 路 / clear / 比牌外部時序 ---
+        let eqClock = 0;
+        let eqSeq = 1;
+        const eqTimers = new Map();
+        const eqSetTimeout = (fn, ms) => {
+            const id = eqSeq++;
+            eqTimers.set(id, { id, fn, at: eqClock + Math.max(0, ms || 0) });
+            return id;
+        };
+        const eqClearTimeout = (id) => eqTimers.delete(id);
+        const eqAdvance = (ms) => {
+            const target = eqClock + ms;
+            let guard = 0;
+            while (guard++ < 500) {
+                let next = null;
+                for (const t of eqTimers.values()) {
+                    if (t.at <= target && (!next || t.at < next.at || (t.at === next.at && t.id < next.id))) next = t;
+                }
+                if (!next) break;
+                eqClock = next.at;
+                eqTimers.delete(next.id);
+                next.fn();
+            }
+            eqClock = target;
+        };
+        const eqWin = {
+            UI_CONFIG: { SEQUENTIAL_EFFECTS: true, EFFECT_INTERVAL_MS: 200, MINUTE_CLASH_TIMING: cfgWin.UI_CONFIG.MINUTE_CLASH_TIMING },
+            GAME_DATA: {},
+            addEventListener() {},
+            removeEventListener() {}
+        };
+        const eqCtx = {
+            window: eqWin,
+            document: { getElementById: () => null, createElement: () => ({ classList: { add() {}, remove() {}, toggle() {} }, style: {}, appendChild() {} }) },
+            Date: { now: () => eqClock },
+            setTimeout: eqSetTimeout,
+            clearTimeout: eqClearTimeout,
+            console, Math, Number, Array, Object, Set, Map, String, Boolean
+        };
+        eqCtx.ROLE_COLORS = {};
+        vm.createContext(eqCtx);
+        vm.runInContext(readProjectFile('js/ui/ui_animations.js'), eqCtx);
+
+        // scheduleVisualTimer 暫停與恢復
+        let visFired = 0;
+        const doneVis = eqWin.EffectQueue.beginVisualEffect(1000);
+        eqWin.EffectQueue.scheduleVisualTimer(() => { visFired++; doneVis(); }, 400);
+        eqAdvance(150);
+        eqWin.EffectQueue.pause();
+        eqAdvance(2000);
+        assert.equal(visFired, 0, '[情境 23b] 暫停期間 scheduleVisualTimer 不應觸發');
+        assert.equal(eqWin.EffectQueue.activeVisualEffects.size, 1, '[情境 23b] 暫停期間視覺鎖不應提前釋放');
+        eqWin.EffectQueue.resume();
+        eqAdvance(240);
+        assert.equal(visFired, 0, '[情境 23b] 恢復後未滿剩餘 250ms 不應提前觸發');
+        eqAdvance(20);
+        assert.equal(visFired, 1, '[情境 23b] 恢復後應於剩餘時間觸發並釋放視覺鎖');
+        assert.equal(eqWin.EffectQueue.activeVisualEffects.size, 0, '[情境 23b] 觸發後應清除視覺鎖');
+
+        // cancelVisualEffects 保留 flow 項目並解除等待者
+        let flowRan = 0;
+        let idleCb = 0;
+        eqWin.EffectQueue.enqueue(() => { flowRan++; }, { category: 'flow', delayAfter: 100 });
+        eqWin.EffectQueue.enqueue(() => { assert.fail('純視覺項目應已被取消'); }, { category: 'visual', delayAfter: 500 });
+        eqWin.EffectQueue.whenIdle(() => { idleCb++; }, { maxWaitMs: 3000 });
+        eqAdvance(10);
+        eqWin.EffectQueue.cancelVisualEffects('test');
+        eqAdvance(200);
+        assert.equal(flowRan, 1, '[情境 23b] cancelVisualEffects 應保留 category=flow 項目');
+        assert.equal(idleCb, 1, '[情境 23b] cancelVisualEffects 後 flow 完成應正常喚醒 whenIdle');
+
+        // clear() 確定性觸發 onCancel 且不重複執行 cb
+        let clearCb = 0;
+        let clearCancelled = 0;
+        eqWin.EffectQueue.beginVisualEffect(2000);
+        eqWin.EffectQueue.whenIdle(() => { clearCb++; }, { maxWaitMs: 3000, onCancel: () => { clearCancelled++; } });
+        eqAdvance(10);
+        eqWin.EffectQueue.clear('reset');
+        eqAdvance(4000);
+        assert.equal(clearCb, 0, '[情境 23b] clear 後不得再執行 whenIdle callback');
+        assert.equal(clearCancelled, 1, '[情境 23b] clear 應恰好觸發一次 onCancel');
+
+        // playMinuteClashAnimation 無 overlay 時單次完成
+        let clashDoneCount = 0;
+        eqWin.playMinuteClashAnimation(mkGs(), [], [], () => { clashDoneCount++; }, { stageEndSec: 4.25, tailSec: 0.8, watchdogMs: 7500 });
+        assert.equal(clashDoneCount, 1, '[情境 23b] 比牌無 overlay 時應恰好回呼一次 onComplete');
+
+        // --- 23c/d/e: AutoNextRoundTimer 三排程、模式切換剩餘時間、startRound 兩段式與快進狀態機 ---
+        let p2Clock = 0;
+        let p2Seq = 1;
+        const p2Timeouts = new Map();
+        const p2Intervals = new Map();
+        const p2SetTimeout = (fn, ms) => { const id = p2Seq++; p2Timeouts.set(id, { id, fn, at: p2Clock + Math.max(0, ms || 0) }); return id; };
+        const p2ClearTimeout = (id) => p2Timeouts.delete(id);
+        const p2SetInterval = (fn, ms) => { const id = p2Seq++; p2Intervals.set(id, { id, fn, every: Math.max(10, ms || 10), next: p2Clock + Math.max(10, ms || 10) }); return id; };
+        const p2ClearInterval = (id) => p2Intervals.delete(id);
+        const p2Advance = (ms) => {
+            const target = p2Clock + ms;
+            let guard = 0;
+            while (guard++ < 1000) {
+                let best = null;
+                for (const t of p2Timeouts.values()) {
+                    if (t.at <= target && (!best || t.at < best.at)) best = { kind: 'to', obj: t, at: t.at };
+                }
+                for (const iv of p2Intervals.values()) {
+                    if (iv.next <= target && (!best || iv.next < best.at)) best = { kind: 'iv', obj: iv, at: iv.next };
+                }
+                if (!best) break;
+                p2Clock = best.at;
+                if (best.kind === 'to') {
+                    p2Timeouts.delete(best.obj.id);
+                    best.obj.fn();
+                } else {
+                    best.obj.next += best.obj.every;
+                    best.obj.fn();
+                }
+            }
+            p2Clock = target;
+        };
+
+        let p2Starts = 0;
+        let p2ModeGs = null;
+        let p2BannerReading = false;
+        const p2NextBtn = { disabled: false, textContent: '下一回合' };
+        const p2Win = {
+            GAME_CONFIG: { enableAbilities: true, tutorialMode: false, defaultHumanId: 'SM_1' },
+            UI_CONFIG: {
+                AUTO_NEXT_ROUND_MODE: 'smooth',
+                AUTO_NEXT_ROUND_PRESETS: { smooth: { normalMs: 2000, majorMs: 2500 }, relaxed: { normalMs: 3500, majorMs: 5000 }, manual: { normalMs: null, majorMs: null } },
+                SPECTATOR_AUTO_NEXT_MS: 900,
+                MINUTE_CLASH_TIMING: cfgWin.UI_CONFIG.MINUTE_CLASH_TIMING
+            },
+            GAME_DATA: {},
+            MajorEventBanner: { isReading: () => p2BannerReading },
+            ModernIntro: { state: 'DONE' },
+            EffectQueue: {
+                isFullyIdle: () => true,
+                whenIdle: (cb) => { cb({ timedOut: false, cancelled: false }); return () => {}; },
+                cancelVisualEffects: () => {}
+            },
+            getHumanSpectatorStatus: cfgWin.getHumanSpectatorStatus,
+            getFastForwardBlockReason: cfgWin.getFastForwardBlockReason,
+            hasActivePendingPrompt: cfgWin.hasActivePendingPrompt,
+            getEffectiveHumanPlayerId: () => 'SM_1',
+            startRound: (gs) => {
+                p2Starts++;
+                if (typeof p2Win._onStartRoundHook === 'function') p2Win._onStartRoundHook(gs);
+            },
+            updateUI: () => {},
+            _onStartRoundHook: null
+        };
+        const p2Ctx = {
+            window: p2Win,
+            document: { addEventListener() {}, getElementById: (id) => id === 'next-step-btn' ? p2NextBtn : null },
+            Date: { now: () => p2Clock },
+            setTimeout: p2SetTimeout,
+            clearTimeout: p2ClearTimeout,
+            setInterval: p2SetInterval,
+            clearInterval: p2ClearInterval,
+            console, Math, Number, Array, Object, Set, Map, String, Boolean,
+            appLogger: { log() {} }
+        };
+        vm.createContext(p2Ctx);
+        vm.runInContext(readProjectFile('js/ui/ui_settlement.js'), p2Ctx);
+        const t2 = p2Win.AutoNextRoundTimer;
+
+        // smooth (2000/2500), relaxed (3500/5000), manual (不推進但保留 opening), spectator (900ms)
+        p2ModeGs = mkGs({ roundMarker: 2, phase: 'idle', turnHadEjection: false, turnHadEvolution: false }, [{ id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', isEjected: false, hand: [{ value: 5 }] }]);
+        p2Win.globalGameState = p2ModeGs;
+        t2.start(p2ModeGs);
+        p2Advance(1999);
+        assert.equal(p2Starts, 0, '[情境 23c] smooth 一般回合 1999ms 不應推進');
+        p2Advance(1);
+        assert.equal(p2Starts, 1, '[情境 23c] smooth 一般回合 2000ms 應推進');
+
+        // relaxed -> smooth 剩餘時間上限收斂；smooth -> relaxed 保留已經過時間
+        p2Starts = 0;
+        p2Win.UI_CONFIG.AUTO_NEXT_ROUND_MODE = 'relaxed';
+        t2.start(p2ModeGs);
+        p2Advance(500); // 剩 3000ms
+        t2.applyModeChange('smooth', p2ModeGs); // 上限 2000ms -> 收斂為 <= 2000ms
+        assert(t2.remainingMs <= 2000, `[情境 23c] relaxed->smooth 剩餘時間應收斂至 <=2000ms，實為 ${t2.remainingMs}`);
+        p2Advance(500); // 已經過 500ms，剩 1500ms
+        t2.applyModeChange('relaxed', p2ModeGs); // newTotal 3500 - elapsed 500 = 3000ms
+        assert(t2.remainingMs >= 2950 && t2.remainingMs <= 3050, `[情境 23c] smooth->relaxed 應保留已經過時間(~3000ms)，實為 ${t2.remainingMs}`);
+        t2.applyModeChange('manual', p2ModeGs);
+        assert.equal(t2.isCountdownActive, false, '[情境 23c] 切至 manual 應停止 roundEnd 倒數');
+
+        // manual 不會取消合法 openingStart
+        p2Starts = 0;
+        const openManualGs = mkGs({ gameRound: 1, roundMarker: 1, phase: 'idle' }, [{ id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', isEjected: false, hand: [{ value: 5 }] }]);
+        p2Win.globalGameState = openManualGs;
+        t2.scheduleOpeningStart(openManualGs, { delayMs: 350 });
+        t2.applyModeChange('manual', openManualGs);
+        p2Advance(400);
+        assert.equal(p2Starts, 1, '[情境 23c] manual 絕不可取消合法 openingStart');
+
+        // 確認觀戰：非 manual 900ms，manual 永不推進
+        p2Starts = 0;
+        const specGs = mkGs({ roundMarker: 3, phase: 'idle' }, [{ id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', isEjected: true, hand: [] }]);
+        p2Win.globalGameState = specGs;
+        p2Win.UI_CONFIG.AUTO_NEXT_ROUND_MODE = 'relaxed';
+        t2.start(specGs);
+        p2Advance(899);
+        assert.equal(p2Starts, 0, '[情境 23c] 確認觀戰 899ms 不應提前推進');
+        p2Advance(1);
+        assert.equal(p2Starts, 1, '[情境 23c] 確認觀戰非 manual 應於 900ms 推進');
+
+        p2Starts = 0;
+        p2Win.UI_CONFIG.AUTO_NEXT_ROUND_MODE = 'manual';
+        t2.start(specGs);
+        p2Advance(5000);
+        assert.equal(p2Starts, 0, '[情境 23c] manual 下觀戰亦不得自動推進');
+
+        // 23e: 快進至局末 completed、使用者取消 cancelled、安全步數上限 blocked、終局 ended、閱讀暫停保留
+        p2Starts = 0;
+        const ffGs = mkGs({ gameRound: 1, roundMarker: 10, phase: 'idle' }, [{ id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', isEjected: true, hand: [] }]);
+        p2Win.globalGameState = ffGs;
+        p2Win._onStartRoundHook = (gs) => {
+            t2.onRoundStarting(gs); // 驗證 onRoundStarting 不會取消快進
+            gs.phase = 'postMinute';
+            p2SetTimeout(() => {
+                gs.roundMarker++;
+                gs.phase = 'idle';
+                if (gs.roundMarker > 12) t2.onRoundEnded(gs);
+                else t2.onTurnCompleted(gs);
+            }, 10);
+        };
+        assert.equal(t2.startFastForward(ffGs), true, '[情境 23e] 被吞噬應成功啟動快進');
+        p2Advance(200);
+        assert.equal(t2.isFastForwardActive(), false, '[情境 23e] 抵達局末後快進應自動結束');
+        assert.equal(t2.getFastForwardState().status, 'completed', '[情境 23e] 正常抵達局末狀態應為 completed');
+        assert.equal(p2Starts, 3, '[情境 23e] 第 10~12 回合應恰好執行 3 次 startRound');
+
+        // 使用者取消
+        const ffCancelGs = mkGs({ gameRound: 1, roundMarker: 5, phase: 'idle' }, [{ id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', isEjected: true, hand: [] }]);
+        p2Win.globalGameState = ffCancelGs;
+        p2Win._onStartRoundHook = (gs) => { t2.onRoundStarting(gs); gs.phase = 'postMinute'; };
+        t2.startFastForward(ffCancelGs);
+        assert.equal(t2.cancelFastForward(ffCancelGs, { reason: 'user_cancel', finalStatus: 'cancelled' }), true);
+        assert.equal(t2.getFastForwardState().status, 'cancelled', '[情境 23e] 使用者取消應設為 cancelled');
+
+        // 安全步數上限原子設為 blocked（絕非先 cancelled 再 blocked）
+        const ffLimitGs = mkGs({ gameRound: 1, roundMarker: 12, phase: 'idle' }, [{ id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', isEjected: true, hand: [] }]);
+        p2Win.globalGameState = ffLimitGs;
+        p2Win._onStartRoundHook = (gs) => {
+            t2.onRoundStarting(gs);
+            p2SetTimeout(() => { gs.phase = 'idle'; t2.onTurnCompleted(gs); }, 5);
+        };
+        t2.startFastForward(ffLimitGs);
+        p2Advance(200);
+        assert.equal(t2.getFastForwardState().status, 'blocked', '[情境 23e] 安全步數上限應原子設為 blocked');
+        assert.equal(t2.getFastForwardState().blockReason, 'safety_step_limit', '[情境 23e] blockReason 應為 safety_step_limit');
+
+        // 終局設為 ended
+        const ffEndGs = mkGs({ gameRound: 1, roundMarker: 5, phase: 'idle' }, [{ id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', isEjected: true, hand: [] }]);
+        p2Win.globalGameState = ffEndGs;
+        p2Win._onStartRoundHook = (gs) => { t2.onRoundStarting(gs); gs.phase = 'postMinute'; };
+        t2.startFastForward(ffEndGs);
+        t2.onGameEnded(ffEndGs);
+        assert.equal(t2.getFastForwardState().status, 'ended', '[情境 23e] 終局應設為 ended');
+
+        // 閱讀暫停保留快進，結束閱讀後恢復
+        const ffPauseGs = mkGs({ gameRound: 1, roundMarker: 11, phase: 'idle' }, [{ id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', isEjected: true, hand: [] }]);
+        p2Win.globalGameState = ffPauseGs;
+        p2Win._onStartRoundHook = (gs) => { t2.onRoundStarting(gs); gs.roundMarker++; t2.onRoundEnded(gs); };
+        p2BannerReading = true;
+        t2.startFastForward(ffPauseGs);
+        p2Advance(500);
+        assert.equal(t2.isFastForwardActive(), true, '[情境 23e] 閱讀戰報暫停時應保留快進 active');
+        assert.equal(t2.getFastForwardState().paused, true, '[情境 23e] 閱讀戰報期間 fastForward.paused 應為 true');
+        p2BannerReading = false;
+        t2.syncReadingPause();
+        p2Advance(100);
+        assert.equal(t2.getFastForwardState().status, 'completed', '[情境 23e] 恢復後應繼續完成至局末');
+
+        // --- 23d: 靜態確認 game.js startRound 兩段式（防呆先於 onRoundStarting）與核心通知點 ---
+        const gameSrc23 = readProjectFile('js/core/game.js');
+        const srBody = gameSrc23.slice(gameSrc23.indexOf('function startRound(gameState)'), gameSrc23.indexOf('function maybeTriggerSinPreRoundDiscard'));
+        assert(srBody.indexOf('if (hasPending)') < srBody.indexOf('onRoundStarting'), '[情境 23d] startRound() 必須在通過 hasPending 防呆後才呼叫 onRoundStarting');
+        assert(!srBody.includes('onRoundStarting?.(gameState) ??'), '[情境 23d] startRound() 不得使用錯誤的 ?? fallback');
+        assert(gameSrc23.includes('onTurnCompleted'), '[情境 23d] moveRoundMarker() 應呼叫 onTurnCompleted');
+        assert(gameSrc23.includes('onRoundEnded'), '[情境 23d] endGameRound() 應呼叫 onRoundEnded');
+        assert(gameSrc23.includes('onGameEnded'), '[情境 23d] endGame() 應呼叫 onGameEnded');
+        assert(gameSrc23.includes('completeMinuteClashPhase'), '[情境 23d] 比牌流程應分離出 completeMinuteClashPhase');
+
+        // --- 23f: index.html 三模式 Radio、快進按鈕（零行內 style）與 localStorage 異常降級 ---
+        const idxHtml23 = readProjectFile('index.html');
+        for (const val of ['smooth', 'relaxed', 'manual']) {
+            assert(new RegExp(`name=["']auto-next-mode["'][^>]*value=["']${val}["']`).test(idxHtml23), `[情境 23f] index.html 缺少 auto-next-mode=${val} Radio`);
+        }
+        const ffBtnTag = idxHtml23.match(/<button\s+[^>]*id=["']fast-forward-round-btn["'][^>]*>/i);
+        assert(ffBtnTag && !/\bstyle\s*=/i.test(ffBtnTag[0]), '[情境 23f] #fast-forward-round-btn 存在且不可寫死行內 style');
+
+        // localStorage 無效值回退 smooth + setItem 拋錯仍能切換
+        const listeners23 = [];
+        const radios23 = ['smooth', 'relaxed', 'manual'].map(value => ({
+            value, checked: false, _autoNextBound: false,
+            addEventListener(ev, fn) { if (ev === 'change') listeners23.push({ value, fn, el: this }); }
+        }));
+        let appliedModes23 = [];
+        const setWin23 = {
+            GAME_CONFIG: { tutorialMode: false },
+            UI_CONFIG: { AUTO_NEXT_ROUND_MODE: 'relaxed' },
+            AutoNextRoundTimer: { applyModeChange: (m) => appliedModes23.push(m) }
+        };
+        const setCtx23 = {
+            window: setWin23,
+            document: {
+                body: { classList: { toggle() {}, add() {}, remove() {} } },
+                getElementById: () => null,
+                querySelectorAll: (sel) => sel === 'input[name="auto-next-mode"]' ? radios23 : [],
+                querySelector: () => null,
+                addEventListener() {}
+            },
+            localStorage: {
+                getItem: (k) => k === 'eaten_auto_next_round_mode' ? 'bogus_value' : null,
+                setItem: () => { throw new Error('quota exceeded'); }
+            },
+            appLogger: { log() {} },
+            console, Math, Number, Array, Object, String, Boolean
+        };
+        vm.createContext(setCtx23);
+        vm.runInContext(readProjectFile('js/ui/ui_settings.js'), setCtx23);
+        setWin23.initSettingsPanel();
+        assert.equal(setWin23.UI_CONFIG.AUTO_NEXT_ROUND_MODE, 'smooth', '[情境 23f] localStorage 無效值應回退 smooth');
+        const manualItem = listeners23.find(x => x.value === 'manual');
+        manualItem.el.checked = true;
+        manualItem.fn({ target: manualItem.el });
+        assert.equal(setWin23.UI_CONFIG.AUTO_NEXT_ROUND_MODE, 'manual', '[情境 23f] localStorage.setItem 失敗時頁內仍應切換模式');
+        assert.equal(appliedModes23[appliedModes23.length - 1], 'manual', '[情境 23f] 切換模式應通知 AutoNextRoundTimer.applyModeChange');
+    }
+
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;
 }
 

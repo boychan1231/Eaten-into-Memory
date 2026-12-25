@@ -165,6 +165,11 @@ let trackedEnteredClockPlayerIds = new Set(); // 追蹤各角色是否首次進�
 // ==========================================
 function updateUI(gameState) {
     if (!gameState) return;
+    if (typeof window !== 'undefined' && window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.isFastForwardActive === 'function' && window.AutoNextRoundTimer.isFastForwardActive()) {
+        if (typeof window.AutoNextRoundTimer.syncFastForwardBlockState === 'function') {
+            window.AutoNextRoundTimer.syncFastForwardBlockState(gameState);
+        }
+    }
     if (typeof window !== 'undefined' && window.HumanTurnTimeoutGuard && typeof window.HumanTurnTimeoutGuard.sync === 'function') {
         window.HumanTurnTimeoutGuard.sync(gameState);
     }
@@ -407,9 +412,44 @@ function updateNextStepButton(gameState, flags) {
         window.bindNextStepButton();
     }
 
+    const fastForwardBtn = document.getElementById('fast-forward-round-btn');
+    const isFfActive = Boolean(
+        typeof window !== 'undefined' &&
+        window.AutoNextRoundTimer &&
+        typeof window.AutoNextRoundTimer.isFastForwardActive === 'function' &&
+        window.AutoNextRoundTimer.isFastForwardActive()
+    );
+    const specStatus = (typeof window !== 'undefined' && typeof window.getHumanSpectatorStatus === 'function')
+        ? window.getHumanSpectatorStatus(gameState)
+        : null;
+    const canShowFf = Boolean(
+        !gameState.isOnlineMatch &&
+        !flags.gameEnded &&
+        (isFfActive || (specStatus && specStatus.canFastForward))
+    );
+    if (fastForwardBtn) {
+        if (canShowFf) {
+            fastForwardBtn.classList.remove('hidden');
+            fastForwardBtn.disabled = false;
+            fastForwardBtn.classList.toggle('is-active', isFfActive);
+            fastForwardBtn.textContent = isFfActive
+                ? ((window.i18n ? window.i18n.t('ui.buttons.cancel_fast_forward') : null) || '取消快進')
+                : ((window.i18n ? window.i18n.t('ui.buttons.fast_forward_round') : null) || '快進至本局結算');
+        } else {
+            fastForwardBtn.classList.add('hidden');
+            fastForwardBtn.classList.remove('is-active');
+        }
+    }
+
     if (flags.gameEnded) {
         nextStepBtn.disabled = true;
         nextStepBtn.textContent = window.i18n ? window.i18n.t('ui.buttons.game_over') : '遊戲結束';
+        return;
+    }
+
+    if (isFfActive) {
+        nextStepBtn.disabled = true;
+        nextStepBtn.textContent = (window.i18n ? window.i18n.t('ui.buttons.fast_forwarding') : null) || '快進中...';
         return;
     }
 

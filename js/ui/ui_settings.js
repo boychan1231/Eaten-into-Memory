@@ -1,6 +1,47 @@
 // ui_settings.js - 設定面板開關（教學／特效／無障礙／色盲／逾時／手牌／動畫速度／音效）與自訂字型上傳模組
 
 function initSettingsPanel() {
+    // 監聽設定頁中的「回合自動推進模式」三選一 Radio（smooth / relaxed / manual）
+    {
+        const VALID_MODES = ['smooth', 'relaxed', 'manual'];
+        const STORAGE_KEY = 'eaten_auto_next_round_mode';
+        let currentMode = 'smooth';
+        try {
+            const savedMode = localStorage.getItem(STORAGE_KEY);
+            if (savedMode && VALID_MODES.includes(savedMode)) {
+                currentMode = savedMode;
+            }
+        } catch (_) {}
+
+        window.UI_CONFIG = window.UI_CONFIG || {};
+        window.UI_CONFIG.AUTO_NEXT_ROUND_MODE = currentMode;
+
+        const autoNextRadios = document.querySelectorAll('input[name="auto-next-mode"]');
+        if (autoNextRadios.length > 0) {
+            autoNextRadios.forEach(radio => {
+                radio.checked = (radio.value === currentMode);
+                if (!radio._autoNextBound) {
+                    radio._autoNextBound = true;
+                    radio.addEventListener('change', (e) => {
+                        if (!e.target || !e.target.checked) return;
+                        const nextMode = VALID_MODES.includes(e.target.value) ? e.target.value : 'smooth';
+                        window.UI_CONFIG = window.UI_CONFIG || {};
+                        window.UI_CONFIG.AUTO_NEXT_ROUND_MODE = nextMode;
+                        try {
+                            localStorage.setItem(STORAGE_KEY, nextMode);
+                        } catch (_) {}
+                        if (window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.applyModeChange === 'function') {
+                            window.AutoNextRoundTimer.applyModeChange(nextMode, window.globalGameState);
+                        }
+                        if (typeof appLogger !== 'undefined' && appLogger && typeof appLogger.log === 'function') {
+                            appLogger.log(`[System] 回合自動推進模式已切換為：${nextMode}`);
+                        }
+                    });
+                }
+            });
+        }
+    }
+
     // 監聽設定頁中的教學模式開關
     const tutorialToggleEl = document.getElementById('tutorial-toggle');
     if (tutorialToggleEl) {

@@ -564,15 +564,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function bindNextStepButton() {
+        const ffBtn = document.getElementById('fast-forward-round-btn');
+        if (ffBtn && !ffBtn._ffBound) {
+            ffBtn._ffBound = true;
+            ffBtn.addEventListener('click', () => {
+                const currentGs = window.globalGameState || globalGameState;
+                if (!currentGs || !window.AutoNextRoundTimer) return;
+                if (typeof window.AutoNextRoundTimer.isFastForwardActive === 'function' && window.AutoNextRoundTimer.isFastForwardActive()) {
+                    window.AutoNextRoundTimer.cancelFastForward(currentGs, { reason: 'user_cancel', finalStatus: 'cancelled' });
+                } else if (typeof window.AutoNextRoundTimer.startFastForward === 'function') {
+                    window.AutoNextRoundTimer.startFastForward(currentGs);
+                }
+            });
+        }
+
         const nextBtn = document.getElementById('next-step-btn');
         if (!nextBtn) return;
         nextBtn.onclick = () => {
-            if (window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.stop === 'function') {
-                window.AutoNextRoundTimer.stop();
-            }
-            if (window.TutorialModeManager && typeof window.TutorialModeManager.clearTutorialPointers === 'function') {
-                window.TutorialModeManager.clearTutorialPointers();
-            }
             const currentGs = window.globalGameState || globalGameState;
             if (!currentGs) {
                 appLogger.log('【UI】遊戲尚未開始，請先點擊「開始遊戲」。');
@@ -613,6 +621,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (!currentGs.gameEnded) {
+                if (window.AutoNextRoundTimer) {
+                    if (typeof window.AutoNextRoundTimer.stopOpening === 'function') window.AutoNextRoundTimer.stopOpening();
+                    if (typeof window.AutoNextRoundTimer.stopCountdown === 'function') window.AutoNextRoundTimer.stopCountdown();
+                }
+                if (window.TutorialModeManager && typeof window.TutorialModeManager.clearTutorialPointers === 'function') {
+                    window.TutorialModeManager.clearTutorialPointers();
+                }
                 try {
                     // 改用 Try-Catch 捕捉真正的錯誤
                     if (typeof window.startRound === 'function') window.startRound(currentGs);

@@ -189,7 +189,12 @@ function triggerFloat(playerId, text, color, type, diff) {
         ? window.EffectQueue.beginVisualEffect(isDamageHit ? 600 : 380)
         : null;
     if (finishVisual) {
-        setTimeout(finishVisual, isDamageHit ? 450 : 280);
+        const floatDurationMs = isDamageHit ? 450 : 280;
+        if (typeof window !== 'undefined' && window.EffectQueue && typeof window.EffectQueue.scheduleVisualTimer === 'function') {
+            window.EffectQueue.scheduleVisualTimer(finishVisual, floatDurationMs);
+        } else {
+            setTimeout(finishVisual, floatDurationMs);
+        }
     }
 
     // 受到懲罰／扣除齒輪或護盾時觸發棋子受擊震動

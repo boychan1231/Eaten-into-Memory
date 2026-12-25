@@ -280,8 +280,86 @@ const EffectQueue = {
     isPaused: false,
     timerId: null,
     activeVisualEffects: new Map(), // token -> { fallbackTimer, released }
+    managedVisualTimers: new Set(), // 受 pause/resume/cancelVisualEffects/clear 管理的視覺計時器
     idleWaiters: new Set(),
     _nextVisualToken: 1,
+
+    /**
+     * 排程受 EffectQueue 暫停/恢復/取消管理的視覺計時器
+     * 回傳冪等 cancel() 函式
+     */
+    scheduleVisualTimer(fn, delayMs = 0) {
+        if (typeof fn !== 'function') return () => {};
+        const safeDelay = (typeof delayMs === 'number' && Number.isFinite(delayMs) && delayMs >= 0) ? Math.round(delayMs) : 0;
+        const entry = {
+            fn,
+            remainingMs: safeDelay,
+            deadlineAt: null,
+            timerId: null,
+            cancelled: false,
+            done: false
+        };
+        this.managedVisualTimers.add(entry);
+
+        const cancel = () => {
+            if (entry.cancelled || entry.done) return;
+            entry.cancelled = true;
+            if (entry.timerId !== null) {
+                clearTimeout(entry.timerId);
+                if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+                    AnimationController.pendingTimers.delete(entry.timerId);
+                }
+                entry.timerId = null;
+            }
+            entry.deadlineAt = null;
+            this.managedVisualTimers.delete(entry);
+        };
+
+        this._armManagedVisualTimer(entry);
+        return cancel;
+    },
+
+    _armManagedVisualTimer(entry) {
+        if (!entry || entry.cancelled || entry.done || this.isPaused || entry.timerId !== null) return;
+        const ms = Math.max(0, Math.round(entry.remainingMs));
+        entry.remainingMs = ms;
+        entry.deadlineAt = Date.now() + ms;
+        const tid = setTimeout(() => {
+            if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+                AnimationController.pendingTimers.delete(tid);
+            }
+            entry.timerId = null;
+            entry.deadlineAt = null;
+            if (entry.cancelled || entry.done) return;
+            entry.done = true;
+            this.managedVisualTimers.delete(entry);
+            try {
+                entry.fn();
+            } catch (err) {
+                console.error('[EffectQueue] visual timer error:', err);
+            }
+        }, ms);
+        entry.timerId = tid;
+        if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+            AnimationController.pendingTimers.add(tid);
+        }
+    },
+
+    _clearAllManagedVisualTimers() {
+        const entries = Array.from(this.managedVisualTimers);
+        this.managedVisualTimers.clear();
+        entries.forEach(entry => {
+            entry.cancelled = true;
+            if (entry.timerId !== null) {
+                clearTimeout(entry.timerId);
+                if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+                    AnimationController.pendingTimers.delete(entry.timerId);
+                }
+                entry.timerId = null;
+            }
+            entry.deadlineAt = null;
+        });
+    },
 
     isEnabled() {
         if (typeof window !== 'undefined' && window.UI_CONFIG && typeof window.UI_CONFIG.SEQUENTIAL_EFFECTS === 'boolean') {
@@ -379,16 +457,31 @@ const EffectQueue = {
         }
     },
 
-    _resolveWaiter(waiter, result) {
-        if (waiter.resolved) return;
+    _settleWaiter(waiter, result) {
+        if (!waiter || waiter.resolved) return;
         waiter.resolved = true;
         this._clearWaiterTimers(waiter);
         this.idleWaiters.delete(waiter);
+        const payload = (result && typeof result === 'object') ? result : { timedOut: false, cancelled: false };
+        if (payload.cancelled) {
+            if (typeof waiter.onCancel === 'function') {
+                try {
+                    waiter.onCancel(payload);
+                } catch (err) {
+                    console.error('[EffectQueue] whenIdle onCancel error:', err);
+                }
+            }
+            return;
+        }
         try {
-            waiter.cb(result);
+            waiter.cb(payload);
         } catch (err) {
             console.error('[EffectQueue] whenIdle callback error:', err);
         }
+    },
+
+    _resolveWaiter(waiter, result) {
+        this._settleWaiter(waiter, result);
     },
 
     _armWaiterWatchdog(waiter) {
@@ -400,7 +493,7 @@ const EffectQueue = {
             if (waiter.resolved) return;
             // 逾時保護：安全解除等待並清除殘留視覺鎖，避免遊戲永久卡住
             this._releaseAllVisualEffects();
-            this._resolveWaiter(waiter, { timedOut: true });
+            this._settleWaiter(waiter, { timedOut: true, cancelled: false });
         }, ms);
         waiter.watchdogTimer = tid;
         if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
@@ -413,20 +506,22 @@ const EffectQueue = {
         const waiters = Array.from(this.idleWaiters);
         waiters.forEach(waiter => {
             if (!waiter.waitingDefer) {
-                this._resolveWaiter(waiter, { timedOut: false });
+                this._settleWaiter(waiter, { timedOut: false, cancelled: false });
             }
         });
     },
 
     /**
      * 等待佇列工作與所有註冊中的視覺動畫皆播畢後觸發 callback
-     * 回傳 cancel() 供呼叫端隨時取消等待
+     * options: { maxWaitMs = 4000, onCancel }
+     * 回傳 cancel() 供呼叫端隨時取消等待（會以 cancelled: true 觸發一次 onCancel）
      */
     whenIdle(callback, options = {}) {
         if (typeof callback !== 'function') return () => {};
         const maxWaitMs = (typeof options.maxWaitMs === 'number' && options.maxWaitMs > 0) ? options.maxWaitMs : 4000;
         const waiter = {
             cb: callback,
+            onCancel: (typeof options.onCancel === 'function') ? options.onCancel : null,
             resolved: false,
             waitingDefer: true,
             deferTimer: null,
@@ -442,24 +537,21 @@ const EffectQueue = {
             waiter.waitingDefer = false;
             if (waiter.resolved) return;
             if (this.isFullyIdle()) {
-                this._resolveWaiter(waiter, { timedOut: false });
+                this._settleWaiter(waiter, { timedOut: false, cancelled: false });
                 return;
             }
             this._armWaiterWatchdog(waiter);
         }, 0);
 
         return () => {
-            if (waiter.resolved) return;
-            waiter.resolved = true;
-            this._clearWaiterTimers(waiter);
-            this.idleWaiters.delete(waiter);
+            this._settleWaiter(waiter, { timedOut: false, cancelled: true, reason: 'caller_cancel' });
         };
     },
 
     /**
      * 加入一項特效至佇列
      * @param {Function} effectFn 特效執行動態函式
-     * @param {Object} [options] { delayAfter, onComplete, id }
+     * @param {Object} [options] { delayAfter, onComplete, id, category: 'visual' | 'flow' }
      */
     enqueue(effectFn, options = {}) {
         if (typeof effectFn !== 'function') return;
@@ -475,11 +567,13 @@ const EffectQueue = {
         }
 
         const delay = (typeof options.delayAfter === 'number') ? options.delayAfter : this.getIntervalMs();
+        const category = (options.category === 'flow') ? 'flow' : 'visual';
         this.queue.push({
             fn: effectFn,
             delayAfter: delay,
             onComplete: options.onComplete,
-            id: options.id || null
+            id: options.id || null,
+            category
         });
 
         if (!this.isRunning && !this.isPaused) {
@@ -499,6 +593,19 @@ const EffectQueue = {
         this.isRunning = false;
 
         const now = Date.now();
+        this.managedVisualTimers.forEach(entry => {
+            if (entry.timerId !== null) {
+                clearTimeout(entry.timerId);
+                if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+                    AnimationController.pendingTimers.delete(entry.timerId);
+                }
+                entry.timerId = null;
+                if (typeof entry.deadlineAt === 'number') {
+                    entry.remainingMs = Math.max(20, entry.deadlineAt - now);
+                }
+                entry.deadlineAt = null;
+            }
+        });
         this.activeVisualEffects.forEach(entry => {
             if (entry.fallbackTimer !== null) {
                 clearTimeout(entry.fallbackTimer);
@@ -529,6 +636,11 @@ const EffectQueue = {
     resume() {
         if (!this.isPaused) return;
         this.isPaused = false;
+        this.managedVisualTimers.forEach(entry => {
+            if (!entry.cancelled && !entry.done) {
+                this._armManagedVisualTimer(entry);
+            }
+        });
         this.activeVisualEffects.forEach(entry => {
             if (!entry.released) {
                 this._armVisualFallback(entry);
@@ -608,7 +720,30 @@ const EffectQueue = {
         this.notifyIdleIfReady();
     },
 
-    clear() {
+    /**
+     * 僅取消純視覺項目與視覺計時器（保留 category === 'flow' 項目，並通知可解除的等待者）
+     */
+    cancelVisualEffects(reason = 'visual_cancelled') {
+        this._clearAllManagedVisualTimers();
+        this._releaseAllVisualEffects();
+        this.queue = this.queue.filter(item => item && item.category === 'flow');
+        if (this.queue.length === 0) {
+            if (this.timerId !== null) {
+                clearTimeout(this.timerId);
+                if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+                    AnimationController.pendingTimers.delete(this.timerId);
+                }
+                this.timerId = null;
+            }
+            this.isRunning = false;
+        } else if (!this.isRunning && !this.isPaused) {
+            this.processNext();
+        }
+        this.notifyIdleIfReady();
+        return reason;
+    },
+
+    clear(reason = 'cleared') {
         this.isPaused = false;
         if (this.timerId !== null) {
             clearTimeout(this.timerId);
@@ -619,13 +754,13 @@ const EffectQueue = {
         }
         this.queue = [];
         this.isRunning = false;
+        this._clearAllManagedVisualTimers();
         this._releaseAllVisualEffects();
         const waiters = Array.from(this.idleWaiters);
-        this.idleWaiters.clear();
         waiters.forEach(waiter => {
-            waiter.resolved = true;
-            this._clearWaiterTimers(waiter);
+            this._settleWaiter(waiter, { timedOut: false, cancelled: true, reason });
         });
+        this.idleWaiters.clear();
     }
 };
 
@@ -696,12 +831,33 @@ window.playHourCardDisintegrateAnimation = function (target, onComplete) {
 // 階段 2 (0.75s ~ 2.25s)：全體 3D 翻牌揭曉分鐘數值與齒輪數（停留 1.5 秒看清點數）
 // 階段 3 (2.25s ~ 4.25s)：依數值由大到小執行交錯換位並浮現 1st~5th 次序（1.4s 弧線換位 + 徽章彈出）
 // 4.25s ~ 9.25s：次序確立，常駐展示並啟動 5 秒倒數計時（點擊畫面任意處亦可提前跳過退場）
-window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedChoices, onComplete) {
+window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedChoices, onComplete, timingOpts = null) {
+    let completed = false;
+    const invokeCompleteOnce = () => {
+        if (completed) return;
+        completed = true;
+        if (typeof onComplete === 'function') onComplete();
+    };
+
     const overlay = document.getElementById('minute-clash-overlay');
     if (!overlay || !Array.isArray(sortedChoices) || sortedChoices.length === 0) {
-        if (typeof onComplete === 'function') onComplete();
+        invokeCompleteOnce();
         return;
     }
+
+    const timingCfg = (typeof window !== 'undefined' && window.UI_CONFIG && window.UI_CONFIG.MINUTE_CLASH_TIMING)
+        ? window.UI_CONFIG.MINUTE_CLASH_TIMING
+        : { stageEndSec: 4.25, normal: { tailSec: 2.0, totalSec: 6.25, watchdogMs: 8500 } };
+    const defaultNormal = timingCfg.normal || { tailSec: 2.0, totalSec: 6.25, watchdogMs: 8500 };
+    const stageEndSec = (timingOpts && typeof timingOpts.stageEndSec === 'number' && timingOpts.stageEndSec > 0)
+        ? timingOpts.stageEndSec
+        : (typeof timingCfg.stageEndSec === 'number' ? timingCfg.stageEndSec : 4.25);
+    const tailSec = (timingOpts && typeof timingOpts.tailSec === 'number' && timingOpts.tailSec >= 0)
+        ? timingOpts.tailSec
+        : (typeof defaultNormal.tailSec === 'number' ? defaultNormal.tailSec : 2.0);
+    const watchdogMs = (timingOpts && typeof timingOpts.watchdogMs === 'number' && timingOpts.watchdogMs > 0)
+        ? timingOpts.watchdogMs
+        : (typeof defaultNormal.watchdogMs === 'number' ? defaultNormal.watchdogMs : 8500);
 
     const humanId = (typeof window.getEffectiveHumanPlayerId === 'function')
         ? window.getEffectiveHumanPlayerId()
@@ -740,7 +896,7 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
                 clashTl.interrupt();
             } else {
                 cleanupOverlayDom();
-                if (typeof onComplete === 'function') onComplete();
+                invokeCompleteOnce();
             }
         }, 220);
     };
@@ -888,12 +1044,12 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
 
     const initialLayout = computeClashBannerLayout();
 
-    // 建立受控 GSAP Timeline（預設 5s 演出 + 5s 倒數 = 10s，外加 11.5s Watchdog 超時保護）
+    // 建立受控 GSAP Timeline（時序與 Watchdog 由外部 timingOpts / UI_CONFIG.MINUTE_CLASH_TIMING 控制）
     clashTl = AnimationController.create({
-        watchdogMs: 11500,
+        watchdogMs,
         onCleanup: cleanupOverlayDom,
         onComplete: () => {
-            if (typeof onComplete === 'function') onComplete();
+            invokeCompleteOnce();
         }
     });
 
@@ -995,7 +1151,7 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
         });
     }, null, 3.55);
 
-    // 4.25s ~ 9.25s：預設播放 5 秒後全數結束，次序正式確立，啟動 5 秒倒數計時自動關閉
+    // stageEndSec ~ stageEndSec + tailSec：次序正式確立，依外部時長參數倒數退場
     const setCountdownLabel = (sec) => {
         if (finished) return;
         titleEl.textContent = window.i18n ? window.i18n.t('ui.clash.resolved') : '✦ 分鐘卡大小次序已確定！';
@@ -1005,13 +1161,18 @@ window.playMinuteClashAnimation = function (gameState, preSortChoices, sortedCho
             : `▲ 點擊畫面任意處繼續（${sec}s 後自動進入挑選小時卡）`;
     };
 
-    for (let s = 5; s >= 1; s--) {
-        clashTl.call(() => setCountdownLabel(s), null, 4.25 + (5 - s));
+    const totalTicks = Math.max(1, Math.ceil(tailSec));
+    const endTimeSec = stageEndSec + tailSec;
+    for (let s = totalTicks; s >= 1; s--) {
+        const atSec = stageEndSec + (totalTicks - s);
+        if (atSec < endTimeSec) {
+            clashTl.call(() => setCountdownLabel(s), null, atSec);
+        }
     }
 
     clashTl.call(() => {
         finishNow();
-    }, null, 9.25);
+    }, null, endTimeSec);
 
     // 單人模式若比牌啟動時玩家已開啟彈出式視窗（如出牌記錄），立即暫停等待返回
     if (!(gameState && gameState.isOnlineMatch) && typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame()) {

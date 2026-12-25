@@ -62,7 +62,9 @@
 /* 設定頁面的 Radio Button 樣式 */
 .settings-radio-group {
     display: flex;
+    flex-wrap: wrap;
     gap: 20px;
+    row-gap: 10px;
     margin-top: 10px;
 }
 
@@ -4990,4 +4992,32 @@ body.colorblind-mode .token-sec::after, body.colorblind-mode .token-player-sec::
     font-size: 0.84rem;
     color: #b7c4dc;
     line-height: 1.45;
+}
+
+/* 觀戰快進至本局結算按鈕 */
+.fast-forward-btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid #ffd166;
+    background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 100%);
+    color: #f8f9fa;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.fast-forward-btn:hover:not(:disabled) {
+    filter: brightness(1.12);
+}
+
+.fast-forward-btn.is-active {
+    background: linear-gradient(135deg, #6c2d1b 0%, #b5451b 100%);
+    border-color: #ffbe76;
+    color: #fff;
+}
+
+.fast-forward-btn.hidden {
+    display: none;
 }

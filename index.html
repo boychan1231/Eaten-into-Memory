@@ -552,6 +552,7 @@
 											<button id="second-hand-swap-inline-btn" class="second-hand-swap-inline-btn" type="button" style="display:none;"></button>
 											<button id="confirm-move-btn" disabled data-i18n="ui.buttons.confirm_move">確認出牌</button>
 											<button id="next-step-btn" disabled data-i18n="ui.buttons.next_round">下一回合</button>
+											<button id="fast-forward-round-btn" class="fast-forward-btn hidden" type="button" data-i18n="ui.buttons.fast_forward_round">快進至本局結算</button>
 										</div>
 									</div>
 								</div>
@@ -898,6 +899,30 @@
 								</label>
 							</div>
 							<p class="setting-note" data-i18n="ui.settings.ai_difficulty_desc">「一般」具備進化目標渴求與長線資源規劃；「簡單」維持原版基礎避險出牌。</p>
+						</div>
+
+						<hr class="settings-divider">
+
+						<div class="setting-item">
+							<h4><span class="material-symbols-outlined icon-inline">fast_forward</span><span data-i18n="ui.settings.auto_next_mode_title">回合自動推進模式</span></h4>
+							<div class="settings-radio-group" role="radiogroup" aria-label="回合自動推進模式">
+								<label class="radio-label">
+									<input type="radio" name="auto-next-mode" value="smooth" checked>
+									<span class="radio-custom"></span>
+									<span data-i18n="ui.settings.auto_next_mode_smooth">順暢 (2.0s / 2.5s)</span>
+								</label>
+								<label class="radio-label">
+									<input type="radio" name="auto-next-mode" value="relaxed">
+									<span class="radio-custom"></span>
+									<span data-i18n="ui.settings.auto_next_mode_relaxed">悠閒 (3.5s / 5.0s)</span>
+								</label>
+								<label class="radio-label">
+									<input type="radio" name="auto-next-mode" value="manual">
+									<span class="radio-custom"></span>
+									<span data-i18n="ui.settings.auto_next_mode_manual">手動推進</span>
+								</label>
+							</div>
+							<p class="setting-note" data-i18n="ui.settings.auto_next_mode_desc">一般回合／重大事件（吞噬或進化）的自動等待秒數；確認觀戰時非手動模式採 0.9 秒快推。</p>
 						</div>
 					</div>
 
