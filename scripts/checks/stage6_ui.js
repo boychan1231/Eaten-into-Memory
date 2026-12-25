@@ -4008,6 +4008,103 @@ export function stage6UiModulesSmokeTest() {
         assert.equal(appliedModes23[appliedModes23.length - 1], 'manual', '[情境 23f] 切換模式應通知 AutoNextRoundTimer.applyModeChange');
     }
 
+    // 情境 24：單一 PixiJS 入口就緒時，renderClockFace／renderDrawnHourCards 短路略過隱藏 DOM 重建，無 Board 時仍相容
+    {
+        let blurCalls24 = 0;
+        let spotCreated24 = 0;
+        let staleRemoved24 = 0;
+        let cardCreated24 = 0;
+        const staleSpot24 = { remove() { staleRemoved24++; } };
+        const staleArrow24 = { remove() { staleRemoved24++; } };
+        const staleCounter24 = { remove() { staleRemoved24++; } };
+        const mockClockFace24 = {
+            querySelectorAll(sel) {
+                if (sel === '.clock-spot') return [staleSpot24];
+                if (sel === '.active-round-arrow') return [staleArrow24];
+                if (sel === '.clock-locked-counter') return [staleCounter24];
+                return [];
+            },
+            appendChild() { spotCreated24++; }
+        };
+        const mockClockCenter24 = {
+            childNodes: [{}],
+            innerHTML: '<span>stale</span>',
+            appendChild() { cardCreated24++; }
+        };
+        const mockWin24 = {
+            Board: { app: {} },
+            UI_CONFIG: { HAND_SORT_ORDER: 'asc' },
+            GAME_CONFIG: { gameMode: '5P', enableAbilities: true },
+            addEventListener() {},
+            removeEventListener() {},
+            localStorage: { getItem: () => null, setItem() {} },
+            checkAndTriggerClockBlurIn: () => { blurCalls24++; },
+            getEffectiveHumanPlayerId: () => 'SM_1',
+            getClockSpotEraDotsState: () => []
+        };
+        const mockDoc24 = {
+            getElementById(id) {
+                if (id === 'clock-face') return mockClockFace24;
+                if (id === 'modern-board') return { id: 'modern-board' };
+                return null;
+            },
+            querySelector(sel) {
+                if (sel === '.clock-center') return mockClockCenter24;
+                return null;
+            },
+            querySelectorAll: () => [],
+            addEventListener() {},
+            removeEventListener() {},
+            createElement() {
+                return {
+                    className: '',
+                    dataset: {},
+                    style: { setProperty() {} },
+                    classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+                    setAttribute() {},
+                    appendChild() {},
+                    addEventListener() {}
+                };
+            }
+        };
+        mockWin24.window = mockWin24;
+        mockWin24.document = mockDoc24;
+        const ctx24 = {
+            window: mockWin24,
+            document: mockDoc24,
+            localStorage: mockWin24.localStorage,
+            console, Math, Number, Array, Object, String, Boolean, Set, Map, Date
+        };
+        ctx24.checkAndTriggerClockBlurIn = mockWin24.checkAndTriggerClockBlurIn;
+        ctx24.getEffectiveHumanPlayerId = mockWin24.getEffectiveHumanPlayerId;
+        vm.createContext(ctx24);
+        vm.runInContext(readProjectFile('js/ui/ui_components.js'), ctx24);
+
+        const gs24 = {
+            gameMode: '5P',
+            roundMarker: 1,
+            players: [{ id: 'SM_1', name: 'P1', type: '時魔', roleCard: '時魔幼體 1', currentClockPosition: 1, isEjected: false }],
+            clockFace: [{ position: 1, cards: [] }],
+            currentDrawnHourCards: [{ number: 1, ageGroup: '幼年', isPrecious: false }]
+        };
+        const flags24 = { isWaitingHourInput: true };
+        ctx24.renderClockFace(gs24, flags24);
+        ctx24.renderDrawnHourCards(gs24, flags24);
+
+        assert.equal(blurCalls24, 1, '[情境 24] PixiJS 就緒短路時仍應呼叫 checkAndTriggerClockBlurIn');
+        assert.equal(staleRemoved24, 3, '[情境 24] 短路時應清除殘留 .clock-spot / .active-round-arrow / .clock-locked-counter');
+        assert.equal(spotCreated24, 0, '[情境 24] PixiJS 就緒時不應重建 .clock-spot DOM');
+        assert.equal(mockClockCenter24.innerHTML, '', '[情境 24] 短路時應清空殘留 .clock-center 子節點');
+        assert.equal(cardCreated24, 0, '[情境 24] PixiJS 就緒時不應重建 .drawn-hour-card DOM');
+
+        // 無 window.Board 時保留 DOM 降級路徑不拋錯
+        mockWin24.Board = null;
+        ctx24.renderClockFace(gs24, flags24);
+        ctx24.renderDrawnHourCards(gs24, flags24);
+        assert(spotCreated24 > 0, '[情境 24] 無 window.Board 時應保留 DOM 備援渲染');
+        assert(cardCreated24 > 0, '[情境 24] 無 window.Board 時應保留中央小時卡 DOM 備援渲染');
+    }
+
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;
 }
 

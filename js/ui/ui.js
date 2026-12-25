@@ -516,46 +516,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 右側面板切換
-    const btnPlayed = document.getElementById('btn-show-played');
-    const btnScore = document.getElementById('btn-show-score');   // 新增
-    const btnHistory = document.getElementById('btn-show-history');
-
-    const panelPlayed = document.getElementById('played-cards-panel');
-    const panelScore = document.getElementById('score-panel');    // 新增
-    const panelHistory = document.getElementById('player-history-panel');
-
-    // 統一的切換函式
-    function switchSideTab(target) {
-        // 1. 重置所有按鈕狀態
-        [btnPlayed, btnScore, btnHistory].forEach(btn => {
-            if (btn) btn.classList.remove('active');
-        });
-
-        // 2. 隱藏所有面板
-        [panelPlayed, panelScore, panelHistory].forEach(panel => {
-            if (panel) panel.style.display = 'none';
-        });
-
-        // 3. 啟用目標
-        if (target === 'played') {
-            if (btnPlayed) btnPlayed.classList.add('active');
-            if (panelPlayed) panelPlayed.style.display = 'block';
-        } else if (target === 'score') {
-            if (btnScore) btnScore.classList.add('active');
-            if (panelScore) panelScore.style.display = 'block';
-        } else if (target === 'history') {
-            if (btnHistory) btnHistory.classList.add('active');
-            if (panelHistory) panelHistory.style.display = 'block';
-        }
-    }
-
-    // 綁定點擊事件
-    if (btnPlayed) btnPlayed.addEventListener('click', () => switchSideTab('played'));
-    if (btnScore) btnScore.addEventListener('click', () => switchSideTab('score'));
-    if (btnHistory) btnHistory.addEventListener('click', () => switchSideTab('history'));
-
-
     // 開始遊戲與選角
     function getCurrentHumanPlayerId() {
         if (typeof window.getEffectiveHumanPlayerId === 'function') return window.getEffectiveHumanPlayerId();
@@ -962,7 +922,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initLogAutoScrollOnOpen();
 
     // 遊戲日誌大視窗彈窗控制 (Game Log Modal)
-    const btnOpenLogModal = document.getElementById('btn-open-log-modal');
     const logModalOverlay = document.getElementById('game-log-modal-overlay');
     const logModalCloseBtn = document.getElementById('game-log-modal-close-btn');
 
@@ -983,10 +942,6 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(window.scrollLogToBottom, 40);
         }
     };
-
-    if (btnOpenLogModal) {
-        btnOpenLogModal.addEventListener('click', handleOpenLogModal);
-    }
 
     // 事件委派雙重保險：處理任何點擊 .game-log-open-btn 或其內部子元素的情形
     document.addEventListener('click', (e) => {

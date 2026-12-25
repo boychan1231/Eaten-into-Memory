@@ -169,8 +169,11 @@ export function stage5HtmlLoadOrderCheck() {
     assert(fileExists('modern.html'), '缺少舊連結相容跳轉頁: modern.html');
     const modernHtmlSrc = readProjectFile('modern.html');
     assert(
-        /url=index\.html/i.test(modernHtmlSrc) && /location\.replace\(\s*['"]index\.html['"]\s*\)/i.test(modernHtmlSrc),
-        'modern.html 必須維持合法轉向 index.html'
+        /url=index\.html/i.test(modernHtmlSrc) &&
+        /location\.replace\(\s*['"]index\.html['"]/i.test(modernHtmlSrc) &&
+        /location\.search/i.test(modernHtmlSrc) &&
+        /location\.hash/i.test(modernHtmlSrc),
+        'modern.html 必須維持合法轉向 index.html 並保留查詢參數與 hash'
     );
     const indexHtmlSrc = readProjectFile('index.html');
     assert(!/classic\.html/i.test(indexHtmlSrc), 'index.html 不應殘留 classic.html 切換連結或參照');
@@ -178,13 +181,6 @@ export function stage5HtmlLoadOrderCheck() {
     assert(
         !/classic\.html|from['"]?\s*\)\s*===\s*['"]classic/i.test(creditsHtmlSrc),
         'credits.html 不應殘留 classic.html 返回分支'
-    );
-
-    // --hand-bg-image 由 styles/style.css 解析，不可使用相對於根目錄的 url('assets/...') 造成 /styles/assets/ 404
-    const handDragSrc = readProjectFile('js/ui/ui_hand_drag.js');
-    assert(
-        !/bgUrl\s*=\s*["']url\(["']?assets\//i.test(handDragSrc),
-        'js/ui/ui_hand_drag.js 的 --hand-bg-image 不得使用 url("assets/...")（請改用 ../assets/ 或 Data URI 以免 /styles/assets/ 404）'
     );
 
     return `index.html 單一入口（含 modern.html 相容跳轉）載入順序與 DOM 結構正確，26 張規則圖示完整且 ${assetRefsChecked} 筆 HTML/CSS 資源路徑無斷鏈`;

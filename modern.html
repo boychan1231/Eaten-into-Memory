@@ -4,7 +4,7 @@
 	<meta charset="UTF-8">
 	<meta http-equiv="refresh" content="0; url=index.html">
 	<title>Eaten into Memory - 轉向中...</title>
-	<script>window.location.replace('index.html');</script>
+	<script>window.location.replace('index.html' + (window.location.search || '') + (window.location.hash || ''));</script>
 </head>
 <body>
 	<p>正在前往預設版本：<a href="index.html">Eaten into Memory (現代 PixiJS 版)</a></p>

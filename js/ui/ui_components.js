@@ -294,12 +294,6 @@ function updateUI(gameState) {
         window.processFloatingText(gameState);
     }
 
-    if (typeof drawSinTargetLines === 'function') {
-        drawSinTargetLines(gameState);
-    } else if (typeof window !== 'undefined' && typeof window.drawSinTargetLines === 'function') {
-        window.drawSinTargetLines(gameState);
-    }
-
     // 5. 新手教學模式：自動調度動態引導與高亮指標
     if (window.TutorialModeManager && typeof window.TutorialModeManager.updateTutorialPointers === 'function') {
         window.TutorialModeManager.updateTutorialPointers(gameState);
@@ -864,6 +858,17 @@ function renderRoundPhaseTracker(gameState, flags) {
 }
 
 // --- B. 鐘面繪製 ---
+function isModernPixiBoardActive() {
+    return Boolean(
+        typeof window !== 'undefined' &&
+        window.Board &&
+        window.Board.app &&
+        typeof document !== 'undefined' &&
+        typeof document.getElementById === 'function' &&
+        document.getElementById('modern-board')
+    );
+}
+
 function renderClockFace(gameState, flags) {
     // 檢測角色首次進入鐘面：觸發「模糊浮現 (Blur In Letters)」
     checkAndTriggerClockBlurIn(gameState);
@@ -882,8 +887,13 @@ function renderClockFace(gameState, flags) {
     // 清理舊元素
     const existingSpots = clockFaceEl.querySelectorAll('.clock-spot');
     const existingArrows = clockFaceEl.querySelectorAll('.active-round-arrow');
+    const existingCounters = clockFaceEl.querySelectorAll('.clock-locked-counter');
     existingSpots.forEach(el => el.remove());
     existingArrows.forEach(el => el.remove());
+    existingCounters.forEach(el => el.remove());
+
+    // 現代 PixiJS 鐘面已就緒時短路，避免每次 updateUI() 重建被隱藏的經典 DOM 節點
+    if (isModernPixiBoardActive()) return;
 
     // ✅ 取得人類玩家位置
     const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : 'SM_1';
@@ -1352,6 +1362,12 @@ function renderAIPlayers(gameState, humanId) {
 function renderDrawnHourCards(gameState, flags) {
     const clockCenterEl = document.querySelector('.clock-center');
     if (!clockCenterEl) return;
+    if (isModernPixiBoardActive()) {
+        if (clockCenterEl.childNodes && clockCenterEl.childNodes.length > 0) {
+            clockCenterEl.innerHTML = '';
+        }
+        return;
+    }
     clockCenterEl.innerHTML = '';
 
     if (flags.isWaitingHourInput) {

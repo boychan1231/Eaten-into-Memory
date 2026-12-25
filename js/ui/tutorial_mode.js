@@ -1834,7 +1834,10 @@
             if (first.isHuman) {
                 targetEl = document.querySelector('#human-player-area .resource-chip--gear') || document.getElementById('human-player-area');
             } else if (typeof first.currentClockPosition === 'number') {
-                targetEl = document.querySelector(`.clock-spot[data-hour="${first.currentClockPosition}"]`);
+                const spotCandidate = document.querySelector(`.clock-spot[data-hour="${first.currentClockPosition}"]`);
+                if (spotCandidate && isElementVisible(spotCandidate)) {
+                    targetEl = spotCandidate;
+                }
             }
         }
         if (!targetEl) {

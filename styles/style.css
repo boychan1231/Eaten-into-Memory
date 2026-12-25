@@ -706,41 +706,6 @@ input:checked + .slider:before { transform: translateX(16px); }
     border-bottom: 1px solid #444;
 }
 
-.classic-log-details {
-    width: 100%;
-    margin-bottom: 6px;
-}
-
-.classic-log-summary {
-    list-style: none;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-
-.classic-log-summary::-webkit-details-marker {
-    display: none;
-}
-
-.classic-log-summary::after {
-    content: '▾';
-    font-size: 0.85rem;
-    color: #ffd27f;
-    transition: transform 0.2s ease;
-}
-
-.classic-log-details:not([open]) .classic-log-summary::after {
-    transform: rotate(-90deg);
-}
-
-.classic-log-summary:hover {
-    background: #2d2d44;
-    border-color: #ffd27f;
-}
-
-
 /* 日誌列表容器 */
 #log-list { 
     list-style: none; 
@@ -1239,33 +1204,6 @@ input:checked + .slider:before { transform: translateX(16px); }
     isolation: isolate;
     border-radius: 8px; /* 可選：讓背景邊緣平滑 */
 }
-
-/* 2. 新增：手牌區的半透明背景圖虛擬層 */
-.hand-display::before {
-    content: "";
-    position: absolute;
-    top: 0; left: 0; width: 100%; height: 100%;
-    
-    /* 👇 使用 var() 來接收 JS 傳來的變數，並保留預設圖 👇 */
-    background-image: var(--hand-bg-image, url('../assets/soul_sin.png')); 
-    
-    background-size: 5%;     /* 若希望圖片鋪滿，用 cover；若希望完整顯示用 contain */
-    background-position: left;
-    background-repeat: no-repeat;
-    
-    /* 👇 調整「圖片本身」的透明度 (0.0 完全透明 ~ 1.0 完全不透明) 👇 */
-    opacity: 0.3; 
-    
-    /* 核心：將層級設為 -1，確保它在所有卡牌的後方 */
-    z-index: -1; 
-    
-    /* 防呆：確保此層不會干擾滑鼠點擊卡牌 */
-    pointer-events: none; 
-    border-radius: inherit; /* 繼承父元素的圓角 */
-}
-/* --------------------------------- */
-
-
 
 /* 進化分頁雙欄 */
 .evolution-tab-body {

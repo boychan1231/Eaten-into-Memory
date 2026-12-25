@@ -87,9 +87,6 @@
     border: none;
     box-shadow: none;
 }
-.hand-display::before {
-    display: none;
-}
 #human-hand.tutorial-spotlight,
 .hand-display.tutorial-spotlight {
     border-radius: 10px;

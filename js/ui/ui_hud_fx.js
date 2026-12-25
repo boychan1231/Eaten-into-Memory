@@ -318,52 +318,6 @@ function spawnFloatingText(targetEl, text, color, playerId, customScreenPos) {
     setTimeout(() => { el.remove(); }, 1800);
 }
 
-// --- 繪製時之惡索命紅線 ---
-function drawSinTargetLines(gameState) {
-    const svg = document.getElementById('connection-lines');
-    if (!svg) return;
-    svg.innerHTML = '';
-
-    const sinPlayer = gameState.players.find(p => p.type === '時之惡' && !p.isEjected);
-    if (!sinPlayer || !sinPlayer.currentClockPosition) return;
-
-    const mode = gameState.sinTargetingMode || 'default';
-    if (mode !== 'sin') return;
-
-    const sinPos = sinPlayer.currentClockPosition;
-    const candidates = gameState.players.filter(p => (p.type === '時魔' || p.type === '受詛者' || p.type === '天使') && !p.isEjected && p.currentClockPosition);
-    if (candidates.length === 0) return;
-
-    let minDist = 100;
-    candidates.forEach(p => {
-        const dist = getUIDistance(sinPos, p.currentClockPosition);
-        if (dist < minDist) minDist = dist;
-    });
-
-    const radius = 190;
-    const centerX = 250;
-    const centerY = 250;
-    const getCoords = (pos) => {
-        const angleDeg = pos * 30 - 90;
-        const angleRad = angleDeg * (Math.PI / 180);
-        return { x: centerX + radius * Math.cos(angleRad), y: centerY + radius * Math.sin(angleRad) };
-    };
-    const start = getCoords(sinPos);
-
-    candidates.forEach(p => {
-        if (getUIDistance(sinPos, p.currentClockPosition) === minDist) {
-            const end = getCoords(p.currentClockPosition);
-            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-            line.setAttribute("x1", start.x);
-            line.setAttribute("y1", start.y);
-            line.setAttribute("x2", end.x);
-            line.setAttribute("y2", end.y);
-            line.setAttribute("class", "sin-line");
-            svg.appendChild(line);
-        }
-    });
-}
-
 // =========================================================
 // 重要資訊訊息顯示欄 (MajorEventBanner)
 // 僅顯示最新 1 條高影響戰局變化（排除一般流水帳），視窗空間不足時自動隱藏
@@ -671,7 +625,6 @@ if (typeof window !== 'undefined') {
     window.resetPlayerStatsTracking = resetPlayerStatsTracking;
     window.triggerFloat = triggerFloat;
     window.spawnFloatingText = spawnFloatingText;
-    window.drawSinTargetLines = drawSinTargetLines;
     window.MajorEventBanner = MajorEventBanner;
 }
 

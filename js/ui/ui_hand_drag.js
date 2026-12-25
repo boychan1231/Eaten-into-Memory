@@ -310,29 +310,6 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
             humanHandEl.classList.remove('is-locked-by-angel-bid');
         }
 		
-		// 根據角色身份動態設定手牌區背景圖（--hand-bg-image 由 styles/style.css 解析，須採相對於 styles/ 的 ../assets/ 路徑）
-        let bgUrl = "url('../assets/soul_demon.png')"; // 預設背景（以幼體時魔作為安全預設，避免 404）
-        
-        if (humanPlayer.type === '時之惡') {
-            bgUrl = "url('../assets/soul_sin.png')";        // 時之惡專屬背景
-        } else if (humanPlayer.type === '受詛者') {
-            bgUrl = "url('../assets/soul_scz.png')";        // 受詛者專屬背景
-        } else if (humanPlayer.type === '天使') {
-            bgUrl = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='22' fill='none' stroke='%23ffd27f' stroke-width='2'/%3E%3Ccircle cx='24' cy='24' r='18' fill='%23132b45' stroke='%23d6f5ff' stroke-width='2'/%3E%3Cpath d='M24 13 L27 21 L35 24 L27 27 L24 35 L21 27 L13 24 L21 21 Z' fill='%23d6f5ff' stroke='%23ffffff' stroke-width='1.4'/%3E%3C/svg%3E")`;
-        } else if (humanPlayer.roleCard === '時針') {
-            bgUrl = "url('../assets/soul_hour.png')";       // 進化：時針專屬背景
-        } else if (humanPlayer.roleCard === '分針') {
-            bgUrl = "url('../assets/soul_min.png')";        // 進化：分針專屬背景
-        } else if (humanPlayer.roleCard === '秒針') {
-            bgUrl = "url('../assets/soul_sec.png')";        // 進化：秒針專屬背景
-        } else if (humanPlayer.type === '時魔') {
-            bgUrl = "url('../assets/soul_demon.png')";      // 未進化：幼體時魔專屬背景
-        }
-        
-        // 將圖片路徑寫入 CSS 變數中
-        humanHandEl.style.setProperty('--hand-bg-image', bgUrl);
-        //
-		
         const sortOrder = window.UI_CONFIG?.HAND_SORT_ORDER || 'asc'; //根據設定決定排序方向
         const sortedHand = [...humanPlayer.hand].sort((a, b) => sortOrder === 'asc' ? a.value - b.value : b.value - a.value);
 

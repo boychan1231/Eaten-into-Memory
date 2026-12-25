@@ -730,72 +730,6 @@
     letter-spacing: 0.02em;
 }
 
-/* 經典版鐘面格位即時戰術風險標籤 */
-.clock-spot.tactics-danger {
-    box-shadow: 0 0 14px rgba(255, 71, 87, 0.75), inset 0 0 8px rgba(255, 71, 87, 0.5) !important;
-    border-color: #ff4757 !important;
-}
-.clock-spot.tactics-safe {
-    box-shadow: 0 0 14px rgba(0, 210, 211, 0.65), inset 0 0 8px rgba(0, 210, 211, 0.4) !important;
-    border-color: #00d2d3 !important;
-}
-.clock-spot.tactics-recipe {
-    box-shadow: 0 0 16px rgba(255, 210, 127, 0.8), inset 0 0 10px rgba(255, 210, 127, 0.5) !important;
-    border-color: #ffd27f !important;
-}
-.spot-tactics-badge {
-    position: absolute;
-    bottom: -18px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 0.62rem;
-    font-weight: 800;
-    padding: 1px 6px;
-    border-radius: 999px;
-    white-space: nowrap;
-    pointer-events: none;
-    z-index: 10;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
-}
-.spot-tactics-badge.danger {
-    background: rgba(235, 77, 75, 0.92);
-    color: #ffffff;
-    border: 1px solid #ff7675;
-}
-.spot-tactics-badge.safe {
-    background: rgba(0, 180, 180, 0.88);
-    color: #ffffff;
-    border: 1px solid #00cec9;
-}
-.spot-tactics-badge.recipe {
-    background: rgba(243, 156, 18, 0.92);
-    color: #1a1003;
-    border: 1px solid #f1c40f;
-    font-weight: 900;
-}
-
-/* 中央小時卡戰術標籤 */
-.hour-tactics-tag {
-    font-size: 0.64rem;
-    font-weight: 800;
-    padding: 1px 5px;
-    border-radius: 4px;
-    margin-top: 3px;
-    white-space: nowrap;
-}
-.hour-tactics-tag.danger {
-    background: rgba(235, 77, 75, 0.9);
-    color: #fff;
-}
-.hour-tactics-tag.safe {
-    background: rgba(0, 180, 180, 0.85);
-    color: #fff;
-}
-.hour-tactics-tag.recipe {
-    background: rgba(243, 156, 18, 0.92);
-    color: #1a1003;
-}
-
 /* 對局結束排行榜榮譽標籤 */
 .rank-highlight-tag {
     display: inline-block;
@@ -809,33 +743,6 @@
     vertical-align: middle;
     font-weight: 700;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-}
-
-/* --- 新增：時之惡索命紅線 (SVG) --- */
-.connection-lines-svg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none; /* 讓點擊穿透 */
-    z-index: 5; /* 在背景之上，但在卡片/數字之下 */
-    overflow: visible;
-}
-
-/* 紅線樣式 */
-.sin-line {
-    stroke: #ff4757;        /* 鮮紅色 */
-    stroke-width: 4;        /* 線條粗細 */
-    stroke-dasharray: 10, 10; /* 虛線間隔 */
-    filter: drop-shadow(0 0 5px #ff4757); /* 發光效果 */
-    animation: dashMove 1s linear infinite; /* 流動動畫 */
-    opacity: 0.8;
-}
-
-@keyframes dashMove {
-    from { stroke-dashoffset: 20; }
-    to { stroke-dashoffset: 0; }
 }
 
 /* --- 防禦護盾特效 (Suggestion C) --- */
