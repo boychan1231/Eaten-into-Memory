@@ -62,12 +62,21 @@
 20. **PixiJS 節點銷毀安全規範（防 `pixi.min.js:529` 空 `transform` 崩潰）**：
     - **原因**：PixiJS v7 在 `DisplayObject.destroy()` 時會將 `this.transform` 設為 `null`；若仍有進行中的 GSAP tween 持續寫入 `.x` / `.y`，或在 `pointerup` 事件回呼棧內同步銷毀觸發節點，就會觸發 `Cannot read properties of null (reading 'position')`。
     - **現行規格**：銷毀鐘面節點一律經由 `ModernBoard.safeDestroyNode()` 先行中止 `gsap` tween 與事件監聽再 `destroy`；`pointerup` 觸發選卡重繪一律以 `setTimeout(..., 0)` 推遲出當前 PixiJS 事件傳播棧；所有 `onTick`／`pointerover`／`pointerout`／`shakeToken` 存取座標與縮放前皆須檢查 `!obj.destroyed && obj.transform`。
+21. **附條件同意與分階段二次確認規範**：
+    - **原因**：代理曾將「原則同意＋補充條件（文末提及可先推進第一階段）」誤判為已放行修改，跳過了補齊修訂規格並再次確認的程序。
+    - **現行規格**：凡使用者對修改計劃回覆「原則同意但附帶補充條件、修正意見或待釐清規格」，一律視為尚未放行修改（即使文末提到可先推進某階段亦同）；代理必須先輸出逐條納入所有條件的修訂版實施規格（含改動檔案、函式與驗收標準），待使用者再次明確確認後方可開始修改任何檔案。分階段任務進入下一階段前亦同。
 
 ---
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-25
+- **`docs(agents): 新增「附條件同意必先補齊規格再二次確認」與分階段逐段確認專案守則`**
+  - **問題原因**：[`AGENTS.md`](file:///d:/MyGameProject/Eaten-into-Memory/AGENTS.md) 原第 4 條未明文界定「原則同意但附帶補充條件／待釐清規格」屬於尚未放行狀態，導致代理誤判直接進入改檔，跳過修訂規格的二次確認。
+  - **修改目標**：於 `AGENTS.md` 第 4 條補列兩項子條款（附條件同意必先補齊規格再二次確認、分階段任務逐段確認），並同步寫入本文件防踩雷清單第 21 條。
+  - **改動檔案**：`AGENTS.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：凡回覆含補充條件、修正意見或待釐清規格（即使文末提到可先推進某階段），一律先輸出逐條納入條件的修訂版實施規格（含改動檔案、函式與驗收標準），待使用者再次明確確認後方可修改任何檔案。
+  - **驗證結果**：`npm run verify` 全 12 道自動化驗證關卡通過（增量禁用詞 0 筆）。
 - **`fix(flow,ui): 第一階段規格收斂修補——單一開局協調器 GameOpeningCoordinator、開局與視覺兜底暫停恢復及 file:// 雙入口實機驗證`**
   - **問題原因**：複查第一階段提交 `8e49123` 與審訂文件後發現 3 項細節缺口：(1) 雖統一呼叫 `AutoNextRoundTimer.scheduleOpeningStart()`，但仍有 5 處直接傳參呼叫，未收斂為單一開局協調責任點；(2) `AutoNextRoundTimer.pause()` 清除 `openingTimerId` 時未保留 `isOpeningPending` 與剩餘毫秒，若玩家於開局 350ms 內開啟彈窗或懸停戰報欄，關閉後會遺失自動進入 R1；(3) `EffectQueue.beginVisualEffect()` 內部的兜底計時器未隨 `pause()` 凍結，暫停超過 600ms～1200ms 會提前釋放視覺鎖。此外尚缺 `file://` 雙入口真實瀏覽器執行期驗證。
   - **修改目標**：(1) 新增唯一開局協調責任點 `window.GameOpeningCoordinator`，其餘 5 處（`ui.js`、`modern_intro.js`、`dev_mode_picker.js`、`tutorial_mode.js`、`game.js`）改為僅送出 `notify(...)` 事件通知；(2) `AutoNextRoundTimer` 補齊 `isOpeningPending`、`openingDeadlineAt`、`openingRemainingMs` 與 `_armOpeningTimer()` 支援開局暫停／恢復不遺失；(3) `EffectQueue` 的 `beginVisualEffect()` 兜底計時器納入 `pause()`／`resume()` 凍結與恢復剩餘毫秒；(4) 補齊 `stage6_ui.js` 情境 22 斷言並以無頭 Chrome CDP 實測 `file://` 雙入口。
