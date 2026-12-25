@@ -579,35 +579,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // 若處於「分針能力選擇中」，點擊此按鈕等同於「略過」
-            if (currentGs.waitingMinuteHandChoice) {
-                appLogger.log("【UI】玩家直接點擊下一回合，視為略過分針能力。");
-                if (typeof handleHumanAbilityChoice === 'function') {
-                    handleHumanAbilityChoice(currentGs, 'skip');
-                }
-                
-                if (!currentGs.gameEnded) {
-                    try {
-                        if (typeof window.startRound === 'function') window.startRound(currentGs);
-                        else if (typeof startRound === 'function') startRound(currentGs);
-                        else appLogger.log("[錯誤] 致命錯誤：找不到 startRound 函式！請按 F12 檢查 game.js 是否有語法錯誤。");
-                    } catch (e) {
-                        appLogger.log("[錯誤] 執行下一回合時程式崩潰，請按 F12 查看詳細錯誤！");
-                        console.error(e);
-                    }
-                    updateUI(currentGs);
-                }
-                return; 
-            }
-
-            const humanId = getCurrentHumanPlayerId();
-            const waitingMinute = currentGs.currentRoundAIChoices !== null;
-            const waitingHour = !!currentGs.waitingHourChoice && currentGs.waitingHourChoicePlayerId === humanId;
-            const hourSelectionActive = !!currentGs.waitingHourChoice || (Array.isArray(currentGs.hourPickOrder) && currentGs.hourPickOrder.length > 0);
-            const waitingAbility = !!currentGs.waitingAbilityChoice && currentGs.waitingAbilityChoicePlayerId === humanId;
-            const waitingSecondFinal = !!currentGs.waitingSecondHandFinalChoice && currentGs.waitingSecondHandFinalChoicePlayerId === humanId;
-            const playingClash = !!currentGs.isPlayingMinuteClash;
-
             if (currentGs.isOnlineMatch) {
                 if (currentGs.pendingOnlineActionType === 'NEXT_ROUND' && window.OnlineLobbyClient && typeof window.OnlineLobbyClient.sendAction === 'function') {
                     window.OnlineLobbyClient.sendAction({ type: 'NEXT_ROUND' });
@@ -617,8 +588,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            if (uiState.isSecondHandSelectingTwo || waitingMinute || waitingHour || hourSelectionActive || waitingAbility || waitingSecondFinal || playingClash) {
-                appLogger.log('【UI】仍在等待人類輸入，請先完成當前步驟。');
+            const humanId = getCurrentHumanPlayerId();
+            const waitingMinute = currentGs.currentRoundAIChoices !== null;
+            const waitingHour = !!currentGs.waitingHourChoice && currentGs.waitingHourChoicePlayerId === humanId;
+            const hourSelectionActive = !!currentGs.waitingHourChoice || (Array.isArray(currentGs.hourPickOrder) && currentGs.hourPickOrder.length > 0);
+            const waitingAbility = !!currentGs.waitingAbilityChoice && currentGs.waitingAbilityChoicePlayerId === humanId;
+            const waitingSecondFinal = !!currentGs.waitingSecondHandFinalChoice && currentGs.waitingSecondHandFinalChoicePlayerId === humanId;
+            const waitingMinuteAbility = !!currentGs.waitingMinuteHandChoice;
+            const waitingProtectOrFlight = !!(
+                currentGs.waitingCursedProtectChoice ||
+                currentGs.waitingAngelProtectChoice ||
+                currentGs.waitingAngelFlightChoice ||
+                currentGs.waitingSinPreRoundDiscard ||
+                currentGs.waitingAngelHumanBidFirst ||
+                currentGs.waitingAngelOpenBidAck
+            );
+            const playingClash = !!currentGs.isPlayingMinuteClash;
+            const notIdlePhase = Boolean(currentGs.phase && currentGs.phase !== 'idle');
+
+            if (uiState.isSecondHandSelectingTwo || waitingMinute || waitingHour || hourSelectionActive || waitingAbility || waitingSecondFinal || waitingMinuteAbility || waitingProtectOrFlight || playingClash || notIdlePhase) {
+                appLogger.log('【UI】仍在等待人類輸入或回合結算，請先完成當前步驟。');
                 updateUI(currentGs);
                 return;
             }
@@ -741,6 +730,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
         updateUI(globalGameState);
         bindNextStepButton();
+
+        // 單一開局排程入口：若無進行中的開場動畫，立即交由 AutoNextRoundTimer 排程進入 R1；
+        // 若開場動畫仍在顯示中，則統一交由 ModernIntro.closeIntroOverlay() 於淡出後觸發
+        const introOverlayEl = document.getElementById('modern-intro-overlay');
+        const introStillVisible = Boolean(
+            (window.ModernIntro && window.ModernIntro.state !== 'DONE') ||
+            (introOverlayEl && (
+                typeof window.getComputedStyle === 'function'
+                    ? window.getComputedStyle(introOverlayEl).display !== 'none'
+                    : (introOverlayEl.style ? introOverlayEl.style.display !== 'none' : false)
+            ))
+        );
+        if (!introStillVisible && window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.scheduleOpeningStart === 'function') {
+            window.AutoNextRoundTimer.scheduleOpeningStart(globalGameState, { source: 'init', delayMs: 350 });
+        }
     };
 
     const startWithRole = (roleId) => {

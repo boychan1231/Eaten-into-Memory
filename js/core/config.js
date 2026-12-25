@@ -159,7 +159,9 @@ function createIdleTransientFlags() {
         angelLastPlaceThisTurn: false,
         angelWantSecretBid: false,
         pendingDeferredPreciousLocks: [],
-        isPlayingMinuteClash: false
+        isPlayingMinuteClash: false,
+        turnHadEjection: false,
+        turnHadEvolution: false
     };
 }
 
@@ -207,6 +209,12 @@ window.UI_CONFIG = {
     EFFECT_INTERVAL_MS: 260,   // 特效逐一播放間隔時間 (毫秒，推薦 200~300ms 輕快節奏)
     SCREEN_SHAKE: true,        // 預設是否啟用「扣除 GP 時畫面震動特效」
     FAN_HAND_LAYOUT: true,     // 預設是否於現代版桌機啟用「扇形手牌列」
+    AUTO_NEXT_ROUND_MODE: 'smooth', // 回合自動推進模式: 'smooth' (2.0s/2.5s) | 'relaxed' (3.5s/5.0s) | 'manual'
+    AUTO_NEXT_ROUND_PRESETS: {
+        smooth: { normalMs: 2000, majorMs: 2500 },
+        relaxed: { normalMs: 3500, majorMs: 5000 },
+        manual: { normalMs: null, majorMs: null }
+    },
     LOG_SPEED: 360,          // 日誌顯示速度 (毫秒，越小越快)
     LOG_RETENTION_LIMIT: 200, // 日誌保留上限 (DOM)
     HISTORY_LIMIT: 12,       // 右側歷史記錄顯示的回合數

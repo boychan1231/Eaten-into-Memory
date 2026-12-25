@@ -57,6 +57,7 @@
                 next_round: '下一回合',
                 next_round_countdown: '下一回合 ({sec}s)',
                 next_round_skip: '下一回合 (略過能力)',
+                wait_minute_hand: '請決定是否發動分針移動...',
                 wait_angel_protect: '請選擇是否發動天使守護（1 MP + 扣 1 GP）...',
                 wait_angel_flight: '請選擇天使「飛翔」目標格...',
                 wait_cursed_protect: '請選擇是否消耗護盾守護已鎖定珍貴格 0 GP 時魔...',

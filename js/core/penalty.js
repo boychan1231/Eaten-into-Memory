@@ -502,7 +502,8 @@ function checkEjectionAndWinCondition(gameState) {
             player.currentClockPosition = null;
             if (typeof player.d6Die === 'number') player.d6Die = 0;
 
-            // 標記本局有時魔被吞噬 (影響時之惡懲罰判定)
+            // 標記本局有時魔被吞噬 (影響時之惡懲罰判定) 與本回合發生吞噬事件
+            gameState.turnHadEjection = true;
             if (player.type === '時魔') {
                 gameState.roundHadTimeDemonEjection = true;
             }

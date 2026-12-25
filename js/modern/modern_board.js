@@ -1481,6 +1481,10 @@
                                 try { node.shakeTl.kill(); } catch (_) {}
                                 node.shakeTl = null;
                             }
+                            if (typeof node.shakeDone === 'function') {
+                                node.shakeDone();
+                                node.shakeDone = null;
+                            }
                             this.safeDestroyNode(node.c);
                         }
                         node = this.makeToken(p, isHuman, key);
@@ -1505,6 +1509,10 @@
                         try { node.shakeTl.kill(); } catch (_) {}
                         node.shakeTl = null;
                     }
+                    if (typeof node.shakeDone === 'function') {
+                        node.shakeDone();
+                        node.shakeDone = null;
+                    }
                     this.safeDestroyNode(node.c);
                     this.tokens.delete(id);
                 }
@@ -1520,6 +1528,9 @@
             const node = this.tokens.get(playerId);
             if (!node || !node.c || node.c.destroyed || !node.c.transform) return;
 
+            const doneSparkFx = (typeof window !== 'undefined' && window.EffectQueue && typeof window.EffectQueue.beginVisualEffect === 'function')
+                ? window.EffectQueue.beginVisualEffect(1200)
+                : null;
             const spark = new PIXI.AnimatedSprite(frames);
             spark.anchor.set(0.5);
             spark.position.set(0, 0);
@@ -1530,6 +1541,7 @@
             spark.loop = false;
             if ('eventMode' in spark) spark.eventMode = 'none';
             spark.onComplete = () => {
+                if (doneSparkFx) doneSparkFx();
                 if (!spark.destroyed) spark.destroy();
             };
             node.c.addChild(spark);
@@ -1563,17 +1575,35 @@
                     try { node.shakeTl.kill(); } catch (_) {}
                     node.shakeTl = null;
                 }
+                if (typeof node.shakeDone === 'function') {
+                    node.shakeDone();
+                    node.shakeDone = null;
+                }
                 gsap.killTweensOf(node.c);
                 const targetContainer = node.c;
+                const finishShakeFx = (typeof window !== 'undefined' && window.EffectQueue && typeof window.EffectQueue.beginVisualEffect === 'function')
+                    ? window.EffectQueue.beginVisualEffect(700)
+                    : null;
+                const releaseShakeFx = () => {
+                    if (finishShakeFx) finishShakeFx();
+                    if (node.shakeDone === releaseShakeFx) node.shakeDone = null;
+                };
+                node.shakeDone = releaseShakeFx;
                 const tl = gsap.timeline({
                     onUpdate: () => {
                         if (!targetContainer || targetContainer.destroyed || !targetContainer.transform) {
                             tl.kill();
                             if (node.shakeTl === tl) node.shakeTl = null;
+                            releaseShakeFx();
                         }
                     },
                     onComplete: () => {
                         if (node.shakeTl === tl) node.shakeTl = null;
+                        releaseShakeFx();
+                    },
+                    onInterrupt: () => {
+                        if (node.shakeTl === tl) node.shakeTl = null;
+                        releaseShakeFx();
                     }
                 });
                 node.shakeTl = tl;

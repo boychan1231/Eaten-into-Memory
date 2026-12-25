@@ -236,6 +236,7 @@ function attemptRoleUpgrade(player, gameState) {
     player.roleCard = targetRole;
     player.hasEvolvedThisGame = true;
     player.justEvolvedFx = true;
+    gameState.turnHadEvolution = true;
 
     // 解析編號 (維持原邏輯)
     const name = String(player.name || '').trim();
@@ -286,6 +287,7 @@ function checkAndTriggerAngelAwakening(gameState) {
     if (!unchosenRole) return null;
 
     angel.angelAwakening = unchosenRole;
+    gameState.turnHadEvolution = true;
     if (typeof window !== 'undefined' && window.gameAudio && typeof window.gameAudio.playEvolve === 'function') {
         window.gameAudio.playEvolve();
     }

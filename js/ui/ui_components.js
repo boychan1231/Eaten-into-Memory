@@ -413,11 +413,11 @@ function updateNextStepButton(gameState, flags) {
         return;
     }
 
-    // 分針能力等待時，允許點擊按鈕 (視為略過)
+    // 分針能力等待時禁用「下一回合」，由浮動操作列或異能面板的「略過」按鈕單獨處理
     if (gameState.waitingMinuteHandChoice) {
-        nextStepBtn.disabled = false;
-        nextStepBtn.textContent = window.i18n ? window.i18n.t('ui.buttons.next_round_skip') : "下一回合 (略過能力)";
-        return; // 直接返回，不執行下方的 disable 邏輯
+        nextStepBtn.disabled = true;
+        nextStepBtn.textContent = (window.i18n ? window.i18n.t('ui.buttons.wait_minute_hand') : null) || '請決定是否發動分針移動...';
+        return;
     }
 
     if (gameState.waitingAngelProtectChoice) {
@@ -454,7 +454,7 @@ function updateNextStepButton(gameState, flags) {
         nextStepBtn.textContent = (window.i18n ? window.i18n.t('ui.hints.waiting_opponents') : null) || '等待其他玩家操作...';
     } else {
         nextStepBtn.disabled = false;
-        if (window.AutoNextRoundTimer && window.AutoNextRoundTimer.timerId && window.AutoNextRoundTimer.remainingSeconds > 0) {
+        if (window.AutoNextRoundTimer && window.AutoNextRoundTimer.isCountdownActive && window.AutoNextRoundTimer.remainingSeconds > 0) {
             const sec = window.AutoNextRoundTimer.remainingSeconds;
             nextStepBtn.textContent = window.i18n ? window.i18n.t('ui.buttons.next_round_countdown', { sec }) : `下一回合 (${sec}s)`;
         } else {

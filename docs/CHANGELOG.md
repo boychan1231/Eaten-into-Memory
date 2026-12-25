@@ -67,6 +67,18 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-25
+- **`feat(flow,ui): 第一階段單機流程改良——分針略過分離、單一開局自動進 R1 與事件驅動毫秒級回合自動推進`**
+  - **問題原因**：(1) `#next-step-btn` 在分針選擇階段兼任「略過能力」並同步呼叫 `startRound()`，混雜能力選擇與開始新回合兩個階段，可能跳過處決結算；(2) 開局與換局按「準備完成」後仍停在 `phase: 'idle'` 要求額外補按「下一回合」；(3) 回合末 `AutoNextRoundTimer` 固定 `setInterval(..., 1000)` 倒數 7 秒，未等待視覺動畫真正播畢、亦無法精準控制 2.0s / 2.5s 毫秒級停留；(4) 純競標提前結束局次由 `postMinute` 直接進 `endGameRound()`，若未在準備新局完成後歸回 `phase = 'idle'`，新增的 `startRound()` 階段防重入檢查會誤擋新局。
+  - **修改目標**：依審訂後三階段計劃完成第一階段（不更動遊戲規則、角色能力與 AI 策略）：(1) 徹底分離分針略過與 `#next-step-btn`，分針等待期間禁用 `#next-step-btn` 並提示決定移動（由浮動列／異能面板的「略過」按鈕單獨處理）；(2) `startRound()` 補齊 `gameEnded` 與 `phase !== 'idle'` 防重入檢查、`endGameRound()` 新局初始化完畢後歸回 `phase = 'idle'`，並透過單一開局排程入口 `AutoNextRoundTimer.scheduleOpeningStart()` 在一般遊戲、互動實戰教學與所有換局「準備完成」後自動進 R1（保留教學指南模式第 1 局歡迎詞不搶跑，且不改動純核心 `initializeGame()`）；(3) 擴充 `EffectQueue` 新增 `beginVisualEffect()` 與 `whenIdle(..., { maxWaitMs: 4000 })` 同時追蹤佇列工作與浮字／受擊／火花視覺動畫完成並附逾時保護；(4) 重構 `AutoNextRoundTimer` 為 `generationId`＋毫秒級 `deadlineAt`/`setTimeout` 排程（`smooth` 預設一般回合 2.0s、含吞噬或進化／天使覺醒之重大事件 2.5s，`relaxed` 3.5s/5.0s，`manual` 不自動），並整合彈窗／分頁、戰報欄懸停聚焦（`MajorEventBanner.isReading()`）與教學指南（`TutorialModeManager.isBlockingAutoAdvance()`）暫停恢復保護。
+  - **改動檔案**：`js/core/config.js`、`js/core/game.js`、`js/core/penalty.js`、`js/core/abilities.js`、`js/ui/ui_animations.js`、`js/ui/ui_hud_fx.js`、`js/modern/modern_board.js`、`js/ui/ui.js`、`js/modern/modern_intro.js`、`js/ui/dev_mode_picker.js`、`js/ui/ui_components.js`、`js/ui/ui_settlement.js`、`js/ui/tutorial_mode.js`、`locales/zh-TW.js`、`locales/en-US.js`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. **單一開局排程責任點**：`doInitialize()` 僅在無開場動畫時呼叫 `scheduleOpeningStart()`；開場動畫進行中則交由 `ModernIntro.closeIntroOverlay()` 淡出後通知；`dev_mode_picker.js` 僅於無 `#nav-interactive-tutorial-btn` 的 `classic.html` 備援路徑呼叫。
+    2. **佇列與視覺動畫分離追蹤**：`EffectQueue.whenIdle()` 同時檢查佇列與 `activeVisualEffects` 並附可暫停 4 秒 Watchdog；Watchdog 逾時會釋放殘留鎖並解除等待，絕不卡死流程。
+    3. **毫秒級單一推進計時器**：`AutoNextRoundTimer` 以 `generationId` 廢棄舊計時器、以 `deadlineAt` 保存暫停剩餘毫秒，且直接呼叫 `startRound()` 避免模擬點擊副作用。
+    4. **純競標換局歸零時機**：`endGameRound()` 必須在所有結算與新局初始化（含落後追趕與 `initialHandCount`）完成後才設 `gameState.phase = 'idle'`，不可提前解鎖。
+  - **驗證結果**：`npm run verify` 全 12 道自動化驗證關卡通過（雙語 467 鍵 100% 對齊、0 禁用詞、關卡 4 56 場無頭對戰 0 例外／0 死鎖、關卡 5 雙入口與 26 圖示正常、關卡 6 更新第 5 項斷言並新增情境 22a～22d 回歸測試全過、關卡 11～12 全過）。
+
 ### 2026-12-22
 - **`test(verify): 修復關卡 6 情境 16 推遲選卡斷言並補齊 PixiJS 銷毀安全與開發選單條件語法檢查`**
   - **問題原因**：提交 `4cfb33b` 為修復 PixiJS `pointerup` 事件棧內同步銷毀節點崩潰，將 `modern_board.js` 小時格與中央小時卡選卡改為 `setTimeout(..., 0)` 非同步執行，但未同步調整 `stage6_ui.js` 情境 16，導致同步斷言 `0 !== 1` 失敗並中斷關卡 6 後續情境 17–21；另新增的暫時開發啟動選單 `js/ui/dev_mode_picker.js` 尚未納入關卡 1 條件語法檢查。

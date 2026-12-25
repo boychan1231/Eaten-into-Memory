@@ -184,6 +184,14 @@ function triggerFloat(playerId, text, color, type, diff) {
     const isDamageHit = type !== 'mana' && type !== 'shield_block' &&
         (diff < 0 || (typeof diff === 'undefined' && (color === '#ff4757' || color === '#e17055')));
 
+    // 向 EffectQueue 註冊本次浮字／震動視覺回饋，讓回合末推進等待真正播畢
+    const finishVisual = (typeof window !== 'undefined' && window.EffectQueue && typeof window.EffectQueue.beginVisualEffect === 'function')
+        ? window.EffectQueue.beginVisualEffect(isDamageHit ? 600 : 380)
+        : null;
+    if (finishVisual) {
+        setTimeout(finishVisual, isDamageHit ? 450 : 280);
+    }
+
     // 受到懲罰／扣除齒輪或護盾時觸發棋子受擊震動
     if (isDamageHit) {
         if (window.ModernBoard && typeof window.ModernBoard.shakeToken === 'function') {
@@ -479,6 +487,13 @@ const MajorEventBanner = (() => {
     const SETTLE_DELAY_MS = 3500;
     let settleTimer = null;
     let settlePaused = false;
+    let isReadingState = false;
+
+    function notifyReadingPauseChange() {
+        if (typeof window !== 'undefined' && window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.syncReadingPause === 'function') {
+            window.AutoNextRoundTimer.syncReadingPause();
+        }
+    }
 
     function clearSettleTimer() {
         if (settleTimer !== null) {
@@ -534,17 +549,23 @@ const MajorEventBanner = (() => {
         if (typeof bar.addEventListener === 'function') {
             bar.addEventListener('mouseenter', () => {
                 settlePaused = true;
+                isReadingState = true;
                 clearSettleTimer();
+                notifyReadingPauseChange();
             });
             bar.addEventListener('focusin', () => {
                 settlePaused = true;
+                isReadingState = true;
                 clearSettleTimer();
+                notifyReadingPauseChange();
             });
             const resumeSettle = () => {
                 settlePaused = false;
+                isReadingState = false;
                 if (lastEvent && lastEvent.level !== 'idle' && bar.classList && !bar.classList.contains('is-settled')) {
                     scheduleSettle(bar);
                 }
+                notifyReadingPauseChange();
             };
             bar.addEventListener('mouseleave', resumeSettle);
             bar.addEventListener('focusout', resumeSettle);
@@ -635,7 +656,8 @@ const MajorEventBanner = (() => {
         classifyLogMessage,
         reset,
         updateSpaceVisibility,
-        getLastEvent
+        getLastEvent,
+        isReading: () => isReadingState
     };
 })();
 

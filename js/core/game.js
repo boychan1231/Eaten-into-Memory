@@ -109,6 +109,14 @@ function startRound(gameState) {
 	if (window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.stop === 'function') {
 		window.AutoNextRoundTimer.stop();
 	}
+	if (!gameState || gameState.gameEnded) {
+		appLogger.log("[Game] 遊戲已結束或狀態無效，不能開始下一回合。");
+		return;
+	}
+	if (gameState.phase && gameState.phase !== 'idle') {
+		appLogger.log(`[Game] 當前階段為 ${gameState.phase}，非待機狀態，不能重複開始新回合。`);
+		return;
+	}
 	const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : HUMAN_PLAYER_ID;
 	// 當仍在等待人類輸入或小時卡挑選尚未結束時，不允許進入下一回合（避免「未選牌也能按下一回合」）
     const hasPending = (typeof hasActivePendingPrompt === 'function')
@@ -138,7 +146,7 @@ function startRound(gameState) {
         return;
     }
 
-    // 重置本回合天使與時針頂牌置換暫存旗標
+    // 重置本回合天使、時針頂牌置換暫存旗標與重大事件標記
     gameState.angelRevealedBid = null;
     gameState.angelSecretBidThisTurn = false;
     gameState.angelLastPlaceThisTurn = false;
@@ -147,6 +155,8 @@ function startRound(gameState) {
     gameState.pendingAngelOpenBidResolveChoices = null;
     gameState.angelWantSecretBid = false;
     gameState.pendingDeferredPreciousLocks = [];
+    gameState.turnHadEjection = false;
+    gameState.turnHadEvolution = false;
     (gameState.players || []).forEach(p => {
         if (!p) return;
         p.hourHandSwapUsed = false;
@@ -1707,6 +1717,11 @@ function endGameRound(gameState) {
         player.initialHandCount = Array.isArray(player.hand) ? player.hand.length : 0;
     });
 
+    // 所有新局初始化完成後才歸回待機階段（確保純競標提前結束局次亦能合法開啟新局）
+    gameState.phase = 'idle';
+    gameState.turnHadEjection = false;
+    gameState.turnHadEvolution = false;
+
     appLogger.log(`--- 準備開始第 ${gameState.gameRound} 局遊戲 ---`);
 	
 	if (typeof window.showRoundReadyModal === 'function') {
@@ -1718,6 +1733,9 @@ function endGameRound(gameState) {
                 // 此時畫面才會瞬間刷新成下一局的狀態，手牌直接動態發牌飛入！
                 gameState.needsHandDealAnimation = true;
                 if (typeof updateUI === 'function') updateUI(gameState);
+                if (typeof window !== 'undefined' && window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.scheduleOpeningStart === 'function') {
+                    window.AutoNextRoundTimer.scheduleOpeningStart(gameState, { source: 'round_ready', delayMs: 350 });
+                }
             },
             gameState
         );

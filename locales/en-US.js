@@ -57,6 +57,7 @@
                 next_round: 'Next Round',
                 next_round_countdown: 'Next Round ({sec}s)',
                 next_round_skip: 'Next Round (Skip Ability)',
+                wait_minute_hand: 'Choose whether to use Minute Hand move...',
                 wait_angel_protect: 'Choose whether to use Angel Guardian (1 MP + 1 GP)...',
                 wait_angel_flight: 'Choose target position for Angel Flight...',
                 wait_cursed_protect: 'Choose whether to spend Shield to guard 0-GP Time Demon on locked precious spot...',

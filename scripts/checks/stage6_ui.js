@@ -307,7 +307,7 @@ export function stage6UiModulesSmokeTest() {
         ['對手挑選小時卡中', { currentDrawnHourCards: [{ number: 5 }, { number: 8 }], isPlayingMinuteClash: false, hourPickOrder: [{ playerId: 'AI_1' }, { playerId: 'SM_1' }], nextHourPickerIndex: 0, waitingHourChoice: false }, true, '等待對手挑選小時卡'],
         ['輪到人類挑選小時卡', { currentDrawnHourCards: [{ number: 5 }], isPlayingMinuteClash: false, hourPickOrder: [{ playerId: 'AI_1' }, { playerId: 'SM_1' }], nextHourPickerIndex: 1, waitingHourChoice: true, waitingHourChoicePlayerId: 'SM_1' }, true, '請挑選小時卡'],
         ['AI 第 2 順位剛拿走最後一張卡至結算前空窗', { currentDrawnHourCards: [], isPlayingMinuteClash: false, hourPickOrder: [{ playerId: 'SM_1' }, { playerId: 'AI_1' }], nextHourPickerIndex: 2, waitingHourChoice: false }, true, '等待對手挑選小時卡'],
-        ['分針能力等待中', { currentDrawnHourCards: null, hourPickOrder: null, waitingMinuteHandChoice: true }, false, '下一回合 (略過能力)'],
+        ['分針能力等待中', { currentDrawnHourCards: null, hourPickOrder: null, waitingMinuteHandChoice: true }, true, '請決定是否發動分針移動...'],
         ['遊戲結束', { gameEnded: true, hasShownGameOverPanel: true }, true, '遊戲結束']
     ];
 
@@ -3236,6 +3236,302 @@ export function stage6UiModulesSmokeTest() {
                 assert(!/\bchecked\b/i.test(inputMatch[0]), `[情境 21] index.html 的 #${tid} 預設必須為關閉（無 checked）`);
             }
         }
+    }
+
+    // 22) 第一階段回合推進改良回歸測試：
+    //     (a) 分針略過分離，不偷跑 startRound
+    //     (b) startRound 防重入 + 純競標 endGameRound 歸回 phase='idle'
+    //     (c) EffectQueue.whenIdle 追蹤佇列與視覺動畫 + 4s Watchdog 超時解除
+    //     (d) AutoNextRoundTimer 毫秒級排程（2000ms / 2500ms / manual / 暫停恢復 / 戰報閱讀 / 單一開局入口）
+    {
+        // (a) 分針略過分離（點擊 #next-step-btn 不呼叫 skip 或 startRound）
+        const uiSrc = readProjectFile('js/ui/ui.js');
+        assert(
+            !/if\s*\(\s*currentGs\.waitingMinuteHandChoice\s*\)\s*\{[\s\S]{0,400}handleHumanAbilityChoice\s*\(\s*currentGs\s*,\s*['"]skip['"]\s*\)/.test(uiSrc),
+            '[情境 22a] ui.js bindNextStepButton 不應再於 waitingMinuteHandChoice 時兼任略過並呼叫 startRound'
+        );
+        let skipCalls = 0;
+        let startRoundCalls = 0;
+        const p22NextBtn = { id: 'next-step-btn', disabled: false, textContent: '下一回合', onclick: null };
+        const p22Doc = {
+            getElementById: (id) => (id === 'next-step-btn' ? p22NextBtn : null),
+            querySelector: () => null,
+            querySelectorAll: () => [],
+            addEventListener: (ev, fn) => {
+                if (ev === 'DOMContentLoaded') p22Doc._domReady = fn;
+            },
+            body: { addEventListener: noop }
+        };
+        const p22Win = {
+            innerWidth: 1280,
+            innerHeight: 800,
+            addEventListener: noop,
+            removeEventListener: noop,
+            GAME_CONFIG: { enableAbilities: true, tutorialMode: false, gameMode: '5P' },
+            getEffectiveHumanPlayerId: () => 'SM_1',
+            startRound: () => { startRoundCalls++; },
+            AutoNextRoundTimer: { stop: noop },
+            TutorialModeManager: { clearTutorialPointers: noop }
+        };
+        p22Win.window = p22Win;
+        p22Win.document = p22Doc;
+        const p22Gs = makeNextBtnGs({ waitingMinuteHandChoice: true, phase: 'postMinute' });
+        p22Win.globalGameState = p22Gs;
+        const p22Ctx = vm.createContext({
+            window: p22Win,
+            document: p22Doc,
+            console, setTimeout, clearTimeout,
+            appLogger: { log: noop, warn: noop, error: noop },
+            globalGameState: p22Gs,
+            uiState: { isSecondHandSelectingTwo: false, selectedCardValue: null, selectedCardValues: [] },
+            setupTabNavigation: noop,
+            updateUI: noop,
+            openModal: noop,
+            closeModal: noop,
+            handleHumanAbilityChoice: () => { skipCalls++; },
+            startRound: p22Win.startRound
+        });
+        vm.runInContext(uiSrc, p22Ctx);
+        p22Doc._domReady();
+        p22NextBtn.onclick();
+        assert.equal(skipCalls, 0, '[情境 22a] 等待分針選擇時點擊 #next-step-btn 不得觸發 skip');
+        assert.equal(startRoundCalls, 0, '[情境 22a] 等待分針選擇時點擊 #next-step-btn 不得觸發 startRound');
+
+        // (b) startRound 防重入 + 純競標 endGameRound 歸回 phase='idle'
+        const gWin = {
+            GAME_CONFIG: { enableAbilities: true, tutorialMode: false, gameMode: 'PURE_3P' },
+            AutoNextRoundTimer: { stop: noop, scheduleOpeningStart: noop }
+        };
+        gWin.window = gWin;
+        const gCtx = vm.createContext({
+            window: gWin,
+            document: { getElementById: () => null },
+            console, setTimeout, clearTimeout,
+            appLogger: { log: noop, warn: noop, error: noop }
+        });
+        for (const rel of ['js/core/config.js', 'js/core/game_setup.js', 'js/core/abilities.js', 'js/core/ai_engine.js', 'js/core/penalty.js', 'js/core/game.js']) {
+            vm.runInContext(readProjectFile(rel), gCtx);
+        }
+        const pureGs = gCtx.initializeGame('PURE_3P');
+        pureGs.phase = 'postMinute';
+        const deckBeforeGuard = pureGs.hourDeck.length;
+        gCtx.startRound(pureGs);
+        assert.equal(pureGs.hourDeck.length, deckBeforeGuard, '[情境 22b] phase 非 idle 時 startRound 應拒絕重入');
+
+        pureGs.gameRound = 1;
+        pureGs.roundMarker = 5;
+        pureGs.currentRoundAIChoices = null;
+        pureGs.currentDrawnHourCards = [];
+        pureGs.hourPickOrder = null;
+        pureGs.players[0].isEjected = true;
+        pureGs.players[1].isEjected = true;
+        gCtx.endGameRound(pureGs);
+        assert.equal(pureGs.phase, 'idle', '[情境 22b] endGameRound 準備下一局完成後必須將 phase 設回 idle');
+        assert.equal(pureGs.gameRound, 2, '[情境 22b] 應推進至第 2 局');
+        const deckBeforeR2 = pureGs.hourDeck.length;
+        gCtx.startRound(pureGs);
+        assert(pureGs.hourDeck.length < deckBeforeR2, '[情境 22b] 純競標換局後 startRound 應可正常開始第 2 局 R1');
+
+        // 驗證 4P 時之惡開局棄牌等待不被 startRound 略過
+        pureGs.phase = 'idle';
+        pureGs.waitingSinPreRoundDiscard = true;
+        const deckBeforeSin = pureGs.hourDeck.length;
+        gCtx.startRound(pureGs);
+        assert.equal(pureGs.hourDeck.length, deckBeforeSin, '[情境 22b] waitingSinPreRoundDiscard 期間 startRound 應阻擋');
+
+        // (c) EffectQueue.whenIdle 追蹤佇列與視覺動畫 + Watchdog 逾時解除
+        let fakeNow = 1000;
+        let nextTid = 1;
+        const fakeTimers = new Map();
+        const fakeSetTimeout = (fn, ms) => {
+            const id = nextTid++;
+            fakeTimers.set(id, { id, fn, at: fakeNow + Math.max(0, ms || 0), interval: null });
+            return id;
+        };
+        const fakeSetInterval = (fn, ms) => {
+            const id = nextTid++;
+            const step = Math.max(1, ms || 1);
+            fakeTimers.set(id, { id, fn, at: fakeNow + step, interval: step });
+            return id;
+        };
+        const fakeClearTimer = (id) => { fakeTimers.delete(id); };
+        const advanceFakeClock = (deltaMs) => {
+            const target = fakeNow + deltaMs;
+            while (true) {
+                let earliest = null;
+                for (const t of fakeTimers.values()) {
+                    if (t.at <= target && (!earliest || t.at < earliest.at || (t.at === earliest.at && t.id < earliest.id))) {
+                        earliest = t;
+                    }
+                }
+                if (!earliest) break;
+                fakeNow = earliest.at;
+                if (earliest.interval !== null) {
+                    earliest.at += earliest.interval;
+                } else {
+                    fakeTimers.delete(earliest.id);
+                }
+                earliest.fn();
+            }
+            fakeNow = target;
+        };
+        const FakeDate = { now: () => fakeNow };
+
+        const animWin = { UI_CONFIG: { SEQUENTIAL_EFFECTS: true, EFFECT_INTERVAL_MS: 100 } };
+        animWin.window = animWin;
+        const animCtx = vm.createContext({
+            window: animWin,
+            document: { getElementById: () => null },
+            console,
+            Date: FakeDate,
+            setTimeout: fakeSetTimeout,
+            clearTimeout: fakeClearTimer,
+            setInterval: fakeSetInterval,
+            clearInterval: fakeClearTimer
+        });
+        vm.runInContext(readProjectFile('js/ui/ui_animations.js'), animCtx);
+        const eq = animWin.EffectQueue;
+
+        let idleResult = null;
+        eq.enqueue(() => {}, { delayAfter: 100 });
+        const doneVis = eq.beginVisualEffect(5000);
+        eq.whenIdle((res) => { idleResult = res; }, { maxWaitMs: 4000 });
+        advanceFakeClock(150); // 佇列已空但視覺動畫未完成
+        assert.equal(idleResult, null, '[情境 22c] 佇列雖空但視覺動畫仍在進行，whenIdle 不應提前觸發');
+        doneVis();
+        assert(idleResult && idleResult.timedOut === false, '[情境 22c] 視覺動畫完成後 whenIdle 應以 timedOut:false 觸發');
+
+        // Watchdog 逾時解除
+        let wdResult = null;
+        eq.beginVisualEffect(99999);
+        eq.whenIdle((res) => { wdResult = res; }, { maxWaitMs: 4000 });
+        advanceFakeClock(3999);
+        assert.equal(wdResult, null, '[情境 22c] Watchdog 未到 4000ms 前不應逾時');
+        advanceFakeClock(1);
+        assert(wdResult && wdResult.timedOut === true, '[情境 22c] Watchdog 到 4000ms 應安全解除等待並回報 timedOut:true');
+        assert.equal(eq.activeVisualEffects.size, 0, '[情境 22c] Watchdog 逾時後應清除殘留視覺鎖');
+
+        // (d) AutoNextRoundTimer 毫秒級排程、暫停恢復、戰報閱讀暫停與單一開局入口
+        let startedRounds = 0;
+        let readingBanner = false;
+        let awayFlag = false;
+        const timerBtnMock = { id: 'next-step-btn', disabled: false, textContent: '下一回合' };
+        const timerWin = {
+            UI_CONFIG: {
+                AUTO_NEXT_ROUND_MODE: 'smooth',
+                AUTO_NEXT_ROUND_PRESETS: {
+                    smooth: { normalMs: 2000, majorMs: 2500 },
+                    relaxed: { normalMs: 3500, majorMs: 5000 },
+                    manual: { normalMs: null, majorMs: null }
+                }
+            },
+            GAME_CONFIG: { tutorialMode: false },
+            EffectQueue: eq,
+            MajorEventBanner: { isReading: () => readingBanner },
+            isPlayerAwayFromGame: () => awayFlag,
+            getEffectiveHumanPlayerId: () => 'SM_1',
+            hasActivePendingPrompt: () => false,
+            startRound: () => { startedRounds++; },
+            updateUI: noop
+        };
+        timerWin.window = timerWin;
+        const timerDoc = {
+            getElementById: (id) => (id === 'next-step-btn' ? timerBtnMock : null),
+            addEventListener: noop
+        };
+        const timerCtx = vm.createContext({
+            window: timerWin,
+            document: timerDoc,
+            console,
+            Date: FakeDate,
+            setTimeout: fakeSetTimeout,
+            clearTimeout: fakeClearTimer,
+            setInterval: fakeSetInterval,
+            clearInterval: fakeClearTimer,
+            appLogger: { log: noop, warn: noop, error: noop },
+            updateUI: noop
+        });
+        vm.runInContext(readProjectFile('js/ui/ui_settlement.js'), timerCtx);
+        const timer = timerWin.AutoNextRoundTimer;
+
+        const makeTimerGs = (extra = {}) => Object.assign({
+            isOnlineMatch: false,
+            gameEnded: false,
+            phase: 'idle',
+            gameRound: 1,
+            roundMarker: 2,
+            turnHadEjection: false,
+            turnHadEvolution: false
+        }, extra);
+
+        // 一般回合：2000ms
+        const tgs1 = makeTimerGs();
+        timerWin.globalGameState = tgs1;
+        timer.start(tgs1);
+        advanceFakeClock(1999);
+        assert.equal(startedRounds, 0, '[情境 22d] smooth 一般回合 1999ms 不應提前推進');
+        advanceFakeClock(1);
+        assert.equal(startedRounds, 1, '[情境 22d] smooth 一般回合應於 2000ms 精準推進');
+
+        // 重大事件回合：2500ms（含暫停保留剩餘毫秒與戰報閱讀暫停）
+        startedRounds = 0;
+        const tgs2 = makeTimerGs({ turnHadEjection: true });
+        timerWin.globalGameState = tgs2;
+        timer.start(tgs2);
+        advanceFakeClock(1000);
+        readingBanner = true;
+        timer.syncReadingPause();
+        advanceFakeClock(5000);
+        assert.equal(startedRounds, 0, '[情境 22d] 懸停戰報欄閱讀時應暫停推進');
+        readingBanner = false;
+        timer.syncReadingPause();
+        advanceFakeClock(1499);
+        assert.equal(startedRounds, 0, '[情境 22d] 恢復後 1499ms 尚未滿剩餘 1500ms 不應推進');
+        advanceFakeClock(1);
+        assert.equal(startedRounds, 1, '[情境 22d] 重大事件恢復後應精準在剩餘 1500ms 處推進（總計 2500ms）');
+
+        // manual 模式不自動推進
+        startedRounds = 0;
+        timerWin.UI_CONFIG.AUTO_NEXT_ROUND_MODE = 'manual';
+        timer.start(makeTimerGs());
+        advanceFakeClock(10000);
+        assert.equal(startedRounds, 0, '[情境 22d] manual 模式絕不自動推進');
+        timerWin.UI_CONFIG.AUTO_NEXT_ROUND_MODE = 'smooth';
+
+        // 世代防重入：手動 stop() 後舊計時器絕不觸發
+        startedRounds = 0;
+        const tgs3 = makeTimerGs();
+        timerWin.globalGameState = tgs3;
+        timer.start(tgs3);
+        advanceFakeClock(500);
+        timer.stop();
+        advanceFakeClock(5000);
+        assert.equal(startedRounds, 0, '[情境 22d] stop() 後舊計時器必須失效');
+
+        // 單一開局入口：教學指南模式第 1 局不搶跑，一般模式與第 2 局開局自動進 R1
+        startedRounds = 0;
+        timerWin.GAME_CONFIG.tutorialMode = true;
+        const openTutGs = makeTimerGs({ gameRound: 1, roundMarker: 1, isInteractiveTutorial: false });
+        timerWin.globalGameState = openTutGs;
+        timer.scheduleOpeningStart(openTutGs, { source: 'init', delayMs: 350 });
+        advanceFakeClock(1000);
+        assert.equal(startedRounds, 0, '[情境 22d] 教學指南模式第 1 局開局不應搶先翻開 R1');
+
+        const openR2Gs = makeTimerGs({ gameRound: 2, roundMarker: 1, isInteractiveTutorial: false });
+        timerWin.globalGameState = openR2Gs;
+        timer.scheduleOpeningStart(openR2Gs, { source: 'round_ready', delayMs: 350 });
+        advanceFakeClock(349);
+        assert.equal(startedRounds, 0, '[情境 22d] 換局開局排程 349ms 不應提前觸發');
+        advanceFakeClock(1);
+        assert.equal(startedRounds, 1, '[情境 22d] 換局準備完成後應於 350ms 自動進入新局 R1');
+
+        startedRounds = 0;
+        timerWin.GAME_CONFIG.tutorialMode = false;
+        const openNormGs = makeTimerGs({ gameRound: 1, roundMarker: 1, isInteractiveTutorial: false });
+        timerWin.globalGameState = openNormGs;
+        timer.scheduleOpeningStart(openNormGs, { source: 'init', delayMs: 350 });
+        advanceFakeClock(350);
+        assert.equal(startedRounds, 1, '[情境 22d] 一般遊戲模式開局應於 350ms 自動進入 R1');
     }
 
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;

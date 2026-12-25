@@ -156,13 +156,17 @@
         if (bounceArrow) bounceArrow.classList.add('hidden');
 
         const tooltip = document.getElementById('tutorial-pointer-tooltip');
+        const wasTooltipVisible = (() => {
+            const t = document.getElementById('tutorial-pointer-tooltip');
+            return Boolean(t && !t.classList.contains('hidden'));
+        })();
         if (tooltip) {
             tooltip.classList.add('hidden');
             tooltip.classList.remove('tutorial-fade-in');
             tooltip.style.visibility = '';
         }
 
-        if (wasAwaitingAck) {
+        if (wasAwaitingAck || wasTooltipVisible) {
             resumeCountdownIfPaused();
         }
     }
@@ -842,6 +846,9 @@
                 if (typeof window.initializeGame === 'function') {
                     window.globalGameState = window.initializeGame('5P');
                     if (typeof window.updateUI === 'function') window.updateUI(window.globalGameState);
+                    if (window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.scheduleOpeningStart === 'function') {
+                        window.AutoNextRoundTimer.scheduleOpeningStart(window.globalGameState, { source: 'init', delayMs: 350 });
+                    }
                 } else {
                     window.location.reload();
                 }
@@ -1534,7 +1541,7 @@
                 shownSteps.add('step_minute_ability');
                 const minMsg = window.i18n
                     ? window.i18n.t('tutorial.step_minute_ability')
-                    : '<strong>分針能力：</strong>可選擇順/逆時針移動一格，或點擊「下一回合」略過能力。';
+                    : '<strong>分針能力：</strong>可選擇順/逆時針移動一格，或點擊「略過」按鈕。';
 
                 openEvoDrawerIfCollapsed();
 
@@ -1837,6 +1844,18 @@
         setActiveTutorialContext('step_penalty_spotlight', 'resolve', gameState || window.globalGameState);
     }
 
+    // 判斷目前教學狀態是否應暫停回合末自動推進（閱讀開局歡迎、處決提醒、回合結束或點擊確認鎖）
+    function isBlockingAutoAdvance() {
+        if (awaitingNoHourClickAck) return true;
+        if (!isTutorialModeEnabled()) return false;
+        const gs = (typeof window !== 'undefined') ? window.globalGameState : null;
+        if (gs && gs.isInteractiveTutorial) return false;
+        const tooltip = document.getElementById('tutorial-pointer-tooltip');
+        if (!tooltip || tooltip.classList.contains('hidden')) return false;
+        if (!activeTutorialContext) return false;
+        return activeTutorialContext.stage === 'opening' || activeTutorialContext.stage === 'resolve';
+    }
+
     // 掛載全域物件
     window.TutorialModeManager = {
         showTutorialPointer,
@@ -1854,6 +1873,7 @@
         applyResponsiveTooltipSize,
         getTutorialHistory: () => [...tutorialHistory],
         isAwaitingClickAck: () => awaitingNoHourClickAck,
+        isBlockingAutoAdvance,
         isCardAllowed,
         isHourCardAllowed,
         isGuidedCard

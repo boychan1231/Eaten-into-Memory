@@ -279,6 +279,9 @@ const EffectQueue = {
     isRunning: false,
     isPaused: false,
     timerId: null,
+    activeVisualEffects: new Map(), // token -> { fallbackTimer, released }
+    idleWaiters: new Set(),
+    _nextVisualToken: 1,
 
     isEnabled() {
         if (typeof window !== 'undefined' && window.UI_CONFIG && typeof window.UI_CONFIG.SEQUENTIAL_EFFECTS === 'boolean') {
@@ -295,6 +298,148 @@ const EffectQueue = {
     },
 
     /**
+     * 註冊一項進行中的視覺動畫（GSAP / CSS / Pixi），回傳冪等 done() 函式
+     * 讓 whenIdle() 同時等待「佇列工作」與「視覺動畫」皆真正結束
+     */
+    beginVisualEffect(maxDurationMs = 800) {
+        const token = this._nextVisualToken++;
+        const entry = { fallbackTimer: null, released: false };
+        this.activeVisualEffects.set(token, entry);
+
+        const done = () => {
+            if (entry.released) return;
+            entry.released = true;
+            if (entry.fallbackTimer !== null) {
+                clearTimeout(entry.fallbackTimer);
+                if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+                    AnimationController.pendingTimers.delete(entry.fallbackTimer);
+                }
+                entry.fallbackTimer = null;
+            }
+            this.activeVisualEffects.delete(token);
+            this.notifyIdleIfReady();
+        };
+
+        const safeMax = (typeof maxDurationMs === 'number' && maxDurationMs > 0) ? maxDurationMs : 800;
+        entry.fallbackTimer = setTimeout(done, safeMax);
+        if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+            AnimationController.pendingTimers.add(entry.fallbackTimer);
+        }
+
+        return done;
+    },
+
+    _releaseAllVisualEffects() {
+        const entries = Array.from(this.activeVisualEffects.values());
+        this.activeVisualEffects.clear();
+        entries.forEach(entry => {
+            entry.released = true;
+            if (entry.fallbackTimer !== null) {
+                clearTimeout(entry.fallbackTimer);
+                if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+                    AnimationController.pendingTimers.delete(entry.fallbackTimer);
+                }
+                entry.fallbackTimer = null;
+            }
+        });
+    },
+
+    isFullyIdle() {
+        return !this.isPaused && !this.isRunning && this.queue.length === 0 && this.activeVisualEffects.size === 0;
+    },
+
+    _clearWaiterTimers(waiter) {
+        if (waiter.deferTimer !== null) {
+            clearTimeout(waiter.deferTimer);
+            waiter.deferTimer = null;
+        }
+        if (waiter.watchdogTimer !== null) {
+            clearTimeout(waiter.watchdogTimer);
+            if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+                AnimationController.pendingTimers.delete(waiter.watchdogTimer);
+            }
+            waiter.watchdogTimer = null;
+        }
+    },
+
+    _resolveWaiter(waiter, result) {
+        if (waiter.resolved) return;
+        waiter.resolved = true;
+        this._clearWaiterTimers(waiter);
+        this.idleWaiters.delete(waiter);
+        try {
+            waiter.cb(result);
+        } catch (err) {
+            console.error('[EffectQueue] whenIdle callback error:', err);
+        }
+    },
+
+    _armWaiterWatchdog(waiter) {
+        if (waiter.resolved || waiter.watchdogTimer !== null || this.isPaused) return;
+        const ms = Math.max(0, waiter.remainingWatchdogMs);
+        waiter.watchdogDeadlineAt = Date.now() + ms;
+        const tid = setTimeout(() => {
+            waiter.watchdogTimer = null;
+            if (waiter.resolved) return;
+            // 逾時保護：安全解除等待並清除殘留視覺鎖，避免遊戲永久卡住
+            this._releaseAllVisualEffects();
+            this._resolveWaiter(waiter, { timedOut: true });
+        }, ms);
+        waiter.watchdogTimer = tid;
+        if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+            AnimationController.pendingTimers.add(tid);
+        }
+    },
+
+    notifyIdleIfReady() {
+        if (!this.isFullyIdle() || this.idleWaiters.size === 0) return;
+        const waiters = Array.from(this.idleWaiters);
+        waiters.forEach(waiter => {
+            if (!waiter.waitingDefer) {
+                this._resolveWaiter(waiter, { timedOut: false });
+            }
+        });
+    },
+
+    /**
+     * 等待佇列工作與所有註冊中的視覺動畫皆播畢後觸發 callback
+     * 回傳 cancel() 供呼叫端隨時取消等待
+     */
+    whenIdle(callback, options = {}) {
+        if (typeof callback !== 'function') return () => {};
+        const maxWaitMs = (typeof options.maxWaitMs === 'number' && options.maxWaitMs > 0) ? options.maxWaitMs : 4000;
+        const waiter = {
+            cb: callback,
+            resolved: false,
+            waitingDefer: true,
+            deferTimer: null,
+            watchdogTimer: null,
+            remainingWatchdogMs: maxWaitMs,
+            watchdogDeadlineAt: null
+        };
+        this.idleWaiters.add(waiter);
+
+        // 延遲一個 macrotask，讓同幀的 updateUI -> processFloatingText 先完成 enqueue / beginVisualEffect
+        waiter.deferTimer = setTimeout(() => {
+            waiter.deferTimer = null;
+            waiter.waitingDefer = false;
+            if (waiter.resolved) return;
+            if (this.isFullyIdle()) {
+                this._resolveWaiter(waiter, { timedOut: false });
+                return;
+            }
+            this._armWaiterWatchdog(waiter);
+        }, 0);
+
+        return () => {
+            if (waiter.resolved) return;
+            waiter.resolved = true;
+            this._clearWaiterTimers(waiter);
+            this.idleWaiters.delete(waiter);
+        };
+    },
+
+    /**
      * 加入一項特效至佇列
      * @param {Function} effectFn 特效執行動態函式
      * @param {Object} [options] { delayAfter, onComplete, id }
@@ -308,6 +453,7 @@ const EffectQueue = {
             if (typeof options.onComplete === 'function') {
                 try { options.onComplete(); } catch (_) {}
             }
+            this.notifyIdleIfReady();
             return;
         }
 
@@ -334,6 +480,20 @@ const EffectQueue = {
             this.timerId = null;
         }
         this.isRunning = false;
+
+        const now = Date.now();
+        this.idleWaiters.forEach(waiter => {
+            if (waiter.watchdogTimer !== null) {
+                clearTimeout(waiter.watchdogTimer);
+                if (typeof AnimationController !== 'undefined' && AnimationController.pendingTimers) {
+                    AnimationController.pendingTimers.delete(waiter.watchdogTimer);
+                }
+                waiter.watchdogTimer = null;
+                if (typeof waiter.watchdogDeadlineAt === 'number') {
+                    waiter.remainingWatchdogMs = Math.max(50, waiter.watchdogDeadlineAt - now);
+                }
+            }
+        });
     },
 
     resume() {
@@ -342,11 +502,18 @@ const EffectQueue = {
         if (!this.isRunning && this.queue.length > 0) {
             this.processNext();
         }
+        this.idleWaiters.forEach(waiter => {
+            if (!waiter.resolved && !waiter.waitingDefer) {
+                this._armWaiterWatchdog(waiter);
+            }
+        });
+        this.notifyIdleIfReady();
     },
 
     processNext() {
         if (this.isPaused || this.queue.length === 0) {
             this.isRunning = false;
+            this.notifyIdleIfReady();
             return;
         }
 
@@ -402,6 +569,8 @@ const EffectQueue = {
             }
         }
         this.isRunning = false;
+        this._releaseAllVisualEffects();
+        this.notifyIdleIfReady();
     },
 
     clear() {
@@ -415,6 +584,13 @@ const EffectQueue = {
         }
         this.queue = [];
         this.isRunning = false;
+        this._releaseAllVisualEffects();
+        const waiters = Array.from(this.idleWaiters);
+        this.idleWaiters.clear();
+        waiters.forEach(waiter => {
+            waiter.resolved = true;
+            this._clearWaiterTimers(waiter);
+        });
     }
 };
 

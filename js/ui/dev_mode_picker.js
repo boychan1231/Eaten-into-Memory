@@ -266,6 +266,9 @@
             if (typeof window.updateUI === 'function' && window.globalGameState) {
                 window.updateUI(window.globalGameState);
             }
+            if (window.globalGameState && window.AutoNextRoundTimer && typeof window.AutoNextRoundTimer.scheduleOpeningStart === 'function') {
+                window.AutoNextRoundTimer.scheduleOpeningStart(window.globalGameState, { source: 'init', delayMs: 350 });
+            }
         }
 
         // 雙重確認實戰教學不主動彈出 [教學指南] 視窗

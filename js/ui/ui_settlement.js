@@ -486,135 +486,360 @@ function showCardStory(card) {
     }
 }
 
-// --- 7 秒自動進入下一回合計時器 ---
+// --- 事件驅動＋毫秒級自動進入下一回合計時器 ---
 window.AutoNextRoundTimer = {
+    generationId: 0,
     timerId: null,
-    remainingSeconds: 7,
+    uiRefreshTimerId: null,
+    openingTimerId: null,
+    cancelEffectWait: null,
+    deadlineAt: null,
+    remainingMs: 0,
+    remainingSeconds: 0,
     targetRoundMarker: null,
     targetGameRound: null,
     isPaused: false,
+    isWaitingEffects: false,
+    isCountdownActive: false,
     pausedGameState: null,
 
-    start(gameState, initialSeconds) {
-        this.stop();
+    getModeDurations() {
+        const uiCfg = (typeof window !== 'undefined' && window.UI_CONFIG) ? window.UI_CONFIG : null;
+        const mode = (uiCfg && typeof uiCfg.AUTO_NEXT_ROUND_MODE === 'string') ? uiCfg.AUTO_NEXT_ROUND_MODE : 'smooth';
+        const presets = (uiCfg && uiCfg.AUTO_NEXT_ROUND_PRESETS) || {
+            smooth: { normalMs: 2000, majorMs: 2500 },
+            relaxed: { normalMs: 3500, majorMs: 5000 },
+            manual: { normalMs: null, majorMs: null }
+        };
+        return presets[mode] || presets.smooth || { normalMs: 2000, majorMs: 2500 };
+    },
 
-        if (!gameState || gameState.gameEnded || gameState.phase !== 'idle') return;
-        if (gameState.waitingMinuteHandChoice || gameState.waitingCursedProtectChoice || gameState.waitingAngelProtectChoice || gameState.waitingAngelFlightChoice || gameState.currentRoundAIChoices !== null) return;
-        if (gameState.waitingHourChoice || gameState.isPlayingMinuteClash) return;
-        if (gameState.roundMarker > 12) return; // 局結束進入結算，不自動推進
-
-        const startSeconds = (typeof initialSeconds === 'number' && Number.isFinite(initialSeconds) && initialSeconds > 0)
-            ? Math.min(7, Math.ceil(initialSeconds))
-            : 7;
-
-        this.targetRoundMarker = gameState.roundMarker;
-        this.targetGameRound = gameState.gameRound;
-        this.remainingSeconds = startSeconds;
-        this.pausedGameState = gameState;
-
-        // 僅單人模式：若玩家當前打開彈出式視窗、處於設定/規則頁，或教學視窗正在等待點擊確認，先標記暫停掛起，待返回/確認後恢復
-        const isAwayFromGame = !gameState.isOnlineMatch && typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame();
-        const isTutorialWaitingClick = Boolean(
-            window.TutorialModeManager &&
-            typeof window.TutorialModeManager.isAwaitingClickAck === 'function' &&
-            window.TutorialModeManager.isAwaitingClickAck()
+    hasPendingTurnAction(gameState) {
+        if (!gameState) return true;
+        const humanId = (typeof window !== 'undefined' && typeof window.getEffectiveHumanPlayerId === 'function')
+            ? window.getEffectiveHumanPlayerId()
+            : 'SM_1';
+        if (typeof window !== 'undefined' && typeof window.hasActivePendingPrompt === 'function') {
+            return window.hasActivePendingPrompt(gameState, humanId);
+        }
+        return Boolean(
+            gameState.waitingMinuteHandChoice ||
+            gameState.waitingCursedProtectChoice ||
+            gameState.waitingAngelProtectChoice ||
+            gameState.waitingAngelFlightChoice ||
+            gameState.waitingSinPreRoundDiscard ||
+            gameState.waitingAngelHumanBidFirst ||
+            gameState.waitingAngelOpenBidAck ||
+            gameState.waitingSecondHandFinalChoice ||
+            gameState.currentRoundAIChoices !== null ||
+            gameState.waitingHourChoice ||
+            gameState.isPlayingMinuteClash ||
+            (Array.isArray(gameState.hourPickOrder) && gameState.hourPickOrder.length > 0) ||
+            (Array.isArray(gameState.currentDrawnHourCards) && gameState.currentDrawnHourCards.length > 0)
         );
-        if (isAwayFromGame || isTutorialWaitingClick) {
+    },
+
+    shouldPauseForContext(gameState) {
+        if (!gameState || gameState.isOnlineMatch) return false;
+        const isAway = (typeof window !== 'undefined' && typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame());
+        const isReadingBanner = (typeof window !== 'undefined' && window.MajorEventBanner && typeof window.MajorEventBanner.isReading === 'function' && window.MajorEventBanner.isReading());
+        const isTutorialBlocking = Boolean(
+            typeof window !== 'undefined' &&
+            window.TutorialModeManager &&
+            (
+                (typeof window.TutorialModeManager.isBlockingAutoAdvance === 'function' && window.TutorialModeManager.isBlockingAutoAdvance()) ||
+                (typeof window.TutorialModeManager.isAwaitingClickAck === 'function' && window.TutorialModeManager.isAwaitingClickAck())
+            )
+        );
+        return Boolean(isAway || isReadingBanner || isTutorialBlocking);
+    },
+
+    _setButtonCountdownText() {
+        const nextStepBtn = document.getElementById('next-step-btn');
+        if (!nextStepBtn || nextStepBtn.disabled) return;
+        const sec = Math.max(1, this.remainingSeconds || Math.ceil(this.remainingMs / 1000) || 1);
+        nextStepBtn.textContent = window.i18n ? window.i18n.t('ui.buttons.next_round_countdown', { sec }) : `下一回合 (${sec}s)`;
+    },
+
+    _resetButtonLabel() {
+        const nextStepBtn = document.getElementById('next-step-btn');
+        if (nextStepBtn && typeof nextStepBtn.textContent === 'string' && nextStepBtn.textContent.includes('(')) {
+            nextStepBtn.textContent = window.i18n ? window.i18n.t('ui.buttons.next_round') : '下一回合';
+        }
+    },
+
+    _clearCountdownTimers() {
+        if (this.timerId !== null) {
+            clearTimeout(this.timerId);
+            this.timerId = null;
+        }
+        if (this.uiRefreshTimerId !== null) {
+            clearInterval(this.uiRefreshTimerId);
+            this.uiRefreshTimerId = null;
+        }
+        this.deadlineAt = null;
+        this.isCountdownActive = false;
+    },
+
+    _canAdvanceState(gs) {
+        if (!gs || gs.gameEnded || gs.isOnlineMatch || gs.phase !== 'idle') return false;
+        if (gs.roundMarker > 12) return false;
+        if (this.hasPendingTurnAction(gs)) return false;
+        return true;
+    },
+
+    _fireAdvance(gameState, gen) {
+        this._clearCountdownTimers();
+        if (gen !== this.generationId) return;
+
+        const currentGs = (typeof window !== 'undefined' && window.globalGameState) ? window.globalGameState : gameState;
+        if (!currentGs || !this._canAdvanceState(currentGs)) {
+            this.stop();
+            return;
+        }
+        if (currentGs.roundMarker !== this.targetRoundMarker || currentGs.gameRound !== this.targetGameRound) {
+            this.stop();
+            return;
+        }
+        if (this.shouldPauseForContext(currentGs)) {
             this.isPaused = true;
-            if (isAwayFromGame) {
+            this.remainingMs = 200;
+            this.remainingSeconds = 1;
+            this._resetButtonLabel();
+            return;
+        }
+
+        this.stop();
+        if (typeof appLogger !== 'undefined') {
+            appLogger.log("◈【自動流程】特效播放與等待時間結束，自動進入下一回合。");
+        }
+        if (typeof window !== 'undefined' && typeof window.startRound === 'function') {
+            window.startRound(currentGs);
+            if (typeof updateUI === 'function') updateUI(currentGs);
+        }
+    },
+
+    _beginCountdown(gameState, gen) {
+        if (gen !== this.generationId) return;
+        const currentGs = (typeof window !== 'undefined' && window.globalGameState) ? window.globalGameState : gameState;
+        if (!currentGs || !this._canAdvanceState(currentGs)) {
+            this.stop();
+            return;
+        }
+        if (currentGs.roundMarker !== this.targetRoundMarker || currentGs.gameRound !== this.targetGameRound) {
+            this.stop();
+            return;
+        }
+
+        if (this.shouldPauseForContext(currentGs)) {
+            this.isPaused = true;
+            this._resetButtonLabel();
+            if (typeof window !== 'undefined' && typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame()) {
                 if (typeof window.checkGameCountdownState === 'function') {
                     window.checkGameCountdownState();
-                }
-                if (typeof appLogger !== 'undefined') {
-                    appLogger.log("◈【自動流程】玩家目前處於彈出式視窗或設定/規則頁，下一回合自動倒數已暫停，等待返回後恢復。");
                 }
             }
             return;
         }
 
-        const updateBtn = () => {
-            const nextStepBtn = document.getElementById('next-step-btn');
-            if (nextStepBtn && !nextStepBtn.disabled) {
-                const sec = this.remainingSeconds;
-                nextStepBtn.textContent = window.i18n ? window.i18n.t('ui.buttons.next_round_countdown', { sec }) : `下一回合 (${sec}s)`;
-            }
-        };
-        updateBtn();
+        this._clearCountdownTimers();
+        this.isPaused = false;
+        this.isCountdownActive = true;
+        const waitMs = Math.max(50, Math.round(this.remainingMs));
+        this.remainingMs = waitMs;
+        this.remainingSeconds = Math.max(1, Math.ceil(waitMs / 1000));
+        this.deadlineAt = Date.now() + waitMs;
+        this._setButtonCountdownText();
 
-        this.timerId = setInterval(() => {
-            const currentGs = window.globalGameState || gameState;
-            if (!currentGs || currentGs.gameEnded || currentGs.roundMarker !== this.targetRoundMarker || currentGs.gameRound !== this.targetGameRound || currentGs.waitingMinuteHandChoice) {
-                this.stop();
+        this.timerId = setTimeout(() => {
+            this._fireAdvance(currentGs, gen);
+        }, waitMs);
+
+        this.uiRefreshTimerId = setInterval(() => {
+            if (gen !== this.generationId || !this.isCountdownActive || typeof this.deadlineAt !== 'number') {
+                this._clearCountdownTimers();
                 return;
             }
-
-            this.remainingSeconds--;
-            if (this.remainingSeconds > 0) {
-                updateBtn();
-            } else {
-                this.stop();
-                if (typeof appLogger !== 'undefined') {
-                    appLogger.log("◈【自動流程】小時卡選擇流程結束後倒數已到，自動進入下一回合。");
-                }
-                const nextStepBtn = document.getElementById('next-step-btn');
-                if (nextStepBtn && !nextStepBtn.disabled) {
-                    nextStepBtn.click();
-                } else if (typeof window.startRound === 'function') {
-                    window.startRound(currentGs);
-                    if (typeof updateUI === 'function') updateUI(currentGs);
-                }
+            const leftMs = Math.max(0, this.deadlineAt - Date.now());
+            this.remainingMs = leftMs;
+            const nextSec = Math.max(1, Math.ceil(leftMs / 1000));
+            if (nextSec !== this.remainingSeconds) {
+                this.remainingSeconds = nextSec;
+                this._setButtonCountdownText();
             }
-        }, 1000);
+        }, 200);
+    },
+
+    start(gameState, initialMsOverride) {
+        this.stop();
+
+        if (!this._canAdvanceState(gameState)) return;
+
+        const cfg = this.getModeDurations();
+        if (cfg.normalMs === null && !(typeof initialMsOverride === 'number' && Number.isFinite(initialMsOverride) && initialMsOverride > 0)) {
+            this._resetButtonLabel();
+            return;
+        }
+
+        const isMajor = Boolean(gameState.turnHadEjection || gameState.turnHadEvolution);
+        const rawWaitMs = (typeof initialMsOverride === 'number' && Number.isFinite(initialMsOverride) && initialMsOverride > 0)
+            ? Math.round(initialMsOverride)
+            : (isMajor ? (cfg.majorMs ?? 2500) : (cfg.normalMs ?? 2000));
+
+        const gen = this.generationId;
+        this.targetRoundMarker = gameState.roundMarker;
+        this.targetGameRound = gameState.gameRound;
+        this.remainingMs = Math.max(50, rawWaitMs);
+        this.remainingSeconds = Math.max(1, Math.ceil(this.remainingMs / 1000));
+        this.pausedGameState = gameState;
+
+        if (typeof window !== 'undefined' && window.EffectQueue && typeof window.EffectQueue.whenIdle === 'function') {
+            this.isWaitingEffects = true;
+            this.cancelEffectWait = window.EffectQueue.whenIdle(() => {
+                if (gen !== this.generationId) return;
+                this.cancelEffectWait = null;
+                this.isWaitingEffects = false;
+                this._beginCountdown(gameState, gen);
+            }, { maxWaitMs: 4000 });
+            return;
+        }
+
+        this._beginCountdown(gameState, gen);
+    },
+
+    scheduleOpeningStart(gameState, options = {}) {
+        const opts = (options && typeof options === 'object') ? options : {};
+        const delayMs = (typeof opts.delayMs === 'number' && opts.delayMs >= 0) ? Math.round(opts.delayMs) : 350;
+
+        this.stop();
+        if (!gameState || gameState.isOnlineMatch || gameState.gameEnded) return;
+        if (gameState.phase && gameState.phase !== 'idle') return;
+        if (gameState.roundMarker !== 1) return;
+        if (this.hasPendingTurnAction(gameState)) return;
+
+        // 教學指南模式第 1 局開局須保留歡迎詞與角色得分指南，不搶先翻牌
+        const isTutorialGuideOpening = Boolean(
+            typeof window !== 'undefined' &&
+            window.GAME_CONFIG &&
+            window.GAME_CONFIG.tutorialMode === true &&
+            !gameState.isInteractiveTutorial &&
+            gameState.gameRound === 1
+        );
+        if (isTutorialGuideOpening) return;
+
+        // 開場動畫尚未完全退場時不提前觸發
+        const introOverlay = (typeof document !== 'undefined' && typeof document.getElementById === 'function')
+            ? document.getElementById('modern-intro-overlay')
+            : null;
+        const introStillVisible = Boolean(
+            (typeof window !== 'undefined' && window.ModernIntro && window.ModernIntro.state !== 'DONE') ||
+            (introOverlay && (
+                typeof window !== 'undefined' && typeof window.getComputedStyle === 'function'
+                    ? window.getComputedStyle(introOverlay).display !== 'none'
+                    : (introOverlay.style ? introOverlay.style.display !== 'none' : false)
+            ))
+        );
+        if (introStillVisible) return;
+
+        const gen = this.generationId;
+        this.targetRoundMarker = gameState.roundMarker;
+        this.targetGameRound = gameState.gameRound;
+        this.pausedGameState = gameState;
+
+        this.openingTimerId = setTimeout(() => {
+            this.openingTimerId = null;
+            if (gen !== this.generationId) return;
+            const currentGs = (typeof window !== 'undefined' && window.globalGameState) ? window.globalGameState : gameState;
+            if (!currentGs || currentGs.isOnlineMatch || currentGs.gameEnded) return;
+            if (currentGs.phase !== 'idle' || currentGs.roundMarker !== 1) return;
+            if (currentGs.gameRound !== this.targetGameRound) return;
+            if (this.hasPendingTurnAction(currentGs)) return;
+            if (this.shouldPauseForContext(currentGs)) return;
+
+            this.stop();
+            if (typeof window !== 'undefined' && typeof window.startRound === 'function') {
+                window.startRound(currentGs);
+                if (typeof updateUI === 'function') updateUI(currentGs);
+            }
+        }, delayMs);
     },
 
     pause() {
-        if (this.timerId) {
-            clearInterval(this.timerId);
-            this.timerId = null;
-            this.isPaused = true;
+        if (this.openingTimerId !== null) {
+            clearTimeout(this.openingTimerId);
+            this.openingTimerId = null;
         }
-        const nextStepBtn = document.getElementById('next-step-btn');
-        if (nextStepBtn && typeof nextStepBtn.textContent === 'string' && nextStepBtn.textContent.includes('(')) {
-            nextStepBtn.textContent = window.i18n ? window.i18n.t('ui.buttons.next_round') : '下一回合';
+        if (this.isCountdownActive && typeof this.deadlineAt === 'number') {
+            this.remainingMs = Math.max(100, this.deadlineAt - Date.now());
+            this.remainingSeconds = Math.max(1, Math.ceil(this.remainingMs / 1000));
+            this._clearCountdownTimers();
+            this.isPaused = true;
+            this._resetButtonLabel();
+            return;
+        }
+        if (this.isWaitingEffects) {
+            this.isPaused = true;
+            this._resetButtonLabel();
         }
     },
 
     resume() {
         if (!this.isPaused) return;
-        const isTutorialWaitingClick = Boolean(
-            window.TutorialModeManager &&
-            typeof window.TutorialModeManager.isAwaitingClickAck === 'function' &&
-            window.TutorialModeManager.isAwaitingClickAck()
-        );
-        if (isTutorialWaitingClick) return;
-        const resumeSeconds = (typeof this.remainingSeconds === 'number' && Number.isFinite(this.remainingSeconds) && this.remainingSeconds > 0)
-            ? Math.min(7, Math.ceil(this.remainingSeconds))
-            : 7;
-        this.isPaused = false;
-
-        const currentGs = window.globalGameState || this.pausedGameState;
-        if (!currentGs || currentGs.gameEnded || currentGs.phase !== 'idle') return;
-        if (currentGs.roundMarker !== this.targetRoundMarker || currentGs.gameRound !== this.targetGameRound) return;
-        if (currentGs.waitingMinuteHandChoice || currentGs.waitingHourChoice || currentGs.isPlayingMinuteClash || currentGs.roundMarker > 12) return;
-
-        if (typeof appLogger !== 'undefined') {
-            appLogger.log(`◈【自動流程】玩家返回遊戲畫面，恢復下一回合自動倒數 (${resumeSeconds}s)。`);
+        const currentGs = (typeof window !== 'undefined' && window.globalGameState) ? window.globalGameState : this.pausedGameState;
+        if (!currentGs || !this._canAdvanceState(currentGs)) {
+            this.stop();
+            return;
         }
-        this.start(currentGs, resumeSeconds);
+        if (currentGs.roundMarker !== this.targetRoundMarker || currentGs.gameRound !== this.targetGameRound) {
+            this.stop();
+            return;
+        }
+        if (this.shouldPauseForContext(currentGs)) return;
+
+        this.isPaused = false;
+        if (this.isWaitingEffects) {
+            return;
+        }
+        this.remainingMs = (typeof this.remainingMs === 'number' && this.remainingMs > 0) ? this.remainingMs : 200;
+        this._beginCountdown(currentGs, this.generationId);
+    },
+
+    syncReadingPause() {
+        const isReading = Boolean(
+            typeof window !== 'undefined' &&
+            window.MajorEventBanner &&
+            typeof window.MajorEventBanner.isReading === 'function' &&
+            window.MajorEventBanner.isReading()
+        );
+        if (isReading) {
+            if (this.isCountdownActive || this.isWaitingEffects || this.openingTimerId !== null) {
+                this.pause();
+            }
+        } else if (this.isPaused) {
+            this.resume();
+        }
     },
 
     stop() {
-        if (this.timerId) {
-            clearInterval(this.timerId);
-            this.timerId = null;
+        this.generationId++;
+        if (typeof this.cancelEffectWait === 'function') {
+            const cancel = this.cancelEffectWait;
+            this.cancelEffectWait = null;
+            cancel();
         }
+        if (this.openingTimerId !== null) {
+            clearTimeout(this.openingTimerId);
+            this.openingTimerId = null;
+        }
+        this._clearCountdownTimers();
         this.isPaused = false;
+        this.isWaitingEffects = false;
         this.pausedGameState = null;
-        this.remainingSeconds = 7;
-        const nextStepBtn = document.getElementById('next-step-btn');
-        if (nextStepBtn && typeof nextStepBtn.textContent === 'string' && nextStepBtn.textContent.includes('(')) {
-            nextStepBtn.textContent = window.i18n ? window.i18n.t('ui.buttons.next_round') : '下一回合';
-        }
+        this.targetRoundMarker = null;
+        this.targetGameRound = null;
+        this.remainingMs = 0;
+        this.remainingSeconds = 0;
+        this._resetButtonLabel();
     }
 };
 
