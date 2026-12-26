@@ -2028,7 +2028,7 @@
             });
         });
 
-        ['.hud-drawer-left', '.hud-drawer-right'].forEach(selector => {
+        ['.hud-drawer-left'].forEach(selector => {
             const stack = document.querySelector(selector);
             if (!stack) return;
             const drawers = Array.from(stack.querySelectorAll(':scope > details.hud-drawer'));
@@ -2118,7 +2118,7 @@
         const vh = (vv && vv.height > 0) ? Math.round(vv.height) : ((typeof window !== 'undefined' && window.innerHeight) || 720);
         const isDesktop = vw > 768 && vh > 520;
 
-        ['.hud-drawer-left', '.hud-drawer-right'].forEach(stackSelector => {
+        ['.hud-drawer-left'].forEach(stackSelector => {
             const stack = document.querySelector(stackSelector);
             if (!stack) return;
             const drawers = Array.from(stack.querySelectorAll(':scope > details.hud-drawer'));
@@ -2136,7 +2136,7 @@
         });
     }
 
-    // 左右兩側懸浮抽屜自訂調整大小 (拖曳拉伸、雙擊重置、快捷尺寸切換、localStorage 記憶)
+    // 左側懸浮抽屜自訂調整大小 (拖曳拉伸、雙擊重置、快捷尺寸切換、localStorage 記憶)
     function initHudDrawerResize() {
         syncDesktopDrawerMaxHeights();
 
@@ -2172,7 +2172,7 @@
             }
         }
 
-        ['.hud-drawer-left', '.hud-drawer-right'].forEach(stackSelector => {
+        ['.hud-drawer-left'].forEach(stackSelector => {
             const isLeft = stackSelector.includes('left');
             const stack = document.querySelector(stackSelector);
             if (!stack) return;

@@ -938,15 +938,6 @@
                 });
             }
 
-            // 點擊外部自動收合「版本切換」下拉選單
-            const versionDetails = document.querySelector('.version-switch-details');
-            if (versionDetails) {
-                document.addEventListener('click', (e) => {
-                    if (versionDetails.open && !versionDetails.contains(e.target)) {
-                        versionDetails.open = false;
-                    }
-                });
-            }
         },
 
         launchInteractiveTutorial() {

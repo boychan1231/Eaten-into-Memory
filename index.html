@@ -1064,14 +1064,14 @@
 								開啟後人類玩家第 1 局起始手牌固定為 1,2,3,4,5,12,36,56,57,58,59,60。其他角色照常隨機分配。
 							</div>
 
-							<div class="setting-item" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.12);">
-								<div style="font-weight: 700; margin-bottom: 6px;" data-i18n="ui.settings.save_code_title">未完成遊戲存檔碼</div>
-								<div style="font-size: 0.82rem; color: #aaa; margin-bottom: 8px;" data-i18n="ui.settings.save_code_desc">限單人對局「每回合開始前／結束後」可匯出，匯入後可接續進度遊玩。</div>
-								<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+							<div class="setting-item save-code-export-section">
+								<div class="save-code-export-title" data-i18n="ui.settings.save_code_title">未完成遊戲存檔碼</div>
+								<div class="save-code-export-desc" data-i18n="ui.settings.save_code_desc">限單人對局「每回合開始前／結束後」可匯出，匯入後可接續進度遊玩。</div>
+								<div class="save-code-export-row">
 									<button id="export-save-code-btn" type="button" class="selection-btn" data-i18n="ui.settings.export_save_code_btn">匯出並複製存檔碼</button>
-									<span id="export-save-code-status" style="font-size: 0.82rem; color: #7ef9ff;"></span>
+									<span id="export-save-code-status" class="save-code-export-status"></span>
 								</div>
-								<textarea id="export-save-code-output" readonly rows="2" placeholder="點擊上方按鈕生成存檔碼..." style="width: 100%; margin-top: 8px; padding: 8px; border-radius: 6px; border: 1px solid #444; background: rgba(0,0,0,0.35); color: #ddd; font-family: monospace; font-size: 0.78rem; resize: vertical; display: none;"></textarea>
+								<textarea id="export-save-code-output" class="save-code-export-output" readonly rows="2" placeholder="點擊上方按鈕生成存檔碼..."></textarea>
 							</div>
 						</div>
 

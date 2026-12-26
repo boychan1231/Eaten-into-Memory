@@ -1252,28 +1252,6 @@
     color: #718096;
 }
 
-/* ---- 分鐘卡「粒子消散（Disintegrate）」動態樣式 ---- */
-.minute-disintegrate-container {
-    position: fixed !important;
-    inset: 0 !important;
-    pointer-events: none !important;
-    z-index: var(--z-fx-top, 8000) !important;
-    overflow: hidden !important;
-}
-.minute-card.is-disintegrating {
-    pointer-events: none !important;
-    user-select: none !important;
-    box-shadow: 0 0 16px rgba(255, 210, 127, 0.45), 0 8px 24px rgba(0, 0, 0, 0.6) !important;
-    border-color: rgba(255, 210, 127, 0.85) !important;
-    will-change: transform, opacity, filter !important;
-}
-.disintegrate-particle {
-    position: fixed !important;
-    pointer-events: none !important;
-    border-radius: 1px !important;
-    will-change: transform, opacity !important;
-}
-
 /* 受到懲罰／扣血受傷受擊震動 class */
 @keyframes shake-effect {
     0% { transform: translate(1px, 1px) rotate(0deg); }

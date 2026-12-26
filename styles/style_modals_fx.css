@@ -943,26 +943,6 @@ body {
 		box-shadow: 0 0 10px rgba(0,0,0,0.5);
 	} */
 
-/* 時魔 (Time Demon) - 紅黑漸層 */
-.avatar-demon {
-    background: radial-gradient(circle at 30% 30%, #ff6b6b, #550000);
-}
-
-/* 時之惡 (Sin) - 金紫漩渦 */
-.avatar-sin {
-    background: conic-gradient(#feca57, #6a0572, #feca57);
-}
-
-/* 受詛者 (Cursed) - 藍灰陰鬱 */
-.avatar-scz {
-    background: linear-gradient(180deg, #54a0ff 0%, #222 100%);
-}
-
-/* 進化後：時針/分針/秒針 - 對應霓虹色 */
-.avatar-evo-hour { background: radial-gradient(circle, #ff9ff3, #550055); }
-.avatar-evo-min  { background: radial-gradient(circle, #f368e0, #440044); }
-.avatar-evo-sec  { background: radial-gradient(circle, #00d2d3, #004444); }
-
 /* style.css */
 
 /* 小圖示按鈕 (放大鏡) */

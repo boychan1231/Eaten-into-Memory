@@ -690,14 +690,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // 遊戲開始時：
         // Phase 2 統一單側情報中樞：預設收合全部 L2 抽屜，徹底釋放中央鐘面空間（桌機由 #intel-hub-tabs 按需開啟、手機由底部捷徑列開啟）
-        const isMobileScreen = (typeof window !== 'undefined' && window.innerWidth <= 768);
         document.querySelectorAll('details.hud-drawer').forEach(d => {
             d.open = false;
         });
-        const classicLogDetails = document.getElementById('log-panel-details');
-        if (classicLogDetails && isMobileScreen) {
-            classicLogDetails.open = false;
-        }
         document.querySelectorAll('#intel-hub-tabs .intel-hub-tab').forEach(tab => {
             if (tab.classList) tab.classList.remove('is-active');
             if (typeof tab.setAttribute === 'function') tab.setAttribute('aria-expanded', 'false');

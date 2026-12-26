@@ -1,69 +1,6 @@
 // ui_animations.js - 動畫排程器、視覺特效與動態演出
 
 /**
- * 取得角色在鐘面上的螢幕絕對像素座標 (支援 PixiJS 現代鐘面與經典 DOM 鐘面)
- */
-function getPlayerClockScreenCoords(player) {
-    if (!player || typeof player.currentClockPosition !== 'number') {
-        return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-    }
-
-    // 1. 優先嘗試從現代 PixiJS 渲染器 (window.Board) 取得實體棋子節點的世界座標
-    try {
-        if (window.Board && window.Board.tokens && window.Board.tokens.has(player.id)) {
-            const node = window.Board.tokens.get(player.id);
-            if (node && node.c && window.Board.app && window.Board.app.view) {
-                const rect = window.Board.app.view.getBoundingClientRect();
-                const pt = node.c.toGlobal(new PIXI.Point(0, 0));
-                if (typeof pt.x === 'number' && typeof pt.y === 'number' && !isNaN(pt.x) && !isNaN(pt.y)) {
-                    return { x: rect.left + pt.x, y: rect.top + pt.y };
-                }
-            }
-        }
-    } catch (e) {
-        // fallback to geometric calculation
-    }
-
-    // 2. 若 Board.tokens 尚未同步或節點未掛載，使用 Pixi 畫布極座標進行視口投射
-    try {
-        if (window.Board && typeof window.Board.polar === 'function' && window.Board.stage && window.Board.app && window.Board.app.view) {
-            const TOKEN_R = 164; // 222 - 58
-            const localPt = window.Board.polar(player.currentClockPosition, TOKEN_R);
-            const rect = window.Board.app.view.getBoundingClientRect();
-            const pt = window.Board.stage.toGlobal(new PIXI.Point(localPt.x, localPt.y));
-            if (typeof pt.x === 'number' && typeof pt.y === 'number' && !isNaN(pt.x) && !isNaN(pt.y)) {
-                return { x: rect.left + pt.x, y: rect.top + pt.y };
-            }
-        }
-    } catch (e) {
-        // fallback to DOM
-    }
-
-    // 3. 次選：經典 DOM 鐘面模式 (#clock-face)
-    try {
-        const clockFaceEl = document.getElementById('clock-face');
-        if (clockFaceEl) {
-            const rect = clockFaceEl.getBoundingClientRect();
-            if (rect.width > 0 && rect.height > 0) {
-                const cx = rect.left + rect.width / 2;
-                const cy = rect.top + rect.height / 2;
-                const radius = rect.width * 0.38;
-                const angleRad = ((player.currentClockPosition * 30 - 90) * Math.PI) / 180;
-                return {
-                    x: cx + radius * Math.cos(angleRad),
-                    y: cy + radius * Math.sin(angleRad)
-                };
-            }
-        }
-    } catch (e) {
-        // fallback to center
-    }
-
-    // 4. 兜底策略：螢幕中央
-    return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-}
-
-/**
  * 全域動畫生命週期控制器 (AnimationController)
  * 封裝 GSAP Timeline、確定性回呼 (safeComplete)、中斷保護 (interrupt/abort) 與超時保險絲 (Watchdog)
  */
@@ -572,6 +509,7 @@ const EffectQueue = {
             fn: effectFn,
             delayAfter: delay,
             onComplete: options.onComplete,
+            onCancel: (typeof options.onCancel === 'function') ? options.onCancel : null,
             id: options.id || null,
             category
         });
@@ -726,7 +664,13 @@ const EffectQueue = {
     cancelVisualEffects(reason = 'visual_cancelled') {
         this._clearAllManagedVisualTimers();
         this._releaseAllVisualEffects();
-        this.queue = this.queue.filter(item => item && item.category === 'flow');
+        const kept = [];
+        const removed = [];
+        this.queue.forEach(item => {
+            if (item && item.category === 'flow') kept.push(item);
+            else if (item) removed.push(item);
+        });
+        this.queue = kept;
         if (this.queue.length === 0) {
             if (this.timerId !== null) {
                 clearTimeout(this.timerId);
@@ -740,6 +684,15 @@ const EffectQueue = {
             this.processNext();
         }
         this.notifyIdleIfReady();
+        removed.forEach(item => {
+            if (typeof item.onCancel === 'function') {
+                try {
+                    item.onCancel(reason);
+                } catch (err) {
+                    console.error('[EffectQueue] item onCancel error:', err);
+                }
+            }
+        });
         return reason;
     },
 
@@ -752,6 +705,7 @@ const EffectQueue = {
             }
             this.timerId = null;
         }
+        const dropped = this.queue.slice();
         this.queue = [];
         this.isRunning = false;
         this._clearAllManagedVisualTimers();
@@ -761,6 +715,15 @@ const EffectQueue = {
             this._settleWaiter(waiter, { timedOut: false, cancelled: true, reason });
         });
         this.idleWaiters.clear();
+        dropped.forEach(item => {
+            if (item && typeof item.onCancel === 'function') {
+                try {
+                    item.onCancel(reason);
+                } catch (err) {
+                    console.error('[EffectQueue] item onCancel error:', err);
+                }
+            }
+        });
     }
 };
 

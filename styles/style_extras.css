@@ -22,43 +22,6 @@
 }
 
 /* 飄浮文字動畫 */
-@keyframes float-up-fade {
-    0% { transform: translate(-50%, -50%) translateY(0) scale(1); opacity: 1; }
-    50% { transform: translate(-50%, -50%) translateY(-25px) scale(1.2); opacity: 1; }
-    100% { transform: translate(-50%, -50%) translateY(-50px) scale(1); opacity: 0; }
-}
-
-/* 🔵 受詛者：幽冥破碎特效 (藍光) */
-.effect-shield-hit-scz {
-    animation: shake-effect 0.5s cubic-bezier(.36,.07,.19,.97) both;
-    box-shadow: 0 0 15px 5px rgba(84, 160, 255, 0.8) !important;
-    border-color: #54a0ff !important;
-    position: relative;
-}
-
-/* 🔴 時之惡：混沌震擊特效 (紅光) */
-.effect-shield-hit-sin {
-    animation: shake-effect 0.5s cubic-bezier(.36,.07,.19,.97) both;
-    box-shadow: 0 0 15px 5px rgba(255, 107, 107, 0.8) !important;
-    border-color: #ff6b6b !important;
-    position: relative;
-}
-
-/* 飄浮的扣除數值文字 */
-.floating-shield-loss {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    font-size: 2.5rem;
-    font-weight: 900;
-    color: #fff;
-    text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000;
-    pointer-events: none;
-    animation: float-up-fade 1.5s ease-out forwards;
-    z-index: 999;
-    white-space: nowrap;
-}
-
 /* 設定頁面的 Radio Button 樣式 */
 .settings-radio-group {
     display: flex;
@@ -1987,28 +1950,6 @@
     font-size: 0.78rem !important;
 }
 
-/* ---- 分鐘卡「粒子消散（Disintegrate）」動態樣式 ---- */
-.minute-disintegrate-container {
-    position: fixed !important;
-    inset: 0 !important;
-    pointer-events: none !important;
-    z-index: var(--z-fx-top, 8000) !important;
-    overflow: hidden !important;
-}
-.minute-card.is-disintegrating {
-    pointer-events: none !important;
-    user-select: none !important;
-    box-shadow: 0 0 16px rgba(255, 210, 127, 0.45), 0 8px 24px rgba(0, 0, 0, 0.6) !important;
-    border-color: rgba(255, 210, 127, 0.85) !important;
-    will-change: transform, opacity, filter !important;
-}
-.disintegrate-particle {
-    position: fixed !important;
-    pointer-events: none !important;
-    border-radius: 1px !important;
-    will-change: transform, opacity !important;
-}
-
 /* 📱 經典版手機排版適配 (<= 768px) */
 @media (max-width: 768px) {
     .human-play-row {
@@ -2225,45 +2166,6 @@
     transform: none !important;
 }
 
-/* 經典版右側欄第一項：常駐本回合行動序列進度組件 */
-#side-panel-details > .round-phase-tracker {
-    display: flex;
-    width: 100%;
-    max-width: 100%;
-    margin: 4px 0 6px 0;
-    padding: 8px 10px;
-    border-radius: 12px;
-    box-sizing: border-box;
-    gap: 6px;
-}
-#side-panel-details > .round-phase-tracker .phase-track-steps {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 5px;
-    width: 100%;
-}
-#side-panel-details > .round-phase-tracker .phase-track-arrow {
-    display: none;
-}
-#side-panel-details > .round-phase-tracker .phase-step {
-    width: 100%;
-    justify-content: flex-start;
-    padding: 4px 7px;
-    font-size: 0.76rem;
-    box-sizing: border-box;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-#side-panel-details > .round-phase-tracker .phase-status-badge {
-    width: 100%;
-    justify-content: center;
-    box-sizing: border-box;
-    padding: 3px 8px;
-    font-size: 0.75rem;
-    text-align: center;
-    white-space: normal;
-}
-
 /* 常駐「💡 教學提示重播」按鈕 */
 .tutorial-replay-btn {
     display: inline-flex;
@@ -2463,18 +2365,6 @@ body.reduced-motion *::after {
     gap: 10px;
 }
 
-.online-field-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-}
-
-@media (max-width: 640px) {
-    .online-field-row {
-        grid-template-columns: 1fr;
-    }
-}
-
 .online-field {
     display: flex;
     flex-direction: column;
@@ -2570,60 +2460,10 @@ body.reduced-motion *::after {
     gap: 6px;
 }
 
-.online-player-row {
-    padding: 6px 10px;
-    border-radius: 8px;
-    background: rgba(20, 29, 54, 0.85);
-    border: 1px solid rgba(110, 130, 180, 0.35);
-    font-size: 0.85rem;
-    color: #dce5fa;
-}
-
-.online-player-row.is-me {
-    border-color: #ffd166;
-    background: rgba(36, 52, 92, 0.9);
-}
-
-.online-player-row.is-ejected {
-    opacity: 0.6;
-    border-color: rgba(224, 82, 82, 0.5);
-    color: #f3a6a6;
-}
-
 .online-sub-label {
     font-size: 0.84rem;
     color: #ffd166;
     margin-bottom: 6px;
-}
-
-.online-hand-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.online-minute-btn {
-    min-width: 44px;
-    height: 44px;
-    border-radius: 8px;
-    border: 1px solid #c8a85a;
-    background: rgba(26, 36, 68, 0.95);
-    color: #fff;
-    font-weight: 700;
-    font-size: 0.95rem;
-    cursor: pointer;
-    transition: transform 0.12s ease, border-color 0.15s ease;
-}
-
-.online-minute-btn:hover:not(:disabled) {
-    transform: translateY(-2px);
-    border-color: #ffd166;
-    background: rgba(45, 62, 112, 0.95);
-}
-
-.online-minute-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
 }
 
 .online-match-logs {
@@ -3043,13 +2883,11 @@ body.reduced-motion *::after {
    階段焦點降噪 (Action Spotlight)
    ========================================================= */
 .hud-drawer-left,
-.hud-drawer-right,
 #human-hand {
     transition: opacity 0.24s ease, transform 0.24s ease, box-shadow 0.24s ease;
 }
 
-body.phase-focus-bid .hud-drawer-left:not(:hover):not(:focus-within),
-body.phase-focus-bid .hud-drawer-right:not(:hover):not(:focus-within) {
+body.phase-focus-bid .hud-drawer-left:not(:hover):not(:focus-within) {
     opacity: 0.78;
 }
 
@@ -3302,12 +3140,6 @@ body.phase-focus-bid #human-hand {
     color: var(--sem-cyan-bright) !important;
 }
 
-.clock-locked-gem {
-    background: radial-gradient(circle, #0891b2, #164e63) !important;
-    border-color: var(--sem-cyan-bright) !important;
-    box-shadow: 0 0 8px var(--sem-cyan-glow) !important;
-}
-
 /* 4. 紫銀：MP 能量、角色異能、回憶故事 */
 .resource-chip--mana {
     border-color: var(--sem-violet-border) !important;
@@ -3332,11 +3164,6 @@ body.phase-focus-bid #human-hand {
 #story-overlay .modal {
     border-color: var(--sem-violet-border) !important;
     box-shadow: 0 16px 40px var(--sem-violet-glow), 0 4px 16px rgba(0, 0, 0, 0.7) !important;
-}
-
-#story-modal-title,
-.story-modal-title {
-    color: var(--sem-violet-silver) !important;
 }
 
 /* --- 觸控二段式出牌預覽膠囊 & 桌機端隱藏行動端底部捷徑列 --- */
@@ -3898,6 +3725,7 @@ body.phase-focus-bid #human-hand {
 }
 
 .save-code-export-output {
+    display: none;
     width: 100%;
     margin-top: 8px;
     padding: 8px;

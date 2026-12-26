@@ -3757,6 +3757,36 @@ export function stage6UiModulesSmokeTest() {
         assert.equal(clearCb, 0, '[情境 23b] clear 後不得再執行 whenIdle callback');
         assert.equal(clearCancelled, 1, '[情境 23b] clear 應恰好觸發一次 onCancel');
 
+        // Phase 2.5：cancelVisualEffects() 與 clear() 移除未執行項目時應呼叫 item.onCancel，不呼叫 item.onComplete
+        let dropVisCompleted = 0;
+        let dropVisCancelReason = null;
+        let keepFlowCompleted = 0;
+        eqWin.EffectQueue.enqueue(() => {}, { category: 'flow', delayAfter: 200, onComplete: () => { keepFlowCompleted++; } });
+        eqWin.EffectQueue.enqueue(() => {}, {
+            category: 'visual',
+            delayAfter: 200,
+            onComplete: () => { dropVisCompleted++; },
+            onCancel: (r) => { dropVisCancelReason = r; }
+        });
+        eqWin.EffectQueue.cancelVisualEffects('ff_cut');
+        assert.equal(dropVisCancelReason, 'ff_cut', '[情境 23b] cancelVisualEffects 應傳遞 reason 呼叫被移除項目之 onCancel');
+        assert.equal(dropVisCompleted, 0, '[情境 23b] cancelVisualEffects 不應呼叫被移除項目之 onComplete');
+        eqAdvance(300);
+        assert.equal(keepFlowCompleted, 1, '[情境 23b] flow 項目應照常完成');
+
+        let clearItemCompleted = 0;
+        let clearItemCancelReason = null;
+        eqWin.EffectQueue.pause();
+        eqWin.EffectQueue.enqueue(() => {}, {
+            category: 'flow',
+            delayAfter: 100,
+            onComplete: () => { clearItemCompleted++; },
+            onCancel: (r) => { clearItemCancelReason = r; }
+        });
+        eqWin.EffectQueue.clear('hard_reset');
+        assert.equal(clearItemCancelReason, 'hard_reset', '[情境 23b] clear 應傳遞 reason 呼叫未執行項目之 onCancel');
+        assert.equal(clearItemCompleted, 0, '[情境 23b] clear 不應呼叫未執行項目之 onComplete');
+
         // playMinuteClashAnimation 無 overlay 時單次完成
         let clashDoneCount = 0;
         eqWin.playMinuteClashAnimation(mkGs(), [], [], () => { clashDoneCount++; }, { stageEndSec: 4.25, tailSec: 0.8, watchdogMs: 7500 });
@@ -3889,6 +3919,79 @@ export function stage6UiModulesSmokeTest() {
         p2Advance(5000);
         assert.equal(p2Starts, 0, '[情境 23c] manual 下觀戰亦不得自動推進');
 
+        // Phase 2.5：isWaitingEffects === true 期間切換 smooth <-> relaxed，特效結束後依新模式時長倒數
+        p2Starts = 0;
+        p2Win.globalGameState = p2ModeGs;
+        let pendingWhenIdleCb = null;
+        const origWhenIdle = p2Win.EffectQueue.whenIdle;
+        p2Win.EffectQueue.whenIdle = (cb) => { pendingWhenIdleCb = cb; return () => { pendingWhenIdleCb = null; }; };
+        p2Win.UI_CONFIG.AUTO_NEXT_ROUND_MODE = 'relaxed';
+        t2.start(p2ModeGs);
+        assert.equal(t2.isWaitingEffects, true, '[情境 23c] 應處於 isWaitingEffects 狀態');
+        t2.applyModeChange('smooth', p2ModeGs);
+        assert.equal(t2.totalMs, 2000, '[情境 23c] 等待特效期間 relaxed->smooth 應更新 totalMs 為 2000');
+        assert.equal(t2.remainingMs, 2000, '[情境 23c] 等待特效期間 relaxed->smooth 應更新 remainingMs 為 2000');
+        t2.applyModeChange('relaxed', p2ModeGs);
+        assert.equal(t2.totalMs, 3500, '[情境 23c] 等待特效期間 smooth->relaxed 應更新 totalMs 為 3500');
+        assert.equal(t2.remainingMs, 3500, '[情境 23c] 等待特效期間 smooth->relaxed 應更新 remainingMs 為 3500');
+        pendingWhenIdleCb({ timedOut: false, cancelled: false });
+        p2Advance(2500);
+        assert.equal(p2Starts, 0, '[情境 23c] 切換為 relaxed 後 2500ms 不應提前推進');
+        p2Advance(1000);
+        assert.equal(p2Starts, 1, '[情境 23c] 切換為 relaxed 後應於 3500ms 推進');
+        p2Win.EffectQueue.whenIdle = origWhenIdle;
+
+        // Phase 2.5：HumanTurnTimeoutGuard 線上阻擋、他人 waitingHourChoice 隔離與天使階段 1A 單機支援
+        let timeoutPlayVal = null;
+        let timeoutPickIdx = null;
+        const htWin = {
+            UI_CONFIG: { AUTO_PLAY_TIMEOUT: true },
+            GAME_CONFIG: { tutorialMode: false },
+            getEffectiveHumanPlayerId: () => 'SM_1',
+            isPlayerAwayFromGame: () => false
+        };
+        htWin.window = htWin;
+        const htCtx = {
+            window: htWin,
+            document: { addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] },
+            setTimeout: (fn) => { fn(); return 1; },
+            clearTimeout() {},
+            appLogger: { log() {}, warn() {}, error() {} },
+            handleHumanChoice: (gs, val) => { timeoutPlayVal = val; },
+            handleHumanHourCardChoice: (gs, idx) => { timeoutPickIdx = idx; }
+        };
+        vm.createContext(htCtx);
+        vm.runInContext(readProjectFile('js/ui/ui_settlement.js'), htCtx);
+        htWin.HumanTurnTimeoutGuard.sync({
+            isOnlineMatch: true,
+            gameEnded: false,
+            gameRound: 1,
+            roundMarker: 1,
+            currentRoundAIChoices: [],
+            players: [{ id: 'SM_1', type: '時魔', isEjected: false, hand: [{ value: 18 }] }]
+        });
+        assert.equal(timeoutPlayVal, null, '[情境 23c] 線上模式絕不可觸發客戶端逾時代打');
+        htWin.HumanTurnTimeoutGuard.sync({
+            isOnlineMatch: false,
+            gameEnded: false,
+            gameRound: 1,
+            roundMarker: 1,
+            waitingHourChoice: true,
+            waitingHourChoicePlayerId: 'SM_2',
+            currentDrawnHourCards: [{ number: 3 }],
+            players: [{ id: 'SM_1', type: '時魔', isEjected: false, hand: [{ value: 18 }] }]
+        });
+        assert.equal(timeoutPickIdx, null, '[情境 23c] 非本人 waitingHourChoice 時不可代選小時卡');
+        htWin.HumanTurnTimeoutGuard.sync({
+            isOnlineMatch: false,
+            gameEnded: false,
+            gameRound: 1,
+            roundMarker: 1,
+            waitingAngelHumanBidFirst: true,
+            players: [{ id: 'SM_1', type: '天使', isEjected: false, hand: [{ value: 27 }] }]
+        });
+        assert.equal(timeoutPlayVal, 27, '[情境 23c] 單機天使階段 1A 逾時應能代出明牌');
+
         // 23e: 快進至局末 completed、使用者取消 cancelled、安全步數上限 blocked、終局 ended、閱讀暫停保留
         p2Starts = 0;
         const ffGs = mkGs({ gameRound: 1, roundMarker: 10, phase: 'idle' }, [{ id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', isEjected: true, hand: [] }]);
@@ -4008,17 +4111,20 @@ export function stage6UiModulesSmokeTest() {
         assert.equal(appliedModes23[appliedModes23.length - 1], 'manual', '[情境 23f] 切換模式應通知 AutoNextRoundTimer.applyModeChange');
     }
 
-    // 情境 24：單一 PixiJS 入口就緒時，renderClockFace／renderDrawnHourCards 短路略過隱藏 DOM 重建，無 Board 時仍相容
+    // 情境 24：單一 PixiJS 入口就緒時，renderClockFace／renderDrawnHourCards 短路略過隱藏 DOM 重建，首輪清完後 O(1) 返回，無 Board 時仍相容
     {
         let blurCalls24 = 0;
         let spotCreated24 = 0;
         let staleRemoved24 = 0;
         let cardCreated24 = 0;
+        let spotQueryCalls24 = 0;
+        let centerQueryCalls24 = 0;
         const staleSpot24 = { remove() { staleRemoved24++; } };
         const staleArrow24 = { remove() { staleRemoved24++; } };
         const staleCounter24 = { remove() { staleRemoved24++; } };
         const mockClockFace24 = {
             querySelectorAll(sel) {
+                spotQueryCalls24++;
                 if (sel === '.clock-spot') return [staleSpot24];
                 if (sel === '.active-round-arrow') return [staleArrow24];
                 if (sel === '.clock-locked-counter') return [staleCounter24];
@@ -4049,7 +4155,10 @@ export function stage6UiModulesSmokeTest() {
                 return null;
             },
             querySelector(sel) {
-                if (sel === '.clock-center') return mockClockCenter24;
+                if (sel === '.clock-center') {
+                    centerQueryCalls24++;
+                    return mockClockCenter24;
+                }
                 return null;
             },
             querySelectorAll: () => [],
@@ -4096,13 +4205,36 @@ export function stage6UiModulesSmokeTest() {
         assert.equal(spotCreated24, 0, '[情境 24] PixiJS 就緒時不應重建 .clock-spot DOM');
         assert.equal(mockClockCenter24.innerHTML, '', '[情境 24] 短路時應清空殘留 .clock-center 子節點');
         assert.equal(cardCreated24, 0, '[情境 24] PixiJS 就緒時不應重建 .drawn-hour-card DOM');
+        assert.equal(spotQueryCalls24, 3, '[情境 24] 首輪清理應恰好查詢 3 次鐘面殘留節點');
+        assert.equal(centerQueryCalls24, 1, '[情境 24] 首輪清理應恰好查詢 1 次 .clock-center');
 
-        // 無 window.Board 時保留 DOM 降級路徑不拋錯
+        // 第二次呼叫：PixiJS 維持就緒時應 O(1) 返回，不再重複查詢 DOM
+        ctx24.renderClockFace(gs24, flags24);
+        ctx24.renderDrawnHourCards(gs24, flags24);
+        assert.equal(blurCalls24, 2, '[情境 24] 第二次呼叫仍應執行 checkAndTriggerClockBlurIn');
+        assert.equal(spotQueryCalls24, 3, '[情境 24] 第二次短路不應重複執行 querySelectorAll');
+        assert.equal(centerQueryCalls24, 1, '[情境 24] 第二次短路不應重複執行 querySelector(.clock-center)');
+
+        // 無 window.Board 時保留 DOM 降級路徑不拋錯，並重置清理旗標
         mockWin24.Board = null;
         ctx24.renderClockFace(gs24, flags24);
         ctx24.renderDrawnHourCards(gs24, flags24);
         assert(spotCreated24 > 0, '[情境 24] 無 window.Board 時應保留 DOM 備援渲染');
         assert(cardCreated24 > 0, '[情境 24] 無 window.Board 時應保留中央小時卡 DOM 備援渲染');
+
+        // 降級後重新恢復 PixiJS：應再執行一次殘留清理
+        const spotQueriesBeforeRestore = spotQueryCalls24;
+        const centerQueriesBeforeRestore = centerQueryCalls24;
+        const staleBeforeRestore = staleRemoved24;
+        mockClockCenter24.innerHTML = '<span>stale-again</span>';
+        mockClockCenter24.childNodes = [{}];
+        mockWin24.Board = { app: {} };
+        ctx24.renderClockFace(gs24, flags24);
+        ctx24.renderDrawnHourCards(gs24, flags24);
+        assert.equal(spotQueryCalls24, spotQueriesBeforeRestore + 3, '[情境 24] 恢復 PixiJS 後應重新清理一次鐘面');
+        assert.equal(centerQueryCalls24, centerQueriesBeforeRestore + 1, '[情境 24] 恢復 PixiJS 後應重新清理一次 .clock-center');
+        assert.equal(staleRemoved24, staleBeforeRestore + 3, '[情境 24] 恢復 PixiJS 後應移除殘留節點');
+        assert.equal(mockClockCenter24.innerHTML, '', '[情境 24] 恢復 PixiJS 後應再次清空 .clock-center');
     }
 
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;

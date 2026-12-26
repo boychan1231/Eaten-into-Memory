@@ -293,84 +293,6 @@ header {
     text-shadow: none !important;
 }
 
-/* 版本切換收摺選單 */
-.version-switch-details {
-    position: relative;
-    display: inline-block;
-    margin-left: 2px;
-}
-.version-switch-summary {
-    list-style: none;
-    cursor: pointer;
-    user-select: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: var(--dim);
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    transition: all 0.2s ease;
-}
-.version-switch-summary::-webkit-details-marker { display: none; }
-.version-switch-summary::after {
-    content: "▾";
-    font-size: 0.75rem;
-    color: var(--gold);
-    transition: transform 0.2s ease;
-}
-.version-switch-details[open] .version-switch-summary::after {
-    transform: rotate(180deg);
-}
-.version-switch-summary:hover,
-.version-switch-details[open] .version-switch-summary {
-    color: var(--gold);
-    border-color: rgba(255, 210, 127, 0.35);
-    background: rgba(255, 210, 127, 0.06);
-}
-.version-switch-menu {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    min-width: 185px;
-    background: rgba(8, 9, 14, 0.96);
-    border: 1px solid rgba(255, 210, 127, 0.25);
-    border-radius: 12px;
-    padding: 6px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.75);
-    backdrop-filter: blur(14px);
-    z-index: 200;
-}
-.version-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 7px 11px;
-    border-radius: 8px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    text-decoration: none;
-    color: var(--text);
-    transition: background 0.16s ease, color 0.16s ease;
-    white-space: nowrap;
-}
-a.version-item:hover {
-    background: rgba(255, 210, 127, 0.12);
-    color: var(--gold);
-}
-.version-item.is-current {
-    color: var(--gold);
-    background: rgba(255, 210, 127, 0.08);
-    border: 1px solid rgba(255, 210, 127, 0.2);
-    cursor: default;
-}
-
 /* ---- 通用按鈕（暗金星夜風格） ---- */
 button:not(.header-audio-btn):not(.tutorial-close-x):not(.tutorial-mute-action):not(.switch-btn):not(.tab-btn):not(.intro-custom-btn):not(.icon-btn) {
     border-radius: 999px !important;
@@ -448,10 +370,6 @@ button:disabled {
 .hud-drawer-left {
     left: 0;
     align-items: flex-start;
-}
-.hud-drawer-right {
-    right: 0;
-    align-items: flex-end;
 }
 
 details.hud-drawer,

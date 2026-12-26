@@ -1,5 +1,5 @@
 // js/ui/ui_hud_fx.js
-// 玩家數值變動追蹤、浮動受擊跳字、畫面震動與時之惡連線特效（由 ui.js 拆出）
+// 玩家數值變動追蹤、浮動受擊跳字、畫面震動與重要戰報欄（由 ui.js 拆出）
 
 // 新增：記錄玩家上一狀態與所屬局次，用於比對同局內的數值變化
 let lastPlayerStats = {};
@@ -627,9 +627,3 @@ if (typeof window !== 'undefined') {
     window.spawnFloatingText = spawnFloatingText;
     window.MajorEventBanner = MajorEventBanner;
 }
-
-function getUIDistance(pos1, pos2) {
-    const diff = Math.abs(pos1 - pos2);
-    return Math.min(diff, 12 - diff);
-}
-

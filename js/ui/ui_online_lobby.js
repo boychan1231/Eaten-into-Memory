@@ -198,6 +198,13 @@
             try { state.ws.close(); } catch (_) {}
             state.ws = null;
         }
+        if (typeof window !== 'undefined' && (!window.globalGameState || window.globalGameState.isOnlineMatch)) {
+            window.__HUMAN_PLAYER_ID_OVERRIDE = null;
+            if (typeof window.setHumanPlayerId === 'function') {
+                const defaultId = (window.GAME_CONFIG && window.GAME_CONFIG.defaultHumanId) || 'SM_1';
+                window.setHumanPlayerId(defaultId);
+            }
+        }
         resetOnlineMinuteClash(true, true);
         state.isConnected = false;
         state.latestState = null;

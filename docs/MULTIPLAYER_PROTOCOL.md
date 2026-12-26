@@ -72,7 +72,7 @@
 - 逾時或 Token 無效時回傳 `RESUME_FAILED`，客戶端可改以 `JOIN_ROOM` 加入新席位。
 
 ### 2.4 開始對局 `START_GAME`
-由房主（或任一房內玩家於大廳狀態）發起，缺人自動補 AI：
+僅限房主於大廳狀態發起（非房主送出將回傳 `ERROR` 代碼 `NOT_HOST`），缺人自動補 AI：
 ```json
 {
   "type": "START_GAME",
@@ -86,6 +86,14 @@
 * `enableAbilities`：`boolean`（`PURE_*` 強制 `false`）。
 * `aiDifficulty`：`"normal"` | `"easy"`（預設 `"normal"`）。
 * `seed`：選填整數隨機種子（供測試重現）。
+
+### 2.4.1 離開房間 `LEAVE_ROOM` 與快捷表情 `SEND_EMOTE`
+```json
+{ "type": "LEAVE_ROOM" }
+{ "type": "SEND_EMOTE", "emoteId": "smile" }
+```
+* `LEAVE_ROOM`：立即離開目前房間（對局中改由 AI 接管），伺服器回傳 `{ "type": "LEFT_ROOM" }`；房主離房時自動移交下一位在線成員。
+* `SEND_EMOTE`：僅允許 8 種表情識別碼（`smile`、`smirk`、`shock`、`think`、`thumbsup`、`plead`、`evil`、`hurry`），單一連線冷卻 `1200ms`，伺服器向全房廣播 `EMOTE_BROADCAST`（含 `playerId`、`seatId`、`senderName`、`emoteId`、`sentAt`）。
 
 ### 2.5 打出分鐘卡暗拍 `PLAY_MINUTE_CARD`
 普通出牌（單張）：
@@ -133,8 +141,12 @@
 支援的 `ability` 類型：
 | `ability` | 觸發時機 | 參數 |
 | :--- | :--- | :--- |
+| `"SIN_PRE_ROUND_DISCARD"` | 4P 時之惡局初棄牌（`pendingAction.type === "SIN_PRE_ROUND_DISCARD"`） | `choice: "min" \| "max"` |
 | `"SECOND_HAND_FINAL"` | 秒針翻牌後二選一 | `value: number`（二選一的分鐘卡點數） |
 | `"MINUTE_HAND_MOVE"` | 分針取得小時卡後 | `choice: "cw" \| "ccw" \| "skip"` |
+| `"CURSED_PROTECT"` | 受詛者珍貴格遠距護盾守護（`pendingAction.type === "CURSED_PROTECT"`） | `targetId: string \| "skip"`（欲守護之目標 `seatId`，或 `"skip"` 放棄） |
+| `"CURSED_SHIELD_UP"` | 受詛者出牌前（消耗 3 MP 補盾 `+2`） | 無額外參數 |
+| `"SET_TARGET_ROLE"` | 未進化幼體時魔指定目標進化身份 | `role: "時針" \| "分針" \| "秒針"` |
 | `"HOUR_HAND_BOTTOM"` | 時針或時針覺醒天使出牌前（將牌庫頂張放底） | 無額外參數 |
 | `"HOUR_HAND_SWAP_TOP"` | 時針出牌前（消耗 3 MP 將腳下未鎖定小時卡與牌庫頂牌交換並移至新刻度，每回合限 1 次） | 無額外參數 |
 | `"SIN_SEAL"` | 時之惡出牌前（封印本回合全場異能） | 無額外參數 |
@@ -270,7 +282,7 @@
 
 ## 4. 有序演出事件佇列 (`events`)
 
-客戶端（Godot 4 `EffectQueue`）收到 `GAME_STATE` 封包後，應依序 `await` 播放 `events` 陣列中的每個演出事件，最後對齊最新 `state` 快照：
+客戶端（前端客戶端 `EffectQueue`／事件處理器）收到 `GAME_STATE` 封包後，應依序 `await` 播放 `events` 陣列中的每個演出事件，最後對齊最新 `state` 快照：
 
 | `event.type` | 觸發時機 | 欄位範例 |
 | :--- | :--- | :--- |
@@ -304,3 +316,16 @@
 | 斷線恢復 | 60 秒；逾時後席位由 AI 持續接管，不再接受舊 Token |
 
 伺服器另以 WebSocket Ping/Pong 檢查連線存活。Resume Token 由密碼學安全隨機來源產生，伺服器只儲存 SHA-256 雜湊；成功恢復後必須輪替憑證。
+
+---
+
+## 6. 第三階段開發前同步邊界摘要（Phase 2.5 基線）
+
+1. **已確立之隔離邊界**：
+   - 單機專用計時器與功能（`AutoNextRoundTimer` 三排程與快進、`HumanTurnTimeoutGuard`、`save_code.js`、`ui_modals.js` 離頁倒數暫停）一律顯式排除 `gameState.isOnlineMatch === true`。
+   - 客戶端 [`ui_online_lobby.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_online_lobby.js) 在 `disconnect()` 離開線上對局時會清除 `window.__HUMAN_PLAYER_ID_OVERRIDE`，避免舊席位 ID 殘留影響單機模式。
+   - 伺服器 [`server/game_engine.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/server/game_engine.js) 僅載入 7 支 `js/core/*`（尚未載入 `review_stats.js`），並以 `_runWithDiff()` + `_flushTimers()` 單次同步結算後輸出過濾快照。
+2. **留待第三階段設計與實作的 3 項核心同步目標**：
+   - **快照與事件播放時序**：導入 `stateVersion` 序號，分離「比牌動畫前狀態」與終態快照覆蓋時機，補齊 `MOVE_TOKEN`／`UPDATE_GP_MP`／`ROUND_STARTED` 有序重放與局末 `lastRoundSummary` 快照同步（`showRoundReadyModal`）。
+   - **權威逾時與觀戰投票政策**：於伺服器端實作回合操作逾時（含 `turnDeadlineAt` 下行與 AI 代決），並重新界定已遭吞噬在線真人於 `NEXT_ROUND` 多數決投票中的資格（`eligible`）。
+   - **對局中自動重連與冪等指令**：補齊對局中斷線後的指數退避自動 `RESUME_ROOM`、上行指令 `actionId` 去重，以及重連後動畫與狀態對齊。

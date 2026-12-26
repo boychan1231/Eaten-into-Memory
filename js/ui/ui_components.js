@@ -159,6 +159,9 @@ if (typeof window !== 'undefined') {
 let uiTrackedGameRound = 1;// 追蹤目前輪數，用於偵測換輪時重置歷史
 let uiTokenMemory = {}; // 用來記憶棋子動畫的時間戳記
 let trackedEnteredClockPlayerIds = new Set(); // 追蹤各角色是否首次進入鐘面
+let _pixiHiddenClockCleaned = false;
+let _pixiHiddenClockCenterCleaned = false;
+let _lastSyncedPureMode = null;
 
 
 // 3. 核心繪圖函式：主控台 (Orchestrator)
@@ -224,8 +227,11 @@ function updateUI(gameState) {
             if (btn && btn.style) btn.style.display = isPureMode ? 'none' : '';
         });
     }
-    if (typeof window !== 'undefined' && typeof window.syncLeftSidebarVisibility === 'function') {
-        window.syncLeftSidebarVisibility();
+    if (_lastSyncedPureMode !== isPureMode) {
+        _lastSyncedPureMode = isPureMode;
+        if (typeof window !== 'undefined' && typeof window.syncLeftSidebarVisibility === 'function') {
+            window.syncLeftSidebarVisibility();
+        }
     }
 
     // 2. 計算等待狀態 (Flags)
@@ -881,6 +887,23 @@ function renderClockFace(gameState, flags) {
     const radiusPercent = 38;
     const arrowRadiusPercent = 48;
 
+    // 現代 PixiJS 鐘面已就緒時僅首輪清除殘留經典 DOM，後續直接 O(1) 返回
+    if (isModernPixiBoardActive()) {
+        if (_pixiHiddenClockCleaned) return;
+        const clockFaceEl = document.getElementById('clock-face');
+        if (clockFaceEl) {
+            const existingSpots = clockFaceEl.querySelectorAll('.clock-spot');
+            const existingArrows = clockFaceEl.querySelectorAll('.active-round-arrow');
+            const existingCounters = clockFaceEl.querySelectorAll('.clock-locked-counter');
+            existingSpots.forEach(el => el.remove());
+            existingArrows.forEach(el => el.remove());
+            existingCounters.forEach(el => el.remove());
+        }
+        _pixiHiddenClockCleaned = true;
+        return;
+    }
+    _pixiHiddenClockCleaned = false;
+
     const clockFaceEl = document.getElementById('clock-face');
     if (!clockFaceEl) return;
 
@@ -891,9 +914,6 @@ function renderClockFace(gameState, flags) {
     existingSpots.forEach(el => el.remove());
     existingArrows.forEach(el => el.remove());
     existingCounters.forEach(el => el.remove());
-
-    // 現代 PixiJS 鐘面已就緒時短路，避免每次 updateUI() 重建被隱藏的經典 DOM 節點
-    if (isModernPixiBoardActive()) return;
 
     // ✅ 取得人類玩家位置
     const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : 'SM_1';
@@ -1360,14 +1380,18 @@ function renderAIPlayers(gameState, humanId) {
 
 // --- E. 中央小時卡 ---
 function renderDrawnHourCards(gameState, flags) {
-    const clockCenterEl = document.querySelector('.clock-center');
-    if (!clockCenterEl) return;
     if (isModernPixiBoardActive()) {
-        if (clockCenterEl.childNodes && clockCenterEl.childNodes.length > 0) {
+        if (_pixiHiddenClockCenterCleaned) return;
+        const clockCenterEl = document.querySelector('.clock-center');
+        if (clockCenterEl && clockCenterEl.childNodes && clockCenterEl.childNodes.length > 0) {
             clockCenterEl.innerHTML = '';
         }
+        _pixiHiddenClockCenterCleaned = true;
         return;
     }
+    _pixiHiddenClockCenterCleaned = false;
+    const clockCenterEl = document.querySelector('.clock-center');
+    if (!clockCenterEl) return;
     clockCenterEl.innerHTML = '';
 
     if (flags.isWaitingHourInput) {

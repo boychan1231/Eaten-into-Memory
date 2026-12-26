@@ -815,6 +815,19 @@ window.AutoNextRoundTimer = {
             return;
         }
 
+        if (this.isWaitingEffects && this.targetRoundMarker !== null) {
+            const currentGs = gs || this.pausedGameState;
+            const policy = this._resolveRoundEndPolicy(currentGs, validMode);
+            if (!policy.allow) {
+                this.stopCountdown();
+                return;
+            }
+            this.totalMs = Math.max(50, Math.round(policy.waitMs));
+            this.remainingMs = this.totalMs;
+            this.remainingSeconds = Math.max(1, Math.ceil(this.remainingMs / 1000));
+            return;
+        }
+
         if (this.isCountdownActive || (this.isPaused && !this.isWaitingEffects && this.targetRoundMarker !== null)) {
             const currentGs = gs || this.pausedGameState;
             const policy = this._resolveRoundEndPolicy(currentGs, validMode);
@@ -1898,39 +1911,45 @@ const HumanTurnTimeoutGuard = (() => {
 
     function computePendingKey(gs) {
         if (!gs || gs.gameEnded) return null;
+        if (gs.isOnlineMatch) return null;
         if (window.GAME_CONFIG?.tutorialMode) return null;
-        if (!gs.isOnlineMatch && typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame()) return null;
-        if (gs.waitingSinPreRoundDiscard) return `sinDiscard:${gs.gameRound}`;
-        if (gs.waitingSecondHandFinalChoice) return `secFinal:${gs.gameRound}:${gs.roundMarker}`;
+        if (typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame()) return null;
+        const humanId = (typeof window.getEffectiveHumanPlayerId === 'function') ? window.getEffectiveHumanPlayerId() : 'SM_1';
+        const isMine = (ownerId) => !ownerId || ownerId === humanId;
+        if (gs.waitingSinPreRoundDiscard && isMine(gs.waitingSinPreRoundDiscardPlayerId)) return `sinDiscard:${gs.gameRound}`;
+        if (gs.waitingSecondHandFinalChoice && isMine(gs.waitingSecondHandFinalChoicePlayerId)) return `secFinal:${gs.gameRound}:${gs.roundMarker}`;
+        if (gs.waitingAngelHumanBidFirst) return `angelBidFirst:${gs.gameRound}:${gs.roundMarker}`;
         if (gs.currentRoundAIChoices !== null) return `minute:${gs.gameRound}:${gs.roundMarker}`;
-        if (gs.waitingHourChoice) return `hour:${gs.gameRound}:${gs.roundMarker}:${gs.nextHourPickerIndex}`;
-        if (gs.waitingMinuteHandChoice) return `minAbility:${gs.gameRound}:${gs.roundMarker}`;
-        if (gs.waitingAngelProtectChoice) return `angelProtect:${gs.gameRound}:${gs.roundMarker}`;
-        if (gs.waitingAngelFlightChoice) return `angelFlight:${gs.gameRound}:${gs.roundMarker}`;
-        if (gs.waitingCursedProtectChoice) return `cursedProtect:${gs.gameRound}:${gs.roundMarker}`;
+        if (gs.waitingHourChoice && isMine(gs.waitingHourChoicePlayerId)) return `hour:${gs.gameRound}:${gs.roundMarker}:${gs.nextHourPickerIndex}`;
+        if (gs.waitingMinuteHandChoice && isMine(gs.waitingMinuteHandChoicePlayerId)) return `minAbility:${gs.gameRound}:${gs.roundMarker}`;
+        if (gs.waitingAngelProtectChoice && isMine(gs.waitingAngelProtectPlayerId)) return `angelProtect:${gs.gameRound}:${gs.roundMarker}`;
+        if (gs.waitingAngelFlightChoice && isMine(gs.waitingAngelFlightPlayerId)) return `angelFlight:${gs.gameRound}:${gs.roundMarker}`;
+        if (gs.waitingCursedProtectChoice && isMine(gs.waitingCursedProtectPlayerId)) return `cursedProtect:${gs.gameRound}:${gs.roundMarker}`;
         return null;
     }
 
     function executeFallback(gs) {
         clear();
         if (!gs || gs.gameEnded) return;
+        if (gs.isOnlineMatch) return;
         if (gs.isInteractiveTutorial) return;
         if (!window.UI_CONFIG?.AUTO_PLAY_TIMEOUT) return;
-        if (!gs.isOnlineMatch && typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame()) return;
+        if (typeof window.isPlayerAwayFromGame === 'function' && window.isPlayerAwayFromGame()) return;
 
         const humanId = (typeof window.getEffectiveHumanPlayerId === 'function') ? window.getEffectiveHumanPlayerId() : 'SM_1';
+        const isMine = (ownerId) => !ownerId || ownerId === humanId;
         const human = (gs.players || []).find(p => p.id === humanId);
         if (!human || human.isEjected) return;
 
-        if (gs.waitingSinPreRoundDiscard && typeof handleHumanSinPreRoundDiscard === 'function') {
+        if (gs.waitingSinPreRoundDiscard && isMine(gs.waitingSinPreRoundDiscardPlayerId) && typeof handleHumanSinPreRoundDiscard === 'function') {
             appLogger.log('[System] 操作逾時，自動執行時之惡開局棄牌。');
             handleHumanSinPreRoundDiscard(gs, 'max');
-        } else if (gs.waitingSecondHandFinalChoice && Array.isArray(gs.secondHandPendingCards) && gs.secondHandPendingCards.length > 0) {
+        } else if (gs.waitingSecondHandFinalChoice && isMine(gs.waitingSecondHandFinalChoicePlayerId) && Array.isArray(gs.secondHandPendingCards) && gs.secondHandPendingCards.length > 0) {
             if (typeof handleHumanSecondHandFinalChoice === 'function') {
                 appLogger.log('[System] 操作逾時，自動選擇秒針最終出牌。');
                 handleHumanSecondHandFinalChoice(gs, gs.secondHandPendingCards[0].value);
             }
-        } else if (gs.currentRoundAIChoices !== null && Array.isArray(human.hand) && human.hand.length > 0) {
+        } else if ((gs.waitingAngelHumanBidFirst || gs.currentRoundAIChoices !== null) && Array.isArray(human.hand) && human.hand.length > 0) {
             let chosenVal = human.hand[0].value;
             const aiFn = (gs.gameMode === '3P') ? window.makeAIChoice3P : window.makeAIChoice;
             if (typeof aiFn === 'function') {
@@ -1943,7 +1962,7 @@ const HumanTurnTimeoutGuard = (() => {
                 appLogger.log(`[System] 操作逾時，自動代打分鐘卡 [ ${chosenVal} ]。`);
                 handleHumanChoice(gs, chosenVal);
             }
-        } else if (gs.waitingHourChoice && Array.isArray(gs.currentDrawnHourCards) && gs.currentDrawnHourCards.length > 0) {
+        } else if (gs.waitingHourChoice && isMine(gs.waitingHourChoicePlayerId) && Array.isArray(gs.currentDrawnHourCards) && gs.currentDrawnHourCards.length > 0) {
             let pickIdx = 0;
             const hourFn = (gs.gameMode === '3P') ? window.chooseHourCardForAI3P : window.chooseHourCardForAI;
             if (typeof hourFn === 'function') {
@@ -1955,16 +1974,16 @@ const HumanTurnTimeoutGuard = (() => {
                 appLogger.log('[System] 操作逾時，自動挑選小時卡。');
                 handleHumanHourCardChoice(gs, pickIdx);
             }
-        } else if (gs.waitingMinuteHandChoice && typeof handleHumanAbilityChoice === 'function') {
+        } else if (gs.waitingMinuteHandChoice && isMine(gs.waitingMinuteHandChoicePlayerId) && typeof handleHumanAbilityChoice === 'function') {
             appLogger.log('[System] 操作逾時，自動略過分針異能。');
             handleHumanAbilityChoice(gs, 'skip');
-        } else if (gs.waitingAngelProtectChoice && typeof handleHumanAngelProtectChoice === 'function') {
+        } else if (gs.waitingAngelProtectChoice && isMine(gs.waitingAngelProtectPlayerId) && typeof handleHumanAngelProtectChoice === 'function') {
             appLogger.log('[System] 操作逾時，自動略過天使守護。');
             handleHumanAngelProtectChoice(gs, 'skip');
-        } else if (gs.waitingAngelFlightChoice && typeof handleHumanAngelFlightChoice === 'function') {
+        } else if (gs.waitingAngelFlightChoice && isMine(gs.waitingAngelFlightPlayerId) && typeof handleHumanAngelFlightChoice === 'function') {
             appLogger.log('[System] 操作逾時，自動略過天使飛翔。');
             handleHumanAngelFlightChoice(gs, 'skip');
-        } else if (gs.waitingCursedProtectChoice && typeof handleHumanCursedProtectChoice === 'function') {
+        } else if (gs.waitingCursedProtectChoice && isMine(gs.waitingCursedProtectPlayerId) && typeof handleHumanCursedProtectChoice === 'function') {
             appLogger.log('[System] 操作逾時，自動略過受詛者保護。');
             handleHumanCursedProtectChoice(gs, 'skip');
         }

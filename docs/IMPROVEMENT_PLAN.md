@@ -1,8 +1,16 @@
 # 《蝕入記憶》(Eaten into Memory) — 後續改良未完成項目與分階段執行計劃
 
 > 建立日期：2026-11-21
-> 最近盤點：2026-12-14
-> 最新進度：**已完成天使完整規則實作（`5f71d51`）、受詛者珍貴格遠距守護改版、時針 3 MP「頂牌置換」、天使專用 AI 與明牌互動及 Stage 9–11 驗證（`0b6dd4f`）、終局整場回顧（PR #50，`52972c1`），以及天使面板雙語 i18n 與手冊同步；本機與 CI `npm run verify` 全 12 關通過。** Phase 7 的 Cloud Run 部署健康檢查及實際多人 WebSocket 對局仍須以最新部署紀錄與實測結果驗收；不可將 CI 通過等同部署或連線測試完成。本文件狀態以可查核的程式、測試及部署紀錄為準。
+> 最近盤點：2026-12-26
+> 最新進度：**已完成天使完整規則實作（`5f71d51`）、受詛者珍貴格遠距守護改版、時針 3 MP「頂牌置換」、天使專用 AI 與明牌互動及 Stage 9–11 驗證（`0b6dd4f`）、終局整場回顧（PR #50，`52972c1`）、素材名單與授權頁 `credits.html`（`ee8ba7a`）、全庫審查修補（`666743f`）、UI 注意力 Phase 0–3、PixiJS 節點銷毀安全（`4cfb33b`/`bbf1aef`）、單機流程第一階段（`8e49123`/`1c9f232`）、子階段 0 退役經典 DOM 版（`724a538`）、第二階段觀戰四態／快進狀態機／設定三模式（`085b570`）、退役後清理（`2a16ad7`）及 Phase 2.5 第二階段收尾清理、邊界防護與文件一致性對齊。** 2026-12-25 `2a16ad7` 的 GitHub Actions `Verify Eaten into Memory`（run `51860777888`）已通過 `npm run verify` 12/12 與 `test:ws`；Phase 7 的 Cloud Run 新 Revision 部署健康檢查及正式服務多人冒煙測試仍須以最新部署紀錄與實測結果驗收，不可將 CI 通過等同部署或連線測試完成。
+
+### 階段編號對照表（避免多套計劃編號混線）
+
+| 計劃體系 | 編號範圍 | 涵蓋主題與現況 |
+| :--- | :--- | :--- |
+| **本文件（總改良計劃）** | `Phase 1–7` | 安全無障礙、驗證平衡、模組拆分、防卡關首屏、ESM 方案 A 定案、AI 研究、多人部署。 |
+| **UI 注意力計劃** | `UI Phase 0–3` | 階段推導層、視覺降噪與戰報欄、單側情報中樞與出牌前異能條、局末三焦點與大廳三區（均已完成）。 |
+| **流程與多人同步計劃** | `子階段 0` / `Phase 1` / `Phase 2` / `Phase 2.5` / `Phase 3` | 子階段 0 退役經典版（`724a538`）→ Phase 1 單機流程（`8e49123`/`1c9f232`）→ Phase 2 觀戰與快進（`085b570`）→ Phase 2.5 收尾與邊界對齊（本次）→ Phase 3 多人狀態同步、權威逾時與自動重連（待啟動）。 |
 
 ---
 
@@ -11,24 +19,24 @@
 | 類別 | 項目 | 狀態 | 備註 |
 | :--- | :--- | :---: | :--- |
 | **1. 程式碼結構** | `ui.js` 拆出局結算與排行榜／自動倒數 | 已完成 | 已抽離至 `js/ui/ui_settlement.js`。 |
-| | `ui.js` 再拆出 HUD 更新與設定面板 | **已完成** | HUD 浮動效果已位於 `js/ui/ui_hud_fx.js`（並歸位 `lastSpawnOffsets`）；設定面板與自訂字型上傳已抽離至 `js/ui/ui_settings.js`。 |
-| | `ui_panels.js` 拆出歷史、積分、異能、角色選擇說明 | **已完成** | 已拆分為 `ui_panels.js`（歷史）、`ui_panel_score.js`（積分與特殊勝利）、`ui_panel_discard.js`（棄牌與 60 格矩陣）與 `ui_panel_abilities.js`（異能）。 |
+| | `ui.js` 再拆出 HUD 更新與設定面板 | **已完成** | HUD 浮動效果與 `MajorEventBanner` 位於 `js/ui/ui_hud_fx.js`；設定面板、左欄開關、存檔碼與自訂字型上傳位於 `js/ui/ui_settings.js`。 |
+| | `ui_panels.js` 拆出歷史、積分、異能、角色選擇說明 | **已完成** | 已拆分為 `ui_panels.js`（共用出牌歷史資料緩衝與本回合出牌摘要）、`ui_panel_score.js`（積分與特殊勝利）、`ui_panel_discard.js`（棄牌與 60 格矩陣）與 `ui_panel_abilities.js`（異能）。 |
 | | `game.js` 抽離處決與吞噬結算為 `penalty.js` | 已完成 | 已有 `js/core/penalty.js`，後續只需按實際新增職責維護。 |
-| | `style.css`／`modern.css` 本體拆分與 CSS 變數整理 | 已完成 | 已完成 CSS 本體拆分；未來新增樣式仍須遵守既有模組分層。 |
+| | `style.css`／`modern.css` 本體拆分與 CSS 變數整理 | 已完成 | 已完成 CSS 本體拆分，並於 `2a16ad7` 及 Phase 2.5 清理已退役與零引用殘留規則。 |
 | | 逐步改為 ES Module | **已定案採方案 A** | 依 `AGENTS.md` 第 8 條（`e5f0e6f`）確立「零建置、雙擊即玩（`file://`）」底線，維持傳統 `<script>` 載入並由 Stage 5／6 自動化把關，凍結 ESM 轉換。 |
 | **2. 穩定性** | 集中管理 `setTimeout` 排程器 | 已完成 | 已實作 `GameScheduler`。 |
 | | 全專案 `innerHTML` 轉義審查 | **已完成** | `5ac15b4` 已完成 8 支 UI／鐘面檔案動態 HTML 插入點審查、補齊 `textContent`／`window.escapeHtml()`，並於 Stage 6 情境 12 新增 6 個渲染函式 XSS 回歸測試通過。 |
-| | 人類玩家逾時自動出牌防卡關保險 | **部分完成** | 單機版已實裝 `HumanTurnTimeoutGuard`（45 秒、設定頁開關預設關閉，涵蓋 4P 開局棄牌、出牌、挑小時卡與各角色待決能力，並支援離頁暫停與教學模式避讓）；多人伺服器權威逾時裁決、可選秒數與專項回歸測試待補。 |
+| | 人類玩家逾時自動出牌防卡關保險 | **部分完成** | 單機版已實裝 `HumanTurnTimeoutGuard`（45 秒、設定頁開關預設關閉），並於 Phase 2.5 補齊 `isOnlineMatch` 阻擋、本人歸屬 ID 核對、`waitingAngelHumanBidFirst` 覆蓋與基礎回歸測試；多人伺服器權威逾時裁決與可選秒數留待 Phase 3。 |
 | **3. 規則與平衡** | 壓測角色勝率與平均被吞噬次數統計 | 已完成 | 已有 `scripts/balance_report.js` 及 `npm run balance`。 |
 | | 依勝率數據檢視 3P 模式平衡 | **待分析** | 舊文件中的分針 60%／時針 34%／秒針 22% 僅作歷史數據；依 `AGENTS.md` 第 7 條，勝率僅作診斷工具，不以勝率綁架設計。 |
 | | 整理規則變更紀錄並同步 `docs/GAMEPLAY.md` | 已完成 | 近期已同步角色說明、5P 天使陣容及多項能力規則；後續規則變更仍須同步文件。 |
-| **4. 測試與驗證** | GitHub Actions CI（`npm run verify`） | 已完成 | 已建立 `.github/workflows/verify.yml`。 |
+| **4. 測試與驗證** | GitHub Actions CI（`npm run verify`） | 已完成 | 已建立 `.github/workflows/verify.yml`（含 `verify` 12 關與臨時 WS 伺服器 `test:ws`）。 |
 | | 固定隨機種子（`VERIFY_SEED`） | 已完成 | 已整合至遊戲初始化及驗證流程。 |
 | | `scripts/verify.js` 拆分為 `scripts/checks/*.js` | 已完成 | 現有 12 道關卡，並支援 `--stage=N` 單獨執行。 |
 | **5. 使用體驗** | 行動裝置版面實測 | 已完成 | 已完成無頭 Chromium 多視口檢查；未來 UI 修改仍須重跑視口矩陣。 |
-| | 無障礙：彈窗語意、焦點管理、Esc 及減少動態 | **已完成** | 雙入口所有彈窗已補齊 `role="dialog"`、`aria-modal="true"` 及 `aria-labelledby`/`aria-label`，強化無子元素／巢狀焦點還原與 `prefers-reduced-motion` 即時同步，並由 Stage 6 情境 13 自動化回歸把關。 |
-| | 延遲載入開場動畫以縮短首屏時間 | **未完成** | 尚待評估 PixiJS／GSAP／`modern_intro.js` 的初始化依賴及載入時機。 |
-| **6. 文件與開發工具** | 更新 `docs/ARCHITECTURE.md` 載入順序與模組職責 | **已完成** | 已全面校對 HTML 載入順序、`GameScheduler`、AI 策略分層、`server/` 多人伺服器與 12 關驗證腳本索引。 |
+| | 無障礙：彈窗語意、焦點管理、Esc 及減少動態 | **已完成** | 單一正式入口 `index.html`（`classic.html` 已於 `724a538` 退役）所有彈窗具備 `role="dialog"`、`aria-modal="true"` 及 `aria-labelledby`/`aria-label`，強化焦點還原與 `prefers-reduced-motion` 即時同步，由 Stage 6 情境 13 把關。 |
+| | 延遲載入開場動畫以縮短首屏時間 | **未完成** | `modern_intro.js` 已掛載 `defer`，但 PixiJS／GSAP 仍同步載入且尚未量化首屏可互動時間，留待後續評估。 |
+| **6. 文件與開發工具** | 更新 `docs/ARCHITECTURE.md` 載入順序與模組職責 | **已完成** | Phase 2.5 已同步校對 `index.html` 單一正式入口（含 `styles/tokens.css`、32 支 `<script>`）、最新模組職責、時針頂牌置換、單側情報中樞、`localStorage` 鍵與 12 關驗證腳本索引（含 Stage 12）。 |
 | | 將 AI Studio Context Bundle 產出納入 npm 指令 | 已完成 | `package.json` 已有 `npm run bundle:context`。 |
 
 ---
@@ -50,7 +58,7 @@
    - 驗收通過：Stage 6 情境 13 涵蓋彈窗 ARIA、Focus Trap、`Esc`／`data-no-esc`、焦點還原及 Reduced Motion 測試，中英文鍵值 100% 對齊。
 
 3. **架構與規則文件核對（已完成）**
-   - 已校對 `docs/ARCHITECTURE.md` 全文（HTML 雙入口載入順序、26 序模組職責、`GameScheduler`、AI 策略分層、`server/` 多人伺服器、異能與規則同步及 12 關驗證索引）。
+   - Phase 2.5 已更新 `docs/ARCHITECTURE.md` 全文（`index.html` 單一正式入口、`styles/tokens.css`、32 支 `<script>` 載入順序與最新模組職責、`GameScheduler`、AI 策略分層、`server/` 多人伺服器、時針頂牌置換、單側情報中樞、`localStorage` 鍵與 12 關驗證索引）。
    - 後續規則變更繼續採程式與文件同步方式維護。
 
 ### Phase 2｜驗證工具與遊戲平衡研究
@@ -73,7 +81,7 @@
 > **目標**：降低大型檔案的多重職責，避免為拆分而拆分。
 
 6. **整理 `js/ui/ui_panels.js`（已完成）**
-   - 保留 `ui_panel_abilities.js` 既有邊界，並抽離 `js/ui/ui_panel_score.js`（即時總分／得分歷程／特殊勝利 mini bar）與 `js/ui/ui_panel_discard.js`（棄牌堆／時間線／60 格矩陣）；`ui_panels.js` 精簡為專責分鐘卡出牌歷史與右側翻牌摘要。
+   - 保留 `ui_panel_abilities.js` 既有邊界，並抽離 `js/ui/ui_panel_score.js`（即時總分／得分歷程／特殊勝利 mini bar）與 `js/ui/ui_panel_discard.js`（棄牌堆／時間線／60 格矩陣）；`ui_panels.js` 精簡為專責共用 `uiMinuteHistory` 出牌歷史資料緩衝與本回合出牌摘要（`2a16ad7` 已移除廢棄的 `#player-history-list` 繪製）。
 
 7. **整理 `js/ui/ui.js`（已完成）**
    - 確認 HUD 浮動效果已由 `js/ui/ui_hud_fx.js` 承載並將 `lastSpawnOffsets` 歸位；將設定面板全套開關與 `initCustomFontUploader()` 抽離至 `js/ui/ui_settings.js`，保留 `ui.js` 作為事件綁定、日誌佇列與生命週期入口。
@@ -87,12 +95,13 @@
 > **目標**：處理仍未完成的玩家逾時流程及開場載入工作。
 
 9. **人類玩家逾時自動出牌保險（選用設定｜單機已實裝，多人待補）**
-   - 已完成（單機）：`js/ui/ui_settlement.js` 的 `HumanTurnTimeoutGuard`（固定 45 秒）與 `js/ui/ui_settings.js` 設定面板開關（預設關閉），涵蓋 4P 時之惡開局棄牌、秒針二選一、分鐘卡出牌、小時卡挑選、分針／天使／受詛者待決能力，以及單機離頁暫停與教學模式避讓。
-   - 待辦：評估是否補齊 30／60 秒可選秒數；多人連線模式的逾時裁決須由伺服器權威處理，不可只依賴客戶端計時器。
-   - 驗收：補齊逾時、手動完成、暫停／彈窗、重開新局及多人斷線恢復等情境不重複出牌、不重複結算的專項回歸測試。
+   - 已完成（單機）：`js/ui/ui_settlement.js` 的 `HumanTurnTimeoutGuard`（固定 45 秒）與 `js/ui/ui_settings.js` 設定面板開關（預設關閉），涵蓋 4P 時之惡開局棄牌、天使階段 1A 明牌、秒針二選一、分鐘卡出牌、小時卡挑選、分針／天使／受詛者待決能力，以及單機離頁暫停與教學模式避讓；Phase 2.5 已顯式阻擋 `isOnlineMatch === true` 並補齊各待決項本人歸屬 ID 核對。
+   - 待辦：評估是否補齊 30／60 秒可選秒數；多人連線模式的逾時裁決須由伺服器權威處理（Phase 3），不可只依賴客戶端計時器。
+   - 驗收：單機基礎回歸測試已納入 Stage 6 情境 23；後續於 Phase 3 補齊多人斷線恢復與權威逾時專項回歸測試。
 
 10. **開場動畫與非首屏資源延遲初始化**
-    - 先量測首屏可互動時間及初始化依賴，再評估 `modern_intro.js`、PixiJS／GSAP 的延後載入或按需啟動。
+    - 現況：`modern_intro.js` 已掛載 `defer`，但 PixiJS／GSAP 仍同步載入且尚未量化首屏可互動時間。
+    - 先量測首屏可互動時間及初始化依賴，再評估 PixiJS／GSAP 的延後載入或按需啟動。
     - 不可在遊戲主畫面尚未完成必要初始化時移除其依賴；`index.html` 的 `file://` 開啟行為與 `modern.html` 舊連結轉向須納入相容性檢查。
     - 驗收：開場動畫正常、主畫面可操作時間有可量測改善，且無載入順序錯誤。
 
@@ -129,10 +138,9 @@
     - 已核對 10–12 搶奪／1–6 置身事外／7–9 比較手牌數分級、與通用 `getMinuteHandStrengthScore` 分離，以及 3 MP 頂牌置換與頂牌移底同回合互斥早退。
     - 已於 Stage 9 補齊 3 MP 頂牌置換正向＋互斥不移底、腳下已鎖定珍貴卡反向、封鎖與空手牌邊界情境。
 
-16. **Collector AI 策略研究**
-    - 檢查收集不同小時卡的任務與存活、出牌資源及局末得分之間的取捨。
-    - 確認收集進度、重複卡及剩餘回合等資訊的判斷符合實際規則。
-    - 在程式已有相應能力或任務規則的範圍內設計測試，不推測尚未實裝的機制。
+16. **小時卡收集取捨研究（原誤稱「Collector AI」— 已歸檔更正）**
+    - 經全庫核實，`js/` 與 `scripts/` 並無獨立的 `Collector` 角色或專屬 AI（僅終局榮譽標籤 `ui.match_highlights.collector`）。
+    - 收集不同小時卡與存活、出牌資源、局末得分之間的取捨，實際已涵蓋於受詛者（`SCZ` 記憶之鎖）與幼體時魔進化邏輯中；後續若要強化相關決策，直接於該兩角色之 AI 模組評估並以固定情境測試驗收。
 
 17. **AI 決策驗收與診斷**
     - 延用 Stage 9（能力與情境）、Stage 10（戰術決策品質）及 Stage 11（多種子行為分析）。
@@ -146,6 +154,8 @@
 > **最新驗證紀錄（2026-12-12）**：PR #54 的 GitHub Actions run #325（commit `f5443e0`）已通過：`npm run verify` 12/12 關、臨時 WebSocket 伺服器 `/health`，以及 `server/test_client.js` 的 QUICK_MATCH、RESUME、5P_ANGEL（三真人完整對局 220 步；守護 3 次、飛翔 2 次；天使階段 1A 斷線 AI 接管）、5P、4P、3P 完整對局。Phase 7 的 WebSocket 自動化整合測試已有 CI 證據；Cloud Build／Cloud Run 新部署及正式服務多人冒煙測試仍須另行驗收，不得以 CI 代替。
 
 > **最新驗證紀錄（2026-12-19）**：已自本機對正式 Cloud Run 服務 `https://eaten-into-memory-server-952146793317.asia-east1.run.app` 執行 `/health` 與雙真人 WebSocket 冒煙測試（房號 `SMKSK4`）：`/health` 回應 HTTP 200（`status: ok`、`service: eaten-into-memory-server`、`activeRooms: 0`、`openRooms: 0`）；`WELCOME`、`JOIN_ROOM`、`LIST_ROOMS`（`ROOM_LIST`）、非房主 `START_GAME` 拒絕（`NOT_HOST`）、`3P` 開局視野隔離（Fog of War）及完整第 1 回合（`ROUND_STARTED`、`PLAYER_BID_LOCKED`、`REVEAL_BIDS`、`MOVE_TOKEN`、`UPDATE_GP_MP` 至 `NEXT_ROUND`）全數通過且無非預期錯誤。本機未安裝 `gcloud` CLI，Cloud Build Trigger 設定與 Cloud Run 最新 Revision 資訊仍須於 GCP Console 或 Cloud Shell 查核。
+
+> **最新驗證紀錄（2026-12-25）**：`main` 提交 `2a16ad7`（經典 DOM 版退役後清理）之 GitHub Actions `Verify Eaten into Memory`（run `51860777888`）已通過 `npm run verify` 12/12 關及臨時 WebSocket 伺服器 `test:ws`；`pages-build-deployment`（run `51860776443`）亦為 `success`。仍維持「CI 通過 ≠ Cloud Run 新 Revision 部署驗收」原則。
 
 18. **WebSocket 多人對局整合測試**
     - 使用 `server/test_client.js` 連接實際伺服器，執行完整多人對局及各模式測試。
