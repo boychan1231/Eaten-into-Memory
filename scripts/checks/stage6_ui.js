@@ -4237,6 +4237,351 @@ export function stage6UiModulesSmokeTest() {
         assert.equal(mockClockCenter24.innerHTML, '', '[情境 24] 恢復 PixiJS 後應再次清空 .clock-center');
     }
 
+    // 情境 25：Phase 3A 雙版本水位、比牌前暫緩、事件缺口三類分級補救、RESUMED 水位保留與 ROUND_ENDED 防重複投票
+    {
+        const sentPayloads25 = [];
+        let activeWsListeners25 = {};
+        class MockWebSocket25 {
+            constructor() {
+                this.readyState = 1;
+                this.url = 'wss://example.test';
+                activeWsListeners25 = {};
+            }
+            addEventListener(type, fn) {
+                activeWsListeners25[type] = fn;
+            }
+            send(raw) {
+                sentPayloads25.push(JSON.parse(raw));
+            }
+            close() {
+                this.readyState = 3;
+            }
+        }
+        MockWebSocket25.OPEN = 1;
+
+        const roundReadyOverlay25 = {
+            id: 'round-ready-overlay',
+            nodeType: 1,
+            classList: {
+                _set: new Set(['hidden']),
+                add(c) { this._set.add(c); },
+                remove(c) { this._set.delete(c); },
+                contains(c) { return this._set.has(c); }
+            },
+            setAttribute() {},
+            getAttribute() { return null; }
+        };
+        const clashOverlay25 = {
+            id: 'minute-clash-overlay',
+            nodeType: 1,
+            classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+            style: {}
+        };
+        const mockDoc25 = {
+            readyState: 'loading',
+            addEventListener() {},
+            getElementById(id) {
+                if (id === 'minute-clash-overlay') return clashOverlay25;
+                if (id === 'round-ready-overlay') return roundReadyOverlay25;
+                return null;
+            },
+            querySelectorAll: () => [],
+            createElement: () => ({
+                className: '',
+                textContent: '',
+                style: {},
+                classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+                appendChild() {},
+                addEventListener() {},
+                setAttribute() {}
+            })
+        };
+
+        let clashCallCount25 = 0;
+        let lastClashOnComplete25 = null;
+        let statsResetCount25 = 0;
+        let roundReadyCalls25 = [];
+        let closeModalCalls25 = [];
+        const mockWin25 = {
+            document: mockDoc25,
+            WebSocket: MockWebSocket25,
+            globalGameState: null,
+            GAME_CONFIG: { enableAbilities: true, defaultHumanId: 'SM_1' },
+            UI_CONFIG: { MINUTE_CLASH_TIMING: { normal: { speed: 1 }, spectator: { speed: 2 } } },
+            appLogger: { log() {}, warn() {}, error() {} },
+            localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+            setHumanPlayerId() {},
+            updateUI(gs) { mockWin25.globalGameState = gs; },
+            resetPlayerStatsTracking() { statsResetCount25 += 1; },
+            closeModal(el) {
+                closeModalCalls25.push(el?.id || '');
+                if (el && el.classList) el.classList.add('hidden');
+            },
+            showRoundReadyModal(title, subtitle, onConfirm, gs) {
+                roundReadyCalls25.push({ title, subtitle, onConfirm, gs });
+                roundReadyOverlay25.classList.remove('hidden');
+            },
+            playMinuteClashAnimation(_gs, _pre, _sorted, onComplete) {
+                clashCallCount25 += 1;
+                lastClashOnComplete25 = onComplete;
+            }
+        };
+        mockWin25.window = mockWin25;
+
+        const ctx25 = vm.createContext({
+            window: mockWin25,
+            document: mockDoc25,
+            WebSocket: MockWebSocket25,
+            localStorage: mockWin25.localStorage,
+            console, Math, Number, Array, Object, String, Boolean, Set, Map, Date, JSON,
+            setTimeout, clearTimeout,
+            fetch: async () => ({ ok: true, json: async () => ({ rooms: [] }) })
+        });
+        vm.runInContext(readProjectFile('js/ui/ui_online_lobby.js'), ctx25);
+
+        // 透過真實 connectAndJoin() 流程建立已連線 state.ws / state.isConnected
+        mockWin25.OnlineLobbyClient.connectAndJoin();
+        assert(typeof activeWsListeners25.open === 'function', '[情境 25] 應註冊 WebSocket open 監聽器');
+        activeWsListeners25.open();
+        sentPayloads25.length = 0;
+
+        const makeSnap25 = (overrides = {}) => ({
+            roomId: 'SYNC25',
+            matchId: 'M_ALPHA',
+            mySeatId: 'SM_1',
+            gameMode: '5P',
+            enableAbilities: true,
+            status: 'playing',
+            gameRound: 1,
+            roundMarker: 1,
+            phase: 'minute',
+            pendingAction: { type: 'PLAY_MINUTE_CARD', waitingSeatIds: ['SM_1'] },
+            players: [
+                { seatId: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '時魔幼體 1', hand: [{ value: 15, gear: 1 }], gearCards: 3, mana: 3, score: 0, isEjected: false },
+                { seatId: 'SM_2', name: '時魔 2', type: '時魔', roleCard: '時魔幼體 2', hand: null, handCount: 3, gearCards: 3, mana: 3, score: 0, isEjected: false }
+            ],
+            clockFace: Array.from({ length: 12 }, (_, i) => ({ position: i + 1, cards: [] })),
+            hourDeckCount: 10,
+            currentDrawnHourCards: [{ number: 3, ageGroup: '幼年', isPrecious: false }],
+            ...overrides
+        });
+
+        // (1) 雙版本水位閘門與比牌前暫緩（已提交 v13 → 暫存 v14 → 合併 v15 → 丟棄亂序 v14）
+        mockWin25.OnlineLobbyClient.handleServerMessage({
+            type: 'GAME_STATE',
+            stateVersion: 13,
+            eventThroughId: 20,
+            state: makeSnap25({ stateVersion: 13, eventThroughId: 20 }),
+            events: []
+        });
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().highestReceivedStateVersion, 13, '[情境 25] 初始提交應設 highestReceivedStateVersion=13');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().lastAppliedStateVersion, 13, '[情境 25] 初始提交應設 lastAppliedStateVersion=13');
+        assert.equal(mockWin25.globalGameState.players[0].gearCards, 3, '[情境 25] v13 GP 應為 3');
+
+        mockWin25.OnlineLobbyClient.handleServerMessage({
+            type: 'GAME_STATE',
+            stateVersion: 14,
+            eventThroughId: 21,
+            state: makeSnap25({
+                stateVersion: 14,
+                eventThroughId: 21,
+                players: [
+                    { seatId: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '時魔幼體 1', hand: [{ value: 15, gear: 1 }], gearCards: 1, mana: 3, score: 0, isEjected: false },
+                    { seatId: 'SM_2', name: '時魔 2', type: '時魔', roleCard: '時魔幼體 2', hand: null, handCount: 3, gearCards: 3, mana: 3, score: 0, isEjected: false }
+                ]
+            }),
+            events: [{ eventId: 21, stateVersion: 14, type: 'REVEAL_BIDS', gameRound: 1, roundMarker: 1, bids: [{ seatId: 'SM_1', name: '時魔 1', value: 15, gear: 1 }, { seatId: 'SM_2', name: '時魔 2', value: 8, gear: 1 }] }]
+        });
+        assert.equal(clashCallCount25, 1, '[情境 25] 收到 REVEAL_BIDS 應播放比牌動畫');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().isClashDeferring, true, '[情境 25] 比牌期間應處於終態暫緩');
+        assert.equal(mockWin25.globalGameState.players[0].gearCards, 3, '[情境 25] 比牌動畫完成前不得提前覆蓋終態 GP');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().highestReceivedStateVersion, 14, '[情境 25] highestReceivedStateVersion 應推進至 14');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().lastAppliedStateVersion, 13, '[情境 25] lastAppliedStateVersion 應停留在 13');
+
+        mockWin25.OnlineLobbyClient.handleServerMessage({
+            type: 'GAME_STATE',
+            stateVersion: 15,
+            eventThroughId: 22,
+            state: makeSnap25({
+                stateVersion: 15,
+                eventThroughId: 22,
+                players: [
+                    { seatId: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '時魔幼體 1', hand: [{ value: 15, gear: 1 }], gearCards: 0, mana: 2, score: 0, isEjected: true },
+                    { seatId: 'SM_2', name: '時魔 2', type: '時魔', roleCard: '時魔幼體 2', hand: null, handCount: 3, gearCards: 3, mana: 3, score: 0, isEjected: false }
+                ]
+            }),
+            events: [{ eventId: 22, stateVersion: 15, type: 'EATEN', seatId: 'SM_1', name: '時魔 1' }]
+        });
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().highestReceivedStateVersion, 15, '[情境 25] 暫存期間新封包應推進 highestReceivedStateVersion=15');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().lastAppliedStateVersion, 13, '[情境 25] 動畫未結束前 lastAppliedStateVersion 仍為 13');
+        assert.equal(mockWin25.globalGameState.players[0].gearCards, 3, '[情境 25] 動畫未結束前畫面仍應保留比牌前 GP=3');
+
+        // 亂序舊封包 v14 再次抵達：必須被 highestReceivedStateVersion(15) 阻擋，不得覆蓋已暫存的 v15
+        mockWin25.OnlineLobbyClient.handleServerMessage({
+            type: 'GAME_STATE',
+            stateVersion: 14,
+            eventThroughId: 21,
+            state: makeSnap25({
+                stateVersion: 14,
+                eventThroughId: 21,
+                players: [
+                    { seatId: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '時魔幼體 1', hand: [{ value: 15, gear: 1 }], gearCards: 2, mana: 3, score: 0, isEjected: false },
+                    { seatId: 'SM_2', name: '時魔 2', type: '時魔', roleCard: '時魔幼體 2', hand: null, handCount: 3, gearCards: 3, mana: 3, score: 0, isEjected: false }
+                ]
+            }),
+            events: [{ eventId: 21, stateVersion: 14, type: 'MOVE_TOKEN', seatId: 'SM_1', from: 1, to: 2 }]
+        });
+        assert(typeof lastClashOnComplete25 === 'function', '[情境 25] 應捕獲比牌 onComplete 回呼');
+        lastClashOnComplete25();
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().isClashDeferring, false, '[情境 25] 比牌結束後應解除暫緩');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().lastAppliedStateVersion, 15, '[情境 25] 比牌結束後應提交 v15 而非被亂序 v14 覆蓋');
+        assert.equal(mockWin25.globalGameState.players[0].gearCards, 0, '[情境 25] 最終畫面 GP 應為 v15 的 0');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().lastReplayedEventId, 22, '[情境 25] 重播水位應推進至 22');
+
+        // (2) 事件缺口偵測與三類分級補救（缺 eventId 23；不得播過期比牌動畫、不得補開過期結算彈窗）
+        const resetsBeforeGap = statsResetCount25;
+        const clashBeforeGap = clashCallCount25;
+        mockWin25.OnlineLobbyClient.handleServerMessage({
+            type: 'GAME_STATE',
+            stateVersion: 16,
+            eventThroughId: 26,
+            state: makeSnap25({
+                stateVersion: 16,
+                eventThroughId: 26,
+                gameRound: 2,
+                roundMarker: 2,
+                pendingAction: { type: 'PLAY_MINUTE_CARD', waitingSeatIds: ['SM_1'] },
+                lastRoundSummary: [{ id: 'SM_1', name: '時魔 1', roleCard: '時魔幼體 1', type: '時魔', wasEjected: false, roundScore: 2, totalScore: 2 }]
+            }),
+            events: [
+                { eventId: 24, type: 'MOVE_TOKEN', seatId: 'SM_1', name: '時魔 1', from: 1, to: 4 },
+                { eventId: 25, type: 'REVEAL_BIDS', gameRound: 1, roundMarker: 3, bids: [{ seatId: 'SM_1', name: '時魔 1', value: 40, gear: 1 }] },
+                { eventId: 26, type: 'ROUND_ENDED', completedGameRound: 1, nextGameRound: 2 }
+            ]
+        });
+        assert.equal(statsResetCount25, resetsBeforeGap + 1, '[情境 25] 事件缺口後應呼叫 resetPlayerStatsTracking');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().lastGapReport.hasGap, true, '[情境 25] 應偵測到 eventId 23 缺口');
+        assert.equal(clashCallCount25, clashBeforeGap, '[情境 25] 缺口後禁止重播過期比牌動畫');
+        assert.equal(roundReadyCalls25.length, 0, '[情境 25] 已離開封存等待期的過期 ROUND_ENDED 不得補開結算彈窗');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().lastAppliedStateVersion, 16, '[情境 25] 缺口後應提交權威快照 v16');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().lastReplayedEventId, 26, '[情境 25] 缺口後事件水位應推進至 eventThroughId=26');
+
+        // (3) RESUMED 保留整場事件水位 vs 新 matchId 完整重置
+        mockWin25.OnlineLobbyClient.handleServerMessage({ type: 'RESUMED', roomId: 'SYNC25', playerId: 'P_NEW', resumeToken: 'tok-resume' });
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().highestReceivedStateVersion, null, '[情境 25] RESUMED 應重置 highestReceivedStateVersion');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().lastAppliedStateVersion, null, '[情境 25] RESUMED 應重置 lastAppliedStateVersion');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().lastReplayedEventId, 26, '[情境 25] RESUMED 不得重置整場對局的 lastReplayedEventId');
+
+        mockWin25.OnlineLobbyClient.handleServerMessage({
+            type: 'GAME_STATE',
+            stateVersion: 18,
+            eventThroughId: 28,
+            state: makeSnap25({ stateVersion: 18, eventThroughId: 28, gameRound: 2 }),
+            events: [{ eventId: 25, type: 'REVEAL_BIDS', gameRound: 1, roundMarker: 3, bids: [{ seatId: 'SM_1', name: '時魔 1', value: 40, gear: 1 }] }]
+        });
+        assert.equal(clashCallCount25, clashBeforeGap, '[情境 25] RESUMED 基準快照不得補播重連前比牌動畫');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().lastAppliedStateVersion, 18, '[情境 25] RESUMED 基準快照應提交 v18');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().lastReplayedEventId, 28, '[情境 25] RESUMED 基準快照應對齊水位至 28');
+
+        // 切換新 matchId：應觸發完整重置並接受 stateVersion=1
+        mockWin25.OnlineLobbyClient.handleServerMessage({
+            type: 'GAME_STATE',
+            stateVersion: 1,
+            eventThroughId: 1,
+            state: makeSnap25({ matchId: 'M_NEW', stateVersion: 1, eventThroughId: 1, gameRound: 1 }),
+            events: [{ eventId: 1, stateVersion: 1, type: 'ROUND_STARTED', gameRound: 1, roundMarker: 1 }]
+        });
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().matchId, 'M_NEW', '[情境 25] 新 matchId 應切換並完整重置');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().highestReceivedStateVersion, 1, '[情境 25] 新對局 highestReceivedStateVersion 應為 1');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().lastAppliedStateVersion, 1, '[情境 25] 新對局 lastAppliedStateVersion 應為 1');
+        assert.equal(mockWin25.OnlineLobbyClient.getSyncState().lastReplayedEventId, 1, '[情境 25] 新對局事件水位應為 1');
+
+        // (4) ROUND_ENDED 凍結 lastRoundSummary 彈窗、防重複投票與 ROUND_STARTED 自動關閉
+        const summaryR1 = [{ id: 'SM_1', name: '時魔 1', roleCard: '時魔幼體 1', type: '時魔', wasEjected: false, roundScore: 3, totalScore: 3 }];
+        mockWin25.OnlineLobbyClient.handleServerMessage({
+            type: 'GAME_STATE',
+            stateVersion: 2,
+            eventThroughId: 2,
+            state: makeSnap25({
+                matchId: 'M_NEW',
+                stateVersion: 2,
+                eventThroughId: 2,
+                gameRound: 2,
+                pendingAction: { type: 'NEXT_ROUND', waitingSeatIds: [] },
+                nextRoundVote: { eligible: 2, votes: 0, required: 2, votedByMe: false },
+                lastRoundSummary: summaryR1,
+                scoreHistory: [{ round: 1, timestamp: 1, players: summaryR1 }]
+            }),
+            events: [{ eventId: 2, stateVersion: 2, type: 'ROUND_ENDED', completedGameRound: 1, nextGameRound: 2, summary: summaryR1 }]
+        });
+        assert.equal(roundReadyCalls25.length, 1, '[情境 25] ROUND_ENDED 應開啟局末結算彈窗一次');
+        assert.equal(roundReadyCalls25[0].gs.pendingAction.type, 'NEXT_ROUND', '[情境 25] adaptServerStateToLocal 應映射 pendingAction');
+        assert.deepEqual(
+            JSON.parse(JSON.stringify(roundReadyCalls25[0].gs.lastRoundSummary)),
+            summaryR1,
+            '[情境 25] 局末彈窗應取得凍結 lastRoundSummary'
+        );
+
+        // 彈窗開啟後收到已投票狀態 v3，再按確認不得重複送出 NEXT_ROUND
+        mockWin25.OnlineLobbyClient.handleServerMessage({
+            type: 'GAME_STATE',
+            stateVersion: 3,
+            eventThroughId: 2,
+            state: makeSnap25({
+                matchId: 'M_NEW',
+                stateVersion: 3,
+                eventThroughId: 2,
+                gameRound: 2,
+                pendingAction: { type: 'NEXT_ROUND', waitingSeatIds: [] },
+                nextRoundVote: { eligible: 2, votes: 1, required: 2, votedByMe: true },
+                lastRoundSummary: summaryR1
+            }),
+            events: []
+        });
+        roundReadyCalls25[0].onConfirm();
+        assert.equal(sentPayloads25.length, 0, '[情境 25] votedByMe=true 時確認回呼不得重複送出 NEXT_ROUND');
+
+        // 第 2 局結束且尚未投票時按確認，應送出明確 withdraw:false
+        const summaryR2 = [{ id: 'SM_1', name: '時魔 1', roleCard: '時魔幼體 1', type: '時魔', wasEjected: false, roundScore: 4, totalScore: 7 }];
+        mockWin25.OnlineLobbyClient.handleServerMessage({
+            type: 'GAME_STATE',
+            stateVersion: 4,
+            eventThroughId: 3,
+            state: makeSnap25({
+                matchId: 'M_NEW',
+                stateVersion: 4,
+                eventThroughId: 3,
+                gameRound: 3,
+                pendingAction: { type: 'NEXT_ROUND', waitingSeatIds: [] },
+                nextRoundVote: { eligible: 2, votes: 0, required: 2, votedByMe: false },
+                lastRoundSummary: summaryR2
+            }),
+            events: [{ eventId: 3, stateVersion: 4, type: 'ROUND_ENDED', completedGameRound: 2, nextGameRound: 3, summary: summaryR2 }]
+        });
+        assert.equal(roundReadyCalls25.length, 2, '[情境 25] 新一局 ROUND_ENDED 應開啟第 2 局結算彈窗');
+        roundReadyCalls25[1].onConfirm();
+        assert.equal(sentPayloads25.length, 1, '[情境 25] 尚未投票且位於 NEXT_ROUND 時按確認應送出投票');
+        assert.deepEqual(sentPayloads25[0], { type: 'NEXT_ROUND', withdraw: false }, '[情境 25] 確認投票封包應帶 withdraw:false');
+
+        // 下一局開始事件到達時自動關閉 #round-ready-overlay
+        closeModalCalls25.length = 0;
+        mockWin25.OnlineLobbyClient.handleServerMessage({
+            type: 'GAME_STATE',
+            stateVersion: 5,
+            eventThroughId: 4,
+            state: makeSnap25({
+                matchId: 'M_NEW',
+                stateVersion: 5,
+                eventThroughId: 4,
+                gameRound: 3,
+                roundMarker: 1,
+                pendingAction: { type: 'PLAY_MINUTE_CARD', waitingSeatIds: ['SM_1'] }
+            }),
+            events: [{ eventId: 4, stateVersion: 5, type: 'ROUND_STARTED', gameRound: 3, roundMarker: 1 }]
+        });
+        assert(closeModalCalls25.includes('round-ready-overlay'), '[情境 25] ROUND_STARTED 到達後應自動關閉 #round-ready-overlay');
+    }
+
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;
 }
 

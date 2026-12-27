@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -45,6 +46,14 @@ export class HeadlessGameEngine {
     this.enableAbilities = this.isPure ? false : Boolean(enableAbilities);
     this.aiDifficulty = aiDifficulty === 'easy' ? 'easy' : 'normal';
     this.seed = Number.isInteger(seed) ? seed : (Date.now() & 0x7fffffff);
+
+    this.matchId = `M_${Date.now().toString(36)}_${crypto.randomBytes(4).toString('hex')}`;
+    this.stateVersion = 0;
+    this.nextEventId = 1;
+    this.lastEmittedEventId = 0;
+    this._diffDepth = 0;
+    this.isFaulted = false;
+    this.faultError = null;
 
     this.timerQueue = [];
     this.nextTimerId = 1;
@@ -162,7 +171,7 @@ export class HeadlessGameEngine {
       const prevMarker = gs.roundMarker;
       origStartRound(gs);
       if (Array.isArray(gs.currentDrawnHourCards) && gs.currentDrawnHourCards.length > 0) {
-        engine.eventBuffer.push({
+        engine._emitEvent({
           type: 'ROUND_STARTED',
           gameRound: gs.gameRound,
           roundMarker: gs.roundMarker,
@@ -224,7 +233,7 @@ export class HeadlessGameEngine {
               value: angelCard.value,
               card: angelCard,
             };
-            engine.eventBuffer.push({
+            engine._emitEvent({
               type: 'ANGEL_OPEN_BID',
               seatId: angelPlayer.id,
               name: angelPlayer.name,
@@ -284,7 +293,7 @@ export class HeadlessGameEngine {
             gear: c.card.gear ?? 0,
           }));
         if (bids.length > 0) {
-          engine.eventBuffer.push({
+          engine._emitEvent({
             type: 'REVEAL_BIDS',
             gameRound: gs.gameRound,
             roundMarker: gs.roundMarker,
@@ -421,75 +430,214 @@ export class HeadlessGameEngine {
     }));
   }
 
+  _emitEvent(ev) {
+    const eventId = this.nextEventId++;
+    this.lastEmittedEventId = eventId;
+    const stamped = { ...ev, eventId };
+    this.eventBuffer.push(stamped);
+    return stamped;
+  }
+
+  _advanceStateVersion() {
+    this.stateVersion += 1;
+    return this.stateVersion;
+  }
+
+  /**
+   * 僅供 server/index.js 於非引擎廣播（例如未達門檻投票、重連、對局中加入）對齊版本號；
+   * 故障保護或 _runWithDiff 交易執行期間拒絕推進。
+   */
+  bumpRoomStateVersion() {
+    if (this.isFaulted || this._diffDepth > 0) return null;
+    return this._advanceStateVersion();
+  }
+
+  _faultResponse() {
+    return {
+      ok: false,
+      code: 'ENGINE_FAULTED',
+      message: '對局引擎已進入故障保護狀態，請由房主重新開始對局',
+    };
+  }
+
+  _copyPublicRoundSummary() {
+    if (!Array.isArray(this.gs.lastRoundSummary)) return null;
+    return this.gs.lastRoundSummary.map((item) => {
+      const entry = {
+        id: item.id,
+        name: item.name,
+        roleCard: item.roleCard,
+        type: item.type,
+        wasEjected: Boolean(item.wasEjected),
+        roundScore: Number(item.roundScore || 0),
+        totalScore: Number(item.totalScore || 0),
+      };
+      if (item.deductedGearCount !== undefined) {
+        entry.deductedGearCount = Number(item.deductedGearCount || 0);
+      }
+      if (item.angelAwakening !== undefined) {
+        entry.angelAwakening = item.angelAwakening || null;
+      }
+      return entry;
+    });
+  }
+
+  _copyScoreHistory() {
+    if (!Array.isArray(this.gs.scoreHistory)) return [];
+    return this.gs.scoreHistory.map((h) => ({
+      round: h.round,
+      timestamp: h.timestamp,
+      players: Array.isArray(h.players)
+        ? h.players.map((p) => ({
+            id: p.id,
+            name: p.name,
+            roleCard: p.roleCard,
+            type: p.type,
+            wasEjected: Boolean(p.wasEjected),
+            roundScore: Number(p.roundScore || 0),
+            totalScore: Number(p.totalScore || 0),
+          }))
+        : [],
+    }));
+  }
+
+  _copyLastCatchUpInfo() {
+    const info = this.gs.lastCatchUpInfo;
+    if (!info || typeof info !== 'object') return null;
+    return {
+      round: info.round,
+      awarded: Boolean(info.awarded),
+      playerName: info.playerName || null,
+      minScore: info.minScore,
+      tiedCount: info.tiedCount ?? null,
+    };
+  }
+
   _runWithDiff(fn) {
+    if (this.isFaulted) {
+      const err = new Error('Engine is faulted');
+      err.code = 'ENGINE_FAULTED';
+      throw err;
+    }
+
+    // 內層重入呼叫：不重複建立快照、不獨立推進版本號；例外會冒泡至最外層統一鎖定故障。
+    if (this._diffDepth > 0) {
+      this._diffDepth += 1;
+      try {
+        fn();
+      } finally {
+        this._diffDepth -= 1;
+      }
+      return;
+    }
+
+    const eventStartIndex = this.eventBuffer.length;
+    const savedNextEventId = this.nextEventId;
+    const savedLastEmittedEventId = this.lastEmittedEventId;
     const beforePlayers = this._snapshotPlayers();
     const beforeGameRound = this.gs.gameRound;
     const beforeGameEnded = Boolean(this.gs.gameEnded);
 
-    fn();
+    this._diffDepth = 1;
+    try {
+      fn();
 
-    const afterPlayers = this._snapshotPlayers();
+      const afterPlayers = this._snapshotPlayers();
 
-    for (let i = 0; i < afterPlayers.length; i++) {
-      const b = beforePlayers[i];
-      const a = afterPlayers[i];
-      if (!b || !a) continue;
+      for (let i = 0; i < afterPlayers.length; i++) {
+        const b = beforePlayers[i];
+        const a = afterPlayers[i];
+        if (!b || !a) continue;
 
-      if (a.pos !== b.pos && a.pos !== null) {
-        this.eventBuffer.push({
-          type: 'MOVE_TOKEN',
-          seatId: a.id,
-          name: a.name,
-          from: b.pos,
-          to: a.pos,
+        if (a.pos !== b.pos && a.pos !== null) {
+          this._emitEvent({
+            type: 'MOVE_TOKEN',
+            seatId: a.id,
+            name: a.name,
+            from: b.pos,
+            to: a.pos,
+          });
+        }
+        if (a.gear !== b.gear || a.mana !== b.mana) {
+          this._emitEvent({
+            type: 'UPDATE_GP_MP',
+            seatId: a.id,
+            name: a.name,
+            gearDelta: a.gear - b.gear,
+            manaDelta: a.mana - b.mana,
+            gearCards: a.gear,
+            mana: a.mana,
+          });
+        }
+        if (!b.ejected && a.ejected) {
+          this._emitEvent({
+            type: 'EATEN',
+            seatId: a.id,
+            name: a.name,
+          });
+        }
+      }
+
+      if (this.gs.gameRound !== beforeGameRound) {
+        const frozenSummary = this._copyPublicRoundSummary();
+        const roundScores = frozenSummary
+          ? frozenSummary.map((item) => ({
+              seatId: item.id,
+              name: item.name,
+              roleCard: item.roleCard,
+              type: item.type,
+              score: item.totalScore,
+              roundScore: item.roundScore,
+              ejected: item.wasEjected,
+            }))
+          : afterPlayers.map((p) => ({ seatId: p.id, name: p.name, score: p.score, gear: p.gear, ejected: p.ejected }));
+        this.roundHistory.push({ gameRound: beforeGameRound, scores: roundScores });
+        this._emitEvent({
+          type: 'ROUND_ENDED',
+          completedGameRound: beforeGameRound,
+          nextGameRound: this.gs.gameRound,
+          scores: roundScores.map((s) => ({
+            seatId: s.seatId,
+            name: s.name,
+            score: s.score,
+            roundScore: s.roundScore,
+          })),
+          summary: frozenSummary,
         });
       }
-      if (a.gear !== b.gear || a.mana !== b.mana) {
-        this.eventBuffer.push({
-          type: 'UPDATE_GP_MP',
-          seatId: a.id,
-          name: a.name,
-          gearDelta: a.gear - b.gear,
-          manaDelta: a.mana - b.mana,
-          gearCards: a.gear,
-          mana: a.mana,
+
+      if (!beforeGameEnded && this.gs.gameEnded) {
+        const maxScore = Math.max(...afterPlayers.map((p) => p.score));
+        const fallbackWinners = afterPlayers.filter((p) => p.score === maxScore).map((p) => p.id);
+        const winners = Array.isArray(this.gs.winners) && this.gs.winners.length > 0
+          ? this.gs.winners.slice()
+          : fallbackWinners;
+        this._emitEvent({
+          type: 'GAME_OVER',
+          winners,
+          victoryType: this.gs.victoryType || 'score',
+          winReason: this.gs.winReason || 'final_score',
+          victoryTeam: this.gs.victoryTeam || null,
+          isScoreTie: Boolean(this.gs.isScoreTie),
+          scores: afterPlayers.map((p) => ({ seatId: p.id, name: p.name, score: p.score })),
         });
       }
-      if (!b.ejected && a.ejected) {
-        this.eventBuffer.push({
-          type: 'EATEN',
-          seatId: a.id,
-          name: a.name,
-        });
+
+      const nextVer = this._advanceStateVersion();
+      for (let i = eventStartIndex; i < this.eventBuffer.length; i++) {
+        this.eventBuffer[i].stateVersion = nextVer;
       }
-    }
-
-    if (this.gs.gameRound !== beforeGameRound) {
-      const roundScores = afterPlayers.map((p) => ({ seatId: p.id, name: p.name, score: p.score, gear: p.gear, ejected: p.ejected }));
-      this.roundHistory.push({ gameRound: beforeGameRound, scores: roundScores });
-      this.eventBuffer.push({
-        type: 'ROUND_ENDED',
-        completedGameRound: beforeGameRound,
-        nextGameRound: this.gs.gameRound,
-        scores: afterPlayers.map((p) => ({ seatId: p.id, name: p.name, score: p.score })),
-      });
-    }
-
-    if (!beforeGameEnded && this.gs.gameEnded) {
-      const maxScore = Math.max(...afterPlayers.map((p) => p.score));
-      const fallbackWinners = afterPlayers.filter((p) => p.score === maxScore).map((p) => p.id);
-      const winners = Array.isArray(this.gs.winners) && this.gs.winners.length > 0
-        ? this.gs.winners.slice()
-        : fallbackWinners;
-      this.eventBuffer.push({
-        type: 'GAME_OVER',
-        winners,
-        victoryType: this.gs.victoryType || 'score',
-        winReason: this.gs.winReason || 'final_score',
-        victoryTeam: this.gs.victoryTeam || null,
-        isScoreTie: Boolean(this.gs.isScoreTie),
-        scores: afterPlayers.map((p) => ({ seatId: p.id, name: p.name, score: p.score })),
-      });
+    } catch (err) {
+      // Fail-Closed 故障隔離：僅丟棄本次未提交的事件輸出與殘留計時器並鎖定引擎，不宣稱無損還原 this.gs。
+      this.isFaulted = true;
+      this.faultError = String(err?.message || err || 'Unknown engine fault');
+      this.eventBuffer.length = eventStartIndex;
+      this.nextEventId = savedNextEventId;
+      this.lastEmittedEventId = savedLastEmittedEventId;
+      this.timerQueue.length = 0;
+      throw err;
+    } finally {
+      this._diffDepth = 0;
     }
   }
 
@@ -507,6 +655,7 @@ export class HeadlessGameEngine {
    * 玩家斷線時自動切回 AI 代打，並立即推進卡住的等待階段
    */
   convertControllerToAI(controllerId) {
+    if (this.isFaulted) return false;
     const seatId = this.controllerToSeat.get(controllerId);
     if (!seatId) return false;
 
@@ -616,6 +765,7 @@ export class HeadlessGameEngine {
    * 不回滾 AI 已完成的動作；玩家只接管恢復當下尚未完成的後續操作。
    */
   restoreControllerFromAI(controllerId, seatId) {
+    if (this.isFaulted) return false;
     if (!controllerId || !seatId) return false;
     if (this.controllerToSeat.has(controllerId) || this.seatToController.has(seatId)) return false;
     const player = this.gs.players.find((p) => p.id === seatId);
@@ -631,6 +781,7 @@ export class HeadlessGameEngine {
    * 處理客戶端指令：PLAY_MINUTE_CARD
    */
   playMinuteCard(controllerId, msg) {
+    if (this.isFaulted) return this._faultResponse();
     const seatId = this.getSeatIdByController(controllerId);
     if (!seatId) return { ok: false, message: '你不是本局參戰玩家' };
     if (!this.pendingMinuteSeatIds.has(seatId)) {
@@ -681,7 +832,7 @@ export class HeadlessGameEngine {
           roleType: player.type,
         });
         this.pendingMinuteSeatIds.delete(seatId);
-        this.eventBuffer.push({
+        this._emitEvent({
           type: 'PLAYER_BID_LOCKED',
           seatId: player.id,
           name: player.name,
@@ -752,7 +903,7 @@ export class HeadlessGameEngine {
         roleType: player.type,
       });
       this.pendingMinuteSeatIds.delete(seatId);
-      this.eventBuffer.push({
+      this._emitEvent({
         type: 'PLAYER_BID_LOCKED',
         seatId: player.id,
         name: player.name,
@@ -786,7 +937,7 @@ export class HeadlessGameEngine {
       angelPlayer.mana -= secretCost;
       this.gs.angelSecretBidThisTurn = true;
       this.gs.angelRevealedBid = null;
-      this.eventBuffer.push({
+      this._emitEvent({
         type: 'ABILITY_USED',
         seatId: angelPlayer.id,
         ability: 'ANGEL_SECRET_BID',
@@ -798,7 +949,7 @@ export class HeadlessGameEngine {
         value: angelCard.value,
         card: angelCard,
       };
-      this.eventBuffer.push({
+      this._emitEvent({
         type: 'ANGEL_OPEN_BID',
         seatId: angelPlayer.id,
         name: angelPlayer.name,
@@ -872,6 +1023,7 @@ export class HeadlessGameEngine {
    * 處理客戶端指令：PICK_HOUR_CARD
    */
   pickHourCard(controllerId, cardIndex) {
+    if (this.isFaulted) return this._faultResponse();
     const seatId = this.getSeatIdByController(controllerId);
     if (!seatId) return { ok: false, message: '你不是本局參戰玩家' };
     if (!this.gs.waitingHourChoice || this.gs.waitingHourChoicePlayerId !== seatId) {
@@ -899,6 +1051,7 @@ export class HeadlessGameEngine {
    * 處理客戶端指令：USE_ABILITY
    */
   useAbility(controllerId, msg) {
+    if (this.isFaulted) return this._faultResponse();
     const seatId = this.getSeatIdByController(controllerId);
     if (!seatId) return { ok: false, message: '你不是本局參戰玩家' };
 
@@ -932,7 +1085,7 @@ export class HeadlessGameEngine {
         ok = Boolean(this.ctx.handleHumanSecondHandFinalChoice(this.gs, value));
         if (ok) {
           this.pendingSecondHandSeatId = null;
-          this.eventBuffer.push({
+          this._emitEvent({
             type: 'ABILITY_USED',
             seatId,
             ability: 'SECOND_HAND_FINAL',
@@ -961,7 +1114,7 @@ export class HeadlessGameEngine {
         }
         this.gs.waitingMinuteHandChoicePlayerId = null;
         this.ctx.handleHumanAbilityChoice(this.gs, choice);
-        this.eventBuffer.push({
+        this._emitEvent({
           type: 'ABILITY_USED',
           seatId,
           ability: 'MINUTE_HAND_MOVE',
@@ -991,7 +1144,7 @@ export class HeadlessGameEngine {
           this.ctx.setHumanPlayerId(seatId);
         }
         this.ctx.handleHumanAngelProtectChoice(this.gs, targetId);
-        this.eventBuffer.push({
+        this._emitEvent({
           type: 'ABILITY_USED',
           seatId,
           ability: 'ANGEL_PROTECT',
@@ -1023,7 +1176,7 @@ export class HeadlessGameEngine {
           this.ctx.setHumanPlayerId(seatId);
         }
         this.ctx.handleHumanAngelFlightChoice(this.gs, targetPos);
-        this.eventBuffer.push({
+        this._emitEvent({
           type: 'ABILITY_USED',
           seatId,
           ability: 'ANGEL_FLIGHT',
@@ -1053,7 +1206,7 @@ export class HeadlessGameEngine {
           this.ctx.setHumanPlayerId(seatId);
         }
         this.ctx.handleHumanCursedProtectChoice(this.gs, targetId);
-        this.eventBuffer.push({
+        this._emitEvent({
           type: 'ABILITY_USED',
           seatId,
           ability: 'CURSED_PROTECT',
@@ -1076,7 +1229,7 @@ export class HeadlessGameEngine {
       this._runWithDiff(() => {
         ok = this.ctx.activateCursedShieldAbility(this.gs, seatId);
         if (ok) {
-          this.eventBuffer.push({
+          this._emitEvent({
             type: 'ABILITY_USED',
             seatId,
             ability: 'CURSED_SHIELD_UP',
@@ -1121,7 +1274,7 @@ export class HeadlessGameEngine {
         if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
         ok = Boolean(this.ctx.hourHandSwapTopCard(this.gs, seatId));
         if (ok) {
-          this.eventBuffer.push({ type: 'ABILITY_USED', seatId, ability: 'HOUR_HAND_SWAP_TOP' });
+          this._emitEvent({ type: 'ABILITY_USED', seatId, ability: 'HOUR_HAND_SWAP_TOP' });
         }
         this._flushTimers();
       });
@@ -1145,7 +1298,7 @@ export class HeadlessGameEngine {
         if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
         ok = Boolean(this.ctx.hourHandMoveTopToBottom(this.gs, seatId));
         if (ok) {
-          this.eventBuffer.push({ type: 'ABILITY_USED', seatId, ability: 'HOUR_HAND_BOTTOM' });
+          this._emitEvent({ type: 'ABILITY_USED', seatId, ability: 'HOUR_HAND_BOTTOM' });
         }
         this._flushTimers();
       });
@@ -1161,7 +1314,7 @@ export class HeadlessGameEngine {
         if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
         ok = Boolean(this.ctx.activateSinSealAbility(this.gs, seatId));
         if (ok) {
-          this.eventBuffer.push({ type: 'ABILITY_USED', seatId, ability: 'SIN_SEAL' });
+          this._emitEvent({ type: 'ABILITY_USED', seatId, ability: 'SIN_SEAL' });
         }
         this._flushTimers();
       });
@@ -1177,7 +1330,7 @@ export class HeadlessGameEngine {
         if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
         ok = Boolean(this.ctx.activateSinAbility(this.gs, seatId));
         if (ok) {
-          this.eventBuffer.push({ type: 'ABILITY_USED', seatId, ability: 'SIN_TARGETING' });
+          this._emitEvent({ type: 'ABILITY_USED', seatId, ability: 'SIN_TARGETING' });
         }
         this._flushTimers();
       });
@@ -1191,6 +1344,7 @@ export class HeadlessGameEngine {
    * 推進下一回合（若仍在等待操作則忽略）
    */
   advanceNextRound() {
+    if (this.isFaulted) return this._faultResponse();
     if (this.gs.gameEnded) return { ok: false, message: '對局已結束' };
     if (this.getPendingAction().type !== 'NEXT_ROUND') {
       return { ok: false, message: '目前仍有未完成的操作，不能進入下一回合' };
@@ -1408,6 +1562,10 @@ export class HeadlessGameEngine {
 
     return {
       roomId,
+      matchId: this.matchId,
+      stateVersion: this.stateVersion,
+      eventThroughId: this.lastEmittedEventId,
+      isFaulted: Boolean(this.isFaulted),
       status: this.gs.gameEnded ? 'ended' : 'playing',
       gameMode: this.mode,
       enableAbilities: this.enableAbilities,
@@ -1433,6 +1591,9 @@ export class HeadlessGameEngine {
       currentDrawnHourCards: drawnHours,
       minuteDiscard,
       roundHistory: this.roundHistory,
+      lastRoundSummary: this._copyPublicRoundSummary(),
+      scoreHistory: this._copyScoreHistory(),
+      lastCatchUpInfo: this._copyLastCatchUpInfo(),
       clockFace,
       mySeatId,
       pendingAction,

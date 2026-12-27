@@ -12,6 +12,11 @@ function connectPlayer(name) {
       playerId: null,
       resumeToken: null,
       latestState: null,
+      matchId: null,
+      lastStateVersion: 0,
+      lastEventThroughId: 0,
+      lastEventId: 0,
+      seenRoundSummaries: [],
       allEvents: [],
       errors: [],
     };
@@ -20,6 +25,31 @@ function connectPlayer(name) {
       if (msg.type === 'WELCOME') client.playerId = msg.playerId;
       if (msg.type === 'JOINED' || msg.type === 'RESUMED') client.resumeToken = msg.resumeToken;
       if (msg.type === 'GAME_STATE') {
+        if (msg.state && msg.state.status !== 'lobby') {
+          assert(typeof msg.state.matchId === 'string' && msg.state.matchId.length > 0, `${name} GAME_STATE 應含有效 matchId`);
+          assert(Number.isInteger(msg.stateVersion) && msg.stateVersion === msg.state.stateVersion, `${name} 頂層與 state.stateVersion 必須一致`);
+          assert(Number.isInteger(msg.eventThroughId) && msg.eventThroughId === msg.state.eventThroughId, `${name} 頂層與 state.eventThroughId 必須一致`);
+          if (client.matchId === msg.state.matchId) {
+            assert(msg.stateVersion > client.lastStateVersion, `${name} stateVersion 必須嚴格遞增 (${client.lastStateVersion} -> ${msg.stateVersion})`);
+            assert(msg.eventThroughId >= client.lastEventThroughId, `${name} eventThroughId 不得倒退`);
+          } else {
+            client.matchId = msg.state.matchId;
+            client.lastEventId = 0;
+          }
+          client.lastStateVersion = msg.stateVersion;
+          client.lastEventThroughId = msg.eventThroughId;
+          if (Array.isArray(msg.events)) {
+            for (const ev of msg.events) {
+              assert(Number.isInteger(ev.eventId), `${name} 事件必須含整數 eventId`);
+              assert(ev.eventId > client.lastEventId, `${name} eventId 必須嚴格遞增 (${client.lastEventId} -> ${ev.eventId})`);
+              assert(ev.eventId <= msg.eventThroughId, `${name} eventId 不得大於 eventThroughId`);
+              client.lastEventId = ev.eventId;
+            }
+          }
+          if (Array.isArray(msg.state.lastRoundSummary) && msg.state.lastRoundSummary.length > 0) {
+            client.seenRoundSummaries.push(msg.state.lastRoundSummary);
+          }
+        }
         client.latestState = msg.state;
         if (Array.isArray(msg.events)) client.allEvents.push(...msg.events);
       }
@@ -158,6 +188,8 @@ async function runFullGameTest(mode, roomId, seed) {
   assert(eventTypes.has('MOVE_TOKEN'), `${mode} 應產生 MOVE_TOKEN 事件`);
   assert(eventTypes.has('UPDATE_GP_MP'), `${mode} 應產生 UPDATE_GP_MP 事件`);
   assert(eventTypes.has('GAME_OVER'), `${mode} 應產生 GAME_OVER 事件`);
+  assert(p1.seenRoundSummaries.length >= 1, `${mode} 應收到至少一次局末 lastRoundSummary`);
+  assert(Array.isArray(p1.latestState.scoreHistory) && p1.latestState.scoreHistory.length >= 1, `${mode} 終局應包含 scoreHistory`);
 
   console.log(
     `✅ [${mode}] 雙人類 + 補AI 完整對局驗證通過！（共 ${steps} 步，涵蓋事件：${Array.from(eventTypes).join(', ')}）`

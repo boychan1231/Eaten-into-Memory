@@ -24,6 +24,8 @@ function createRoom(roomId, hostId) {
     disconnected: new Map(), // tokenHash -> { seatId, oldPlayerId, name, expiresAt, timer }
     votes: new Set(),
     engine: null,       // HeadlessGameEngine | null
+    lastBroadcastStateVersion: 0,
+    faultNotified: false,
     lastActivityAt: Date.now(),
     isClosed: false,
   };
@@ -88,16 +90,43 @@ function broadcastLobbyState(room) {
   }
 }
 
+function notifyRoomFault(room) {
+  if (!room || room.faultNotified) return;
+  room.faultNotified = true;
+  const payload = {
+    type: 'ERROR',
+    code: 'ENGINE_FAULTED',
+    message: '對局發生內部異常，已停止同步並鎖定目前對局，請由房主重新開始',
+  };
+  for (const m of room.members.values()) {
+    sendJson(m.ws, payload);
+  }
+}
+
 function broadcastGameState(room, events = []) {
   if (!room.engine) {
     broadcastLobbyState(room);
-    return;
+    return true;
   }
+  if (room.engine.isFaulted) {
+    notifyRoomFault(room);
+    return false;
+  }
+  if (room.engine.stateVersion <= room.lastBroadcastStateVersion) {
+    const bumped = room.engine.bumpRoomStateVersion();
+    if (bumped === null) {
+      notifyRoomFault(room);
+      return false;
+    }
+  }
+  room.lastBroadcastStateVersion = room.engine.stateVersion;
   if (room.engine.getPendingAction().type !== 'NEXT_ROUND') room.votes.clear();
   for (const m of room.members.values()) {
     const filteredState = room.engine.getStateForController(room.id, m.id);
     sendJson(m.ws, {
       type: 'GAME_STATE',
+      stateVersion: filteredState.stateVersion,
+      eventThroughId: filteredState.eventThroughId,
       state: {
         ...filteredState,
         nextRoundVote: getVoteSnapshot(room, m.id),
@@ -105,14 +134,26 @@ function broadcastGameState(room, events = []) {
       events,
     });
   }
+  return true;
 }
 
 function tryAdvanceVote(room) {
-  if (!room.engine || room.engine.getPendingAction().type !== 'NEXT_ROUND') return false;
+  if (!room.engine || room.engine.isFaulted || room.engine.getPendingAction().type !== 'NEXT_ROUND') return false;
   const vote = getVoteSnapshot(room, null);
   if (vote.required === 0 || vote.votes < vote.required) return false;
-  const result = room.engine.advanceNextRound();
+  let result;
+  try {
+    result = room.engine.advanceNextRound();
+  } catch (err) {
+    console.error(`[Room ${room.id}] advanceNextRound 發生異常:`, err);
+    notifyRoomFault(room);
+    return false;
+  }
   if (!result.ok) {
+    if (result.code === 'ENGINE_FAULTED') {
+      notifyRoomFault(room);
+      return false;
+    }
     room.votes.clear();
     return false;
   }
@@ -136,7 +177,7 @@ function generateRoomCode() {
 function getOpenLobbyRooms() {
   const list = [];
   for (const room of rooms.values()) {
-    const isPlaying = Boolean(room.engine && !room.engine.gs.gameEnded);
+    const isPlaying = Boolean(room.engine && !room.engine.gs.gameEnded && !room.engine.isFaulted);
     const totalOccupied = room.members.size + room.disconnected.size;
     if (isPlaying || room.members.size === 0 || totalOccupied >= MAX_PLAYERS_PER_ROOM) continue;
     const host = room.members.get(room.hostId);
@@ -279,7 +320,7 @@ wss.on('connection', (ws) => {
           return;
         }
         let targetRoom = rooms.get(roomId);
-        if (targetRoom && targetRoom.engine && !targetRoom.engine.gs.gameEnded) {
+        if (targetRoom && targetRoom.engine && !targetRoom.engine.gs.gameEnded && !targetRoom.engine.isFaulted) {
           sendJson(ws, { type: 'ERROR', code: 'ROOM_IN_PROGRESS', message: '此房間對局進行中，無法加入新席位' });
           return;
         }
@@ -300,11 +341,20 @@ wss.on('connection', (ws) => {
           const previousRoom = currentRoom;
           previousRoom.members.delete(playerId);
           previousRoom.votes.delete(playerId);
-          if (previousRoom.engine) previousRoom.engine.convertControllerToAI(playerId);
+          if (previousRoom.engine && !previousRoom.engine.isFaulted) {
+            try {
+              previousRoom.engine.convertControllerToAI(playerId);
+            } catch (err) {
+              console.error(`[Room ${previousRoom.id}] JOIN_ROOM convertControllerToAI 異常:`, err);
+              notifyRoomFault(previousRoom);
+            }
+          }
           if (previousRoom.hostId === playerId) {
             previousRoom.hostId = previousRoom.members.keys().next().value || null;
           }
-          if (!tryAdvanceVote(previousRoom)) {
+          if (previousRoom.engine?.isFaulted) {
+            notifyRoomFault(previousRoom);
+          } else if (!tryAdvanceVote(previousRoom)) {
             if (previousRoom.engine) broadcastGameState(previousRoom, previousRoom.engine.consumeEvents());
             else broadcastLobbyState(previousRoom);
           }
@@ -333,7 +383,7 @@ wss.on('connection', (ws) => {
           resumeToken: resume.token,
         });
         console.log(`[Room ${roomId}] ${playerName} (${playerId}) 加入，人數: ${currentRoom.members.size}`);
-        if (currentRoom.engine) broadcastGameState(currentRoom);
+        if (currentRoom.engine && !currentRoom.engine.isFaulted) broadcastGameState(currentRoom);
         else broadcastLobbyState(currentRoom);
         break;
       }
@@ -356,10 +406,22 @@ wss.on('connection', (ws) => {
           sendJson(ws, { type: 'ERROR', code: 'ALREADY_IN_ROOM', message: '目前連線已加入其他房間' });
           return;
         }
+        if (room.engine?.isFaulted) {
+          sendJson(ws, { type: 'RESUME_FAILED', code: 'ENGINE_FAULTED', message: '原房間對局發生異常已鎖定，請重新加入或由房主重開' });
+          return;
+        }
         room.disconnected.delete(tokenHash);
-        const restored = room.engine && reservation.seatId
-          ? room.engine.restoreControllerFromAI(playerId, reservation.seatId)
-          : true;
+        let restored = true;
+        if (room.engine && reservation.seatId) {
+          try {
+            restored = room.engine.restoreControllerFromAI(playerId, reservation.seatId);
+          } catch (err) {
+            console.error(`[Room ${room.id}] restoreControllerFromAI 發生異常:`, err);
+            notifyRoomFault(room);
+            sendJson(ws, { type: 'RESUME_FAILED', code: 'ENGINE_FAULTED', message: '原房間對局發生異常已鎖定' });
+            return;
+          }
+        }
         if (!restored) {
           room.disconnected.set(tokenHash, reservation);
           sendJson(ws, { type: 'RESUME_FAILED', code: 'SEAT_RESTORE_FAILED', message: '原席位目前無法恢復' });
@@ -392,12 +454,21 @@ wss.on('connection', (ws) => {
           const room = currentRoom;
           room.members.delete(playerId);
           room.votes.delete(playerId);
-          if (room.engine) room.engine.convertControllerToAI(playerId);
+          if (room.engine && !room.engine.isFaulted) {
+            try {
+              room.engine.convertControllerToAI(playerId);
+            } catch (err) {
+              console.error(`[Room ${room.id}] LEAVE_ROOM convertControllerToAI 異常:`, err);
+              notifyRoomFault(room);
+            }
+          }
           if (room.hostId === playerId) {
             room.hostId = room.members.keys().next().value || null;
           }
           currentRoom = null;
-          if (!tryAdvanceVote(room)) {
+          if (room.engine?.isFaulted) {
+            notifyRoomFault(room);
+          } else if (!tryAdvanceVote(room)) {
             if (room.engine) broadcastGameState(room, room.engine.consumeEvents());
             else broadcastLobbyState(room);
           }
@@ -416,7 +487,7 @@ wss.on('connection', (ws) => {
           sendJson(ws, { type: 'ERROR', code: 'NOT_HOST', message: '只有房主可以開始對局' });
           return;
         }
-        if (currentRoom.engine && !currentRoom.engine.gs.gameEnded) {
+        if (currentRoom.engine && !currentRoom.engine.gs.gameEnded && !currentRoom.engine.isFaulted) {
           sendJson(ws, { type: 'ERROR', code: 'GAME_IN_PROGRESS', message: '對局進行中，無法重新開始' });
           return;
         }
@@ -431,6 +502,9 @@ wss.on('connection', (ws) => {
         }));
 
         try {
+          currentRoom.lastBroadcastStateVersion = 0;
+          currentRoom.faultNotified = false;
+          currentRoom.votes.clear();
           currentRoom.engine = new HeadlessGameEngine({
             mode,
             enableAbilities,
@@ -454,9 +528,21 @@ wss.on('connection', (ws) => {
           sendJson(ws, { type: 'ERROR', code: 'NOT_PLAYING', message: '房間尚未開始對局，請先送出 START_GAME' });
           return;
         }
-        const res = currentRoom.engine.playMinuteCard(playerId, msg);
+        if (currentRoom.engine.isFaulted) {
+          sendJson(ws, { type: 'ERROR', code: 'ENGINE_FAULTED', message: '對局發生內部異常，已停止同步並鎖定目前對局，請由房主重新開始' });
+          return;
+        }
+        let res;
+        try {
+          res = currentRoom.engine.playMinuteCard(playerId, msg);
+        } catch (err) {
+          console.error(`[Room ${currentRoom.id}] playMinuteCard 異常:`, err);
+          notifyRoomFault(currentRoom);
+          return;
+        }
         if (!res.ok) {
-          sendJson(ws, { type: 'ERROR', code: 'INVALID_ACTION', message: res.message });
+          if (res.code === 'ENGINE_FAULTED') notifyRoomFault(currentRoom);
+          sendJson(ws, { type: 'ERROR', code: res.code || 'INVALID_ACTION', message: res.message });
           return;
         }
         const events = currentRoom.engine.consumeEvents();
@@ -470,9 +556,21 @@ wss.on('connection', (ws) => {
           sendJson(ws, { type: 'ERROR', code: 'NOT_PLAYING', message: '房間尚未開始對局' });
           return;
         }
-        const res = currentRoom.engine.pickHourCard(playerId, msg.cardIndex);
+        if (currentRoom.engine.isFaulted) {
+          sendJson(ws, { type: 'ERROR', code: 'ENGINE_FAULTED', message: '對局發生內部異常，已停止同步並鎖定目前對局，請由房主重新開始' });
+          return;
+        }
+        let res;
+        try {
+          res = currentRoom.engine.pickHourCard(playerId, msg.cardIndex);
+        } catch (err) {
+          console.error(`[Room ${currentRoom.id}] pickHourCard 異常:`, err);
+          notifyRoomFault(currentRoom);
+          return;
+        }
         if (!res.ok) {
-          sendJson(ws, { type: 'ERROR', code: 'INVALID_ACTION', message: res.message });
+          if (res.code === 'ENGINE_FAULTED') notifyRoomFault(currentRoom);
+          sendJson(ws, { type: 'ERROR', code: res.code || 'INVALID_ACTION', message: res.message });
           return;
         }
         const events = currentRoom.engine.consumeEvents();
@@ -486,9 +584,21 @@ wss.on('connection', (ws) => {
           sendJson(ws, { type: 'ERROR', code: 'NOT_PLAYING', message: '房間尚未開始對局' });
           return;
         }
-        const res = currentRoom.engine.useAbility(playerId, msg);
+        if (currentRoom.engine.isFaulted) {
+          sendJson(ws, { type: 'ERROR', code: 'ENGINE_FAULTED', message: '對局發生內部異常，已停止同步並鎖定目前對局，請由房主重新開始' });
+          return;
+        }
+        let res;
+        try {
+          res = currentRoom.engine.useAbility(playerId, msg);
+        } catch (err) {
+          console.error(`[Room ${currentRoom.id}] useAbility 異常:`, err);
+          notifyRoomFault(currentRoom);
+          return;
+        }
         if (!res.ok) {
-          sendJson(ws, { type: 'ERROR', code: 'INVALID_ACTION', message: res.message });
+          if (res.code === 'ENGINE_FAULTED') notifyRoomFault(currentRoom);
+          sendJson(ws, { type: 'ERROR', code: res.code || 'INVALID_ACTION', message: res.message });
           return;
         }
         const events = currentRoom.engine.consumeEvents();
@@ -500,6 +610,10 @@ wss.on('connection', (ws) => {
       case 'NEXT_ROUND': {
         if (!currentRoom || !currentRoom.engine) {
           sendJson(ws, { type: 'ERROR', code: 'NOT_PLAYING', message: '房間尚未開始對局' });
+          return;
+        }
+        if (currentRoom.engine.isFaulted) {
+          sendJson(ws, { type: 'ERROR', code: 'ENGINE_FAULTED', message: '對局發生內部異常，已停止同步並鎖定目前對局，請由房主重新開始' });
           return;
         }
         if (currentRoom.engine.getPendingAction().type !== 'NEXT_ROUND') {
@@ -515,7 +629,7 @@ wss.on('connection', (ws) => {
         touchRoom(currentRoom);
 
         const snapshot = getVoteSnapshot(currentRoom, playerId);
-        if (!tryAdvanceVote(currentRoom)) broadcastGameState(currentRoom);
+        if (!tryAdvanceVote(currentRoom) && !currentRoom.engine.isFaulted) broadcastGameState(currentRoom);
         else if (snapshot.required === 0) currentRoom.votes.clear();
         break;
       }
@@ -580,7 +694,14 @@ wss.on('connection', (ws) => {
     room.members.delete(playerId);
     room.votes.delete(playerId);
     const seatId = room.engine ? room.engine.getSeatIdByController(playerId) : null;
-    if (room.engine) room.engine.convertControllerToAI(playerId);
+    if (room.engine && !room.engine.isFaulted) {
+      try {
+        room.engine.convertControllerToAI(playerId);
+      } catch (err) {
+        console.error(`[Room ${room.id}] ws.close convertControllerToAI 異常:`, err);
+        notifyRoomFault(room);
+      }
+    }
 
     if (member?.resumeTokenHash) {
       const reservation = {
@@ -606,7 +727,9 @@ wss.on('connection', (ws) => {
     if (room.hostId === playerId) {
       room.hostId = room.members.keys().next().value || null;
     }
-    if (!tryAdvanceVote(room)) {
+    if (room.engine?.isFaulted) {
+      notifyRoomFault(room);
+    } else if (!tryAdvanceVote(room)) {
       if (room.engine) broadcastGameState(room, room.engine.consumeEvents());
       else broadcastLobbyState(room);
     }
@@ -625,7 +748,7 @@ const heartbeat = setInterval(() => {
     ws.ping();
   }
   for (const [roomId, room] of rooms.entries()) {
-    const isIdleReclaimable = !room.engine || Boolean(room.engine.gs && room.engine.gs.gameEnded);
+    const isIdleReclaimable = !room.engine || Boolean(room.engine.gs && room.engine.gs.gameEnded) || Boolean(room.engine.isFaulted);
     if (!isIdleReclaimable) continue;
     if (now - (room.lastActivityAt || 0) <= ROOM_IDLE_TTL_MS) continue;
     room.isClosed = true;

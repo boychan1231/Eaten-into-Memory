@@ -394,5 +394,88 @@ export async function stage8VictoryAccountingTest() {
         assert.equal(survivedScz.currentClockPosition, 9, '上一局存活的受詛者應保留上一局鐘面位置 9');
     }
 
-    return '積分平手、4P／5P／5P_ANGEL 陣營與天使積分結算、純競標單局提早結算、3P 全員被吞噬、線上視野快照／異能階段／斷線防死鎖與 GAME_OVER 判定通過';
+    // 15. Phase 3A：matchId、stateVersion 單一權威、eventId/eventThroughId、凍結局末摘要與 Fail-Closed 故障隔離
+    {
+        const syncEngine = new HeadlessGameEngine({
+            mode: '5P',
+            enableAbilities: true,
+            seed: 20261227,
+            humanPlayers: [
+                { controllerId: 'sync_c1', name: '同步測試A' },
+                { controllerId: 'sync_c2', name: '同步測試B' },
+            ],
+        });
+        assert.equal(typeof syncEngine.matchId, 'string', 'HeadlessGameEngine 應簽發非空 matchId');
+        assert(syncEngine.matchId.length > 0, 'matchId 不得為空字串');
+        assert.equal(syncEngine.stateVersion, 1, '開局完成後 stateVersion 應為 1');
+        const initEvents = syncEngine.consumeEvents();
+        assert(initEvents.length >= 1, '開局應至少產生 ROUND_STARTED 事件');
+        let lastInitEvId = 0;
+        for (const ev of initEvents) {
+            assert(Number.isInteger(ev.eventId) && ev.eventId > lastInitEvId, '開局 eventId 必須嚴格單調遞增');
+            assert.equal(ev.stateVersion, 1, '開局事件應標記 stateVersion=1');
+            lastInitEvId = ev.eventId;
+        }
+        const sInit = syncEngine.getStateForController('SYNC01', 'sync_c1');
+        assert.equal(sInit.matchId, syncEngine.matchId, '快照應導出 matchId');
+        assert.equal(sInit.stateVersion, 1, '快照應導出 stateVersion=1');
+        assert.equal(sInit.eventThroughId, lastInitEvId, '快照 eventThroughId 應等於最後簽發之 eventId');
+        assert.equal(sInit.isFaulted, false, '正常引擎 isFaulted 應為 false');
+        const c2Seat = sInit.players.find(p => p.controllerId === 'sync_c2');
+        assert.equal(c2Seat.hand, null, '戰爭迷霧：不得洩漏對手手牌');
+
+        const bumpedVer = syncEngine.bumpRoomStateVersion();
+        assert.equal(bumpedVer, 2, '受控 bumpRoomStateVersion() 應將版本推進至 2');
+        assert.equal(syncEngine.stateVersion, 2, 'engine.stateVersion 應為 2');
+
+        // 執行局末結算並確認凍結 lastRoundSummary / scoreHistory / lastCatchUpInfo / ROUND_ENDED.summary
+        syncEngine._runWithDiff(() => {
+            syncEngine.ctx.endGameRound(syncEngine.gs);
+        });
+        assert.equal(syncEngine.stateVersion, 3, 'endGameRound 交易完成後 stateVersion 應為 3');
+        const roundEvents = syncEngine.consumeEvents();
+        const roundEndedEv = roundEvents.find(e => e.type === 'ROUND_ENDED');
+        assert(roundEndedEv, '跨局應產生 ROUND_ENDED 事件');
+        assert(Array.isArray(roundEndedEv.summary) && roundEndedEv.summary.length === 5, 'ROUND_ENDED 應附帶凍結的 5 人 summary');
+        assert.equal(roundEndedEv.stateVersion, 3, 'ROUND_ENDED 應標記 stateVersion=3');
+
+        const sPostRound = syncEngine.getStateForController('SYNC01', 'sync_c1');
+        assert.equal(sPostRound.eventThroughId, syncEngine.lastEmittedEventId, '快照 eventThroughId 應與引擎一致');
+        assert(Array.isArray(sPostRound.lastRoundSummary) && sPostRound.lastRoundSummary.length === 5, '快照應導出 lastRoundSummary');
+        assert(Array.isArray(sPostRound.scoreHistory) && sPostRound.scoreHistory.length >= 1, '快照應導出 scoreHistory');
+        assert('lastCatchUpInfo' in sPostRound, '快照應包含 lastCatchUpInfo 欄位');
+        assert.deepEqual(sPostRound.lastRoundSummary, roundEndedEv.summary, '快照 lastRoundSummary 應與 ROUND_ENDED.summary 一致');
+        assert.equal(sPostRound.players.find(p => p.controllerId === 'sync_c2').hand, null, '跨局結算後仍不得洩漏對手手牌');
+
+        // Fail-Closed 故障隔離測試（含內層重入拋錯冒泡）
+        const verBeforeFault = syncEngine.stateVersion;
+        const evIdBeforeFault = syncEngine.lastEmittedEventId;
+        const evBufLenBeforeFault = syncEngine.eventBuffer.length;
+        let caughtFault = null;
+        try {
+            syncEngine._runWithDiff(() => {
+                syncEngine._emitEvent({ type: 'ABILITY_USED', seatId: 'SM_1', ability: 'FAULT_TEST' });
+                syncEngine._runWithDiff(() => {
+                    throw new Error('simulated_engine_fault');
+                });
+            });
+        } catch (err) {
+            caughtFault = err;
+        }
+        assert(caughtFault && caughtFault.message === 'simulated_engine_fault', '例外應向上拋出');
+        assert.equal(syncEngine.isFaulted, true, '交易失敗後應永久進入 isFaulted=true');
+        assert.equal(syncEngine._diffDepth, 0, 'finally 必須還原 _diffDepth=0');
+        assert.equal(syncEngine.stateVersion, verBeforeFault, '失敗交易不得推進 stateVersion');
+        assert.equal(syncEngine.lastEmittedEventId, evIdBeforeFault, '失敗交易應丟棄未提交 eventId');
+        assert.equal(syncEngine.eventBuffer.length, evBufLenBeforeFault, '失敗交易應丟棄未提交事件');
+        assert.equal(syncEngine.bumpRoomStateVersion(), null, '故障後 bumpRoomStateVersion 必須回傳 null');
+        assert.equal(syncEngine.playMinuteCard('sync_c1', { value: 1 }).code, 'ENGINE_FAULTED', '故障後 playMinuteCard 必須拒絕');
+        assert.equal(syncEngine.pickHourCard('sync_c1', 0).code, 'ENGINE_FAULTED', '故障後 pickHourCard 必須拒絕');
+        assert.equal(syncEngine.useAbility('sync_c1', { ability: 'SET_TARGET_ROLE', role: '時針' }).code, 'ENGINE_FAULTED', '故障後 useAbility 必須拒絕');
+        assert.equal(syncEngine.advanceNextRound().code, 'ENGINE_FAULTED', '故障後 advanceNextRound 必須拒絕');
+        assert.equal(syncEngine.convertControllerToAI('sync_c1'), false, '故障後 convertControllerToAI 必須回傳 false');
+        assert.equal(syncEngine.restoreControllerFromAI('sync_c3', 'SM_3'), false, '故障後 restoreControllerFromAI 必須回傳 false');
+    }
+
+    return '積分平手、4P／5P／5P_ANGEL 陣營與天使積分結算、純競標單局提早結算、3P 全員被吞噬、線上視野快照／異能階段／斷線防死鎖、Phase 3A 同步序號與故障隔離與 GAME_OVER 判定通過';
 }

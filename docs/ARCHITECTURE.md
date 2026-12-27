@@ -47,7 +47,7 @@
 | 27 | [`js/ui/tutorial_mode.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/tutorial_mode.js) | 動作導向新手教學系統（聚光燈高亮、雙篇幼體指南、`activeTutorialContext` 防秒殺保護、跳動箭頭 `#tutorial-bounce-arrow`）。 |
 | 28 | [`js/ui/ui_settings.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_settings.js) | 設定面板全部開關（自動推進三模式 `smooth`/`relaxed`/`manual`、教學／特效／無障礙 Reduced Motion／色盲／逾時代打／扇形手牌／左側欄 4 顯示開關 `syncLeftSidebarVisibility`／音量與靜音同步）、存檔碼匯出匯入與自訂字型上傳。 |
 | 29 | [`js/ui/ui.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui.js) | 主畫面生命週期入口、日誌佇列與核心遊戲事件綁定（開局模式與 5P 陣容分支、選角、確認出牌、下一回合、快進按鈕、日誌彈窗事件委派、手牌排序與語系切換）。 |
-| 30 | [`js/ui/ui_online_lobby.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_online_lobby.js) | 線上多人對戰大廳前端客戶端（WebSocket 連線、建房／加入／快速配對、斷線恢復、席位覆寫 `__HUMAN_PLAYER_ID_OVERRIDE` 與離線清除）。 |
+| 30 | [`js/ui/ui_online_lobby.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_online_lobby.js) | 線上多人對戰大廳前端客戶端（WebSocket 連線、雙版本水位閘門 `highestReceivedStateVersion`/`lastAppliedStateVersion`、比牌前／終態分離、`eventThroughId` 缺口分級補救、`RESUMED` 水位保留、凍結 `lastRoundSummary` 結算彈窗連動、席位覆寫 `__HUMAN_PLAYER_ID_OVERRIDE` 與離線清除）。 |
 | 31 | [`js/modern/modern_board.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/modern/modern_board.js), [`js/modern/modern_intro.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/modern/modern_intro.js)（`defer`） | PixiJS 鐘面、高危光圈、棋子 Token（含天使幾何圖示與色盲剪影）、單側抽屜高度同步 `syncDesktopDrawerMaxHeights()`、平移縮放、`safeDestroyNode()` 安全銷毀與動態開場。 |
 | 32 | [`js/ui/dev_mode_picker.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/dev_mode_picker.js)（`defer`） | 暫時性開發模式快速啟動選單（自包含、`?noDevPicker=1` 可跳過）。 |
 
@@ -57,10 +57,10 @@
   - 集中管理核心流程的 `setTimeout` 排程，提供 `schedule(fn, delay)` 與 `clearAll()`。
   - 在重新開局（`initializeGame`）或匯入存檔碼（`importSaveCode`）時會自動呼叫 `clearAll()`，杜絕舊對局殘留回呼污染新對局狀態機。
 - **可選多人連線伺服器 (`server/`) 與協議文件**：
-  - 完整封包格式與第三階段同步邊界詳見 [`docs/MULTIPLAYER_PROTOCOL.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/MULTIPLAYER_PROTOCOL.md)。
-  - [`server/index.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/server/index.js)：HTTP 健康檢查（`/health`、`/rooms`）與 WebSocket 入口、房間大廳、快速配對、房主權限（`NOT_HOST`）、斷線 60 秒保留與 Resume Token 輪替、快捷表情廣播。
-  - [`server/game_engine.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/server/game_engine.js)：以 Node.js `vm` 沙盒複用前端 7 支 `js/core/*` 規則邏輯（未載入 `review_stats.js`），確保線上與單機規則一致（含私密手牌遮罩與權威結算）。
-  - [`server/test_client.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/server/test_client.js)：WebSocket 整合測試腳本。
+  - 完整封包格式與 Phase 3A 同步契約詳見 [`docs/MULTIPLAYER_PROTOCOL.md`](file:///home/antigravity/boychan1231/Eaten-into-Memory/docs/MULTIPLAYER_PROTOCOL.md)（v1.2）。
+  - [`server/index.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/server/index.js)：HTTP 健康檢查（`/health`、`/rooms`）與 WebSocket 入口、房間大廳、快速配對、房主權限（`NOT_HOST`）、`lastBroadcastStateVersion` 單次版本對齊、`ENGINE_FAULTED` 故障禁播保護、斷線 60 秒保留與 Resume Token 輪替、快捷表情廣播。
+  - [`server/game_engine.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/server/game_engine.js)：以 Node.js `vm` 沙盒複用前端 7 支 `js/core/*` 規則邏輯（未載入 `review_stats.js`），並維護 `matchId`、`stateVersion` 唯一權威序號、`eventId`/`eventThroughId`、`_runWithDiff()` Fail-Closed 故障隔離，以及凍結 `lastRoundSummary`/`scoreHistory`/`lastCatchUpInfo` 公開導出（Fog of War 隔離）。
+  - [`server/test_client.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/server/test_client.js)：WebSocket 整合測試腳本（含 `stateVersion`、`eventThroughId`、`eventId` 與 `lastRoundSummary` 斷言）。
   - [`server/Dockerfile`](file:///home/antigravity/boychan1231/Eaten-into-Memory/server/Dockerfile) 與 [`server/cloudbuild.yaml`](file:///home/antigravity/boychan1231/Eaten-into-Memory/server/cloudbuild.yaml)：Cloud Build 自動建置並部署至 Cloud Run（服務 `eaten-into-memory-server`，區域 `asia-east1`）。
 
 ---
@@ -278,9 +278,9 @@ stateDiagram-v2
      - `Stage 3` ([`stage3_tutorial.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage3_tutorial.js))：新手教學流程、雙篇幼體指南與邊界保護。
      - `Stage 4` ([`stage4_stress.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage4_stress.js))：多模式無頭對戰壓力測試（56 場，涵蓋 `5P`、`5P_ANGEL`、`4P`、`3P`、`PURE`）。
      - `Stage 5` ([`stage5_html.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage5_html.js))：`index.html` 單一入口 `<script>` 載入順序、[`credits.html`](file:///home/antigravity/boychan1231/Eaten-into-Memory/credits.html) 連結、26 張規則圖示完整度、資源斷鏈與退役防回歸檢查（含確認 `modern.html` 保留 `location.search`／`location.hash` 合法轉向）。
-     - `Stage 6` ([`stage6_ui.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage6_ui.js))：UI 拆分模組載入、符號完整性、按鈕狀態、XSS 轉義回歸、無障礙彈窗／Reduced Motion、觀戰與快進狀態機（情境 23）與 PixiJS 短路去重（情境 24）。
+     - `Stage 6` ([`stage6_ui.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage6_ui.js))：UI 拆分模組載入、符號完整性、按鈕狀態、XSS 轉義回歸、無障礙彈窗／Reduced Motion、觀戰與快進狀態機（情境 23）、PixiJS 短路去重（情境 24）與 Phase 3A 線上雙版本水位／比牌暫緩／事件缺口分級補救／防重複投票（情境 25）。
      - `Stage 7` ([`stage7_gameplay_invariants.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage7_gameplay_invariants.js))：7 種模式開局資料、卡牌完整性與 AI 決策不變量。
-     - `Stage 8` ([`stage8_victory_accounting.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage8_victory_accounting.js))：勝利條件、終局結算與線上結果一致性。
+     - `Stage 8` ([`stage8_victory_accounting.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage8_victory_accounting.js))：勝利條件、終局結算、線上結果一致性與 Phase 3A `matchId`/`stateVersion`/`eventThroughId`/Fail-Closed 故障隔離驗證。
      - `Stage 9` ([`stage9_ability_ai.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage9_ability_ai.js))：特殊能力限制、MP 消耗與各角色 AI 情境決策（含時針策略分數／頂牌置換與分針逃生／改善）。
      - `Stage 10` ([`stage10_ai_decision_quality.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage10_ai_decision_quality.js))：29 個固定局面 AI 戰術品質回歸測試。
      - `Stage 11` ([`stage11_ai_behavior_analysis.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/scripts/checks/stage11_ai_behavior_analysis.js))：3P／4P／5P 各 200 場多種子 AI 行為診斷統計完整性。

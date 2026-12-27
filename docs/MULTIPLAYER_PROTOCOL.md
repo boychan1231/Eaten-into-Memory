@@ -1,6 +1,6 @@
 # 《蝕入記憶》(Eaten into Memory) — 多人線上對戰通訊協議規格書 (WebSocket JSON Protocol)
 
-> **版本**：`v1.1`  
+> **版本**：`v1.2`  
 > **傳輸層**：WebSocket (`ws://` 本機測試 / `wss://` Google Cloud Run 正式環境)，UTF-8 JSON 字串  
 > **架構原則**：**權威伺服器（Authoritative Server）**。所有發牌、暗拍比牌、小時卡放置、角色異能、GP/MP 增減與吞噬判定均於伺服器端 [`server/game_engine.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/server/game_engine.js)（沙盒載入 [`js/core/`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/core/game.js)）執行；客戶端僅傳送動作意圖，並依伺服器回傳之 `state`（視野過濾快照）與 `events`（有序動畫事件）更新畫面。
 
@@ -194,8 +194,14 @@
 ```json
 {
   "type": "GAME_STATE",
+  "stateVersion": 14,
+  "eventThroughId": 21,
   "state": {
     "roomId": "TEST01",
+    "matchId": "M_m4abcd_1a2b3c4d",
+    "stateVersion": 14,
+    "eventThroughId": 21,
+    "isFaulted": false,
     "status": "playing",
     "gameMode": "5P",
     "enableAbilities": true,
@@ -262,6 +268,9 @@
       }
     ],
     "gameEnded": false,
+    "lastRoundSummary": null,
+    "scoreHistory": [],
+    "lastCatchUpInfo": null,
     "winnerSummary": null
   },
   "events": []
@@ -282,25 +291,24 @@
 
 ## 4. 有序演出事件佇列 (`events`)
 
-客戶端（前端客戶端 `EffectQueue`／事件處理器）收到 `GAME_STATE` 封包後，應依序 `await` 播放 `events` 陣列中的每個演出事件，最後對齊最新 `state` 快照：
+- `events` 依序 `eventId` 播放，並以 `eventThroughId` 作為快照涵蓋界線；當偵測到事件缺口時，先呼叫 `resetPlayerStatsTracking()` 靜默重置數值追蹤基準並提交權威快照，再依下方三類 10 種事件分級處置：
 
-| `event.type` | 觸發時機 | 欄位範例 |
-| :--- | :--- | :--- |
-| `ROUND_STARTED` | 新回合開始並翻出小時卡 | `{ "type": "ROUND_STARTED", "gameRound": 1, "roundMarker": 3, "drawnHourCards": [...] }` |
-| `ANGEL_OPEN_BID` | 天使於階段 1A 完成明牌出牌（暗標時不送出） | `{ "type": "ANGEL_OPEN_BID", "seatId": "ANGEL", "name": "天使", "value": 42 }` |
-| `PLAYER_BID_LOCKED` | 某玩家完成暗拍蓋牌（隱藏點數） | `{ "type": "PLAYER_BID_LOCKED", "seatId": "SM_2", "name": "玩家B" }` |
-| `REVEAL_BIDS` | 全員蓋牌完畢，公開比牌結果 | `{ "type": "REVEAL_BIDS", "round": 3, "bids": [{ "seatId": "SM_1", "name": "玩家A", "value": 59 }, ...] }` |
-| `MOVE_TOKEN` | 玩家選取小時卡或異能移動至鐘面刻度 | `{ "type": "MOVE_TOKEN", "seatId": "SM_1", "from": 4, "to": 9, "hourCard": { "number": 9, "isPrecious": false } }` |
-| `ABILITY_USED` | 玩家或 AI 發動角色異能 | `{ "type": "ABILITY_USED", "seatId": "SM_2", "ability": "MINUTE_HAND_MOVE", "detail": "cw" }` |
-| `UPDATE_GP_MP` | 玩家 GP 或 MP 數值發生變化 | `{ "type": "UPDATE_GP_MP", "seatId": "SM_1", "gearDelta": -1, "manaDelta": 0, "gearCards": 5, "mana": 3 }` |
-| `EATEN` | 玩家 GP 扣至負數（`-1`）或條件觸發遭到吞噬 | `{ "type": "EATEN", "seatId": "SM_Y", "name": "時魔幼體" }` |
-| `ROUND_ENDED` | 本局結束，進入跨局分數結算 | `{ "type": "ROUND_ENDED", "gameRound": 1, "scores": [{ "seatId": "SM_1", "score": 6 }, ...] }` |
-| `GAME_OVER` | 全場對局終結 | `{ "type": "GAME_OVER", "winners": ["SM_1"], "scores": [...] }` |
-
+| `event.type` | 三類分級 | 觸發時機 | 欄位範例 | 缺口後處置 |
+| :--- | :--- | :--- | :--- | :--- |
+| `PLAYER_BID_LOCKED` | 純資料紀錄 | 某玩家完成暗拍蓋牌（隱藏點數） | `{ "type": "PLAYER_BID_LOCKED", "eventId": 2, "stateVersion": 2, "seatId": "SM_2", "name": "玩家B" }` | 可按序補寫文字日誌 |
+| `ABILITY_USED` | 純資料紀錄 | 玩家或 AI 發動角色異能 | `{ "type": "ABILITY_USED", "eventId": 3, "stateVersion": 2, "seatId": "SM_2", "ability": "MINUTE_HAND_MOVE", "detail": "cw" }` | 可按序補寫文字日誌 |
+| `REVEAL_BIDS` | 視覺狀態變更 | 全員蓋牌完畢，公開比牌結果 | `{ "type": "REVEAL_BIDS", "eventId": 4, "stateVersion": 3, "gameRound": 1, "roundMarker": 3, "bids": [...] }` | 禁播比牌動畫，僅記文字日誌 |
+| `MOVE_TOKEN` | 視覺狀態變更 | 玩家選取小時卡或異能移動至鐘面刻度 | `{ "type": "MOVE_TOKEN", "eventId": 5, "stateVersion": 3, "seatId": "SM_1", "from": 4, "to": 9 }` | 禁播移動動畫，由快照定位，僅記文字日誌 |
+| `UPDATE_GP_MP` | 視覺狀態變更 | 玩家 GP 或 MP 數值發生變化 | `{ "type": "UPDATE_GP_MP", "eventId": 6, "stateVersion": 3, "seatId": "SM_1", "gearDelta": -1, "manaDelta": 0, "gearCards": 5, "mana": 3 }` | 禁播浮字／震動；同批含 `ROUND_ENDED` 時略過失真差值 |
+| `EATEN` | 視覺狀態變更 | 玩家 GP 扣至負數（`-1`）或條件觸發遭到吞噬 | `{ "type": "EATEN", "eventId": 7, "stateVersion": 3, "seatId": "SM_Y", "name": "時魔幼體" }` | 禁播震動／吞噬演出，由 `isEjected` 呈現，僅記文字日誌 |
+| `ANGEL_OPEN_BID` | 非狀態變更通知 | 天使於階段 1A 完成明牌出牌（暗標時不送出） | `{ "type": "ANGEL_OPEN_BID", "eventId": 1, "stateVersion": 2, "seatId": "ANGEL", "name": "天使", "value": 42 }` | 僅於快照明牌數值仍一致時補寫日誌，絕不覆寫已清空之明牌 |
+| `ROUND_STARTED` | 非狀態變更通知 | 新回合開始並翻出小時卡 | `{ "type": "ROUND_STARTED", "eventId": 8, "stateVersion": 4, "gameRound": 2, "roundMarker": 1, "drawnHourCards": [...] }` | 快照已達該局／回合時冪等關閉 `#round-ready-overlay` |
+| `ROUND_ENDED` | 非狀態變更通知 | 本局結束，進入跨局分數結算 | `{ "type": "ROUND_ENDED", "eventId": 9, "stateVersion": 3, "completedGameRound": 1, "nextGameRound": 2, "scores": [...], "summary": [...] }` | 僅於 `!gameEnded`、`NEXT_ROUND` 等待期、`gameRound === nextGameRound`、有凍結 `lastRoundSummary` 且未重複顯示時開啟結算彈窗 |
+| `GAME_OVER` | 非狀態變更通知 | 全場對局終結 | `{ "type": "GAME_OVER", "eventId": 10, "stateVersion": 5, "winners": ["SM_1"], "scores": [...] }` | 快照確認 `gameEnded === true` 時冪等關閉 `#round-ready-overlay` 並記錄勝者 |
 
 ---
 
-## 5. 連線安全與資源限制（v1.1）
+## 5. 連線安全、版本同步與故障隔離（v1.2）
 
 伺服器端強制執行以下限制，客戶端不得假設可以繞過：
 
@@ -317,15 +325,27 @@
 
 伺服器另以 WebSocket Ping/Pong 檢查連線存活。Resume Token 由密碼學安全隨機來源產生，伺服器只儲存 SHA-256 雜湊；成功恢復後必須輪替憑證。
 
+### 5.1 單一權威版本號、雙水位與故障鎖定契約
+1. **唯一權威來源**：`HeadlessGameEngine.stateVersion` 為整場對局唯一版本來源（每場開局配發唯一 `matchId`）；房間層不設第二個計數器，僅以 `room.lastBroadcastStateVersion` 在非引擎廣播時透過受控 `bumpRoomStateVersion()` 推進一次，並於 `GAME_STATE` 頂層同步輸出 `stateVersion` 與 `eventThroughId`。
+2. **客戶端雙版本水位**：
+   - `highestReceivedStateVersion`：入口閘門水位，阻擋任何亂序或舊封包覆蓋已暫存或已提交之終態快照（例如已提交 v13、比牌暫存 v15 時收到 v14 會直接丟棄）。
+   - `lastAppliedStateVersion`：畫面提交水位，僅在 `commitFinalOnlineState()` 實際寫入 `window.globalGameState` 並完成 `updateUI()` 後才更新。
+3. **事件序號與重連水位分離**：
+   - 新對局（`matchId` 變更）、換房、`status === 'lobby'`、`LEFT_ROOM` 或 `disconnect()` 執行完整重置（雙版本水位歸 `null`、`lastReplayedEventId = 0`、`lastShownRoundReadyKey = ''`）。
+   - 同場 `RESUMED` 僅重置雙版本水位（接受重連基準快照）並設 `awaitingResumeBaseline = true`，**保留 `lastReplayedEventId` 與 `lastShownRoundReadyKey`**，避免重播重連前已完成之比牌或重開局末結算彈窗。
+4. **比牌前狀態與終態快照分離**：收到含 `REVEAL_BIDS` 且具前置畫布狀態與 `#minute-clash-overlay` 時，保留比牌前盤面並沿用五參數 `playMinuteClashAnimation()`；期間新封包合併去重並更新 `pendingFinalState`，待動畫 `onComplete` 後才提交終態並重放佇列。
+5. **Fail-Closed 故障隔離（`ENGINE_FAULTED`）**：`_runWithDiff()` 透過 `_diffDepth` 處理內層重入；若最外層交易拋出例外，引擎會永久鎖定 `isFaulted = true`、丟棄本次未提交事件與殘留計時器、不推進 `stateVersion`（明確不宣稱無損還原 `this.gs`），並封鎖全部指令與 `bumpRoomStateVersion()`。房間層停止廣播 `GAME_STATE` 並向房內廣播一次 `ERROR (ENGINE_FAULTED)`，僅能由房主執行 `START_GAME` 建立新引擎恢復。
+6. **局末公開結算同步（Fog-of-War 安全）**：`GAME_STATE.state` 導出凍結之 `lastRoundSummary`、`scoreHistory`、`lastCatchUpInfo`（不含任何手牌或未公開暗標）；客戶端 `adaptServerStateToLocal()` 顯式映射 `pendingAction`；`ROUND_ENDED` 開啟 `showRoundReadyModal()` 後，確認回呼即時讀取 `state.latestState` 並檢查 `pendingAction.type === 'NEXT_ROUND'` 與 `nextRoundVote.votedByMe !== true` 才送出 `{ type: 'NEXT_ROUND', withdraw: false }`。
+
 ---
 
-## 6. 第三階段開發前同步邊界摘要（Phase 2.5 基線）
+## 6. 第三階段進度與剩餘項目（Phase 3A 基線）
 
-1. **已確立之隔離邊界**：
-   - 單機專用計時器與功能（`AutoNextRoundTimer` 三排程與快進、`HumanTurnTimeoutGuard`、`save_code.js`、`ui_modals.js` 離頁倒數暫停）一律顯式排除 `gameState.isOnlineMatch === true`。
-   - 客戶端 [`ui_online_lobby.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_online_lobby.js) 在 `disconnect()` 離開線上對局時會清除 `window.__HUMAN_PLAYER_ID_OVERRIDE`，避免舊席位 ID 殘留影響單機模式。
-   - 伺服器 [`server/game_engine.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/server/game_engine.js) 僅載入 7 支 `js/core/*`（尚未載入 `review_stats.js`），並以 `_runWithDiff()` + `_flushTimers()` 單次同步結算後輸出過濾快照。
-2. **留待第三階段設計與實作的 3 項核心同步目標**：
-   - **快照與事件播放時序**：導入 `stateVersion` 序號，分離「比牌動畫前狀態」與終態快照覆蓋時機，補齊 `MOVE_TOKEN`／`UPDATE_GP_MP`／`ROUND_STARTED` 有序重放與局末 `lastRoundSummary` 快照同步（`showRoundReadyModal`）。
+1. **已完成（Phase 3A）**：
+   - `matchId`、`HeadlessGameEngine.stateVersion` 單一權威序號與客戶端雙版本水位閘門。
+   - `eventId`／`eventThroughId` 事件批次界線、比牌動畫前／終態快照分離（五參數介面）、事件缺口三類 10 種分級處置、`RESUMED` 水位保留。
+   - `_runWithDiff()` Fail-Closed 故障隔離（`ENGINE_FAULTED`）與房間層禁播保護。
+   - 局末凍結 `lastRoundSummary`／`scoreHistory`／`lastCatchUpInfo` 與 `showRoundReadyModal()` 防重複投票連動。
+2. **剩餘待辦（Phase 3B／3C）**：
    - **權威逾時與觀戰投票政策**：於伺服器端實作回合操作逾時（含 `turnDeadlineAt` 下行與 AI 代決），並重新界定已遭吞噬在線真人於 `NEXT_ROUND` 多數決投票中的資格（`eligible`）。
    - **對局中自動重連與冪等指令**：補齊對局中斷線後的指數退避自動 `RESUME_ROOM`、上行指令 `actionId` 去重，以及重連後動畫與狀態對齊。

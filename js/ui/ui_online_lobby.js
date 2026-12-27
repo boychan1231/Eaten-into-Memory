@@ -26,6 +26,21 @@
         pendingAngelOpenBidAck: false,
         lastAngelOpenBidKey: '',
         pendingOnlineRevealEvent: null,
+        currentMatchId: '',
+        currentRoomSyncId: '',
+        highestReceivedStateVersion: null,
+        lastAppliedStateVersion: null,
+        lastReplayedEventId: 0,
+        awaitingResumeBaseline: false,
+        isClashDeferring: false,
+        pendingFinalState: null,
+        pendingFinalStateVersion: null,
+        pendingFinalEventThroughId: null,
+        pendingEventQueue: [],
+        pendingEventIdSet: new Set(),
+        replayGeneration: 0,
+        lastShownRoundReadyKey: '',
+        lastGapReport: null,
     };
 
     const EMOTE_COOLDOWN_MS = 1200;
@@ -40,6 +55,16 @@
         { id: 'hurry', glyph: String.fromCodePoint(0x231B), zh: '快一點', en: 'Hurry!' },
     ];
 
+    function hideRoundReadyModal() {
+        const overlay = $('round-ready-overlay');
+        if (!overlay) return;
+        if (typeof window !== 'undefined' && typeof window.closeModal === 'function') {
+            window.closeModal(overlay);
+        } else if (overlay.classList && typeof overlay.classList.add === 'function') {
+            overlay.classList.add('hidden');
+        }
+    }
+
     function resetOnlineMinuteClash(clearOverlay = true, resetKey = false) {
         const wasPlaying = Boolean(state.isPlayingMinuteClash);
         state.isPlayingMinuteClash = false;
@@ -53,6 +78,36 @@
         }
         if (clearOverlay && wasPlaying && window.AnimationController && typeof window.AnimationController.killAll === 'function') {
             window.AnimationController.killAll();
+        }
+    }
+
+    function resetSyncState(mode = 'full') {
+        const isFull = mode === 'full';
+        state.replayGeneration += 1;
+        state.isClashDeferring = false;
+        state.pendingFinalState = null;
+        state.pendingFinalStateVersion = null;
+        state.pendingFinalEventThroughId = null;
+        state.pendingEventQueue = [];
+        state.pendingEventIdSet.clear();
+        state.highestReceivedStateVersion = null;
+        state.lastAppliedStateVersion = null;
+        resetOnlineMinuteClash(true, isFull);
+        hideRoundReadyModal();
+
+        if (isFull) {
+            state.currentMatchId = '';
+            state.currentRoomSyncId = '';
+            state.lastReplayedEventId = 0;
+            state.awaitingResumeBaseline = false;
+            state.lastShownRoundReadyKey = '';
+            state.lastGapReport = null;
+            if (typeof window !== 'undefined' && typeof window.resetPlayerStatsTracking === 'function') {
+                window.resetPlayerStatsTracking();
+            }
+        } else {
+            // RESUMED 同場重連：保留整場對局的 lastReplayedEventId 與 lastShownRoundReadyKey，防止重播舊事件或重開結算視窗
+            state.awaitingResumeBaseline = true;
         }
     }
 
@@ -113,7 +168,7 @@
     function sendJson(payload) {
         if (state.ws && state.ws.readyState === WebSocket.OPEN) {
             const outgoing = { ...payload };
-            if (outgoing.type === 'NEXT_ROUND' && state.latestState?.nextRoundVote?.votedByMe) outgoing.withdraw = true;
+            if (outgoing.type === 'NEXT_ROUND' && outgoing.withdraw === undefined && state.latestState?.nextRoundVote?.votedByMe) outgoing.withdraw = true;
             state.ws.send(JSON.stringify(outgoing));
             return true;
         }
@@ -205,7 +260,7 @@
                 window.setHumanPlayerId(defaultId);
             }
         }
-        resetOnlineMinuteClash(true, true);
+        resetSyncState('full');
         state.isConnected = false;
         state.latestState = null;
         state.recentLogs = [];
@@ -336,7 +391,12 @@
                 state.playerId = String(msg.playerId || '');
                 break;
             case 'JOINED': {
-                state.roomId = String(msg.roomId || '');
+                const nextRoomId = String(msg.roomId || '');
+                if (!state.currentRoomSyncId || nextRoomId !== state.currentRoomSyncId) {
+                    resetSyncState('full');
+                }
+                state.roomId = nextRoomId;
+                state.currentRoomSyncId = nextRoomId;
                 state.resumeToken = String(msg.resumeToken || '');
                 const roomInput = $('online-room-id');
                 if (roomInput && state.roomId) roomInput.value = state.roomId;
@@ -347,18 +407,29 @@
                 setStatus(`已加入房間 ${state.roomId}（身分：${msg.name || ''}）`);
                 break;
             }
+            case 'LEFT_ROOM':
+                resetSyncState('full');
+                state.latestState = null;
+                setStatus('已離開房間。');
+                break;
             case 'ROOM_LIST':
                 renderPublicRooms(msg.rooms || []);
                 break;
-            case 'RESUMED':
-                state.roomId = String(msg.roomId || '');
+            case 'RESUMED': {
+                const nextRoomId = String(msg.roomId || '');
+                if (state.currentRoomSyncId && nextRoomId !== state.currentRoomSyncId) {
+                    resetSyncState('full');
+                } else {
+                    resetSyncState('resume');
+                }
+                state.roomId = nextRoomId;
+                state.currentRoomSyncId = nextRoomId;
                 state.playerId = String(msg.playerId || state.playerId);
                 state.resumeToken = String(msg.resumeToken || '');
-                state.pendingAngelOpenBidAck = false;
-                state.pendingOnlineRevealEvent = null;
                 try { localStorage.setItem(STORAGE_KEYS.RESUME_TOKEN, state.resumeToken); } catch (_) {}
                 setStatus(`已恢復房間 ${state.roomId} 的原席位`);
                 break;
+            }
             case 'RESUME_FAILED':
                 state.resumeToken = '';
                 try { localStorage.removeItem(STORAGE_KEYS.RESUME_TOKEN); } catch (_) {}
@@ -369,13 +440,9 @@
                     name: String($('online-player-name')?.value || '玩家').trim()
                 });
                 break;
-            case 'GAME_STATE': {
-                state.latestState = msg.state || null;
-                const adapted = renderOnlineState(state.latestState);
-                processEvents(msg.events || [], adapted);
-                syncNextRoundVoteUI(state.latestState);
+            case 'GAME_STATE':
+                handleIncomingGameState(msg);
                 break;
-            }
             case 'EMOTE_BROADCAST':
                 showOnlineEmoteBubble(msg);
                 break;
@@ -387,11 +454,91 @@
         }
     }
 
-    function triggerOnlineMinuteClash(ev, adaptedState) {
-        if (!ev || ev.type !== 'REVEAL_BIDS' || !Array.isArray(ev.bids) || ev.bids.length === 0) return;
-        if (!adaptedState || adaptedState.gameEnded) return;
+    function sortReplayEvents(events) {
+        if (!Array.isArray(events)) return [];
+        return events
+            .filter((ev) => ev && typeof ev === 'object' && ev.type)
+            .map((ev, idx) => ({ ev, idx, hasId: Number.isFinite(ev.eventId) }))
+            .sort((a, b) => {
+                if (a.hasId && b.hasId) return a.ev.eventId - b.ev.eventId;
+                if (a.hasId !== b.hasId) return a.hasId ? -1 : 1;
+                return a.idx - b.idx;
+            })
+            .map((entry) => entry.ev);
+    }
 
-        const players = Array.isArray(adaptedState.players) ? adaptedState.players : [];
+    function enqueueReplayEvents(events) {
+        if (!Array.isArray(events) || events.length === 0) return;
+        events.forEach((ev) => {
+            if (!ev || typeof ev !== 'object' || !ev.type) return;
+            if (Number.isFinite(ev.eventId)) {
+                if (ev.eventId <= state.lastReplayedEventId) return;
+                if (state.pendingEventIdSet.has(ev.eventId)) return;
+                state.pendingEventIdSet.add(ev.eventId);
+                state.pendingEventQueue.push(ev);
+            } else {
+                state.pendingEventQueue.push(ev);
+            }
+        });
+        state.pendingEventQueue = sortReplayEvents(state.pendingEventQueue);
+    }
+
+    function detectEventGap(events, targetThroughId, baselineW) {
+        if (!Number.isFinite(targetThroughId) || targetThroughId <= baselineW) {
+            return { hasGap: false, expected: baselineW + 1, firstReceived: null, targetThroughId: targetThroughId ?? null };
+        }
+        const numbered = (Array.isArray(events) ? events : [])
+            .filter((ev) => Number.isFinite(ev?.eventId) && ev.eventId > baselineW && ev.eventId <= targetThroughId)
+            .sort((a, b) => a.eventId - b.eventId);
+        let expected = baselineW + 1;
+        if (numbered.length === 0) {
+            return { hasGap: true, expected, firstReceived: null, targetThroughId };
+        }
+        if (numbered[0].eventId > expected) {
+            return { hasGap: true, expected, firstReceived: numbered[0].eventId, targetThroughId };
+        }
+        for (let i = 0; i < numbered.length; i++) {
+            const id = numbered[i].eventId;
+            if (id < expected) continue;
+            if (id > expected) {
+                return { hasGap: true, expected, firstReceived: id, targetThroughId };
+            }
+            expected = id + 1;
+        }
+        if (expected <= targetThroughId) {
+            return { hasGap: true, expected, firstReceived: null, targetThroughId };
+        }
+        return { hasGap: false, expected, firstReceived: numbered[0].eventId, targetThroughId };
+    }
+
+    function getNumericVersion(msg, rawState) {
+        if (Number.isFinite(msg?.stateVersion)) return msg.stateVersion;
+        if (Number.isFinite(rawState?.stateVersion)) return rawState.stateVersion;
+        return null;
+    }
+
+    function getNumericEventThroughId(msg, rawState) {
+        if (Number.isFinite(msg?.eventThroughId)) return msg.eventThroughId;
+        if (Number.isFinite(rawState?.eventThroughId)) return rawState.eventThroughId;
+        return null;
+    }
+
+    function buildClashTimingOpts(targetGs) {
+        const cfg = (typeof window !== 'undefined' && window.UI_CONFIG && window.UI_CONFIG.MINUTE_CLASH_TIMING)
+            ? window.UI_CONFIG.MINUTE_CLASH_TIMING
+            : null;
+        if (!cfg) return undefined;
+        const spec = (typeof window !== 'undefined' && typeof window.getHumanSpectatorStatus === 'function')
+            ? window.getHumanSpectatorStatus(targetGs)
+            : null;
+        return (spec && spec.isSpectator && cfg.spectator) ? cfg.spectator : (cfg.normal || undefined);
+    }
+
+    function buildClashPayload(ev, refState) {
+        if (!ev || ev.type !== 'REVEAL_BIDS' || !Array.isArray(ev.bids) || ev.bids.length === 0) return null;
+        if (!refState || refState.gameEnded) return null;
+
+        const players = Array.isArray(refState.players) ? refState.players : [];
         const sortedChoices = ev.bids
             .filter((b) => b && typeof b.value === 'number')
             .map((b) => {
@@ -409,29 +556,473 @@
             })
             .sort((a, b) => b.card.value - a.card.value);
 
-        if (sortedChoices.length === 0) return;
+        if (sortedChoices.length === 0) return null;
 
-        const roomKey = adaptedState.onlineRoomId || state.roomId || 'room';
-        const roundNum = ev.gameRound != null ? ev.gameRound : adaptedState.gameRound;
-        const turnNum = ev.roundMarker != null ? ev.roundMarker : adaptedState.roundMarker;
+        const roomKey = refState.onlineRoomId || refState.roomId || state.roomId || 'room';
+        const roundNum = ev.gameRound != null ? ev.gameRound : refState.gameRound;
+        const turnNum = ev.roundMarker != null ? ev.roundMarker : refState.roundMarker;
         const bidSig = sortedChoices.map((c) => `${c.playerId}=${c.card.value}`).join(',');
         const clashKey = `${roomKey}:${roundNum}:${turnNum}:${bidSig}`;
-        if (state.lastClashKey === clashKey) return;
-
         const seatOrderMap = new Map(players.map((p, idx) => [p.id, idx]));
         const preSortChoices = sortedChoices.slice().sort((a, b) => {
             const ia = seatOrderMap.has(a.playerId) ? seatOrderMap.get(a.playerId) : 999;
             const ib = seatOrderMap.has(b.playerId) ? seatOrderMap.get(b.playerId) : 999;
             return ia - ib;
         });
-
         const turnKey = `${roundNum}-${turnNum}`;
-        state.lastMinuteChoices = sortedChoices;
-        state.lastMinuteChoicesTurnKey = turnKey;
-        state.lastClashKey = clashKey;
+        return { clashKey, preSortChoices, sortedChoices, turnKey };
+    }
 
-        adaptedState.currentMinuteChoices = sortedChoices;
-        adaptedState.uiMinuteChoicesTurnKey = turnKey;
+    function commitFinalOnlineState(rawState, commitVer) {
+        if (!rawState) return null;
+        if (commitVer !== null && state.lastAppliedStateVersion !== null && commitVer <= state.lastAppliedStateVersion) {
+            return (typeof window !== 'undefined' && window.globalGameState) ? window.globalGameState : null;
+        }
+        const adapted = renderOnlineState(rawState);
+        if (commitVer !== null) {
+            state.lastAppliedStateVersion = commitVer;
+        }
+        return adapted;
+    }
+
+    function logToMain(line) {
+        appendLog(line);
+        if (typeof window !== 'undefined' && window.appLogger && typeof window.appLogger.log === 'function') {
+            window.appLogger.log(`🌐 ${line}`);
+        }
+    }
+
+    function openOnlineRoundReadyModal(ev, adaptedState) {
+        if (!adaptedState || adaptedState.gameEnded) return;
+        const pendingType = adaptedState.pendingAction?.type || adaptedState.pendingOnlineActionType;
+        if (pendingType !== 'NEXT_ROUND' || adaptedState.gameRound !== ev.nextGameRound) return;
+        if (!Array.isArray(adaptedState.lastRoundSummary) || adaptedState.lastRoundSummary.length === 0) return;
+
+        const roomKey = adaptedState.onlineRoomId || state.roomId || 'room';
+        const rrKey = `${roomKey}:${ev.completedGameRound}`;
+        if (state.lastShownRoundReadyKey === rrKey) return;
+        if (typeof window === 'undefined' || typeof window.showRoundReadyModal !== 'function') return;
+
+        state.lastShownRoundReadyKey = rrKey;
+        const titleText = (window.i18n && typeof window.i18n.t === 'function')
+            ? window.i18n.t('ui.round_ready.title', { round: ev.completedGameRound })
+            : `第 ${ev.completedGameRound} 局結束`;
+        const subtitleText = (window.i18n && typeof window.i18n.t === 'function')
+            ? window.i18n.t('ui.round_ready.subtitle', { nextRound: ev.nextGameRound })
+            : `確認本局結算後，可投票進入第 ${ev.nextGameRound} 局`;
+
+        let openingModal = true;
+        window.showRoundReadyModal(titleText, subtitleText, () => {
+            if (openingModal) return;
+            const latest = state.latestState;
+            const canVote = Boolean(
+                state.isConnected &&
+                state.ws &&
+                latest &&
+                latest.pendingAction?.type === 'NEXT_ROUND' &&
+                window.globalGameState?.pendingOnlineActionType === 'NEXT_ROUND' &&
+                latest.nextRoundVote &&
+                latest.nextRoundVote.eligible > 0 &&
+                latest.nextRoundVote.votedByMe !== true
+            );
+            if (canVote) {
+                sendJson({ type: 'NEXT_ROUND', withdraw: false });
+            }
+        }, adaptedState);
+        openingModal = false;
+    }
+
+    function replayEventBatch(events, adaptedState, opts = {}) {
+        const sorted = sortReplayEvents(events);
+        const isGapRecovery = Boolean(opts.isGapRecovery);
+        const isResumeBaseline = Boolean(opts.isResumeBaseline);
+        const skipRevealAnimation = Boolean(opts.skipRevealAnimation);
+        const targetThroughId = Number.isFinite(opts.targetThroughId) ? opts.targetThroughId : null;
+        const batchHasRoundEnded = sorted.some((e) => e.type === 'ROUND_ENDED');
+
+        let angelOpenBidTriggered = false;
+        let revealEventToPlay = null;
+        let maxReplayedId = state.lastReplayedEventId;
+
+        sorted.forEach((ev) => {
+            if (Number.isFinite(ev.eventId)) {
+                if (ev.eventId <= state.lastReplayedEventId) return;
+                if (ev.eventId > maxReplayedId) maxReplayedId = ev.eventId;
+            }
+
+            switch (ev.type) {
+                case 'PLAYER_BID_LOCKED': {
+                    // 純資料紀錄：缺口後仍可按序補寫日誌
+                    logToMain(`鎖定出牌：${ev.name || ev.seatId || ''}${ev.isSecondHand ? '（秒針雙牌）' : ''}`);
+                    break;
+                }
+                case 'ABILITY_USED': {
+                    // 純資料紀錄：缺口後仍可按序補寫日誌
+                    logToMain(`異能發動：${ev.seatId || ''} (${ev.ability || ''})`);
+                    break;
+                }
+                case 'REVEAL_BIDS': {
+                    // 視覺狀態變更：缺口／重連後僅補文字日誌，禁止重播比牌動畫
+                    const winner = ev.winner ? `${ev.winner.name} (${ev.winner.value})` : '-';
+                    logToMain(`開牌結算：最高點 ${winner}`);
+                    if (!isGapRecovery && !isResumeBaseline && !skipRevealAnimation && adaptedState && !adaptedState.gameEnded) {
+                        revealEventToPlay = ev;
+                    }
+                    break;
+                }
+                case 'MOVE_TOKEN': {
+                    // 視覺狀態變更：位置已由權威快照承載，僅記日誌
+                    logToMain(`棋子移動：${ev.name || ev.seatId || ''} (${ev.from ?? '-'} → ${ev.to})`);
+                    break;
+                }
+                case 'UPDATE_GP_MP': {
+                    // 視覺狀態變更：同批次含 ROUND_ENDED 時忽略重置造成的失真差值
+                    if (!batchHasRoundEnded) {
+                        const gDelta = Number(ev.gearDelta || 0);
+                        const mDelta = Number(ev.manaDelta || 0);
+                        const gText = gDelta >= 0 ? `+${gDelta}` : `${gDelta}`;
+                        const mText = mDelta >= 0 ? `+${mDelta}` : `${mDelta}`;
+                        logToMain(`數值變動：${ev.name || ev.seatId || ''} (GP ${gText}, MP ${mText})`);
+                    }
+                    break;
+                }
+                case 'EATEN': {
+                    // 視覺狀態變更：狀態已由快照 isEjected 呈現，僅補警報日誌
+                    logToMain(`吞噬警報：${ev.name} 已遭到吞噬！`);
+                    break;
+                }
+                case 'ANGEL_OPEN_BID': {
+                    // 非狀態變更通知：缺口／重連後僅在與權威快照明牌一致時補播，絕不覆寫已清空之明牌
+                    const bidVal = Number(ev.value);
+                    const bidName = String(ev.name || ev.seatId || '天使');
+                    if (!Number.isFinite(bidVal)) break;
+                    if (isGapRecovery || isResumeBaseline) {
+                        const isConsistent = Boolean(
+                            adaptedState &&
+                            !adaptedState.gameEnded &&
+                            adaptedState.angelRevealedBid &&
+                            Number(adaptedState.angelRevealedBid.value) === bidVal
+                        );
+                        if (isConsistent) {
+                            logToMain(`天使明牌：${bidName} (${bidVal})`);
+                        }
+                    } else {
+                        logToMain(`天使明牌：${bidName} (${bidVal})`);
+                        if (adaptedState && !adaptedState.gameEnded && !adaptedState.angelRevealedBid) {
+                            adaptedState.angelRevealedBid = {
+                                playerId: ev.seatId || 'ANGEL',
+                                playerName: bidName,
+                                value: bidVal,
+                            };
+                            angelOpenBidTriggered = true;
+                        }
+                    }
+                    break;
+                }
+                case 'ROUND_STARTED': {
+                    // 非狀態變更通知：快照已推進至該局／回合時冪等關閉結算彈窗
+                    logToMain(`第 ${ev.gameRound} 局第 ${ev.roundMarker} 回合開始`);
+                    const canClose = !isGapRecovery || Boolean(
+                        adaptedState && (
+                            adaptedState.gameRound > ev.gameRound ||
+                            (adaptedState.gameRound === ev.gameRound && adaptedState.roundMarker >= ev.roundMarker)
+                        )
+                    );
+                    if (canClose) {
+                        hideRoundReadyModal();
+                    }
+                    break;
+                }
+                case 'ROUND_ENDED': {
+                    // 非狀態變更通知：需滿足 4 條件才安全開啟／補開局末結算彈窗
+                    logToMain(`第 ${ev.completedGameRound} 局結束，進入第 ${ev.nextGameRound} 局`);
+                    openOnlineRoundReadyModal(ev, adaptedState);
+                    break;
+                }
+                case 'GAME_OVER': {
+                    // 非狀態變更通知：終態確認時冪等關閉局末彈窗並記錄勝者
+                    if (!adaptedState || adaptedState.gameEnded === true) {
+                        hideRoundReadyModal();
+                        logToMain(`對局結束！最終勝者：${(ev.winners || []).join(', ')}`);
+                    }
+                    break;
+                }
+                default:
+                    break;
+            }
+        });
+
+        if (angelOpenBidTriggered && adaptedState) {
+            if (typeof window.updateUI === 'function') {
+                window.updateUI(adaptedState);
+            } else if (typeof updateUI === 'function') {
+                updateUI(adaptedState);
+            }
+        }
+
+        if (revealEventToPlay && adaptedState && !adaptedState.gameEnded) {
+            triggerOnlineMinuteClash(revealEventToPlay, adaptedState);
+        }
+
+        const nextWatermark = Math.max(
+            state.lastReplayedEventId,
+            maxReplayedId,
+            targetThroughId !== null ? targetThroughId : 0
+        );
+        state.lastReplayedEventId = nextWatermark;
+    }
+
+    function handleIncomingGameState(msg) {
+        const rawState = msg.state || null;
+        const incomingEvents = Array.isArray(msg.events) ? msg.events : [];
+        if (!rawState) return;
+
+        if (rawState.status === 'lobby') {
+            resetSyncState('full');
+            state.currentRoomSyncId = String(rawState.roomId || state.roomId || '');
+            state.latestState = rawState;
+            renderOnlineState(rawState);
+            return;
+        }
+
+        // 先偵測新對局／換房，再套用雙版本水位閘門
+        const incomingMatchId = rawState.matchId ? String(rawState.matchId) : '';
+        const incomingRoomId = rawState.roomId ? String(rawState.roomId) : '';
+        const isMatchChanged = Boolean(incomingMatchId && state.currentMatchId && incomingMatchId !== state.currentMatchId);
+        const isRoomChanged = Boolean(incomingRoomId && state.currentRoomSyncId && incomingRoomId !== state.currentRoomSyncId);
+        if (isMatchChanged || isRoomChanged) {
+            resetSyncState('full');
+        }
+        if (incomingMatchId) state.currentMatchId = incomingMatchId;
+        if (incomingRoomId) state.currentRoomSyncId = incomingRoomId;
+
+        const incomingVer = getNumericVersion(msg, rawState);
+        const incomingThroughId = getNumericEventThroughId(msg, rawState);
+
+        // 入口閘門：以 highestReceivedStateVersion 阻擋亂序／舊封包覆蓋已暫存或已提交狀態
+        if (incomingVer !== null && state.highestReceivedStateVersion !== null && incomingVer <= state.highestReceivedStateVersion) {
+            return;
+        }
+        if (incomingVer !== null) {
+            state.highestReceivedStateVersion = incomingVer;
+        }
+
+        state.latestState = rawState;
+
+        // RESUMED 後首筆權威基準快照：直接恢復盤面，保留整場事件水位不重播歷史動畫
+        if (state.awaitingResumeBaseline) {
+            state.awaitingResumeBaseline = false;
+            if (typeof window !== 'undefined' && typeof window.resetPlayerStatsTracking === 'function') {
+                window.resetPlayerStatsTracking();
+            }
+            const baselineAdapted = commitFinalOnlineState(rawState, incomingVer);
+            replayEventBatch(incomingEvents, baselineAdapted, {
+                isGapRecovery: false,
+                isResumeBaseline: true,
+                skipRevealAnimation: true,
+                targetThroughId: incomingThroughId,
+            });
+            syncNextRoundVoteUI(rawState);
+            return;
+        }
+
+        // 比牌動畫延遲期間收到新封包：若終局則立刻中斷提交；否則僅更新暫存終態與合併去重事件
+        if (state.isClashDeferring) {
+            if (rawState.gameEnded) {
+                state.replayGeneration += 1;
+                state.isClashDeferring = false;
+                resetOnlineMinuteClash(true, false);
+                enqueueReplayEvents(incomingEvents);
+                const mergedQueue = state.pendingEventQueue.slice();
+                const mergedThrough = incomingThroughId !== null
+                    ? Math.max(state.pendingFinalEventThroughId || 0, incomingThroughId)
+                    : state.pendingFinalEventThroughId;
+                state.pendingFinalState = null;
+                state.pendingFinalStateVersion = null;
+                state.pendingFinalEventThroughId = null;
+                state.pendingEventQueue = [];
+                state.pendingEventIdSet.clear();
+
+                const gap = detectEventGap(mergedQueue, mergedThrough, state.lastReplayedEventId);
+                if (gap.hasGap) {
+                    state.lastGapReport = gap;
+                    logToMain(`[Sync] 偵測到事件缺口（預期 ${gap.expected}，收到 ${gap.firstReceived ?? '無'}，界線 ${gap.targetThroughId}），已對齊終局權威快照`);
+                    if (typeof window !== 'undefined' && typeof window.resetPlayerStatsTracking === 'function') {
+                        window.resetPlayerStatsTracking();
+                    }
+                }
+                const endedAdapted = commitFinalOnlineState(rawState, incomingVer);
+                replayEventBatch(mergedQueue, endedAdapted, {
+                    isGapRecovery: gap.hasGap,
+                    isResumeBaseline: false,
+                    skipRevealAnimation: true,
+                    targetThroughId: mergedThrough,
+                });
+                syncNextRoundVoteUI(rawState);
+                return;
+            }
+
+            state.pendingFinalState = rawState;
+            state.pendingFinalStateVersion = incomingVer;
+            if (incomingThroughId !== null) {
+                state.pendingFinalEventThroughId = Math.max(state.pendingFinalEventThroughId || 0, incomingThroughId);
+            }
+            enqueueReplayEvents(incomingEvents);
+            return;
+        }
+
+        const isInitialMidGameJoin = (
+            state.lastAppliedStateVersion === null &&
+            state.lastReplayedEventId === 0 &&
+            incomingEvents.length === 0 &&
+            Number.isFinite(incomingThroughId) &&
+            incomingThroughId > 0
+        );
+        const gap = isInitialMidGameJoin
+            ? { hasGap: false, expected: 1, firstReceived: null, targetThroughId: incomingThroughId }
+            : detectEventGap(incomingEvents, incomingThroughId, state.lastReplayedEventId);
+
+        if (gap.hasGap) {
+            state.lastGapReport = gap;
+            logToMain(`[Sync] 偵測到事件缺口（預期 ${gap.expected}，收到 ${gap.firstReceived ?? '無'}，界線 ${gap.targetThroughId}），已對齊最新權威快照`);
+            if (typeof window !== 'undefined' && typeof window.resetPlayerStatsTracking === 'function') {
+                window.resetPlayerStatsTracking();
+            }
+            const gapAdapted = commitFinalOnlineState(rawState, incomingVer);
+            replayEventBatch(incomingEvents, gapAdapted, {
+                isGapRecovery: true,
+                isResumeBaseline: false,
+                skipRevealAnimation: true,
+                targetThroughId: incomingThroughId,
+            });
+            syncNextRoundVoteUI(rawState);
+            return;
+        }
+
+        // 比牌動畫前狀態與終態快照分離
+        const sortedIncoming = sortReplayEvents(incomingEvents);
+        const revealIndex = sortedIncoming.findIndex((e) => e.type === 'REVEAL_BIDS' && Array.isArray(e.bids) && e.bids.length > 0);
+        const revealEvent = revealIndex >= 0 ? sortedIncoming[revealIndex] : null;
+        const prevGs = (typeof window !== 'undefined' && window.globalGameState && window.globalGameState.isOnlineMatch)
+            ? window.globalGameState
+            : null;
+        const clashEl = (typeof document !== 'undefined' && typeof document.getElementById === 'function')
+            ? document.getElementById('minute-clash-overlay')
+            : null;
+        const canDeferClash = Boolean(
+            revealEvent &&
+            prevGs &&
+            !rawState.gameEnded &&
+            clashEl &&
+            clashEl.nodeType === 1 &&
+            typeof window.playMinuteClashAnimation === 'function'
+        );
+
+        if (canDeferClash) {
+            const clashData = buildClashPayload(revealEvent, prevGs);
+            if (clashData && state.lastClashKey !== clashData.clashKey) {
+                const preRevealEvents = sortedIncoming.slice(0, revealIndex);
+                const postRevealEvents = sortedIncoming.slice(revealIndex);
+                const preMaxId = preRevealEvents.reduce(
+                    (max, e) => (Number.isFinite(e?.eventId) && e.eventId > max ? e.eventId : max),
+                    state.lastReplayedEventId
+                );
+                if (preRevealEvents.length > 0) {
+                    replayEventBatch(preRevealEvents, prevGs, {
+                        isGapRecovery: false,
+                        isResumeBaseline: false,
+                        skipRevealAnimation: true,
+                        targetThroughId: preMaxId,
+                    });
+                }
+
+                state.lastMinuteChoices = clashData.sortedChoices;
+                state.lastMinuteChoicesTurnKey = clashData.turnKey;
+                state.lastClashKey = clashData.clashKey;
+                state.isClashDeferring = true;
+                state.isPlayingMinuteClash = true;
+                state.pendingFinalState = rawState;
+                state.pendingFinalStateVersion = incomingVer;
+                state.pendingFinalEventThroughId = incomingThroughId;
+                enqueueReplayEvents(postRevealEvents);
+
+                prevGs.isPlayingMinuteClash = true;
+                prevGs.currentMinuteChoices = clashData.sortedChoices;
+                prevGs.uiMinuteChoicesTurnKey = clashData.turnKey;
+                if (typeof window.updateUI === 'function') {
+                    window.updateUI(prevGs);
+                } else if (typeof updateUI === 'function') {
+                    updateUI(prevGs);
+                }
+
+                const myGen = state.replayGeneration;
+                const timingOpts = buildClashTimingOpts(prevGs);
+                window.playMinuteClashAnimation(
+                    prevGs,
+                    clashData.preSortChoices,
+                    clashData.sortedChoices,
+                    () => {
+                        if (myGen !== state.replayGeneration) return;
+                        state.isClashDeferring = false;
+                        state.isPlayingMinuteClash = false;
+
+                        const finalRaw = state.pendingFinalState;
+                        const finalVer = state.pendingFinalStateVersion;
+                        const finalThrough = state.pendingFinalEventThroughId;
+                        const queued = state.pendingEventQueue.slice();
+                        state.pendingFinalState = null;
+                        state.pendingFinalStateVersion = null;
+                        state.pendingFinalEventThroughId = null;
+                        state.pendingEventQueue = [];
+                        state.pendingEventIdSet.clear();
+
+                        const deferredGap = detectEventGap(queued, finalThrough, state.lastReplayedEventId);
+                        if (deferredGap.hasGap) {
+                            state.lastGapReport = deferredGap;
+                            logToMain(`[Sync] 比牌後偵測到事件缺口（預期 ${deferredGap.expected}，收到 ${deferredGap.firstReceived ?? '無'}，界線 ${deferredGap.targetThroughId}），已對齊最新權威快照`);
+                            if (typeof window !== 'undefined' && typeof window.resetPlayerStatsTracking === 'function') {
+                                window.resetPlayerStatsTracking();
+                            }
+                        }
+
+                        const committed = commitFinalOnlineState(finalRaw, finalVer);
+                        replayEventBatch(queued, committed, {
+                            isGapRecovery: deferredGap.hasGap,
+                            isResumeBaseline: false,
+                            skipRevealAnimation: true,
+                            targetThroughId: finalThrough,
+                        });
+                        if (finalRaw) syncNextRoundVoteUI(finalRaw);
+                    },
+                    timingOpts
+                );
+                return;
+            }
+        }
+
+        if (isInitialMidGameJoin && typeof window !== 'undefined' && typeof window.resetPlayerStatsTracking === 'function') {
+            window.resetPlayerStatsTracking();
+        }
+        const adapted = commitFinalOnlineState(rawState, incomingVer);
+        replayEventBatch(sortedIncoming, adapted, {
+            isGapRecovery: false,
+            isResumeBaseline: false,
+            skipRevealAnimation: false,
+            targetThroughId: incomingThroughId,
+        });
+        syncNextRoundVoteUI(rawState);
+    }
+
+    function triggerOnlineMinuteClash(ev, adaptedState) {
+        const clashData = buildClashPayload(ev, adaptedState);
+        if (!clashData || state.lastClashKey === clashData.clashKey) return;
+
+        state.lastMinuteChoices = clashData.sortedChoices;
+        state.lastMinuteChoicesTurnKey = clashData.turnKey;
+        state.lastClashKey = clashData.clashKey;
+
+        adaptedState.currentMinuteChoices = clashData.sortedChoices;
+        adaptedState.uiMinuteChoicesTurnKey = clashData.turnKey;
 
         const clashEl = (typeof document !== 'undefined' && typeof document.getElementById === 'function')
             ? document.getElementById('minute-clash-overlay')
@@ -444,6 +1035,8 @@
             window.AnimationController.killAll();
         }
 
+        const myGen = state.replayGeneration;
+        const timingOpts = buildClashTimingOpts(adaptedState);
         state.isPlayingMinuteClash = true;
         adaptedState.isPlayingMinuteClash = true;
         if (typeof window.updateUI === 'function') {
@@ -452,22 +1045,28 @@
             updateUI(adaptedState);
         }
 
-        window.playMinuteClashAnimation(adaptedState, preSortChoices, sortedChoices, () => {
-            if (state.lastClashKey !== clashKey) return;
-            state.isPlayingMinuteClash = false;
-            const currentGs = window.globalGameState;
-            if (currentGs && currentGs.isOnlineMatch) {
-                currentGs.isPlayingMinuteClash = false;
-                if (typeof window.updateUI === 'function') {
-                    window.updateUI(currentGs);
-                } else if (typeof updateUI === 'function') {
-                    updateUI(currentGs);
+        window.playMinuteClashAnimation(
+            adaptedState,
+            clashData.preSortChoices,
+            clashData.sortedChoices,
+            () => {
+                if (myGen !== state.replayGeneration || state.lastClashKey !== clashData.clashKey) return;
+                state.isPlayingMinuteClash = false;
+                const currentGs = window.globalGameState;
+                if (currentGs && currentGs.isOnlineMatch) {
+                    currentGs.isPlayingMinuteClash = false;
+                    if (typeof window.updateUI === 'function') {
+                        window.updateUI(currentGs);
+                    } else if (typeof updateUI === 'function') {
+                        updateUI(currentGs);
+                    }
                 }
-            }
-            if (state.latestState) {
-                syncNextRoundVoteUI(state.latestState);
-            }
-        });
+                if (state.latestState) {
+                    syncNextRoundVoteUI(state.latestState);
+                }
+            },
+            timingOpts
+        );
     }
 
     function acknowledgeOnlineAngelOpenBid() {
@@ -482,58 +1081,6 @@
                 currentGs.waitingAngelOpenBidAck = false;
                 triggerOnlineMinuteClash(pendingReveal.ev, currentGs);
             }
-        }
-    }
-
-    function processEvents(events, adaptedState) {
-        if (!Array.isArray(events)) return;
-        const logToMain = (line) => {
-            appendLog(line);
-            if (window.appLogger && typeof window.appLogger.log === 'function') {
-                window.appLogger.log(`🌐 ${line}`);
-            }
-        };
-        let revealEvent = null;
-        let angelOpenBidTriggered = false;
-        events.forEach((ev) => {
-            if (!ev || !ev.type) return;
-            if (ev.type === 'ANGEL_OPEN_BID') {
-                const bidVal = Number(ev.value);
-                const bidName = String(ev.name || ev.seatId || '天使');
-                if (Number.isFinite(bidVal)) {
-                    logToMain(`天使明牌：${bidName} (${bidVal})`);
-                    if (adaptedState && !adaptedState.gameEnded && !adaptedState.angelRevealedBid) {
-                        adaptedState.angelRevealedBid = {
-                            playerId: ev.seatId || 'ANGEL',
-                            playerName: bidName,
-                            value: bidVal
-                        };
-                        angelOpenBidTriggered = true;
-                    }
-                }
-            } else if (ev.type === 'REVEAL_BIDS') {
-                const winner = ev.winner ? `${ev.winner.name} (${ev.winner.value})` : '-';
-                logToMain(`開牌結算：最高點 ${winner}`);
-                revealEvent = ev;
-            } else if (ev.type === 'EATEN') {
-                logToMain(`吞噬警報：${ev.name} 已遭到吞噬！`);
-            } else if (ev.type === 'ROUND_ENDED') {
-                logToMain(`第 ${ev.completedGameRound} 局結束，進入第 ${ev.nextGameRound} 局`);
-            } else if (ev.type === 'GAME_OVER') {
-                logToMain(`對局結束！最終勝者：${(ev.winners || []).join(', ')}`);
-            }
-        });
-
-        if (angelOpenBidTriggered && adaptedState) {
-            if (typeof window.updateUI === 'function') {
-                window.updateUI(adaptedState);
-            } else if (typeof updateUI === 'function') {
-                updateUI(adaptedState);
-            }
-        }
-
-        if (revealEvent && adaptedState && !adaptedState.gameEnded) {
-            triggerOnlineMinuteClash(revealEvent, adaptedState);
         }
     }
 
@@ -644,8 +1191,27 @@
             isOnlineMatch: true,
             onlineRoomId: gs.roomId || state.roomId,
             onlineHumanId: mySeatId,
+            matchId: gs.matchId ? String(gs.matchId) : '',
+            stateVersion: Number.isFinite(gs.stateVersion) ? gs.stateVersion : null,
+            eventThroughId: Number.isFinite(gs.eventThroughId) ? gs.eventThroughId : null,
             pendingOnlineActionType: pending.type || '',
+            pendingAction: {
+                type: pending.type || '',
+                waitingSeatIds: waitingIds.slice(),
+            },
             nextRoundVote: gs.nextRoundVote || null,
+            lastRoundSummary: Array.isArray(gs.lastRoundSummary)
+                ? gs.lastRoundSummary.map((item) => ({ ...item }))
+                : null,
+            scoreHistory: Array.isArray(gs.scoreHistory)
+                ? gs.scoreHistory.map((h) => ({
+                    ...h,
+                    players: Array.isArray(h.players) ? h.players.map((p) => ({ ...p })) : [],
+                }))
+                : [],
+            lastCatchUpInfo: gs.lastCatchUpInfo && typeof gs.lastCatchUpInfo === 'object'
+                ? { ...gs.lastCatchUpInfo }
+                : null,
             gameMode: gameMode,
             enableAbilities: Boolean(gs.enableAbilities),
             gameRound: gs.gameRound || 1,
@@ -981,6 +1547,16 @@
         syncEmoteVisibility,
         acknowledgeAngelOpenBid: acknowledgeOnlineAngelOpenBid,
         getState: () => state.latestState,
+        getSyncState: () => ({
+            matchId: state.currentMatchId,
+            highestReceivedStateVersion: state.highestReceivedStateVersion,
+            lastAppliedStateVersion: state.lastAppliedStateVersion,
+            lastReplayedEventId: state.lastReplayedEventId,
+            isClashDeferring: state.isClashDeferring,
+            awaitingResumeBaseline: state.awaitingResumeBaseline,
+            lastShownRoundReadyKey: state.lastShownRoundReadyKey,
+            lastGapReport: state.lastGapReport ? { ...state.lastGapReport } : null,
+        }),
         handleServerMessage,
     };
 
