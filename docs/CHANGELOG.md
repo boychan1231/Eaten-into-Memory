@@ -73,6 +73,15 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-28
+- **`docs(agents)`: 釐清大量檔案調查範圍與數量門檻**
+  - **問題原因**：原有 `AGENTS.md` 已要求避免無差別深度掃描並允許必要的定向追查，但未明確界定「大量檔案」；代理可能因此過度保守，或把除錯需要誤解為可任意擴大搜尋。
+  - **修改目標**：明確區分有證據支持的定向調查與需事先取得確認的大規模掃描，讓代理能沿呼叫鏈、資料流、模組依賴及測試證據追查根因。
+  - **改動檔案**：`AGENTS.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：以單次無差別列舉／讀取超過 20 個檔案，或跨越 3 個以上頂層目錄且無法逐一說明關聯，作為大規模調查的風險參考門檻；數量不是定向追查的硬上限。即使獲准擴大調查，也不等於取得額外檔案的修改授權。
+  - **驗證結果**：已核對 `AGENTS.md` 與本紀錄的定義一致；本次只修改規範及變更紀錄，未修改程式碼、測試或素材。
+
+
 ### 2026-12-27
 - **`feat(server,online): Phase 3A 導入單一權威 stateVersion、比牌前／終態分離、事件缺口分級補救與局末 lastRoundSummary 同步`**
   - **問題原因**：(1) `server/game_engine.js` 與 `server/index.js` 缺乏單調遞增 `stateVersion` 與 `matchId`，客戶端無法攔截亂序或舊封包覆蓋；(2) `playMinuteCard()` 同步完成結算與換局後一次下發終態快照，`ui_online_lobby.js` 先呼叫 `renderOnlineState()` 覆寫盤面才觸發比牌動畫，導致提前劇透終態；(3) `events[]` 缺乏唯一 `eventId` 與快照界線 `eventThroughId`，且 `processEvents()` 遺漏多類事件並缺乏缺口偵測與 `RESUMED` 水位延續策略；(4) `getStateForController()` 未導出凍結的 `lastRoundSummary`、`scoreHistory`、`lastCatchUpInfo`，`ROUND_ENDED` 亦未連動 `showRoundReadyModal()`（且 `adaptServerStateToLocal()` 未映射 `pendingAction`），`_runWithDiff()` 拋錯後缺乏 Fail-Closed 故障隔離。
