@@ -363,7 +363,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     uiState.selectedCardValues = [];
                     uiState.isSecondHandSelectingTwo = false;
 
-                    confirmMoveBtn.textContent = (window.i18n ? window.i18n.t('ui.buttons.confirm_move') : null) || '確認出牌';
+                    if (typeof window.syncConfirmMoveButtonState === 'function') {
+                        window.syncConfirmMoveButtonState(confirmMoveBtn, false);
+                    } else {
+                        confirmMoveBtn.textContent = (window.i18n ? window.i18n.t('ui.buttons.confirm_move') : null) || '確認出牌';
+                    }
                     updateUI(globalGameState);
                 } else {
                     confirmMoveBtn.disabled = false;
@@ -390,7 +394,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (success) {
                 document.querySelectorAll('.minute-card').forEach(c => c.classList.remove('selected'));
                 uiState.selectedCardValue = null;
-                confirmMoveBtn.textContent = (window.i18n ? window.i18n.t('ui.buttons.confirm_move') : null) || '確認出牌';
+                if (typeof window.syncConfirmMoveButtonState === 'function') {
+                    window.syncConfirmMoveButtonState(confirmMoveBtn, false);
+                } else {
+                    confirmMoveBtn.textContent = (window.i18n ? window.i18n.t('ui.buttons.confirm_move') : null) || '確認出牌';
+                }
                 updateUI(globalGameState);
             } else {
                 confirmMoveBtn.disabled = false;

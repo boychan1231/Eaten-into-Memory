@@ -73,6 +73,17 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-29
+- **`feat(ui,modern,css): 鐘面改回正常顯示（移除預設超框放大）與 UI/UX 互動引導精進`**
+  - **問題原因**：(1) `Board.getStageMetrics()` 將鐘面初始基準直徑硬乘桌機 `1.38`／行動 `1.28`（且 `modern_intro.js` 退場額外推鏡至 `1.12`），導致開局即使 `zoom = 1.0` 外圈羅馬數字仍超框裁切；(2) 出牌階段未選牌時 `#confirm-move-btn` 仍顯示低對比「確認出牌」，缺乏「先選一張牌」步驟引導；(3) `style_extras.css` 全域隱藏頂欄 `#deck-info .hud-label-text`，造成局次／回合／牌庫數字缺標籤；(4) `modern.css` 全域金色實心按鈕規則誤套至 `#start-game-btn` 與 `.intel-hub-tab`，讓對局中「開始新遊戲」權重過高、左側單顆分頁拉成金色寬條且文字「進度」語意不明；(5) 重要戰報閒置態佔用左側高度並重複「（點擊查看詳細日誌）」提示；(6) 鐘面縮放控制列缺少倍率讀數且未偏移態置中鍵對比偏高，手牌齒輪字級偏小且牌力色缺少工具提示，中央珍貴小時卡 `★` 偏小。
+  - **修改目標**：(1) 移除 `modern_board.js` 初始 `1.38`／`1.28` 額外放大（行動端改 `Math.min(w * 0.96, h * 0.84)`）並將 `modern_intro.js` 退場維持 `scale = 1.0`；(2) 新增 `syncConfirmMoveButtonState()` 與 `ui.buttons.select_card_first`／`select_two_cards` 雙語鍵（同步更新 `data-i18n` 防語系覆寫），提高禁用態對比與行動端透明度（`0.65`）；(3) 頂欄 `.hud-label-text` 補上 `ui.hud.*` 雙語鍵並改為僅在 `max-width: 1180px` 或 `max-height: 520px` 隱藏，寬桌機恢復標籤；(4) 將 `.start-game-btn` 與 `.intel-hub-tab` 排除於全域金色實心按鈕規則，前者降為暗色描邊次要膠囊、後者改名「能力與進化」（`Abilities`）並避免單顆撐滿整列；(5) 重要戰報閒置態去重複提示並於桌機收合為單行標題列（維持 `aria-live="polite"` 並同步 `syncDesktopDrawerMaxHeights()`）；(6) 新增 `#clock-zoom-level` 即時倍率顯示（`1.0×`）與未偏移態置中鈕降對比；(7) 手牌 `.card-gear` 放大至 `0.74rem`、補上牌力區間 `title` 工具提示，並放大中央珍貴小時卡 `★` 標記；(8) 新增 Stage 6 情境 26 回歸測試。
+  - **改動檔案**：`js/modern/modern_board.js`、`js/modern/modern_intro.js`、`js/ui/ui_hand_drag.js`、`js/ui/ui.js`、`js/ui/ui_hud_fx.js`、`index.html`、`locales/zh-TW.js`、`locales/en-US.js`、`styles/modern.css`、`styles/style_extras.css`、`styles/modern_hand_responsive.css`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`（共 13 檔；未修改核心遊戲規則、角色能力數值、AI 策略、`js/core/`、`server/` 或素材）。
+  - **防踩雷決策**：
+    1. 鐘面預設基準直徑維持 `1.0` 倍（不硬乘 `1.38`/`1.28`），外圈羅馬數字直徑必須在 `zoom = 1.0` 時完整落於畫布內。
+    2. `syncConfirmMoveButtonState()` 切換按鈕文字時必須同步更新 `data-i18n` 屬性，避免 `i18n.applyTranslations()` 將「先選一張牌」覆寫回「確認出牌」。
+    3. 桌機重要戰報閒置收合須採 `max-height: 0; opacity: 0; overflow: hidden` 視覺隱藏（不可移除節點），以確保 `aria-live="polite"` 螢幕閱讀器通知維持有效，且渲染後同步呼叫 `syncDesktopDrawerMaxHeights()`。
+  - **驗證結果**：`npm run verify` 12/12 關卡全數通過（33 個 JS 語法、雙語 480 鍵 100% 對齊、增量 diff 0 禁用詞、56 場壓測 0 例外／0 死鎖、Stage 5 單一入口與 `modern.html` 轉向斷言、Stage 6 新增情境 26、Stages 7–12 全數通過）；3 支異動 CSS 檔大括號平衡（`modern.css` `225/225`、`style_extras.css` `700/700`、`modern_hand_responsive.css` `541/541`）；Playwright 無頭 Chrome 實測 HTTP 與 `file://` 雙協議全數通過（`modern.html?noDevPicker=1&room=TEST#frag` 保留參數與 Hash、`index.html` 5P R1 確認出牌「先選一張牌 ↔ 確認出牌」切換、縮放 `1.0× ↔ 1.2×` 與置中、戰報閒置單行收合與點擊開啟日誌、左側「能力與進化」緊湊按鈕、中英文 × 6 組必檢視口 `1920×1080`／`1280×600`／`1024×680`／`375×667`／`844×390`／`900×480` 皆 0 水平溢出、0 頂欄溢出、鐘面外圈完整落框、0 `pageerror`／0 `console error`／0 404）；多人伺服器 `test:ws` 交由推送後 GitHub Actions CI 執行驗證。
+
 ### 2026-12-28
 - **`docs(agents)`: 釐清大量檔案調查範圍與數量門檻**
   - **問題原因**：原有 `AGENTS.md` 已要求避免無差別深度掃描並允許必要的定向追查，但未明確界定「大量檔案」；代理可能因此過度保守，或把除錯需要誤解為可任意擴大搜尋。

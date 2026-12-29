@@ -54,6 +54,8 @@
             },
             buttons: {
                 confirm_move: '確認出牌',
+                select_card_first: '先選一張牌',
+                select_two_cards: '請選 2 張牌',
                 next_round: '下一回合',
                 next_round_countdown: '下一回合 ({sec}s)',
                 next_round_skip: '下一回合 (略過能力)',
@@ -298,9 +300,14 @@
             intel_hub: {
                 scores: '積分',
                 players: '角色',
-                progress: '進度',
+                progress: '能力與進化',
                 current_turn: '本回合',
                 top_card_peek: '頂牌 {num} ({age})'
+            },
+            hud: {
+                round_label: ' 局次',
+                turn_label: ' 回合',
+                deck_label: ' 牌庫'
             },
             prebid_strip: {
                 label: '出牌前能力'

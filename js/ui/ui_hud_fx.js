@@ -327,7 +327,7 @@ const MajorEventBanner = (() => {
         level: 'idle',
         icon: 'campaign',
         tag: '重要戰報',
-        text: '尚未發生重大戰局變化（點擊查看詳細日誌）',
+        text: '尚未發生重大戰局變化',
         roundLabel: ''
     };
 
@@ -572,6 +572,9 @@ const MajorEventBanner = (() => {
             scheduleSettle(bar);
         }
         updateSpaceVisibility();
+        if (typeof window !== 'undefined' && typeof window.syncDesktopDrawerMaxHeights === 'function') {
+            window.syncDesktopDrawerMaxHeights();
+        }
     }
 
     function push(evt) {

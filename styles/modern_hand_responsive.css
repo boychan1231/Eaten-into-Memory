@@ -145,9 +145,9 @@
     transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
 .minute-card .card-gear {
-    color: #c49a4e;
-    font-size: 0.68rem;
-    opacity: 0.9;
+    color: #d9b36c;
+    font-size: 0.74rem;
+    opacity: 0.95;
 }
 .minute-card:hover:not(.is-dragging) {
     transform: translateY(-4px);
@@ -1234,7 +1234,7 @@
     }
     #confirm-move-btn:disabled,
     #next-step-btn:disabled {
-        opacity: var(--opacity-disabled, 0.38) !important;
+        opacity: 0.65 !important;
         cursor: not-allowed !important;
     }
     #action-hint {
@@ -3016,12 +3016,24 @@
     color: #eef2ff;
 }
 
-/* 桌機空間不足：收合內文保留單列標頭，確保仍可一鍵開啟詳細日誌 */
+/* 桌機閒置態與空間不足：收合內文保留單列標頭，釋放左側空間並維持一鍵開啟詳細日誌與 aria-live */
 @media (min-width: 769px) {
+    #major-event-bar.major-event-bar[data-level="idle"],
     #major-event-bar.major-event-bar.is-space-hidden {
         padding: 5px 10px;
         gap: 0;
         border-radius: 999px;
+    }
+    #major-event-bar.major-event-bar[data-level="idle"] {
+        border-color: rgba(196, 208, 232, 0.22);
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.36);
+    }
+    #major-event-bar.major-event-bar[data-level="idle"] .major-event-text {
+        max-height: 0;
+        opacity: 0;
+        margin: 0;
+        overflow: hidden;
+        pointer-events: none;
     }
     #major-event-bar.major-event-bar.is-space-hidden .major-event-text {
         display: none !important;

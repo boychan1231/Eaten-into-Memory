@@ -120,6 +120,11 @@
         },
 
         updateRecenterBtn() {
+            const zoomEl = document.getElementById('clock-zoom-level');
+            if (zoomEl) {
+                const z = Number(this.pan.targetZoom || this.pan.zoom || 1.0);
+                zoomEl.textContent = `${z.toFixed(1)}×`;
+            }
             const btn = document.getElementById('clock-recenter-btn');
             if (!btn) return;
             const isOffset = Math.hypot(this.pan.targetX, this.pan.targetY) > 18 || Math.abs((this.pan.targetZoom || 1.0) - 1.0) > 0.05;
@@ -140,9 +145,9 @@
             const h = this.app.screen.height;
             const isMobile = (w <= 768 || w < h);
             const baseDiameter = isMobile
-                ? Math.min(w * 0.96, h * 0.62)
+                ? Math.min(w * 0.96, h * 0.84)
                 : Math.min(920, h * 0.94, w * 0.92);
-            const targetDiameter = baseDiameter * (isMobile ? 1.28 : 1.38);
+            const targetDiameter = baseDiameter;
             const zoom = this.pan.zoom || 1.0;
             const scale = (targetDiameter / D) * zoom;
             const stageX = (w - D * scale) / 2 + (this.pan.x || 0);
@@ -342,6 +347,7 @@
                     this.recenter();
                 });
             }
+            this.updateRecenterBtn();
         },
 
         // ---------- 載入各角色靈魂圖案貼圖 ----------
@@ -1072,8 +1078,8 @@
                 c.addChild(g);
 
                 const num = this.text(card.number, 21, 0x1a1f36, '800'); num.y = -9; c.addChild(num);
-                const age = this.text(card.ageGroup || '', 9.5, 0x4a5170, '600'); age.y = 15; c.addChild(age);
-                if (card.isPrecious) { const st = this.text('★', 11, 0x7a5a00, '700'); st.y = 28; c.addChild(st); }
+                const age = this.text(card.ageGroup || '', 9.5, 0x4a5170, '600'); age.y = 14; c.addChild(age);
+                if (card.isPrecious) { const st = this.text('★', 13.5, 0x6b4700, '900'); st.y = 26.5; c.addChild(st); }
 
                 if (waitingHour) {
                     const isCenterCardAllowed = !(

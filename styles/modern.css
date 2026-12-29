@@ -144,6 +144,21 @@ header {
 }
 .game-status .start-game-btn {
     margin-left: 0;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(196, 208, 232, 0.28) !important;
+    color: #d6def2 !important;
+    border-radius: 999px !important;
+    padding: 5px 13px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35) !important;
+    transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+.game-status .start-game-btn:hover,
+.game-status .start-game-btn:focus-visible {
+    background: rgba(255, 210, 127, 0.1) !important;
+    border-color: rgba(255, 210, 127, 0.55) !important;
+    color: var(--gold) !important;
 }
 .game-status .tutorial-replay-btn {
     margin-left: 0;
@@ -294,14 +309,14 @@ header {
 }
 
 /* ---- 通用按鈕（暗金星夜風格） ---- */
-button:not(.header-audio-btn):not(.tutorial-close-x):not(.tutorial-mute-action):not(.switch-btn):not(.tab-btn):not(.intro-custom-btn):not(.icon-btn) {
+button:not(.header-audio-btn):not(.tutorial-close-x):not(.tutorial-mute-action):not(.switch-btn):not(.tab-btn):not(.intro-custom-btn):not(.icon-btn):not(.start-game-btn):not(.intel-hub-tab) {
     border-radius: 999px !important;
     background: linear-gradient(135deg, #5c441e 0%, #38280f 100%) !important;
     border: 1px solid rgba(255, 210, 127, 0.45) !important;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5) !important;
     color: var(--gold) !important;
 }
-button:not(.header-audio-btn):not(.tutorial-close-x):not(.tutorial-mute-action):not(.switch-btn):not(.tab-btn):not(.intro-custom-btn):not(.icon-btn):hover:not(:disabled) {
+button:not(.header-audio-btn):not(.tutorial-close-x):not(.tutorial-mute-action):not(.switch-btn):not(.tab-btn):not(.intro-custom-btn):not(.icon-btn):not(.start-game-btn):not(.intel-hub-tab):hover:not(:disabled) {
     background: linear-gradient(135deg, #735626 0%, #4a3514 100%) !important;
     border-color: rgba(255, 210, 127, 0.75) !important;
     color: #fff4d6 !important;
@@ -430,12 +445,12 @@ details.hud-drawer:not([open]) > .side-panel-summary {
 .intel-hub-tab {
     appearance: none;
     display: inline-flex;
-    flex: 1 1 calc(50% - 3px);
+    flex: 0 1 auto;
     align-items: center;
     justify-content: center;
     gap: 4px;
-    min-width: 0;
-    padding: 5px 8px;
+    min-width: 96px;
+    padding: 5px 11px;
     border-radius: 999px;
     background: #0e1426;
     border: 1px solid rgba(196, 208, 232, 0.24);
@@ -1471,6 +1486,16 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
 .clock-zoom-btn:active {
     transform: translateY(1px);
 }
+.clock-zoom-level {
+    min-width: 34px;
+    text-align: center;
+    font-size: 0.76rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: rgba(255, 224, 150, 0.88);
+    user-select: none;
+    pointer-events: none;
+}
 .clock-recenter-btn {
     width: auto !important;
     height: 32px !important;
@@ -1481,6 +1506,12 @@ details.hud-drawer.is-resizing .hud-drawer-resizer.resizer-corner {
     display: inline-flex !important;
     align-items: center !important;
     gap: 4px !important;
+}
+.clock-recenter-btn:not(.is-active) {
+    opacity: 0.48;
+}
+.clock-recenter-btn:not(.is-active):hover {
+    opacity: 0.85;
 }
 .clock-recenter-btn.is-active {
     background: rgba(255, 210, 127, 0.25) !important;

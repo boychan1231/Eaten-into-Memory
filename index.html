@@ -198,17 +198,17 @@
 				</div>
 				<span class="hud-stat-sep">｜</span>
 				<div class="hud-stat-item" title="局次">
-					<span class="hud-stat-label"><span class="material-symbols-outlined icon-inline">hourglass_empty</span><span class="hud-label-text"> 局次</span></span>
+					<span class="hud-stat-label"><span class="material-symbols-outlined icon-inline">hourglass_empty</span><span class="hud-label-text" data-i18n="ui.hud.round_label"> 局次</span></span>
 					<span class="deck-count" id="game-round-num">--</span>
 				</div>
 				<span class="hud-stat-sep">｜</span>
 				<div class="hud-stat-item" title="回合">
-					<span class="hud-stat-label"><span class="material-symbols-outlined icon-inline">notifications</span><span class="hud-label-text"> 回合</span></span>
+					<span class="hud-stat-label"><span class="material-symbols-outlined icon-inline">notifications</span><span class="hud-label-text" data-i18n="ui.hud.turn_label"> 回合</span></span>
 					<span class="deck-count" id="round-count-num">--</span>
 				</div>
 				<span class="hud-stat-sep">｜</span>
 				<div class="hud-stat-item" title="牌庫剩餘">
-					<span class="hud-stat-label"><span class="material-symbols-outlined icon-inline">style</span><span class="hud-label-text"> 牌庫</span></span>
+					<span class="hud-stat-label"><span class="material-symbols-outlined icon-inline">style</span><span class="hud-label-text" data-i18n="ui.hud.deck_label"> 牌庫</span></span>
 					<span class="deck-count" id="deck-count-num">--</span>
 				</div>
 				<span class="hud-stat-sep">｜</span>
@@ -287,7 +287,7 @@
 									<span id="major-event-round" class="major-event-round"></span>
 									<span class="major-event-open-icon material-symbols-outlined" aria-hidden="true">open_in_new</span>
 								</span>
-								<span id="major-event-text" class="major-event-text">尚未發生重大戰局變化（點擊查看詳細日誌）</span>
+								<span id="major-event-text" class="major-event-text">尚未發生重大戰局變化</span>
 							</button>
 						</div>
 
@@ -304,7 +304,7 @@
 							</button>
 							<button type="button" class="intel-hub-tab" data-drawer-target="evo-panel-details" aria-expanded="false">
 								<span class="material-symbols-outlined">bolt</span>
-								<span class="intel-tab-label" data-i18n="ui.intel_hub.progress">進度</span>
+								<span class="intel-tab-label" data-i18n="ui.intel_hub.progress">能力與進化</span>
 							</button>
 							<button type="button" class="intel-hub-tab" data-drawer-target="played-panel-details" aria-expanded="false">
 								<span class="material-symbols-outlined">swords</span>
@@ -426,6 +426,7 @@
 							<!-- 鐘面快捷縮放與置中控制列 -->
 							<div class="clock-zoom-controls" id="clock-zoom-controls">
 								<button id="clock-zoom-in-btn" class="clock-zoom-btn" type="button" aria-label="放大鐘面" title="放大鐘面 (Tap or Wheel)">+</button>
+								<span id="clock-zoom-level" class="clock-zoom-level" aria-live="off">1.0×</span>
 								<button id="clock-zoom-out-btn" class="clock-zoom-btn" type="button" aria-label="縮小鐘面" title="縮小鐘面 (Tap or Wheel)">−</button>
 								<button id="clock-recenter-btn" class="clock-zoom-btn clock-recenter-btn" type="button" aria-label="置中鐘面" title="鐘面視角置中（或雙擊鐘面空白處）">
 									<span class="recenter-icon material-symbols-outlined">filter_center_focus</span>

@@ -4582,6 +4582,121 @@ export function stage6UiModulesSmokeTest() {
         assert(closeModalCalls25.includes('round-ready-overlay'), '[情境 25] ROUND_STARTED 到達後應自動關閉 #round-ready-overlay');
     }
 
+    // 情境 26：鐘面正常顯示（移除預設超框放大）、確認出牌禁用引導、戰報閒置去重、縮放倍率與分頁名稱對齊
+    {
+        const boardSrc26 = readProjectFile('js/modern/modern_board.js');
+        const introSrc26 = readProjectFile('js/modern/modern_intro.js');
+        const indexHtml26 = readProjectFile('index.html');
+        const modernCss26 = readProjectFile('styles/modern.css');
+        const extrasCss26 = readProjectFile('styles/style_extras.css');
+        const handRespCss26 = readProjectFile('styles/modern_hand_responsive.css');
+
+        // 1) 鐘面初始倍率不應硬乘 1.38 / 1.28，且開場退場維持 scale 1.0
+        assert(!boardSrc26.includes('baseDiameter * (isMobile ? 1.28 : 1.38)'), '[情境 26] modern_board.js 不應對初始鐘面硬乘 1.38/1.28 超框放大');
+        assert(!introSrc26.includes('this.clockStage.scale.set(1.0 + ep * 0.12)'), '[情境 26] modern_intro.js 開場退場不應推鏡放大至 1.12');
+
+        // 實例化 ModernBoard 驗證桌機與手機直屏初始 zoom=1.0 時外圈羅馬數字不超出畫布
+        const zoomLevelNode26 = { textContent: '1.0×' };
+        const recenterBtnNode26 = {
+            _classes: new Set(),
+            classList: {
+                toggle(cls, force) {
+                    if (force) recenterBtnNode26._classes.add(cls);
+                    else recenterBtnNode26._classes.delete(cls);
+                }
+            }
+        };
+        const mbCtx26 = {
+            window: {
+                UI_CONFIG: { ROLE_COLORS: {} },
+                innerWidth: 1920,
+                innerHeight: 1080,
+                addEventListener: () => {},
+                requestAnimationFrame: (fn) => fn()
+            },
+            document: {
+                readyState: 'loading',
+                addEventListener: () => {},
+                querySelector: () => null,
+                querySelectorAll: () => [],
+                getElementById: (id) => {
+                    if (id === 'clock-zoom-level') return zoomLevelNode26;
+                    if (id === 'clock-recenter-btn') return recenterBtnNode26;
+                    return null;
+                }
+            },
+            console: { log: () => {}, warn: () => {}, error: () => {} }
+        };
+        mbCtx26.window.window = mbCtx26.window;
+        vm.createContext(mbCtx26);
+        vm.runInContext(boardSrc26, mbCtx26);
+        const board26 = mbCtx26.window.Board;
+        assert(board26 && typeof board26.getStageMetrics === 'function', '[情境 26] 應導出 window.Board.getStageMetrics');
+
+        // 桌機 1280×600 畫布區（約 1280×390）與手機 375×667 畫布區（約 375×410）
+        board26.app = { screen: { width: 1280, height: 390 } };
+        board26.pan.zoom = 1.0;
+        board26.pan.targetZoom = 1.0;
+        const mDesk26 = board26.getStageMetrics();
+        const outerRomanDiamDesk26 = (222 + 56) * 2 * mDesk26.scale;
+        assert(outerRomanDiamDesk26 <= 390, `[情境 26] 桌機初始鐘面外圈直徑 (${outerRomanDiamDesk26.toFixed(1)}) 不應超出畫布高度 390`);
+
+        board26.app = { screen: { width: 375, height: 410 } };
+        const mMob26 = board26.getStageMetrics();
+        const outerRomanDiamMob26 = (222 + 56) * 2 * mMob26.scale;
+        assert(outerRomanDiamMob26 <= 375, `[情境 26] 手機初始鐘面外圈直徑 (${outerRomanDiamMob26.toFixed(1)}) 不應超出畫布寬度 375`);
+
+        // 倍率同步與置中狀態
+        board26.zoomBy(1.22);
+        assert.equal(zoomLevelNode26.textContent, '1.2×', '[情境 26] 放大一次後 #clock-zoom-level 應同步為 1.2×');
+        assert.equal(recenterBtnNode26._classes.has('is-active'), true, '[情境 26] 縮放後置中鈕應標記 is-active');
+        board26.recenter();
+        assert.equal(zoomLevelNode26.textContent, '1.0×', '[情境 26] 置中後 #clock-zoom-level 應還原為 1.0×');
+        assert.equal(recenterBtnNode26._classes.has('is-active'), false, '[情境 26] 置中後置中鈕應移除 is-active');
+
+        // 2) 確認出牌按鈕禁用引導文案（一般 1 張、秒針 2 張、已選牌與中英切換）
+        assert.equal(typeof ctx.window.syncConfirmMoveButtonState, 'function', '[情境 26] 應導出 window.syncConfirmMoveButtonState');
+        const uiState26 = vm.runInContext('uiState', ctx);
+        const btn26 = { disabled: false, textContent: '', style: {} };
+        ctx.window.i18n.setLanguage('zh-TW');
+        uiState26.isSecondHandSelectingTwo = false;
+        uiState26.selectedCardValue = null;
+        ctx.window.syncConfirmMoveButtonState(btn26, true);
+        assert.equal(btn26.disabled, true, '[情境 26] 未選牌時確認鈕應禁用');
+        assert.equal(btn26.textContent, '先選一張牌', '[情境 26] 中文未選牌時按鈕應顯示「先選一張牌」');
+
+        uiState26.selectedCardValue = 35;
+        ctx.window.syncConfirmMoveButtonState(btn26, true);
+        assert.equal(btn26.disabled, false, '[情境 26] 選牌後確認鈕應啟用');
+        assert.equal(btn26.textContent, '確認出牌', '[情境 26] 中文選牌後按鈕應顯示「確認出牌」');
+
+        uiState26.isSecondHandSelectingTwo = true;
+        uiState26.selectedCardValues = [10];
+        ctx.window.syncConfirmMoveButtonState(btn26, true);
+        assert.equal(btn26.disabled, true, '[情境 26] 秒針雙牌只選 1 張時應禁用');
+        assert.equal(btn26.textContent, '請選 2 張牌', '[情境 26] 秒針雙牌不足 2 張應顯示「請選 2 張牌」');
+
+        ctx.window.i18n.setLanguage('en-US');
+        uiState26.isSecondHandSelectingTwo = false;
+        uiState26.selectedCardValue = null;
+        ctx.window.syncConfirmMoveButtonState(btn26, true);
+        assert.equal(btn26.textContent, 'Select a Card', '[情境 26] 英文未選牌時按鈕應顯示 Select a Card');
+        ctx.window.i18n.setLanguage('zh-TW');
+
+        // 3) 重要戰報閒置去重複提示、HTML/CSS 契約與分頁名稱對齊
+        ctx.window.MajorEventBanner.reset();
+        const idleEvt26 = ctx.window.MajorEventBanner.getLastEvent();
+        assert.equal(idleEvt26.level, 'idle', '[情境 26] MajorEventBanner 重置後應為 idle');
+        assert(!idleEvt26.text.includes('點擊查看詳細日誌'), '[情境 26] 重要戰報閒置文案不應重複「點擊查看詳細日誌」');
+        assert(indexHtml26.includes('id="clock-zoom-level"'), '[情境 26] index.html 應包含 #clock-zoom-level');
+        assert(indexHtml26.includes('data-i18n="ui.hud.round_label"'), '[情境 26] 頂欄局次標籤應掛載 data-i18n');
+        assert.equal(ctx.window.i18n.t('ui.intel_hub.progress'), '能力與進化', '[情境 26] 中文左側分頁名稱應為「能力與進化」');
+        assert(modernCss26.includes(':not(.start-game-btn):not(.intel-hub-tab)'), '[情境 26] modern.css 應排除開新遊戲與情報分頁於金色實心按鈕規則');
+        assert(extrasCss26.includes('@media (max-width: 1180px), (max-height: 520px)'), '[情境 26] style_extras.css 應僅於窄視窗隱藏頂欄資源標籤');
+        assert(handRespCss26.includes('#major-event-bar.major-event-bar[data-level="idle"]'), '[情境 26] modern_hand_responsive.css 應包含戰報閒置單行收合規則');
+    }
+
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;
 }
+
 

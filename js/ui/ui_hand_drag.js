@@ -1,5 +1,41 @@
 // ui_hand_drag.js - 人類手牌區、拖放 (Drag & Drop) 控制器與秒針雙牌控制
 
+function syncConfirmMoveButtonState(confirmBtn, isWaitingMinuteInput) {
+    if (!confirmBtn) return;
+    const t = (key, fallback) => (
+        typeof window !== 'undefined' && window.i18n && typeof window.i18n.t === 'function'
+            ? (window.i18n.t(key) || fallback)
+            : fallback
+    );
+    const applyLabel = (key, fallback) => {
+        confirmBtn.textContent = t(key, fallback);
+        if (typeof confirmBtn.setAttribute === 'function') {
+            confirmBtn.setAttribute('data-i18n', key);
+        }
+    };
+    const isTwoMode = Boolean(typeof uiState !== 'undefined' && uiState.isSecondHandSelectingTwo);
+    if (isWaitingMinuteInput) {
+        if (confirmBtn.style) confirmBtn.style.display = 'inline-block';
+        const isDisabled = isTwoMode
+            ? (!Array.isArray(uiState.selectedCardValues) || uiState.selectedCardValues.length !== 2)
+            : (typeof uiState === 'undefined' || uiState.selectedCardValue === null);
+        confirmBtn.disabled = isDisabled;
+        if (isDisabled) {
+            if (isTwoMode) applyLabel('ui.buttons.select_two_cards', '請選 2 張牌');
+            else applyLabel('ui.buttons.select_card_first', '先選一張牌');
+        } else {
+            applyLabel('ui.buttons.confirm_move', '確認出牌');
+        }
+    } else {
+        if (confirmBtn.style) confirmBtn.style.display = 'none';
+        confirmBtn.disabled = true;
+        applyLabel('ui.buttons.confirm_move', '確認出牌');
+    }
+}
+if (typeof window !== 'undefined') {
+    window.syncConfirmMoveButtonState = syncConfirmMoveButtonState;
+}
+
 function isModernFanHandEnabled() {
     if (typeof document === 'undefined') return false;
     const isModernEdition = Boolean(
@@ -317,14 +353,24 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
             const cardEl = document.createElement('div');
             const v = Number(card.value);
             let tierClass = 'card-tier-mid';
+            let tierKey = 'ui.hand_preview.tier_mid';
+            let tierFallback = '中段核心';
             if (v <= 20) {
                 tierClass = 'card-tier-low';
+                tierKey = 'ui.hand_preview.tier_low';
+                tierFallback = '低點避險';
             } else if (v >= 46) {
                 tierClass = 'card-tier-high';
+                tierKey = 'ui.hand_preview.tier_high';
+                tierFallback = '高點王牌';
             }
+            const tierLabel = (window.i18n && typeof window.i18n.t === 'function')
+                ? (window.i18n.t(tierKey) || tierFallback)
+                : tierFallback;
             cardEl.className = `minute-card ${tierClass}`;
             cardEl.setAttribute('data-value', card.value);
             cardEl.setAttribute('data-gear', card.gear);
+            cardEl.setAttribute('title', `${card.value} (${card.gear}G) · ${tierLabel}`);
             let swapBadgeHtml = '';
             if (flags.isWaitingMinuteInput && !uiState.isSecondHandSelectingTwo && typeof canUseSecondHandSwap === 'function') {
                 if (card.value === 60 && canUseSecondHandSwap(gameState, humanPlayer, 60, 1)) {
@@ -351,7 +397,7 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
                             this.classList.add('selected');
                         }
                         uiState.selectedCardValue = null;
-                        if (confirmBtn) confirmBtn.disabled = (uiState.selectedCardValues.length !== 2);
+                        syncConfirmMoveButtonState(confirmBtn, true);
                         if (window.TutorialModeManager && typeof window.TutorialModeManager.updateTutorialPointers === 'function') {
                             window.TutorialModeManager.updateTutorialPointers(gameState);
                         }
@@ -451,19 +497,7 @@ function renderHumanPlayerArea(gameState, humanPlayer, flags) {
         }
 
         // 確認出牌按鈕狀態：支援「選取手牌 + 點擊確認出牌」與「拖放至鐘面出牌」雙軌操作，手機操作更靈活
-        if (confirmBtn) {
-            if (flags.isWaitingMinuteInput) {
-                confirmBtn.style.display = 'inline-block';
-                if (uiState.isSecondHandSelectingTwo) {
-                    confirmBtn.disabled = (uiState.selectedCardValues.length !== 2);
-                } else {
-                    confirmBtn.disabled = (uiState.selectedCardValue === null);
-                }
-            } else {
-                confirmBtn.style.display = 'none';
-                confirmBtn.disabled = true;
-            }
-        }
+        syncConfirmMoveButtonState(confirmBtn, Boolean(flags.isWaitingMinuteInput));
         syncOneSixtyStatusAndSwapBtn(gameState, humanPlayer, flags);
 
         if (actionHint) {
@@ -807,7 +841,7 @@ function ensureTouchPreviewOutsideListener() {
                 });
             }
             const confirmBtn = document.getElementById('confirm-move-btn');
-            if (confirmBtn) confirmBtn.disabled = true;
+            if (confirmBtn) syncConfirmMoveButtonState(confirmBtn, true);
         }
     });
 }
@@ -1164,8 +1198,7 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
 
             const confirmBtn = document.getElementById('confirm-move-btn');
             if (confirmBtn && !uiState.isSecondHandSelectingTwo) {
-                confirmBtn.style.display = 'inline-block';
-                confirmBtn.disabled = (uiState.selectedCardValue === null);
+                syncConfirmMoveButtonState(confirmBtn, true);
             }
             const curHuman = gameState?.players?.find(p => p.id === (typeof getEffectiveHumanPlayerId === 'function' ? getEffectiveHumanPlayerId() : HUMAN_PLAYER_ID));
             syncOneSixtyStatusAndSwapBtn(gameState, curHuman, { isWaitingMinuteInput: gameState?.currentRoundAIChoices !== null });

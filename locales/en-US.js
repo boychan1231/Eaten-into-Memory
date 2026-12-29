@@ -54,6 +54,8 @@
             },
             buttons: {
                 confirm_move: 'Confirm Play',
+                select_card_first: 'Select a Card',
+                select_two_cards: 'Select 2 Cards',
                 next_round: 'Next Round',
                 next_round_countdown: 'Next Round ({sec}s)',
                 next_round_skip: 'Next Round (Skip Ability)',
@@ -298,9 +300,14 @@
             intel_hub: {
                 scores: 'Scores',
                 players: 'Roles',
-                progress: 'Progress',
+                progress: 'Abilities',
                 current_turn: 'Turn',
                 top_card_peek: 'Top {num} ({age})'
+            },
+            hud: {
+                round_label: ' Rnd',
+                turn_label: ' Turn',
+                deck_label: ' Deck'
             },
             prebid_strip: {
                 label: 'Pre-Bid Skills'

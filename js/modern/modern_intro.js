@@ -683,7 +683,7 @@
             if (this.state === 'ENTERING') {
                 const ep = easeInOutCubic(this.stateTime / 0.68);
                 if (this.clockStage && !this.clockStage.destroyed && this.clockStage.transform) {
-                    this.clockStage.scale.set(1.0 + ep * 0.12);
+                    this.clockStage.scale.set(1.0);
                     this.clockStage.alpha = Math.max(0, 1.0 - ep);
                 }
                 this.gears.forEach(gr => {

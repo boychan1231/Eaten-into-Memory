@@ -577,11 +577,15 @@
 }
 
 /* --- 主畫面精簡文字介面（圖示與數值優先） --- */
-/* 1. 頂部狀態列：隱藏 局次、回合、牌庫、聲音開/關、教學提示 文字，僅保留圖示 + 數字 */
-#deck-info .hud-label-text,
+/* 1. 頂部狀態列：聲音開/關、教學提示隱藏文字；局次／回合／牌庫標籤於寬桌機顯示、窄視窗與極矮橫屏收合為圖示＋數字 */
 #header-mute-btn .audio-state,
 #btn-replay-tutorial .replay-text {
     display: none !important;
+}
+@media (max-width: 1180px), (max-height: 520px) {
+    #deck-info .hud-label-text {
+        display: none !important;
+    }
 }
 
 #header-mute-btn,
@@ -2783,9 +2787,9 @@ body.reduced-motion *::after {
     padding: 9px 20px !important;
     font-weight: 800 !important;
     letter-spacing: 0.06em;
-    border: 1.5px dashed var(--color-disabled-border, rgba(148, 163, 184, 0.35)) !important;
+    border: 1.5px dashed rgba(148, 163, 184, 0.52) !important;
     background: var(--color-disabled-bg, linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95))) !important;
-    color: var(--color-disabled-text, #94a3b8) !important;
+    color: #cbd5e1 !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
     transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease !important;
 }
