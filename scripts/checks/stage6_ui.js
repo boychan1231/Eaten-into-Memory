@@ -1272,36 +1272,7 @@ export function stage6UiModulesSmokeTest() {
             assert(!angelCopy.includes('基礎骨架') && !angelCopy.includes('暫無專屬主動異能'), '[情境 15] 天使角色說明不得殘留過期佔位文案');
             assert(angelCopy.includes('1:1') && angelCopy.includes('守護'), '[情境 15] 天使角色說明應包含反轉計分與守護機制');
 
-            // 4) HumanTurnTimeoutGuard 支援 4P 時之惡開局棄牌逾時代打
-            let discardCalledWith = null;
-            const guardWin = {
-                UI_CONFIG: { AUTO_PLAY_TIMEOUT: true },
-                GAME_CONFIG: { tutorialMode: false },
-                getEffectiveHumanPlayerId: () => 'sin',
-                isPlayerAwayFromGame: () => false
-            };
-            guardWin.window = guardWin;
-            const guardCtx = {
-                window: guardWin,
-                document: { addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] },
-                setTimeout: (fn) => { fn(); return 1; },
-                clearTimeout() {},
-                appLogger: { log() {}, warn() {}, error() {} },
-                handleHumanSinPreRoundDiscard: (gs, choice) => { discardCalledWith = choice; }
-            };
-            vm.createContext(guardCtx);
-            vm.runInContext(readProjectFile('js/ui/ui_settlement.js'), guardCtx);
-            guardWin.HumanTurnTimeoutGuard.sync({
-                gameEnded: false,
-                gameRound: 1,
-                roundMarker: 1,
-                waitingSinPreRoundDiscard: true,
-                waitingSinPreRoundDiscardPlayerId: 'sin',
-                players: [{ id: 'sin', type: '時之惡', isEjected: false }]
-            });
-            assert.equal(discardCalledWith, 'max', '[情境 15] 逾時代打應自動執行 4P 時之惡開局棄牌');
-
-            // 5) renderEvolutionPanel 聚焦 #target-role-select 且狀態未變時不清空重建 DOM
+            // 4) renderEvolutionPanel 聚焦 #target-role-select 且狀態未變時不清空重建 DOM
             const selectListeners = {};
             const selectMock = { id: 'target-role-select', value: '時針', addEventListener(type, fn) { selectListeners[type] = fn; } };
             const descriptionMock = { innerHTML: '' };
@@ -2313,8 +2284,6 @@ export function stage6UiModulesSmokeTest() {
             };
 
             let clashPlayedCount = 0;
-            let scheduledTimeoutFn = null;
-            let scheduledTimeoutCount = 0;
             const aWin = {
                 document: aDoc,
                 innerWidth: 1280,
@@ -2322,7 +2291,7 @@ export function stage6UiModulesSmokeTest() {
                 localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
                 appLogger: { log: noop },
                 GAME_CONFIG: { gameMode: '5P_ANGEL', enableAbilities: true, tutorialMode: false, aiDifficulty: 'normal' },
-                UI_CONFIG: { FAN_HAND_LAYOUT: false, AUTO_PLAY_TIMEOUT: true, HAND_SORT_ORDER: 'asc' },
+                UI_CONFIG: { FAN_HAND_LAYOUT: false, HAND_SORT_ORDER: 'asc' },
                 getEffectiveHumanPlayerId: () => aWin.HUMAN_PLAYER_ID || 'ANGEL',
                 setHumanPlayerId: (id) => { aWin.HUMAN_PLAYER_ID = id; },
                 HUMAN_PLAYER_ID: 'ANGEL',
@@ -2342,8 +2311,8 @@ export function stage6UiModulesSmokeTest() {
                 localStorage: aWin.localStorage,
                 console: { log: noop, warn: noop, error: console.error },
                 appLogger: aWin.appLogger,
-                setTimeout: (fn) => { scheduledTimeoutFn = fn; scheduledTimeoutCount++; return 777; },
-                clearTimeout: () => { scheduledTimeoutFn = null; },
+                setTimeout: () => 777,
+                clearTimeout: () => {},
                 setInterval,
                 clearInterval,
                 WebSocket: { OPEN: 1 },
@@ -2375,7 +2344,6 @@ export function stage6UiModulesSmokeTest() {
             for (const f of angelLoadFiles) {
                 vm.runInContext(readProjectFile(f), aCtx);
             }
-            aWin.UI_CONFIG.AUTO_PLAY_TIMEOUT = true;
             aWin.GAME_CONFIG.tutorialMode = false;
             aWin.playMinuteClashAnimation = (gs, pre, sorted, done) => {
                 clashPlayedCount++;
@@ -2422,8 +2390,6 @@ export function stage6UiModulesSmokeTest() {
                 { number: 8, ageGroup: '少年', isPrecious: false }
             ];
             aWin.globalGameState = gsAiAngel;
-            scheduledTimeoutFn = null;
-            scheduledTimeoutCount = 0;
             aCtx.startRound(gsAiAngel);
             aCtx.updateUI(gsAiAngel);
             assert.equal(gsAiAngel.angelRevealedBid.value, 37, '[情境 19] AI 天使明牌應寫入 angelRevealedBid');
@@ -2435,7 +2401,6 @@ export function stage6UiModulesSmokeTest() {
             assert.equal(aNodes['angel-open-bid-toggle-btn'].textContent, '縮小', '[情境 19] 展開態按鈕應顯示「縮小」');
             assert.equal(aCtx.isMinuteCardPlayBlocked(gsAiAngel, 'SM_1'), false, '[情境 19] 視窗開啟期間手牌必須可正常出牌');
             assert.equal(aNodes['human-hand'].classList.contains('is-locked-by-angel-bid'), false, '[情境 19] 手牌區不得被鎖定');
-            assert(scheduledTimeoutCount > 0 && scheduledTimeoutFn !== null, '[情境 19] 1B 逾時防護應正常啟動');
             assert.equal(aNodes['angel-open-bid-badge'].classList.contains('hidden'), false, '[情境 19] 常駐鐘面旁標示應顯示');
             assert.equal(aNodes['angel-open-bid-badge'].textContent, '明牌 37', '[情境 19] 常駐標示應顯示「明牌 37」');
             assert.equal(aNodes['angel-open-bid-hand-badge'].textContent, '明牌 37', '[情境 19] 手牌區常駐標示應顯示「明牌 37」');
@@ -3941,57 +3906,6 @@ export function stage6UiModulesSmokeTest() {
         assert.equal(p2Starts, 1, '[情境 23c] 切換為 relaxed 後應於 3500ms 推進');
         p2Win.EffectQueue.whenIdle = origWhenIdle;
 
-        // Phase 2.5：HumanTurnTimeoutGuard 線上阻擋、他人 waitingHourChoice 隔離與天使階段 1A 單機支援
-        let timeoutPlayVal = null;
-        let timeoutPickIdx = null;
-        const htWin = {
-            UI_CONFIG: { AUTO_PLAY_TIMEOUT: true },
-            GAME_CONFIG: { tutorialMode: false },
-            getEffectiveHumanPlayerId: () => 'SM_1',
-            isPlayerAwayFromGame: () => false
-        };
-        htWin.window = htWin;
-        const htCtx = {
-            window: htWin,
-            document: { addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] },
-            setTimeout: (fn) => { fn(); return 1; },
-            clearTimeout() {},
-            appLogger: { log() {}, warn() {}, error() {} },
-            handleHumanChoice: (gs, val) => { timeoutPlayVal = val; },
-            handleHumanHourCardChoice: (gs, idx) => { timeoutPickIdx = idx; }
-        };
-        vm.createContext(htCtx);
-        vm.runInContext(readProjectFile('js/ui/ui_settlement.js'), htCtx);
-        htWin.HumanTurnTimeoutGuard.sync({
-            isOnlineMatch: true,
-            gameEnded: false,
-            gameRound: 1,
-            roundMarker: 1,
-            currentRoundAIChoices: [],
-            players: [{ id: 'SM_1', type: '時魔', isEjected: false, hand: [{ value: 18 }] }]
-        });
-        assert.equal(timeoutPlayVal, null, '[情境 23c] 線上模式絕不可觸發客戶端逾時代打');
-        htWin.HumanTurnTimeoutGuard.sync({
-            isOnlineMatch: false,
-            gameEnded: false,
-            gameRound: 1,
-            roundMarker: 1,
-            waitingHourChoice: true,
-            waitingHourChoicePlayerId: 'SM_2',
-            currentDrawnHourCards: [{ number: 3 }],
-            players: [{ id: 'SM_1', type: '時魔', isEjected: false, hand: [{ value: 18 }] }]
-        });
-        assert.equal(timeoutPickIdx, null, '[情境 23c] 非本人 waitingHourChoice 時不可代選小時卡');
-        htWin.HumanTurnTimeoutGuard.sync({
-            isOnlineMatch: false,
-            gameEnded: false,
-            gameRound: 1,
-            roundMarker: 1,
-            waitingAngelHumanBidFirst: true,
-            players: [{ id: 'SM_1', type: '天使', isEjected: false, hand: [{ value: 27 }] }]
-        });
-        assert.equal(timeoutPlayVal, 27, '[情境 23c] 單機天使階段 1A 逾時應能代出明牌');
-
         // 23e: 快進至局末 completed、使用者取消 cancelled、安全步數上限 blocked、終局 ended、閱讀暫停保留
         p2Starts = 0;
         const ffGs = mkGs({ gameRound: 1, roundMarker: 10, phase: 'idle' }, [{ id: 'SM_1', type: '時魔', roleCard: '時魔幼體 1', isEjected: true, hand: [] }]);
@@ -4694,6 +4608,46 @@ export function stage6UiModulesSmokeTest() {
         assert(modernCss26.includes(':not(.start-game-btn):not(.intel-hub-tab)'), '[情境 26] modern.css 應排除開新遊戲與情報分頁於金色實心按鈕規則');
         assert(extrasCss26.includes('@media (max-width: 1180px), (max-height: 520px)'), '[情境 26] style_extras.css 應僅於窄視窗隱藏頂欄資源標籤');
         assert(handRespCss26.includes('#major-event-bar.major-event-bar[data-level="idle"]'), '[情境 26] modern_hand_responsive.css 應包含戰報閒置單行收合規則');
+
+        // 4) 單機 45 秒逾時自動代打移除防回歸斷言與舊 localStorage 鍵例外安全清理
+        assert.equal(typeof ctx.window.HumanTurnTimeoutGuard, 'undefined', '[情境 26] 不應再導出 window.HumanTurnTimeoutGuard');
+        assert.equal(typeof ctx.window.UI_CONFIG.AUTO_PLAY_TIMEOUT, 'undefined', '[情境 26] UI_CONFIG 不應再包含 AUTO_PLAY_TIMEOUT');
+        assert(!indexHtml26.includes('auto-play-timeout-toggle'), '[情境 26] index.html 不應再包含 #auto-play-timeout-toggle');
+        {
+            const removedKeys26 = [];
+            let queriedFanHandAfterCleanup = false;
+            const setWin26 = { UI_CONFIG: {}, GAME_CONFIG: {} };
+            setWin26.window = setWin26;
+            const setCtx26 = {
+                window: setWin26,
+                document: {
+                    readyState: 'loading',
+                    addEventListener: () => {},
+                    querySelector: () => null,
+                    querySelectorAll: () => [],
+                    getElementById: (id) => {
+                        if (id === 'fan-hand-toggle') queriedFanHandAfterCleanup = true;
+                        return null;
+                    }
+                },
+                localStorage: {
+                    getItem: () => null,
+                    setItem: () => {},
+                    removeItem: (k) => {
+                        removedKeys26.push(k);
+                        throw new Error('localStorage blocked');
+                    }
+                },
+                appLogger: { log: () => {}, warn: () => {}, error: () => {} },
+                console: { log: () => {}, warn: () => {}, error: () => {} }
+            };
+            vm.createContext(setCtx26);
+            vm.runInContext(readProjectFile('js/ui/ui_settings.js'), setCtx26);
+            assert.doesNotThrow(() => setCtx26.initSettingsPanel(), '[情境 26] localStorage.removeItem 拋出例外時 initSettingsPanel 不應中斷');
+            assert(removedKeys26.includes('eaten_auto_play_timeout'), '[情境 26] initSettingsPanel 應嘗試清理舊鍵 eaten_auto_play_timeout');
+            assert.equal(queriedFanHandAfterCleanup, true, '[情境 26] removeItem 拋錯後仍須繼續完成後續設定初始化');
+            assert.equal(typeof setWin26.UI_CONFIG.AUTO_PLAY_TIMEOUT, 'undefined', '[情境 26] initSettingsPanel 不得重新寫入 AUTO_PLAY_TIMEOUT');
+        }
     }
 
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;

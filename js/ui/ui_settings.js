@@ -1,4 +1,4 @@
-// ui_settings.js - 設定面板開關（教學／特效／無障礙／色盲／逾時／手牌／動畫速度／音效）與自訂字型上傳模組
+// ui_settings.js - 設定面板開關（教學／特效／無障礙／色盲／手牌／動畫速度／音效）與自訂字型上傳模組
 
 function initSettingsPanel() {
     // 監聽設定頁中的「回合自動推進模式」三選一 Radio（smooth / relaxed / manual）
@@ -199,36 +199,12 @@ function initSettingsPanel() {
         }
     }
 
-    // 監聽設定頁中的「逾時自動代打（45 秒防卡關）」開關（預設關閉）
-    const autoPlayTimeoutEl = document.getElementById('auto-play-timeout-toggle');
-    {
-        let autoTimeoutEnabled = false;
-        try {
-            const savedAutoTimeout = localStorage.getItem('eaten_auto_play_timeout');
-            if (savedAutoTimeout !== null) {
-                autoTimeoutEnabled = (savedAutoTimeout === 'true');
-            }
-        } catch (_) {}
-        window.UI_CONFIG = window.UI_CONFIG || {};
-        window.UI_CONFIG.AUTO_PLAY_TIMEOUT = autoTimeoutEnabled;
-        if (autoPlayTimeoutEl) {
-            autoPlayTimeoutEl.checked = autoTimeoutEnabled;
-            autoPlayTimeoutEl.addEventListener('change', (e) => {
-                const isEnabled = e.target.checked;
-                window.UI_CONFIG = window.UI_CONFIG || {};
-                window.UI_CONFIG.AUTO_PLAY_TIMEOUT = isEnabled;
-                try {
-                    localStorage.setItem('eaten_auto_play_timeout', String(isEnabled));
-                } catch (_) {}
-                if (!isEnabled && window.HumanTurnTimeoutGuard) {
-                    window.HumanTurnTimeoutGuard.clear();
-                } else if (isEnabled && window.HumanTurnTimeoutGuard && window.globalGameState) {
-                    window.HumanTurnTimeoutGuard.sync(window.globalGameState);
-                }
-                appLogger.log(`[System] 逾時自動代打（45 秒防卡關）已${isEnabled ? '開啟' : '關閉'}`);
-            });
+    // 安全清理舊版已移除之單機逾時代打 localStorage 鍵（例外不得影響初始化）
+    try {
+        if (typeof localStorage !== 'undefined' && typeof localStorage.removeItem === 'function') {
+            localStorage.removeItem('eaten_auto_play_timeout');
         }
-    }
+    } catch (_) {}
 
     // 監聽設定頁中的扇形手牌列開關（僅現代 PixiJS 版桌機適用）
     const fanHandToggleEl = document.getElementById('fan-hand-toggle');

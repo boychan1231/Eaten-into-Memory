@@ -78,9 +78,6 @@ function acknowledgeAngelOpenBid(gameState) {
             window.OnlineLobbyClient.acknowledgeAngelOpenBid();
         }
         if (typeof updateUI === 'function') updateUI(gameState);
-        if (typeof window !== 'undefined' && window.HumanTurnTimeoutGuard && typeof window.HumanTurnTimeoutGuard.sync === 'function') {
-            window.HumanTurnTimeoutGuard.sync(gameState);
-        }
         return true;
     }
 
@@ -93,9 +90,6 @@ function acknowledgeAngelOpenBid(gameState) {
     }
 
     if (typeof updateUI === 'function') updateUI(gameState);
-    if (typeof window !== 'undefined' && window.HumanTurnTimeoutGuard && typeof window.HumanTurnTimeoutGuard.sync === 'function') {
-        window.HumanTurnTimeoutGuard.sync(gameState);
-    }
     return true;
 }
 

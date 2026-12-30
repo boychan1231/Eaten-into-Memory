@@ -42,10 +42,10 @@
 | 22 | [`js/ui/ui_panel_discard.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_panel_discard.js) | 棄牌堆頂牌、出牌時間線與 60 格矩陣彈窗（讀取 `uiMinuteHistory` 渲染 `#discard-player-history-list`）。 |
 | 23 | [`js/ui/ui_panel_abilities.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_panel_abilities.js) | 幼體時魔進化進度、三針異能操作面板（含時針頂牌置換）、時之惡／受詛者／天使專屬資訊與技能面板。 |
 | 24 | [`js/ui/ui_hand_drag.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_hand_drag.js) | 人類手牌區、扇形排版與拖放（Drag & Drop）出牌控制器、觸控預覽氣泡、秒針雙牌／1-60 互換與分針浮動操作條。 |
-| 25 | [`js/ui/ui_settlement.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_settlement.js) | 局末準備／三焦點總覽與積分快照彈窗（`showRoundReadyModal`）、終局排行榜（`renderGameOverPanel`）、特殊勝利進度、每局／終局回顧、回憶故事彈窗、三排程域＋8 態快進狀態機 `AutoNextRoundTimer`、單一開局協調器 `GameOpeningCoordinator` 與單機專用逾時代打 `HumanTurnTimeoutGuard`。 |
+| 25 | [`js/ui/ui_settlement.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_settlement.js) | 局末準備／三焦點總覽與積分快照彈窗（`showRoundReadyModal`）、終局排行榜（`renderGameOverPanel`）、特殊勝利進度、每局／終局回顧、回憶故事彈窗、三排程域＋8 態快進狀態機 `AutoNextRoundTimer` 與單一開局協調器 `GameOpeningCoordinator`。 |
 | 26 | [`js/ui/ui_hud_fx.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_hud_fx.js) | HUD 浮動受擊跳字（含防重疊 `lastSpawnOffsets`）、畫面震動與重要戰報欄控制器 `MajorEventBanner`（3.5 秒歸靜與閱讀暫停通知）。 |
 | 27 | [`js/ui/tutorial_mode.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/tutorial_mode.js) | 動作導向新手教學系統（聚光燈高亮、雙篇幼體指南、`activeTutorialContext` 防秒殺保護、跳動箭頭 `#tutorial-bounce-arrow`）。 |
-| 28 | [`js/ui/ui_settings.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_settings.js) | 設定面板全部開關（自動推進三模式 `smooth`/`relaxed`/`manual`、教學／特效／無障礙 Reduced Motion／色盲／逾時代打／扇形手牌／左側欄 4 顯示開關 `syncLeftSidebarVisibility`／音量與靜音同步）、存檔碼匯出匯入與自訂字型上傳。 |
+| 28 | [`js/ui/ui_settings.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_settings.js) | 設定面板全部開關（自動推進三模式 `smooth`/`relaxed`/`manual`、教學／特效／無障礙 Reduced Motion／色盲／扇形手牌／左側欄 4 顯示開關 `syncLeftSidebarVisibility`／音量與靜音同步）、舊鍵安全清理、存檔碼匯出匯入與自訂字型上傳。 |
 | 29 | [`js/ui/ui.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui.js) | 主畫面生命週期入口、日誌佇列與核心遊戲事件綁定（開局模式與 5P 陣容分支、選角、確認出牌、下一回合、快進按鈕、日誌彈窗事件委派、手牌排序與語系切換）。 |
 | 30 | [`js/ui/ui_online_lobby.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/ui/ui_online_lobby.js) | 線上多人對戰大廳前端客戶端（WebSocket 連線、雙版本水位閘門 `highestReceivedStateVersion`/`lastAppliedStateVersion`、比牌前／終態分離、`eventThroughId` 缺口分級補救、`RESUMED` 水位保留、凍結 `lastRoundSummary` 結算彈窗連動、席位覆寫 `__HUMAN_PLAYER_ID_OVERRIDE` 與離線清除）。 |
 | 31 | [`js/modern/modern_board.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/modern/modern_board.js), [`js/modern/modern_intro.js`](file:///home/antigravity/boychan1231/Eaten-into-Memory/js/modern/modern_intro.js)（`defer`） | PixiJS 鐘面、高危光圈、棋子 Token（含天使幾何圖示與色盲剪影）、單側抽屜高度同步 `syncDesktopDrawerMaxHeights()`、平移縮放、`safeDestroyNode()` 安全銷毀與動態開場。 |
@@ -257,7 +257,7 @@ stateDiagram-v2
 - **常用 `localStorage` 持久化鍵值**：
   - 語系偏好（`zh-TW` / `en-US`）與回合自動推進模式（`eaten_auto_next_round_mode`: `'smooth'` / `'relaxed'` / `'manual'`）
   - 左側欄 4 項顯示開關（`eaten_sidebar_show_phase_tracker`、`eaten_sidebar_show_scores`、`eaten_sidebar_show_players`、`eaten_sidebar_show_played`）與流程條收合狀態（`phase_tracker_collapsed`）
-  - 體驗與輔助開關：`eaten_sequential_effects`、`eaten_screen_shake`、`eaten_reduced_motion`、`eaten_colorblind_mode`、`eaten_auto_play_timeout`、`eaten_fan_hand_layout`、`eaten_ai_difficulty`
+  - 體驗與輔助開關：`eaten_sequential_effects`、`eaten_screen_shake`、`eaten_reduced_motion`、`eaten_colorblind_mode`、`eaten_fan_hand_layout`、`eaten_ai_difficulty`
   - 手牌排序偏好（`eaten_hand_sort_order`: `'asc'` / `'desc'`）、音效 / BGM 音量與靜音狀態
   - 線上連線偏好與憑證：`eaten_online_server_url`、`eaten_online_player_name`、`eaten_online_room_id`、`eaten_online_resume_token`
   - 桌機彈窗／抽屜縮放尺寸記憶（`eaten_modal_size_*`、`eaten_hud_drawer_size_*`，於 `resize` 或進入行動端時自動夾限／重置）

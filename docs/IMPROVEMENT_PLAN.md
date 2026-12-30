@@ -26,7 +26,7 @@
 | | 逐步改為 ES Module | **已定案採方案 A** | 依 `AGENTS.md` 第 8 條（`e5f0e6f`）確立「零建置、雙擊即玩（`file://`）」底線，維持傳統 `<script>` 載入並由 Stage 5／6 自動化把關，凍結 ESM 轉換。 |
 | **2. 穩定性** | 集中管理 `setTimeout` 排程器 | 已完成 | 已實作 `GameScheduler`。 |
 | | 全專案 `innerHTML` 轉義審查 | **已完成** | `5ac15b4` 已完成 8 支 UI／鐘面檔案動態 HTML 插入點審查、補齊 `textContent`／`window.escapeHtml()`，並於 Stage 6 情境 12 新增 6 個渲染函式 XSS 回歸測試通過。 |
-| | 人類玩家逾時自動出牌防卡關保險 | **部分完成** | 單機版已實裝 `HumanTurnTimeoutGuard`（45 秒、設定頁開關預設關閉），並於 Phase 2.5 補齊 `isOnlineMatch` 阻擋、本人歸屬 ID 核對、`waitingAngelHumanBidFirst` 覆蓋與基礎回歸測試；多人伺服器權威逾時裁決與可選秒數留待 Phase 3。 |
+| | 人類玩家逾時自動出牌防卡關保險 | **部分完成（單機已移除）** | 單機版 45 秒客戶端逾時代打（`HumanTurnTimeoutGuard`）已依設計決策完整移除（單機對陣 AI 無須限時且無可見倒數反易干擾長考）；多人連線伺服器權威逾時裁決留待 Phase 3B 專責處理。 |
 | **3. 規則與平衡** | 壓測角色勝率與平均被吞噬次數統計 | 已完成 | 已有 `scripts/balance_report.js` 及 `npm run balance`。 |
 | | 依勝率數據檢視 3P 模式平衡 | **待分析** | 舊文件中的分針 60%／時針 34%／秒針 22% 僅作歷史數據；依 `AGENTS.md` 第 7 條，勝率僅作診斷工具，不以勝率綁架設計。 |
 | | 整理規則變更紀錄並同步 `docs/GAMEPLAY.md` | 已完成 | 近期已同步角色說明、5P 天使陣容及多項能力規則；後續規則變更仍須同步文件。 |
@@ -94,10 +94,10 @@
 
 > **目標**：處理仍未完成的玩家逾時流程及開場載入工作。
 
-9. **人類玩家逾時自動出牌保險（選用設定｜單機已實裝，多人待補）**
-   - 已完成（單機）：`js/ui/ui_settlement.js` 的 `HumanTurnTimeoutGuard`（固定 45 秒）與 `js/ui/ui_settings.js` 設定面板開關（預設關閉），涵蓋 4P 時之惡開局棄牌、天使階段 1A 明牌、秒針二選一、分鐘卡出牌、小時卡挑選、分針／天使／受詛者待決能力，以及單機離頁暫停與教學模式避讓；Phase 2.5 已顯式阻擋 `isOnlineMatch === true` 並補齊各待決項本人歸屬 ID 核對。
-   - 待辦：評估是否補齊 30／60 秒可選秒數；多人連線模式的逾時裁決須由伺服器權威處理（Phase 3），不可只依賴客戶端計時器。
-   - 驗收：單機基礎回歸測試已納入 Stage 6 情境 23；後續於 Phase 3 補齊多人斷線恢復與權威逾時專項回歸測試。
+9. **人類玩家逾時自動出牌保險（單機已移除，多人留待 Phase 3B）**
+   - 單機決策：原單機版 `HumanTurnTimeoutGuard`（固定 45 秒、設定頁開關預設關閉）因對陣 AI 無須限時且無可見倒數反易干擾長考，已依設計決策完整移除（含所有掛鉤、開關、語系鍵與舊鍵安全清理）。
+   - 多人待辦：多人連線模式的逾時裁決須由伺服器權威處理（Phase 3B，含 `turnDeadlineAt` 下行與 AI 代決），不可依賴客戶端計時器。
+   - 驗收：單機移除防回歸斷言已納入 Stage 6 情境 26（確認無 `HumanTurnTimeoutGuard`／`#auto-play-timeout-toggle` 且 `localStorage.removeItem` 例外不影響初始化）；後續於 Phase 3B 補齊多人權威逾時專項回歸測試。
 
 10. **開場動畫與非首屏資源延遲初始化**
     - 現況：`modern_intro.js` 已掛載 `defer`，但 PixiJS／GSAP 仍同步載入且尚未量化首屏可互動時間。

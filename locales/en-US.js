@@ -192,8 +192,6 @@
                 reduced_motion_desc: 'Disable screen shake and minimize non-essential transitions and bouncing animations for visual comfort.',
                 colorblind_mode: 'Colorblind Friendly Mode (Geometric Silhouettes & Badges)',
                 colorblind_mode_desc: 'Adds geometric shield, triangle, and diamond baseplates with role badges to tokens for high-contrast accessibility.',
-                auto_play_timeout: 'Auto-Play on Inactivity (45s Failsafe)',
-                auto_play_timeout_desc: 'When enabled, if no action is taken for 45 seconds during your turn, AI automatically plays or picks a card to prevent stalls.',
                 fan_hand_layout: 'Fan-Shaped Hand Layout',
                 fan_hand_layout_desc: 'Spread Minute Cards in a right-overlapping fan on Modern desktop view, lifting upright on hover (mobile stays flat horizontal scroll).',
                 left_sidebar_title: 'Left Sidebar Panels (Modern)',

@@ -71,9 +71,6 @@ function checkGameCountdownState() {
         if (typeof window !== 'undefined' && window.AnimationController && typeof window.AnimationController.pauseAll === 'function') {
             window.AnimationController.pauseAll();
         }
-        if (typeof window !== 'undefined' && window.HumanTurnTimeoutGuard && typeof window.HumanTurnTimeoutGuard.clear === 'function') {
-            window.HumanTurnTimeoutGuard.clear();
-        }
     } else if (!shouldPause && _wasPlayerAway) {
         _wasPlayerAway = false;
         if (typeof appLogger !== 'undefined') {
@@ -84,9 +81,6 @@ function checkGameCountdownState() {
         }
         if (typeof window !== 'undefined' && window.AnimationController && typeof window.AnimationController.resumeAll === 'function') {
             window.AnimationController.resumeAll();
-        }
-        if (typeof window !== 'undefined' && window.HumanTurnTimeoutGuard && typeof window.HumanTurnTimeoutGuard.sync === 'function' && window.globalGameState) {
-            window.HumanTurnTimeoutGuard.sync(window.globalGameState);
         }
     }
 }

@@ -192,8 +192,6 @@
                 reduced_motion_desc: '停用畫面震動並縮短非必要轉場與跳動動畫，提昇視覺舒適度。',
                 colorblind_mode: '色盲友善模式（幾何剪影與高對比角標）',
                 colorblind_mode_desc: '為棋子加上六角盾、尖三角、菱形等幾何底盤與角色漢字角標，強化色相辨識度。',
-                auto_play_timeout: '逾時自動代打（45 秒防卡關）',
-                auto_play_timeout_desc: '開啟後，若輪到你操作且連續 45 秒未行動，系統將自動依 AI 策略代出牌或選卡。',
                 fan_hand_layout: '扇形手牌列',
                 fan_hand_layout_desc: '桌機現代版以右側交疊扇形展開分鐘手牌，懸停可直立抽出檢視（手機端維持橫向滑動平列）。',
                 left_sidebar_title: '左側欄顯示項目（現代版）',
