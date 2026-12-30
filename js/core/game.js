@@ -109,27 +109,15 @@ function startRound(gameState) {
 		return;
 	}
 	const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : HUMAN_PLAYER_ID;
-	// 當仍在等待人類輸入或小時卡挑選尚未結束時，不允許進入下一回合（避免「未選牌也能按下一回合」）
-    const hasPending = (typeof hasActivePendingPrompt === 'function')
-        ? hasActivePendingPrompt(gameState, humanId)
-        : Boolean(
-            gameState && (
-                gameState.currentRoundAIChoices !== null ||
-                gameState.waitingHourChoice ||
-                (gameState.currentDrawnHourCards && gameState.currentDrawnHourCards.length > 0) ||
-                (Array.isArray(gameState.hourPickOrder) && gameState.hourPickOrder.length > 0) ||
-                (gameState.waitingAbilityChoice && gameState.waitingAbilityChoicePlayerId === humanId) ||
-                gameState.waitingMinuteHandChoice ||
-                gameState.waitingCursedProtectChoice ||
-                gameState.waitingAngelProtectChoice ||
-                gameState.waitingAngelFlightChoice ||
-                (gameState.waitingSecondHandFinalChoice && gameState.waitingSecondHandFinalChoicePlayerId === humanId) ||
-                gameState.waitingSinPreRoundDiscard ||
-                gameState.waitingAngelHumanBidFirst ||
-                gameState.waitingAngelOpenBidAck ||
-                gameState.isPlayingMinuteClash
-            )
-        );
+	// 統一透過單一真相來源判定是否仍在等待操作（含 AI／人類／全域待決），禁止直接進入下一回合
+    const turnCtrl = (typeof evaluateTurnControlState === 'function')
+        ? evaluateTurnControlState(gameState, humanId)
+        : ((typeof window !== 'undefined' && typeof window.evaluateTurnControlState === 'function')
+            ? window.evaluateTurnControlState(gameState, humanId)
+            : null);
+    const hasPending = turnCtrl
+        ? Boolean(turnCtrl.activePrompt)
+        : ((typeof hasActivePendingPrompt === 'function') ? hasActivePendingPrompt(gameState, humanId) : false);
 
     //防呆：若仍在等待操作（出牌/比牌動畫/小時卡挑選/能力/秒針最終選擇），禁止直接進入下一回合
     if (hasPending) {
@@ -1036,9 +1024,13 @@ function resolveMinuteCardSelection(gameState, choices, options = {}) {
                 spectator: { tailSec: 0.8, totalSec: 5.05, watchdogMs: 7500 }
             };
             const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : HUMAN_PLAYER_ID;
-            const spec = (typeof window.getHumanSpectatorStatus === 'function')
-                ? window.getHumanSpectatorStatus(gameState, humanId)
-                : null;
+            const spec = (typeof evaluateTurnControlState === 'function')
+                ? evaluateTurnControlState(gameState, humanId).spectator
+                : ((typeof window !== 'undefined' && typeof window.evaluateTurnControlState === 'function')
+                    ? window.evaluateTurnControlState(gameState, humanId).spectator
+                    : ((typeof window !== 'undefined' && typeof window.getHumanSpectatorStatus === 'function')
+                        ? window.getHumanSpectatorStatus(gameState, humanId)
+                        : null));
             const profile = (spec && spec.canAccelerate) ? clashCfg.spectator : clashCfg.normal;
             const timingOpts = {
                 stageEndSec: clashCfg.stageEndSec,
@@ -1485,6 +1477,11 @@ function endGameRound(gameState) {
             sinPlayer.mana = 0;
             sinPlayer.currentClockPosition = null;
             if (typeof sinPlayer.d6Die === 'number') sinPlayer.d6Die = 0;
+            if (typeof clearPendingPromptsForPlayer === 'function') {
+                clearPendingPromptsForPlayer(gameState, sinPlayer.id);
+            } else if (typeof window !== 'undefined' && typeof window.clearPendingPromptsForPlayer === 'function') {
+                window.clearPendingPromptsForPlayer(gameState, sinPlayer.id);
+            }
             appLogger.log(`☠【吞噬】${sinPlayer.name} 因飢餓扣至負數，被吞噬出局！`);
             appLogger.log('✦ 遊戲結束：時之惡因飢餓被吞噬，時魔陣營勝利！');
             recordGameVictory(gameState, {

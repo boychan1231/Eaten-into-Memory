@@ -416,13 +416,24 @@ function updateNextStepButton(gameState, flags) {
         typeof window.AutoNextRoundTimer.isFastForwardActive === 'function' &&
         window.AutoNextRoundTimer.isFastForwardActive()
     );
-    const specStatus = (typeof window !== 'undefined' && typeof window.getHumanSpectatorStatus === 'function')
-        ? window.getHumanSpectatorStatus(gameState)
+    const ctrl = (typeof window !== 'undefined' && typeof window.evaluateTurnControlState === 'function')
+        ? window.evaluateTurnControlState(gameState)
         : null;
+    const specStatus = ctrl
+        ? ctrl.spectator
+        : ((typeof window !== 'undefined' && typeof window.getHumanSpectatorStatus === 'function')
+            ? window.getHumanSpectatorStatus(gameState)
+            : null);
+    const ffBlock = ctrl
+        ? ctrl.fastForwardBlock
+        : ((typeof window !== 'undefined' && typeof window.getFastForwardBlockReason === 'function')
+            ? window.getFastForwardBlockReason(gameState)
+            : null);
+    const canStartNewFf = Boolean(specStatus && specStatus.canFastForward === true && ffBlock === null);
     const canShowFf = Boolean(
         !gameState.isOnlineMatch &&
         !flags.gameEnded &&
-        (isFfActive || (specStatus && specStatus.canFastForward))
+        (isFfActive || canStartNewFf)
     );
     if (fastForwardBtn) {
         if (canShowFf) {

@@ -552,24 +552,13 @@ window.AutoNextRoundTimer = {
         const humanId = (typeof window !== 'undefined' && typeof window.getEffectiveHumanPlayerId === 'function')
             ? window.getEffectiveHumanPlayerId()
             : 'SM_1';
+        if (typeof window !== 'undefined' && typeof window.evaluateTurnControlState === 'function') {
+            return Boolean(window.evaluateTurnControlState(gameState, humanId).activePrompt);
+        }
         if (typeof window !== 'undefined' && typeof window.hasActivePendingPrompt === 'function') {
             return window.hasActivePendingPrompt(gameState, humanId);
         }
-        return Boolean(
-            gameState.waitingMinuteHandChoice ||
-            gameState.waitingCursedProtectChoice ||
-            gameState.waitingAngelProtectChoice ||
-            gameState.waitingAngelFlightChoice ||
-            gameState.waitingSinPreRoundDiscard ||
-            gameState.waitingAngelHumanBidFirst ||
-            gameState.waitingAngelOpenBidAck ||
-            gameState.waitingSecondHandFinalChoice ||
-            gameState.currentRoundAIChoices !== null ||
-            gameState.waitingHourChoice ||
-            gameState.isPlayingMinuteClash ||
-            (Array.isArray(gameState.hourPickOrder) && gameState.hourPickOrder.length > 0) ||
-            (Array.isArray(gameState.currentDrawnHourCards) && gameState.currentDrawnHourCards.length > 0)
-        );
+        return false;
     },
 
     shouldPauseForContext(gameState) {
@@ -644,10 +633,14 @@ window.AutoNextRoundTimer = {
             return { allow: false, waitMs: null, reason: 'manual' };
         }
 
-        const specFn = (typeof window !== 'undefined' && typeof window.getHumanSpectatorStatus === 'function')
-            ? window.getHumanSpectatorStatus
+        const ctrl = (typeof window !== 'undefined' && typeof window.evaluateTurnControlState === 'function')
+            ? window.evaluateTurnControlState(gameState)
             : null;
-        const spec = specFn ? specFn(gameState) : null;
+        const spec = ctrl
+            ? ctrl.spectator
+            : ((typeof window !== 'undefined' && typeof window.getHumanSpectatorStatus === 'function')
+                ? window.getHumanSpectatorStatus(gameState)
+                : null);
         if (spec && spec.canAccelerate) {
             const specMs = (uiCfg && typeof uiCfg.SPECTATOR_AUTO_NEXT_MS === 'number' && uiCfg.SPECTATOR_AUTO_NEXT_MS > 0)
                 ? Math.round(uiCfg.SPECTATOR_AUTO_NEXT_MS)
@@ -993,14 +986,26 @@ window.AutoNextRoundTimer = {
         const gs = gameState || (typeof window !== 'undefined' ? window.globalGameState : null);
         if (this.fastForward.active) return true;
 
-        const blockFn = (typeof window !== 'undefined' && typeof window.getFastForwardBlockReason === 'function')
-            ? window.getFastForwardBlockReason
+        const ctrl = (typeof window !== 'undefined' && typeof window.evaluateTurnControlState === 'function')
+            ? window.evaluateTurnControlState(gs)
             : null;
-        const block = blockFn ? blockFn(gs) : null;
-        if (block && (block.category === 'terminal' || block.category === 'invalid_state' || block.category === 'human_input')) {
+        const canFfPerm = ctrl
+            ? Boolean(ctrl.spectator && ctrl.spectator.canFastForward === true)
+            : Boolean(
+                typeof window !== 'undefined' &&
+                typeof window.getHumanSpectatorStatus === 'function' &&
+                window.getHumanSpectatorStatus(gs)?.canFastForward === true
+            );
+        const block = ctrl
+            ? ctrl.fastForwardBlock
+            : ((typeof window !== 'undefined' && typeof window.getFastForwardBlockReason === 'function')
+                ? window.getFastForwardBlockReason(gs)
+                : null);
+        if (!canFfPerm || block !== null) {
+            const code = (block && block.code) ? block.code : 'human_still_eligible';
             this.fastForward.status = 'blocked';
-            this.fastForward.blockReason = block.code;
-            this.fastForward.lastReason = block.code;
+            this.fastForward.blockReason = code;
+            this.fastForward.lastReason = code;
             return false;
         }
 
@@ -1023,12 +1028,6 @@ window.AutoNextRoundTimer = {
         // 僅取消視覺效果，絕不呼叫全域 EffectQueue.clear() 以免遺失流程回呼或懸空等待者
         if (typeof window !== 'undefined' && window.EffectQueue && typeof window.EffectQueue.cancelVisualEffects === 'function') {
             window.EffectQueue.cancelVisualEffects('fast_forward_start');
-        }
-
-        if (block && block.category === 'core_busy') {
-            this.fastForward.status = 'waiting_core';
-            if (typeof updateUI === 'function' && gs) updateUI(gs);
-            return true;
         }
 
         this.fastForward.status = 'running';
@@ -1061,10 +1060,14 @@ window.AutoNextRoundTimer = {
             return;
         }
 
-        const blockFn = (typeof window !== 'undefined' && typeof window.getFastForwardBlockReason === 'function')
-            ? window.getFastForwardBlockReason
+        const ctrl = (typeof window !== 'undefined' && typeof window.evaluateTurnControlState === 'function')
+            ? window.evaluateTurnControlState(currentGs)
             : null;
-        const block = blockFn ? blockFn(currentGs) : null;
+        const block = ctrl
+            ? ctrl.fastForwardBlock
+            : ((typeof window !== 'undefined' && typeof window.getFastForwardBlockReason === 'function')
+                ? window.getFastForwardBlockReason(currentGs)
+                : null);
         if (block) {
             if (block.category === 'terminal') {
                 this.cancelFastForward(currentGs, {
@@ -1126,7 +1129,14 @@ window.AutoNextRoundTimer = {
 
         // startRound() 同步返回後立即再檢查一次阻擋狀態，補齊 penalty.js 等同步退出路徑
         if (gen !== this.fastForward.gen || !this.fastForward.active) return;
-        const postBlock = blockFn ? blockFn(currentGs) : null;
+        const postCtrl = (typeof window !== 'undefined' && typeof window.evaluateTurnControlState === 'function')
+            ? window.evaluateTurnControlState(currentGs)
+            : null;
+        const postBlock = postCtrl
+            ? postCtrl.fastForwardBlock
+            : ((typeof window !== 'undefined' && typeof window.getFastForwardBlockReason === 'function')
+                ? window.getFastForwardBlockReason(currentGs)
+                : null);
         if (postBlock) {
             if (postBlock.category === 'terminal') {
                 this.cancelFastForward(currentGs, {
@@ -1225,11 +1235,14 @@ window.AutoNextRoundTimer = {
 
     syncFastForwardBlockState(gameState) {
         if (!this.fastForward.active) return;
-        const blockFn = (typeof window !== 'undefined' && typeof window.getFastForwardBlockReason === 'function')
-            ? window.getFastForwardBlockReason
+        const ctrl = (typeof window !== 'undefined' && typeof window.evaluateTurnControlState === 'function')
+            ? window.evaluateTurnControlState(gameState)
             : null;
-        if (!blockFn) return;
-        const block = blockFn(gameState);
+        const block = ctrl
+            ? ctrl.fastForwardBlock
+            : ((typeof window !== 'undefined' && typeof window.getFastForwardBlockReason === 'function')
+                ? window.getFastForwardBlockReason(gameState)
+                : null);
         if (!block) return;
         if (block.category === 'terminal') {
             this.cancelFastForward(gameState, {

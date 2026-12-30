@@ -4650,6 +4650,347 @@ export function stage6UiModulesSmokeTest() {
         }
     }
 
+    // 情境 27：統一待決狀態判定（evaluateTurnControlState）、12 種待決狀態轉移、雙吞噬清理、0 手牌邊界、快進門檻與線上觀戰加速一致性
+    {
+        const evalFn = ctx.window.evaluateTurnControlState;
+        const clearFn = ctx.window.clearPendingPromptsForPlayer;
+        const specs = ctx.window.PENDING_PROMPT_SPECS;
+        assert.equal(typeof evalFn, 'function', '[情境 27] 應導出 window.evaluateTurnControlState');
+        assert.equal(typeof clearFn, 'function', '[情境 27] 應導出 window.clearPendingPromptsForPlayer');
+        assert(Array.isArray(specs) && specs.length === 12, '[情境 27] PENDING_PROMPT_SPECS 應定義全部 12 種待決操作');
+        for (const s of specs) {
+            assert(typeof s.type === 'string' && typeof s.flagField === 'string', '[情境 27] 規格條目應具 type 與 flagField');
+            assert('ownerField' in s && typeof s.humanBound === 'boolean', '[情境 27] 規格條目應具 ownerField 與 humanBound');
+            assert(['player', 'shared', 'global'].includes(s.scope), '[情境 27] 規格條目 scope 應為 player/shared/global');
+            assert(Array.isArray(s.cleanupFields), '[情境 27] 規格條目應具 cleanupFields 陣列');
+        }
+
+        const makeGs27 = (overrides = {}, playersOverride = null) => Object.assign(
+            ctx.window.createIdleTransientFlags(),
+            {
+                gameMode: '5P',
+                gameRound: 1,
+                roundMarker: 2,
+                phase: 'idle',
+                gameEnded: false,
+                endGameFinalized: false,
+                isOnlineMatch: false,
+                hourDeck: [{ number: 1 }, { number: 2 }],
+                clockSpots: Array.from({ length: 12 }, (_, idx) => ({ position: idx + 1, cards: [] })),
+                minuteDiscardPile: [],
+                players: playersOverride || [
+                    { id: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '時針', isEjected: false, hand: [{ value: 15 }], mana: 3, gearCards: 3, d6Die: 0, currentClockPosition: 3 },
+                    { id: 'SM_2', name: '時魔 2', type: '時魔', roleCard: '分針', isEjected: false, hand: [{ value: 25 }], mana: 2, gearCards: 3, d6Die: 0, currentClockPosition: 5 }
+                ]
+            },
+            overrides
+        );
+
+        // 1) 12 種待決狀態逐一驗證「建立 -> 三方判定一致 -> 清除回 idle」
+        const promptCases27 = [
+            { type: 'sin_pre_round_discard', setup: { waitingSinPreRoundDiscard: true, waitingSinPreRoundDiscardPlayerId: 'SM_1', sinPreRoundDiscardOptions: [1, 2] }, humanBound: true },
+            { type: 'second_hand_final', setup: { waitingSecondHandFinalChoice: true, waitingSecondHandFinalChoicePlayerId: 'SM_1', secondHandPendingCards: [10, 20] }, humanBound: true },
+            { type: 'angel_bid_first', setup: { waitingAngelHumanBidFirst: true }, humanBound: true },
+            { type: 'angel_open_bid_ack', setup: { waitingAngelOpenBidAck: true }, humanBound: true },
+            { type: 'minute_bid', setup: { currentRoundAIChoices: [{ playerId: 'SM_2', card: { value: 25 } }] }, humanBound: true },
+            { type: 'minute_clash', setup: { isPlayingMinuteClash: true }, humanBound: false },
+            { type: 'hour_selection', setup: { waitingHourChoice: true, waitingHourChoicePlayerId: 'SM_1', currentDrawnHourCards: [{ number: 4 }] }, humanBound: true },
+            { type: 'minute_hand_move', setup: { waitingMinuteHandChoice: true, waitingMinuteHandChoicePlayerId: 'SM_1' }, humanBound: true },
+            { type: 'ability_choice', setup: { waitingAbilityChoice: true, waitingAbilityChoicePlayerId: 'SM_1' }, humanBound: true },
+            { type: 'angel_protect', setup: { waitingAngelProtectChoice: true, waitingAngelProtectPlayerId: 'SM_1', angelProtectTargets: ['SM_2'] }, humanBound: true },
+            { type: 'cursed_protect', setup: { waitingCursedProtectChoice: true, waitingCursedProtectPlayerId: 'SM_1', cursedProtectTargets: ['SM_2'] }, humanBound: true },
+            { type: 'angel_flight', setup: { waitingAngelFlightChoice: true, waitingAngelFlightPlayerId: 'SM_1', angelFlightTargets: [{ position: 4, cost: 1 }] }, humanBound: true }
+        ];
+        for (const tc of promptCases27) {
+            const gs = makeGs27(tc.setup);
+            const ctrl = evalFn(gs, 'SM_1');
+            assert.equal(ctrl.activePrompt && ctrl.activePrompt.type, tc.type, `[情境 27] ${tc.type} 應命中 activePrompt`);
+            assert.equal(ctx.window.hasActivePendingPrompt(gs, 'SM_1'), true, `[情境 27] ${tc.type} hasActivePendingPrompt 應為 true`);
+            if (tc.humanBound) {
+                assert.equal(ctrl.humanPendingPrompt && ctrl.humanPendingPrompt.type, tc.type, `[情境 27] ${tc.type} 應命中 humanPendingPrompt`);
+                assert.equal(ctrl.fastForwardBlock && ctrl.fastForwardBlock.category, 'human_input', `[情境 27] ${tc.type} 應歸類為 human_input`);
+            } else {
+                assert.equal(ctrl.humanPendingPrompt, null, `[情境 27] ${tc.type} 不應命中 humanPendingPrompt`);
+                assert.equal(ctrl.fastForwardBlock && ctrl.fastForwardBlock.category, 'core_busy', `[情境 27] ${tc.type} 應歸類為 core_busy`);
+            }
+            // 清除回 idle
+            const idleGs = makeGs27();
+            const idleCtrl = evalFn(idleGs, 'SM_1');
+            assert.equal(idleCtrl.activePrompt, null, `[情境 27] ${tc.type} 清除後 activePrompt 應為 null`);
+            assert.equal(idleCtrl.humanPendingPrompt, null, `[情境 27] ${tc.type} 清除後 humanPendingPrompt 應為 null`);
+        }
+
+        // 2) AI 擁有 vs 無 owner ID 舊式狀態 vs minute_bid 顯式人類參與條件
+        const aiOwnedGs = makeGs27({ waitingMinuteHandChoice: true, waitingMinuteHandChoicePlayerId: 'SM_2' });
+        const aiOwnedCtrl = evalFn(aiOwnedGs, 'SM_1');
+        assert.equal(aiOwnedCtrl.activePrompt && aiOwnedCtrl.activePrompt.type, 'minute_hand_move', '[情境 27] AI 擁有待決時 activePrompt 仍應非空');
+        assert.equal(aiOwnedCtrl.humanPendingPrompt, null, '[情境 27] AI 擁有待決時不可誤判為 humanPendingPrompt');
+        assert.equal(aiOwnedCtrl.fastForwardBlock && aiOwnedCtrl.fastForwardBlock.category, 'core_busy', '[情境 27] AI 擁有待決應歸類為 core_busy');
+
+        const legacyNoOwnerGs = makeGs27({ waitingMinuteHandChoice: true, waitingMinuteHandChoicePlayerId: null });
+        const legacyCtrl = evalFn(legacyNoOwnerGs, 'SM_1');
+        assert.equal(legacyCtrl.humanPendingPrompt && legacyCtrl.humanPendingPrompt.type, 'minute_hand_move', '[情境 27] 無 owner ID 之舊式玩家待決應維持歸屬人類');
+
+        const zeroHandMinuteBidGs = makeGs27(
+            { currentRoundAIChoices: [{ playerId: 'SM_2', card: { value: 12 } }] },
+            [
+                { id: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '分針', isEjected: false, hand: [], mana: 0 },
+                { id: 'SM_2', name: '時魔 2', type: '時魔', roleCard: '時針', isEjected: false, hand: [{ value: 12 }], mana: 0 }
+            ]
+        );
+        const zeroHandMbCtrl = evalFn(zeroHandMinuteBidGs, 'SM_1');
+        assert.equal(zeroHandMbCtrl.activePrompt && zeroHandMbCtrl.activePrompt.type, 'minute_bid', '[情境 27] 0 手牌遇 currentRoundAIChoices 仍應於 activePrompt 回報');
+        assert.equal(zeroHandMbCtrl.humanPendingPrompt, null, '[情境 27] 0 手牌人類不可被 minute_bid 誤判為 humanPendingPrompt');
+
+        const onlinePlayedMbGs = makeGs27(
+            { isOnlineMatch: true, currentRoundAIChoices: {} },
+            [
+                { id: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '分針', isEjected: false, hand: [{ value: 10 }], hasPlayedMinute: true, mana: 0 },
+                { id: 'SM_2', name: '時魔 2', type: '時魔', roleCard: '時針', isEjected: false, hand: [{ value: 12 }], mana: 0 }
+            ]
+        );
+        assert.equal(evalFn(onlinePlayedMbGs, 'SM_1').humanPendingPrompt, null, '[情境 27] 線上人類已出牌（hasPlayedMinute=true）不應再判為 minute_bid 人類待決');
+
+        // 3) 多個待決同時存在時的固定優先序
+        const multiGs = makeGs27({
+            waitingSinPreRoundDiscard: true,
+            waitingSinPreRoundDiscardPlayerId: 'SM_1',
+            currentRoundAIChoices: [],
+            waitingHourChoice: true,
+            waitingHourChoicePlayerId: 'SM_1'
+        });
+        assert.equal(evalFn(multiGs, 'SM_1').activePrompt.type, 'sin_pre_round_discard', '[情境 27] sin_pre_round_discard 應優先於 minute_bid 與 hour_selection');
+
+        const multiGs2 = makeGs27({
+            waitingSecondHandFinalChoice: true,
+            waitingSecondHandFinalChoicePlayerId: 'SM_1',
+            waitingHourChoice: true,
+            waitingHourChoicePlayerId: 'SM_1',
+            waitingAngelFlightChoice: true,
+            waitingAngelFlightPlayerId: 'SM_1'
+        });
+        assert.equal(evalFn(multiGs2, 'SM_1').humanPendingPrompt.type, 'second_hand_final', '[情境 27] second_hand_final 應優先於 hour_selection 與 angel_flight');
+
+        // 4) 被吞噬玩家殘留專屬待決 + 雙吞噬路徑（處決／飢餓）清理與冪等／共享保護
+        const staleEjectedGs = makeGs27(
+            { waitingMinuteHandChoice: true, waitingMinuteHandChoicePlayerId: 'SM_1' },
+            [
+                { id: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '分針', isEjected: true, hand: [], mana: 0 },
+                { id: 'SM_2', name: '時魔 2', type: '時魔', roleCard: '時針', isEjected: false, hand: [{ value: 12 }], mana: 0 }
+            ]
+        );
+        const staleCtrl = evalFn(staleEjectedGs, 'SM_1');
+        assert.equal(staleCtrl.spectator.status, 'ejected', '[情境 27] 被吞噬殘留待決時 status 仍應保留 ejected');
+        assert.equal(staleCtrl.staleHumanPrompt && staleCtrl.staleHumanPrompt.type, 'minute_hand_move', '[情境 27] 應偵測 staleHumanPrompt');
+        assert.equal(staleCtrl.spectator.isSpectator, false, '[情境 27] 殘留待決時不可標記 isSpectator');
+        assert.equal(staleCtrl.spectator.canFastForward, false, '[情境 27] 殘留待決時不可開放 canFastForward');
+        assert.equal(staleCtrl.fastForwardBlock && staleCtrl.fastForwardBlock.code, 'stale_prompt_for_ejected_human', '[情境 27] fastForwardBlock 應回報 stale_prompt_for_ejected_human');
+
+        // clearPendingPromptsForPlayer 邊界與冪等性：只清專屬、保護全域/共享/其他玩家/無關數值
+        const sharedSafeGs = makeGs27({
+            waitingAngelProtectChoice: true,
+            waitingAngelProtectPlayerId: 'SM_1',
+            angelProtectTargets: ['SM_2'],
+            angelProtectedIds: ['SM_2'],
+            waitingHourChoice: true,
+            waitingHourChoicePlayerId: 'SM_1',
+            currentDrawnHourCards: [{ number: 5 }],
+            hourPickOrder: [{ playerId: 'SM_2' }],
+            isPlayingMinuteClash: true,
+            waitingCursedProtectChoice: true,
+            waitingCursedProtectPlayerId: 'SM_2',
+            cursedProtectTargets: ['SM_1']
+        });
+        const r1 = clearFn(sharedSafeGs, 'SM_1');
+        assert(r1.cleared.includes('angel_protect') && r1.cleared.includes('hour_selection'), '[情境 27] 應清除 SM_1 專屬與其個人 waitingHourChoice');
+        assert.equal(sharedSafeGs.waitingAngelProtectChoice, false, '[情境 27] 專屬旗標應歸 false');
+        assert.equal(sharedSafeGs.waitingAngelProtectPlayerId, null, '[情境 27] 專屬 ownerId 應歸 null');
+        assert.equal(sharedSafeGs.angelProtectTargets, null, '[情境 27] 專屬暫存目標應歸 null');
+        assert.deepEqual(sharedSafeGs.angelProtectedIds, ['SM_2'], '[情境 27] 不得清除共享結算紀錄 angelProtectedIds');
+        assert.equal(sharedSafeGs.isPlayingMinuteClash, true, '[情境 27] 不得清除全域旗標 isPlayingMinuteClash');
+        assert.equal(sharedSafeGs.currentDrawnHourCards.length, 1, '[情境 27] 不得清除共享牌陣 currentDrawnHourCards');
+        assert.equal(sharedSafeGs.hourPickOrder.length, 1, '[情境 27] 不得清除共享順序 hourPickOrder');
+        assert.equal(sharedSafeGs.waitingCursedProtectChoice, true, '[情境 27] 不得清除其他玩家（SM_2）的待決旗標');
+        assert.equal(sharedSafeGs.players[0].gearCards, 3, '[情境 27] 不得修改 GP');
+        assert.equal(sharedSafeGs.players[0].mana, 3, '[情境 27] 不得修改 MP');
+        // 冪等與安全返回
+        const r2 = clearFn(sharedSafeGs, 'SM_1');
+        assert.equal(r2.cleared.length, 0, '[情境 27] 重複呼叫 clearPendingPromptsForPlayer 必須冪等');
+        assert.doesNotThrow(() => clearFn(null, 'SM_1'), '[情境 27] null gameState 應安全返回');
+        assert.doesNotThrow(() => clearFn(sharedSafeGs, 'NON_EXISTENT'), '[情境 27] 不存在玩家 ID 應安全返回');
+
+        // 處決吞噬路徑（penalty.js checkEjectionAndWinCondition）與飢餓吞噬路徑（game.js endGameRound）
+        {
+            const ejWin27 = { GAME_CONFIG: { enableAbilities: true, defaultHumanId: 'SM_1', gameMode: '5P' }, UI_CONFIG: {} };
+            ejWin27.window = ejWin27;
+            const ejCtx27 = {
+                window: ejWin27,
+                document: { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener: () => {} },
+                appLogger: { log: () => {}, warn: () => {}, error: () => {} },
+                console: { log: () => {}, warn: () => {}, error: () => {} },
+                setTimeout: () => 1,
+                clearTimeout: () => {},
+                moveRoundMarker: () => {},
+                recordGameVictory: (gs, info) => { gs.gameEnded = true; gs.victoryInfo = info; },
+                endGame: () => {},
+                updateUI: () => {},
+                showRoundReadyModal: () => {},
+                renderGameOverPanel: () => {}
+            };
+            vm.createContext(ejCtx27);
+            vm.runInContext(readProjectFile('js/core/config.js'), ejCtx27);
+            vm.runInContext(readProjectFile('js/core/penalty.js'), ejCtx27);
+            vm.runInContext(readProjectFile('js/core/game.js'), ejCtx27);
+            // 覆寫 moveRoundMarker 以單獨驗證 checkEjectionAndWinCondition 吞噬清理不依賴完整盤面
+            ejCtx27.moveRoundMarker = () => {};
+
+            const execGs = makeGs27(
+                { waitingMinuteHandChoice: true, waitingMinuteHandChoicePlayerId: 'SM_1', roundMarker: 5 },
+                [
+                    { id: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '分針', isEjected: false, gearCards: -1, mana: 2, hand: [], score: 0 },
+                    { id: 'SM_2', name: '時魔 2', type: '時魔', roleCard: '時針', isEjected: false, gearCards: 3, mana: 2, hand: [], score: 0 },
+                    { id: 'sin', name: '時之惡', type: '時之惡', roleCard: '時之惡', isEjected: false, gearCards: 3, mana: 2, hand: [], score: 0 }
+                ]
+            );
+            ejCtx27.checkEjectionAndWinCondition(execGs);
+            assert.equal(execGs.players[0].isEjected, true, '[情境 27] 處決吞噬應將 SM_1 標記為 isEjected');
+            assert.equal(execGs.waitingMinuteHandChoice, false, '[情境 27] 處決吞噬應同步清除 SM_1 專屬待決旗標');
+            assert.equal(execGs.waitingMinuteHandChoicePlayerId, null, '[情境 27] 處決吞噬應同步清除 SM_1 ownerId');
+
+            const hungerGs = makeGs27(
+                { waitingSinPreRoundDiscard: true, waitingSinPreRoundDiscardPlayerId: 'sin', sinPreRoundDiscardOptions: [1], roundHadTimeDemonEjection: false },
+                [
+                    { id: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '時針', isEjected: false, gearCards: 3, mana: 2, hand: [], score: 0 },
+                    { id: 'sin', name: '時之惡', type: '時之惡', roleCard: '時之惡', isEjected: false, gearCards: 1, mana: 2, hand: [], score: 0 }
+                ]
+            );
+            ejCtx27.endGameRound(hungerGs);
+            assert.equal(hungerGs.players[1].isEjected, true, '[情境 27] 飢餓吞噬應將時之惡標記為 isEjected');
+            assert.equal(hungerGs.waitingSinPreRoundDiscard, false, '[情境 27] 飢餓吞噬應同步清除時之惡專屬待決旗標');
+            assert.equal(hungerGs.sinPreRoundDiscardOptions, null, '[情境 27] 飢餓吞噬應同步清除專屬暫存選項');
+        }
+
+        // 5) 0 手牌邊界：時針移牌、天使守護／覺醒／飛翔未結算
+        const origEnableAb27 = ctx.window.GAME_CONFIG.enableAbilities;
+        ctx.window.GAME_CONFIG.enableAbilities = true;
+        try {
+            const hourCanMoveGs = makeGs27({}, [{ id: 'SM_1', type: '時魔', roleCard: '時針', isEjected: false, hand: [], mana: 1 }]);
+            assert.equal(evalFn(hourCanMoveGs, 'SM_1').spectator.status, 'active_without_hand', '[情境 27] 0 手牌時針有 MP+牌庫應為 active_without_hand');
+            const hourNoDeckGs = makeGs27({ hourDeck: [] }, [{ id: 'SM_1', type: '時魔', roleCard: '時針', isEjected: false, hand: [], mana: 3 }]);
+            assert.equal(evalFn(hourNoDeckGs, 'SM_1').spectator.status, 'no_actions_left', '[情境 27] 0 手牌時針牌庫空應為 no_actions_left');
+
+            const angelFlightPendingGs = makeGs27(
+                { gameMode: '5P_ANGEL', angelLastPlaceThisTurn: true, angelFlightResolved: false, hourDeck: [] },
+                [
+                    { id: 'ANGEL', type: '天使', roleCard: '天使', isEjected: false, hand: [], mana: 1, currentClockPosition: null },
+                    { id: 'SM_1', type: '時魔', roleCard: '時針', isEjected: false, hand: [{ value: 10 }], mana: 0 }
+                ]
+            );
+            const afCtrl = evalFn(angelFlightPendingGs, 'ANGEL');
+            assert.equal(afCtrl.spectator.status, 'active_without_hand', '[情境 27] 0 手牌天使飛翔尚未結算時不可提前進入觀戰');
+            assert.equal(afCtrl.spectator.reason, 'angel_flight_possible', '[情境 27] 天使飛翔未結算應標示 angel_flight_possible');
+            assert.equal(afCtrl.spectator.canFastForward, false, '[情境 27] 天使飛翔未結算不可快進');
+
+            angelFlightPendingGs.angelFlightResolved = true;
+            const afDoneCtrl = evalFn(angelFlightPendingGs, 'ANGEL');
+            assert.equal(afDoneCtrl.spectator.status, 'no_actions_left', '[情境 27] 天使飛翔結算且無其他動作後應轉為 no_actions_left');
+            assert.equal(afDoneCtrl.spectator.canFastForward, true, '[情境 27] 天使飛翔結算後單機應具快進權限');
+        } finally {
+            ctx.window.GAME_CONFIG.enableAbilities = origEnableAb27;
+        }
+
+        // 6) 快進權限與執行一致性規則（canFastForward === true && fastForwardBlock === null）
+        const ejectedBusyGs = makeGs27(
+            { isPlayingMinuteClash: true, phase: 'postMinute' },
+            [
+                { id: 'SM_1', type: '時魔', roleCard: '時針', isEjected: true, hand: [], mana: 0 },
+                { id: 'SM_2', type: '時魔', roleCard: '分針', isEjected: false, hand: [{ value: 20 }], mana: 0 }
+            ]
+        );
+        const busyCtrl = evalFn(ejectedBusyGs, 'SM_1');
+        assert.equal(busyCtrl.spectator.status, 'ejected', '[情境 27] 被吞噬遇核心忙碌時 status 仍保留 ejected');
+        assert.equal(busyCtrl.spectator.isSpectator, true, '[情境 27] 被吞噬且無殘留待決時 isSpectator 為 true');
+        assert.equal(busyCtrl.spectator.canAccelerate, true, '[情境 27] 被吞噬遇比牌時應允許動畫加速');
+        assert.equal(busyCtrl.spectator.canFastForward, true, '[情境 27] 單機被吞噬具備快進模式權限');
+        assert.equal(busyCtrl.fastForwardBlock && busyCtrl.fastForwardBlock.category, 'core_busy', '[情境 27] 核心忙碌時 fastForwardBlock 應為 core_busy');
+
+        // 驗證 UI 按鈕隱藏 + startFastForward() 拒絕啟動 + 回到 idle 後顯示並啟動 + 進行中仍顯示取消鈕
+        const makeMockBtn27 = () => {
+            const cls = new Set(['hidden']);
+            return {
+                disabled: false,
+                textContent: '',
+                onclick: () => {},
+                classList: {
+                    add: (c) => cls.add(c),
+                    remove: (c) => cls.delete(c),
+                    contains: (c) => cls.has(c),
+                    toggle: (c, force) => (force ? cls.add(c) : cls.delete(c))
+                }
+            };
+        };
+        const ffBtn27 = makeMockBtn27();
+        const nextBtn27 = makeMockBtn27();
+        const origGetById27 = ctx.document.getElementById;
+        const origGetHumanId27 = ctx.window.getEffectiveHumanPlayerId;
+        ctx.document.getElementById = (id) => {
+            if (id === 'fast-forward-round-btn') return ffBtn27;
+            if (id === 'next-step-btn') return nextBtn27;
+            return origGetById27.call(ctx.document, id);
+        };
+        ctx.window.getEffectiveHumanPlayerId = () => 'SM_1';
+        try {
+            ctx.window.AutoNextRoundTimer.cancelFastForward(null, { reason: 'test_reset', finalStatus: 'idle' });
+            ctx.updateNextStepButton(ejectedBusyGs, { gameEnded: false });
+            assert.equal(ffBtn27.classList.contains('hidden'), true, '[情境 27] 核心忙碌時不可顯示新的快進按鈕');
+            assert.equal(ctx.window.AutoNextRoundTimer.startFastForward(ejectedBusyGs), false, '[情境 27] 核心忙碌時 startFastForward() 必須拒絕啟動');
+
+            const ejectedIdleGs = makeGs27(
+                { phase: 'idle', roundMarker: 10 },
+                [
+                    { id: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '時針', isEjected: true, hand: [], hourCards: [], mana: 0, gearCards: 0, score: 0, d6Die: null },
+                    { id: 'SM_2', name: '時魔 2', type: '時魔', roleCard: '分針', isEjected: false, hand: [{ value: 20 }], hourCards: [], mana: 0, gearCards: 3, score: 0, d6Die: null }
+                ]
+            );
+            const idleEjectedCtrl = evalFn(ejectedIdleGs, 'SM_1');
+            assert.equal(idleEjectedCtrl.spectator.canFastForward, true, '[情境 27] 單機被吞噬 idle 應具快進權限');
+            assert.equal(idleEjectedCtrl.fastForwardBlock, null, '[情境 27] 單機被吞噬 idle 不應有快進阻擋');
+            ctx.updateNextStepButton(ejectedIdleGs, { gameEnded: false });
+            assert.equal(ffBtn27.classList.contains('hidden'), false, '[情境 27] canFastForward && fastForwardBlock===null 時應顯示快進鈕');
+            assert.equal(ctx.window.AutoNextRoundTimer.startFastForward(ejectedIdleGs), true, '[情境 27] 滿足雙條件時 startFastForward() 應成功啟動');
+            // 快進進行中即使遇到核心忙碌，按鈕仍應維持顯示（「取消快進」）且 _stepFastForward 保留 waiting_core
+            ejectedIdleGs.isPlayingMinuteClash = true;
+            ctx.updateNextStepButton(ejectedIdleGs, { gameEnded: false });
+            assert.equal(ffBtn27.classList.contains('hidden'), false, '[情境 27] 快進進行中即使核心忙碌仍須顯示取消快進按鈕');
+            assert.equal(ffBtn27.classList.contains('is-active'), true, '[情境 27] 快進進行中按鈕應維持 is-active');
+            ctx.window.AutoNextRoundTimer._stepFastForward(ejectedIdleGs, ctx.window.AutoNextRoundTimer.fastForward.gen);
+            assert.equal(ctx.window.AutoNextRoundTimer.fastForward.status, 'waiting_core', '[情境 27] 已啟動的快進遇核心忙碌應保留 waiting_core');
+            ctx.window.AutoNextRoundTimer.cancelFastForward(null, { reason: 'test_cleanup', finalStatus: 'idle' });
+        } finally {
+            ctx.document.getElementById = origGetById27;
+            ctx.window.getEffectiveHumanPlayerId = origGetHumanId27;
+        }
+
+        // 7) 線上模式只允許動畫加速、絕不允許客戶端快進，並驗證 ui_online_lobby.js buildClashTimingOpts 使用 canAccelerate
+        const onlineEjectedGs = makeGs27(
+            { isOnlineMatch: true, phase: 'idle' },
+            [
+                { id: 'SM_1', type: '時魔', roleCard: '時針', isEjected: true, hand: [], mana: 0 },
+                { id: 'SM_2', type: '時魔', roleCard: '分針', isEjected: false, hand: [{ value: 20 }], mana: 0 }
+            ]
+        );
+        const onlineCtrl = evalFn(onlineEjectedGs, 'SM_1');
+        assert.equal(onlineCtrl.spectator.isSpectator, true, '[情境 27] 線上被吞噬應為觀戰身分');
+        assert.equal(onlineCtrl.spectator.canAccelerate, true, '[情境 27] 線上觀戰應允許動畫加速');
+        assert.equal(onlineCtrl.spectator.canFastForward, false, '[情境 27] 線上模式絕不可開放客戶端快進權限');
+        assert.equal(onlineCtrl.fastForwardBlock && onlineCtrl.fastForwardBlock.code, 'online_match', '[情境 27] 線上模式 fastForwardBlock 應為 online_match');
+        const onlineLobbySrc27 = readProjectFile('js/ui/ui_online_lobby.js');
+        assert(
+            onlineLobbySrc27.includes('spec.canAccelerate') && !onlineLobbySrc27.includes('spec.isSpectator'),
+            '[情境 27] ui_online_lobby.js buildClashTimingOpts 應以 spec.canAccelerate 判斷而非 spec.isSpectator'
+        );
+    }
+
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;
 }
 

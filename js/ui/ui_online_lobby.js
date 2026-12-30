@@ -528,10 +528,12 @@
             ? window.UI_CONFIG.MINUTE_CLASH_TIMING
             : null;
         if (!cfg) return undefined;
-        const spec = (typeof window !== 'undefined' && typeof window.getHumanSpectatorStatus === 'function')
-            ? window.getHumanSpectatorStatus(targetGs)
-            : null;
-        return (spec && spec.isSpectator && cfg.spectator) ? cfg.spectator : (cfg.normal || undefined);
+        const spec = (typeof window !== 'undefined' && typeof window.evaluateTurnControlState === 'function')
+            ? window.evaluateTurnControlState(targetGs).spectator
+            : ((typeof window !== 'undefined' && typeof window.getHumanSpectatorStatus === 'function')
+                ? window.getHumanSpectatorStatus(targetGs)
+                : null);
+        return (spec && spec.canAccelerate && cfg.spectator) ? cfg.spectator : (cfg.normal || undefined);
     }
 
     function buildClashPayload(ev, refState) {

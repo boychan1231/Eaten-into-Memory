@@ -72,50 +72,530 @@ function isAngel(player) {
     return Boolean(player && window.getNormalizedType(player.type) === window.GAME_IDS.TYPES.ANGEL);
 }
 
+// 唯一待決操作規格表（固定優先序）：統一管理旗標欄位、擁有者欄位、人類歸屬、作用域與專屬暫存清理欄位
+const PENDING_PROMPT_SPECS = Object.freeze([
+    Object.freeze({
+        type: 'sin_pre_round_discard',
+        flagField: 'waitingSinPreRoundDiscard',
+        ownerField: 'waitingSinPreRoundDiscardPlayerId',
+        humanBound: true,
+        scope: 'player',
+        cleanupFields: Object.freeze(['sinPreRoundDiscardOptions'])
+    }),
+    Object.freeze({
+        type: 'second_hand_final',
+        flagField: 'waitingSecondHandFinalChoice',
+        ownerField: 'waitingSecondHandFinalChoicePlayerId',
+        humanBound: true,
+        scope: 'player',
+        cleanupFields: Object.freeze(['secondHandPendingCards', 'secondHandRevealedChoices'])
+    }),
+    Object.freeze({
+        type: 'angel_bid_first',
+        flagField: 'waitingAngelHumanBidFirst',
+        ownerField: null,
+        humanBound: true,
+        scope: 'player',
+        cleanupFields: Object.freeze([])
+    }),
+    Object.freeze({
+        type: 'angel_open_bid_ack',
+        flagField: 'waitingAngelOpenBidAck',
+        ownerField: null,
+        humanBound: true,
+        scope: 'shared',
+        cleanupFields: Object.freeze([])
+    }),
+    Object.freeze({
+        type: 'minute_bid',
+        flagField: 'currentRoundAIChoices',
+        ownerField: null,
+        humanBound: true,
+        scope: 'shared',
+        cleanupFields: Object.freeze([])
+    }),
+    Object.freeze({
+        type: 'minute_clash',
+        flagField: 'isPlayingMinuteClash',
+        ownerField: null,
+        humanBound: false,
+        scope: 'global',
+        cleanupFields: Object.freeze([])
+    }),
+    Object.freeze({
+        type: 'hour_selection',
+        flagField: 'waitingHourChoice',
+        ownerField: 'waitingHourChoicePlayerId',
+        humanBound: true,
+        scope: 'shared',
+        cleanupFields: Object.freeze([])
+    }),
+    Object.freeze({
+        type: 'minute_hand_move',
+        flagField: 'waitingMinuteHandChoice',
+        ownerField: 'waitingMinuteHandChoicePlayerId',
+        humanBound: true,
+        scope: 'player',
+        cleanupFields: Object.freeze([])
+    }),
+    Object.freeze({
+        type: 'ability_choice',
+        flagField: 'waitingAbilityChoice',
+        ownerField: 'waitingAbilityChoicePlayerId',
+        humanBound: true,
+        scope: 'player',
+        cleanupFields: Object.freeze([])
+    }),
+    Object.freeze({
+        type: 'angel_protect',
+        flagField: 'waitingAngelProtectChoice',
+        ownerField: 'waitingAngelProtectPlayerId',
+        humanBound: true,
+        scope: 'player',
+        cleanupFields: Object.freeze(['angelProtectTargets'])
+    }),
+    Object.freeze({
+        type: 'cursed_protect',
+        flagField: 'waitingCursedProtectChoice',
+        ownerField: 'waitingCursedProtectPlayerId',
+        humanBound: true,
+        scope: 'player',
+        cleanupFields: Object.freeze(['cursedProtectTargets'])
+    }),
+    Object.freeze({
+        type: 'angel_flight',
+        flagField: 'waitingAngelFlightChoice',
+        ownerField: 'waitingAngelFlightPlayerId',
+        humanBound: true,
+        scope: 'player',
+        cleanupFields: Object.freeze(['angelFlightTargets'])
+    })
+]);
+
+function resolveHumanIdForStatus(humanId) {
+    if (humanId) return humanId;
+    if (typeof window !== 'undefined' && typeof window.getEffectiveHumanPlayerId === 'function') {
+        return window.getEffectiveHumanPlayerId();
+    }
+    if (typeof getEffectiveHumanPlayerId === 'function') {
+        return getEffectiveHumanPlayerId();
+    }
+    return (typeof window !== 'undefined' && window.GAME_CONFIG && window.GAME_CONFIG.defaultHumanId) || 'SM_1';
+}
+
+function isSpecActiveGlobal(gameState, spec) {
+    if (!gameState || !spec) return false;
+    if (spec.type === 'minute_bid') {
+        return gameState.currentRoundAIChoices !== null && gameState.currentRoundAIChoices !== undefined;
+    }
+    if (spec.type === 'hour_selection') {
+        return Boolean(
+            gameState.waitingHourChoice ||
+            (Array.isArray(gameState.currentDrawnHourCards) && gameState.currentDrawnHourCards.length > 0) ||
+            (Array.isArray(gameState.hourPickOrder) && gameState.hourPickOrder.length > 0)
+        );
+    }
+    return Boolean(gameState[spec.flagField]);
+}
+
+function isSpecBoundToHuman(gameState, spec, humanId, human, isOnline) {
+    if (!gameState || !spec || !spec.humanBound) return false;
+    if (spec.type === 'minute_bid') {
+        if (gameState.currentRoundAIChoices === null || gameState.currentRoundAIChoices === undefined) return false;
+        if (human && human.isEjected === true) {
+            return !isOnline;
+        }
+        if (isOnline && human && human.hasPlayedMinute) {
+            return false;
+        }
+        if (human && Array.isArray(human.hand) && human.hand.length === 0) {
+            return false;
+        }
+        return true;
+    }
+    if (spec.type === 'hour_selection') {
+        if (!gameState.waitingHourChoice) return false;
+        const ownerId = gameState.waitingHourChoicePlayerId || null;
+        return !ownerId || ownerId === humanId;
+    }
+    if (spec.type === 'angel_bid_first') {
+        if (!gameState.waitingAngelHumanBidFirst) return false;
+        if (human && Array.isArray(gameState.players)) {
+            const hasAngelSeat = gameState.players.some(p => p && isAngel(p));
+            if (hasAngelSeat && !isAngel(human)) return false;
+        }
+        return true;
+    }
+    if (!gameState[spec.flagField]) return false;
+    if (spec.ownerField) {
+        const ownerId = gameState[spec.ownerField] || null;
+        return !ownerId || ownerId === humanId;
+    }
+    return true;
+}
+
+function inspectPendingPrompts(gameState, humanId, human, isOnline) {
+    if (!gameState) {
+        return { activePrompt: null, humanMatchedPrompt: null };
+    }
+    let activePrompt = null;
+    let humanMatchedPrompt = null;
+    for (let i = 0; i < PENDING_PROMPT_SPECS.length; i++) {
+        const spec = PENDING_PROMPT_SPECS[i];
+        if (!activePrompt && isSpecActiveGlobal(gameState, spec)) {
+            const ownerId = spec.ownerField ? (gameState[spec.ownerField] || null) : null;
+            activePrompt = { type: spec.type, playerId: ownerId, scope: spec.scope };
+        }
+        if (!humanMatchedPrompt && isSpecBoundToHuman(gameState, spec, humanId, human, isOnline)) {
+            const ownerId = spec.ownerField ? (gameState[spec.ownerField] || humanId || null) : (humanId || null);
+            humanMatchedPrompt = { type: spec.type, playerId: ownerId, scope: spec.scope };
+        }
+        if (activePrompt && humanMatchedPrompt) break;
+    }
+    return { activePrompt, humanMatchedPrompt };
+}
+
+function evaluateSurvivingHumanEligibility(gameState, human) {
+    // 手牌資料異常：保守回傳不可觀戰加速
+    if (!Array.isArray(human.hand)) {
+        return { status: 'active_without_hand', reason: 'malformed_hand' };
+    }
+    if (human.hand.length > 0) {
+        return { status: 'active', reason: 'has_hand_cards' };
+    }
+
+    // 兩層式 0 手牌資格判定（能力資格 + 剩餘回合操作機會）
+    const isPure = (typeof window !== 'undefined' && typeof window.isPureMode === 'function')
+        ? window.isPureMode(gameState.gameMode)
+        : (typeof gameState.gameMode === 'string' && gameState.gameMode.startsWith('PURE'));
+    if (isPure || human.type === 'pure') {
+        return { status: 'no_actions_left', reason: 'pure_no_hand' };
+    }
+
+    const abilitiesEnabled = Boolean(
+        (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG)
+            ? GAME_CONFIG.enableAbilities
+            : (typeof window !== 'undefined' && window.GAME_CONFIG && window.GAME_CONFIG.enableAbilities)
+    );
+    const mana = (typeof human.mana === 'number' && Number.isFinite(human.mana)) ? human.mana : 0;
+    const d6Die = (typeof human.d6Die === 'number' && Number.isFinite(human.d6Die)) ? human.d6Die : 0;
+    const hourDeckLen = Array.isArray(gameState.hourDeck) ? gameState.hourDeck.length : null;
+    if (hourDeckLen === null) {
+        return { status: 'active_without_hand', reason: 'malformed_hour_deck' };
+    }
+
+    const costs = (typeof window !== 'undefined' && window.GAME_DATA && window.GAME_DATA.ABILITY_COSTS) || {};
+    const roleNorm = (typeof window !== 'undefined' && typeof window.getNormalizedRole === 'function')
+        ? window.getNormalizedRole(human.roleCard)
+        : human.roleCard;
+
+    // 幼體時魔：幼體防禦為被動自動；若已達成進化條件則保守保留 active_without_hand
+    if (isYoungTimeDemon(human)) {
+        const evoCheckFn = (typeof window !== 'undefined' && typeof window.checkEvolutionCondition === 'function')
+            ? window.checkEvolutionCondition
+            : null;
+        if (evoCheckFn) {
+            try {
+                const res = evoCheckFn(human);
+                if (res && res.met) {
+                    return { status: 'active_without_hand', reason: 'pending_evolution' };
+                }
+            } catch (_) {
+                return { status: 'active_without_hand', reason: 'evolution_check_error' };
+            }
+        }
+        return { status: 'no_actions_left', reason: 'young_demon_no_hand' };
+    }
+
+    // 分針：需 pickedHourThisTurn，0 手牌不可能取得小時卡
+    if (isTimeDemon(human) && roleNorm === 'min') {
+        return { status: 'no_actions_left', reason: 'minute_hand_no_hand' };
+    }
+
+    // 秒針：蓋 2 張需 hand.length >= 2，1/60 互換需手牌含 1 或 60
+    if (isTimeDemon(human) && roleNorm === 'sec') {
+        return { status: 'no_actions_left', reason: 'second_hand_no_hand' };
+    }
+
+    // 時針：頂牌移底未鎖 preMinute，只要異能開啟且 MP >= 1 且牌庫非空即可於 idle 操作
+    if (isTimeDemon(human) && roleNorm === 'hour') {
+        const moveCost = costs.TIME_HAND_MOVE || 1;
+        if (abilitiesEnabled && mana >= moveCost && hourDeckLen > 0) {
+            return { status: 'active_without_hand', reason: 'hour_hand_top_to_bottom_available' };
+        }
+        return { status: 'no_actions_left', reason: 'hour_hand_no_actions' };
+    }
+
+    // 時之惡：現行引擎於 0 手牌時同步略過 preMinute 暫停，無可點擊操作入口
+    if (isTimeSin(human)) {
+        return { status: 'no_actions_left', reason: 'sin_no_hand_no_pause' };
+    }
+
+    // 受詛者：處決階段遠距守護不受 enableAbilities 限制，只要 d6Die > 0 且場上有存活時魔即可能暫停
+    if (isCursedOne(human)) {
+        const hasAliveDemon = gameState.players.some(p => p && isTimeDemon(p) && !p.isEjected);
+        if (gameState.gameMode !== '3P' && d6Die > 0 && hasAliveDemon) {
+            return { status: 'active_without_hand', reason: 'cursed_protect_possible' };
+        }
+        return { status: 'no_actions_left', reason: 'cursed_no_actions' };
+    }
+
+    // 天使：守護（同格隊友、需異能開+MP>=1+已在鐘面）、當回合飛翔尚未結算、或時針覺醒移底
+    if (isAngel(human)) {
+        const guardCost = costs.ANGEL_GUARDIAN || 1;
+        const moveCost = costs.TIME_HAND_MOVE || 1;
+        const flightBaseCost = costs.ANGEL_FLIGHT_BASE || 1;
+        const hasAliveAlly = gameState.players.some(p => p && !p.isEjected && (isTimeDemon(p) || isCursedOne(p)));
+        const canProtect = (
+            gameState.gameMode === '5P_ANGEL' &&
+            abilitiesEnabled &&
+            mana >= guardCost &&
+            typeof human.currentClockPosition === 'number' &&
+            hasAliveAlly
+        );
+        const canPendingFlight = Boolean(
+            gameState.gameMode === '5P_ANGEL' &&
+            abilitiesEnabled &&
+            gameState.angelLastPlaceThisTurn &&
+            !gameState.angelFlightResolved &&
+            mana >= flightBaseCost
+        );
+        const hourTaken = gameState.players.some(p => p && isTimeDemon(p) && (
+            (typeof window !== 'undefined' && typeof window.getNormalizedRole === 'function')
+                ? window.getNormalizedRole(p.roleCard) === 'hour'
+                : p.roleCard === '時針'
+        ));
+        const hasAliveYoung = gameState.players.some(p => p && isYoungTimeDemon(p) && !p.isEjected);
+        const canHourAwakeMove = (
+            abilitiesEnabled &&
+            mana >= moveCost &&
+            hourDeckLen > 0 &&
+            (human.angelAwakening === '時針' || (!human.angelAwakening && !hourTaken && hasAliveYoung))
+        );
+        if (canProtect || canPendingFlight || canHourAwakeMove) {
+            const reason = canProtect
+                ? 'angel_protect_possible'
+                : (canPendingFlight ? 'angel_flight_possible' : 'angel_hour_awake_possible');
+            return { status: 'active_without_hand', reason };
+        }
+        return { status: 'no_actions_left', reason: 'angel_no_actions' };
+    }
+
+    // 未知角色：保守回傳 active_without_hand
+    return { status: 'active_without_hand', reason: 'unknown_role' };
+}
+
+// 統一狀態判定入口（Single Source of Truth）：固定 9 層優先序，核心／UI／快進／線上共同依據
+function evaluateTurnControlState(gameState, humanId = null) {
+    const effHumanId = resolveHumanIdForStatus(humanId);
+    const isOnline = Boolean(gameState && gameState.isOnlineMatch);
+
+    // 1. 遊戲已結束（ended）
+    if (gameState && (gameState.gameEnded || gameState.endGameFinalized)) {
+        const { activePrompt } = inspectPendingPrompts(gameState, effHumanId, null, isOnline);
+        return {
+            validity: 'ended',
+            humanId: effHumanId,
+            isOnline,
+            isHumanEjected: false,
+            activePrompt,
+            humanPendingPrompt: null,
+            staleHumanPrompt: null,
+            coreBusy: { code: 'game_ended', category: 'terminal' },
+            spectator: { status: 'ended', isSpectator: false, canAccelerate: false, canFastForward: false, reason: 'game_ended' },
+            fastForwardBlock: { code: 'game_ended', category: 'terminal' }
+        };
+    }
+
+    // 2. 遊戲狀態無效（invalid）
+    if (
+        !gameState ||
+        !Array.isArray(gameState.players) ||
+        typeof gameState.roundMarker !== 'number' ||
+        !Number.isFinite(gameState.roundMarker) ||
+        typeof gameState.gameRound !== 'number' ||
+        !Number.isFinite(gameState.gameRound)
+    ) {
+        const { activePrompt } = inspectPendingPrompts(gameState, effHumanId, null, isOnline);
+        return {
+            validity: 'invalid',
+            humanId: effHumanId,
+            isOnline,
+            isHumanEjected: false,
+            activePrompt,
+            humanPendingPrompt: null,
+            staleHumanPrompt: null,
+            coreBusy: null,
+            spectator: { status: 'invalid', isSpectator: false, canAccelerate: false, canFastForward: false, reason: 'invalid_state' },
+            fastForwardBlock: isOnline
+                ? { code: 'online_match', category: 'invalid_state' }
+                : { code: 'invalid_state', category: 'invalid_state' }
+        };
+    }
+
+    // 3. 缺少必要的人類玩家資料（missing_human）
+    const human = gameState.players.find(p => p && p.id === effHumanId) || null;
+    if (!human) {
+        const { activePrompt } = inspectPendingPrompts(gameState, effHumanId, null, isOnline);
+        return {
+            validity: 'missing_human',
+            humanId: effHumanId,
+            isOnline,
+            isHumanEjected: false,
+            activePrompt,
+            humanPendingPrompt: null,
+            staleHumanPrompt: null,
+            coreBusy: null,
+            spectator: { status: 'invalid', isSpectator: false, canAccelerate: false, canFastForward: false, reason: 'missing_human' },
+            fastForwardBlock: isOnline
+                ? { code: 'online_match', category: 'invalid_state' }
+                : { code: 'missing_human', category: 'invalid_state' }
+        };
+    }
+
+    // 4 & 5 & 6. 分開計算全場待決（activePrompt）、人類待決（humanPendingPrompt）與吞噬殘留待決（staleHumanPrompt）
+    const isHumanEjected = human.isEjected === true;
+    const { activePrompt, humanMatchedPrompt } = inspectPendingPrompts(gameState, effHumanId, human, isOnline);
+    const staleHumanPrompt = isHumanEjected ? humanMatchedPrompt : null;
+    const humanPendingPrompt = isHumanEjected ? null : humanMatchedPrompt;
+
+    // 7. 核心流程忙碌判定
+    let coreBusy = null;
+    if (gameState.roundMarker > 12) {
+        coreBusy = { code: 'round_over_12', category: 'terminal' };
+    } else if (gameState.isPlayingMinuteClash) {
+        coreBusy = { code: 'minute_clash', category: 'core_busy' };
+    } else if (
+        gameState.waitingHourChoice ||
+        (Array.isArray(gameState.hourPickOrder) && gameState.hourPickOrder.length > 0) ||
+        (Array.isArray(gameState.currentDrawnHourCards) && gameState.currentDrawnHourCards.length > 0)
+    ) {
+        coreBusy = { code: 'hour_selection_in_progress', category: 'core_busy' };
+    } else if (gameState.phase && gameState.phase !== 'idle') {
+        coreBusy = { code: 'phase_busy', category: 'core_busy', detail: gameState.phase };
+    } else if (activePrompt && !humanPendingPrompt && !staleHumanPrompt) {
+        coreBusy = { code: activePrompt.type, category: 'core_busy' };
+    }
+
+    // 8. 人類玩家資格判定：已吞噬直接保留 status: 'ejected'，絕不進入存活玩家手牌／能力資格判定
+    let baseStatus;
+    let baseReason;
+    if (isHumanEjected) {
+        baseStatus = 'ejected';
+        baseReason = staleHumanPrompt ? 'stale_prompt_for_ejected_human' : 'human_ejected';
+    } else if (humanPendingPrompt) {
+        baseStatus = 'active';
+        baseReason = `pending_${humanPendingPrompt.type}`;
+    } else {
+        const elig = evaluateSurvivingHumanEligibility(gameState, human);
+        baseStatus = elig.status;
+        baseReason = elig.reason;
+    }
+
+    // 9. 分開計算觀戰身分、動畫加速與快進模式權限，並產出一致的 fastForwardBlock
+    const isSpectator = Boolean(
+        !humanPendingPrompt &&
+        !staleHumanPrompt &&
+        (baseStatus === 'ejected' || baseStatus === 'no_actions_left')
+    );
+    const canAccelerate = isSpectator;
+    const canFastForward = Boolean(!isOnline && isSpectator);
+    const spectator = {
+        status: baseStatus,
+        isSpectator,
+        canAccelerate,
+        canFastForward,
+        reason: baseReason
+    };
+
+    let fastForwardBlock = null;
+    if (isOnline) {
+        fastForwardBlock = { code: 'online_match', category: 'invalid_state' };
+    } else if (staleHumanPrompt) {
+        fastForwardBlock = { code: 'stale_prompt_for_ejected_human', category: 'invalid_state', detail: staleHumanPrompt.type };
+    } else if (humanPendingPrompt) {
+        fastForwardBlock = { code: humanPendingPrompt.type, category: 'human_input' };
+    } else if (coreBusy) {
+        fastForwardBlock = coreBusy;
+    } else if (!canFastForward) {
+        fastForwardBlock = { code: 'human_still_eligible', category: 'human_input', detail: baseStatus };
+    }
+
+    return {
+        validity: 'ok',
+        humanId: effHumanId,
+        isOnline,
+        isHumanEjected,
+        activePrompt,
+        humanPendingPrompt,
+        staleHumanPrompt,
+        coreBusy,
+        spectator,
+        fastForwardBlock
+    };
+}
+
+// 玩家被吞噬時清除其明確專屬之待決狀態（冪等、不碰全域／共享狀態與無關數值）
+function clearPendingPromptsForPlayer(gameState, playerId) {
+    if (!gameState || !playerId) return { cleared: [] };
+    const cleared = [];
+    const targetPlayer = Array.isArray(gameState.players)
+        ? gameState.players.find(p => p && p.id === playerId) || null
+        : null;
+
+    for (let i = 0; i < PENDING_PROMPT_SPECS.length; i++) {
+        const spec = PENDING_PROMPT_SPECS[i];
+        if (spec.scope === 'global') continue;
+
+        if (spec.scope === 'player') {
+            if (spec.ownerField) {
+                if (gameState[spec.ownerField] === playerId) {
+                    const hadAny = Boolean(gameState[spec.flagField]) || gameState[spec.ownerField] !== null;
+                    gameState[spec.flagField] = false;
+                    gameState[spec.ownerField] = null;
+                    for (let j = 0; j < spec.cleanupFields.length; j++) {
+                        const field = spec.cleanupFields[j];
+                        if (field in gameState) gameState[field] = null;
+                    }
+                    if (hadAny) cleared.push(spec.type);
+                }
+            } else if (spec.type === 'angel_bid_first') {
+                if (gameState.waitingAngelHumanBidFirst && targetPlayer && isAngel(targetPlayer)) {
+                    gameState.waitingAngelHumanBidFirst = false;
+                    cleared.push(spec.type);
+                }
+            }
+            continue;
+        }
+
+        // shared 作用域：僅在 hour_selection 明確指向該玩家時，只清除其個人等待旗標與 ownerId，絕不清除共享牌陣／順序
+        if (spec.type === 'hour_selection' && gameState.waitingHourChoicePlayerId === playerId) {
+            const hadAny = Boolean(gameState.waitingHourChoice) || gameState.waitingHourChoicePlayerId !== null;
+            gameState.waitingHourChoice = false;
+            gameState.waitingHourChoicePlayerId = null;
+            if (hadAny) cleared.push(spec.type);
+        }
+    }
+
+    return { cleared };
+}
+
 function getActivePendingPrompt(gameState, humanId = null) {
     if (!gameState) return null;
-    if (gameState.waitingSinPreRoundDiscard) {
-        return { type: 'sin_pre_round_discard', playerId: gameState.waitingSinPreRoundDiscardPlayerId || null };
-    }
-    if (gameState.waitingSecondHandFinalChoice && (!humanId || !gameState.waitingSecondHandFinalChoicePlayerId || gameState.waitingSecondHandFinalChoicePlayerId === humanId)) {
-        return { type: 'second_hand_final', playerId: gameState.waitingSecondHandFinalChoicePlayerId || null };
-    }
-    if (gameState.waitingAngelHumanBidFirst) {
-        return { type: 'angel_bid_first', playerId: null };
-    }
-    if (gameState.currentRoundAIChoices !== null && gameState.currentRoundAIChoices !== undefined) {
-        return { type: 'minute_bid', playerId: humanId || null };
-    }
-    if (gameState.isPlayingMinuteClash) {
-        return { type: 'minute_clash', playerId: null };
-    }
-    if (
-        gameState.waitingHourChoice ||
-        (Array.isArray(gameState.currentDrawnHourCards) && gameState.currentDrawnHourCards.length > 0) ||
-        (Array.isArray(gameState.hourPickOrder) && gameState.hourPickOrder.length > 0)
-    ) {
-        return { type: 'hour_selection', playerId: gameState.waitingHourChoicePlayerId || null };
-    }
-    if (gameState.waitingMinuteHandChoice) {
-        return { type: 'minute_hand_move', playerId: gameState.waitingMinuteHandChoicePlayerId || null };
-    }
-    if (gameState.waitingAbilityChoice && (!humanId || !gameState.waitingAbilityChoicePlayerId || gameState.waitingAbilityChoicePlayerId === humanId)) {
-        return { type: 'ability_choice', playerId: gameState.waitingAbilityChoicePlayerId || null };
-    }
-    if (gameState.waitingAngelProtectChoice) {
-        return { type: 'angel_protect', playerId: gameState.waitingAngelProtectPlayerId || null };
-    }
-    if (gameState.waitingCursedProtectChoice) {
-        return { type: 'cursed_protect', playerId: gameState.waitingCursedProtectPlayerId || null };
-    }
-    if (gameState.waitingAngelFlightChoice) {
-        return { type: 'angel_flight', playerId: gameState.waitingAngelFlightPlayerId || null };
-    }
-    return null;
+    const ctrl = evaluateTurnControlState(gameState, humanId);
+    return ctrl.activePrompt ? { type: ctrl.activePrompt.type, playerId: ctrl.activePrompt.playerId } : null;
 }
 
 function hasActivePendingPrompt(gameState, humanId = null) {
     return getActivePendingPrompt(gameState, humanId) !== null;
+}
+
+function getHumanSpectatorStatus(gameState, humanId = null) {
+    return evaluateTurnControlState(gameState, humanId).spectator;
+}
+
+function getFastForwardBlockReason(gameState, humanId = null) {
+    return evaluateTurnControlState(gameState, humanId).fastForwardBlock;
 }
 
 function createIdleTransientFlags() {
@@ -128,6 +608,7 @@ function createIdleTransientFlags() {
         waitingHourChoice: false,
         waitingHourChoicePlayerId: null,
         waitingMinuteHandChoice: false,
+        waitingMinuteHandChoicePlayerId: null,
         waitingAbilityChoice: false,
         waitingAbilityChoicePlayerId: null,
         waitingSecondHandFinalChoice: false,
@@ -165,276 +646,18 @@ function createIdleTransientFlags() {
     };
 }
 
+window.PENDING_PROMPT_SPECS = PENDING_PROMPT_SPECS;
 window.isTimeDemon = isTimeDemon;
 window.isEvolvedTimeDemon = isEvolvedTimeDemon;
 window.isYoungTimeDemon = isYoungTimeDemon;
 window.isTimeSin = isTimeSin;
 window.isCursedOne = isCursedOne;
 window.isAngel = isAngel;
+window.evaluateTurnControlState = evaluateTurnControlState;
+window.clearPendingPromptsForPlayer = clearPendingPromptsForPlayer;
 window.getActivePendingPrompt = getActivePendingPrompt;
 window.hasActivePendingPrompt = hasActivePendingPrompt;
 window.createIdleTransientFlags = createIdleTransientFlags;
-
-function findHumanBoundPendingPrompt(gameState, humanId) {
-    if (!gameState) return null;
-    if (gameState.waitingSinPreRoundDiscard && (!gameState.waitingSinPreRoundDiscardPlayerId || gameState.waitingSinPreRoundDiscardPlayerId === humanId)) {
-        return 'sin_pre_round_discard';
-    }
-    if (gameState.waitingSecondHandFinalChoice && (!gameState.waitingSecondHandFinalChoicePlayerId || gameState.waitingSecondHandFinalChoicePlayerId === humanId)) {
-        return 'second_hand_final';
-    }
-    if (gameState.waitingAngelHumanBidFirst) {
-        return 'angel_bid_first';
-    }
-    if (gameState.waitingAngelOpenBidAck) {
-        return 'angel_open_bid_ack';
-    }
-    if (gameState.currentRoundAIChoices !== null && gameState.currentRoundAIChoices !== undefined) {
-        return 'minute_bid';
-    }
-    if (gameState.waitingHourChoice && (!gameState.waitingHourChoicePlayerId || gameState.waitingHourChoicePlayerId === humanId)) {
-        return 'hour_selection';
-    }
-    if (gameState.waitingMinuteHandChoice && (!gameState.waitingMinuteHandChoicePlayerId || gameState.waitingMinuteHandChoicePlayerId === humanId)) {
-        return 'minute_hand_move';
-    }
-    if (gameState.waitingAbilityChoice && (!gameState.waitingAbilityChoicePlayerId || gameState.waitingAbilityChoicePlayerId === humanId)) {
-        return 'ability_choice';
-    }
-    if (gameState.waitingAngelProtectChoice && (!gameState.waitingAngelProtectPlayerId || gameState.waitingAngelProtectPlayerId === humanId)) {
-        return 'angel_protect';
-    }
-    if (gameState.waitingCursedProtectChoice && (!gameState.waitingCursedProtectPlayerId || gameState.waitingCursedProtectPlayerId === humanId)) {
-        return 'cursed_protect';
-    }
-    if (gameState.waitingAngelFlightChoice && (!gameState.waitingAngelFlightPlayerId || gameState.waitingAngelFlightPlayerId === humanId)) {
-        return 'angel_flight';
-    }
-    return null;
-}
-
-function resolveHumanIdForStatus(humanId) {
-    if (humanId) return humanId;
-    if (typeof window !== 'undefined' && typeof window.getEffectiveHumanPlayerId === 'function') {
-        return window.getEffectiveHumanPlayerId();
-    }
-    if (typeof getEffectiveHumanPlayerId === 'function') {
-        return getEffectiveHumanPlayerId();
-    }
-    return (typeof window !== 'undefined' && window.GAME_CONFIG && window.GAME_CONFIG.defaultHumanId) || 'SM_1';
-}
-
-function getHumanSpectatorStatus(gameState, humanId = null) {
-    // 1. 終局
-    if (gameState && (gameState.gameEnded || gameState.endGameFinalized)) {
-        return { status: 'ended', canAccelerate: false, canFastForward: false, reason: 'game_ended' };
-    }
-    // 2. 無效或不完整遊戲狀態
-    if (
-        !gameState ||
-        !Array.isArray(gameState.players) ||
-        typeof gameState.roundMarker !== 'number' ||
-        !Number.isFinite(gameState.roundMarker) ||
-        typeof gameState.gameRound !== 'number' ||
-        !Number.isFinite(gameState.gameRound)
-    ) {
-        return { status: 'invalid', canAccelerate: false, canFastForward: false, reason: 'invalid_state' };
-    }
-    const effHumanId = resolveHumanIdForStatus(humanId);
-    const human = gameState.players.find(p => p && p.id === effHumanId);
-    if (!human) {
-        return { status: 'invalid', canAccelerate: false, canFastForward: false, reason: 'missing_human' };
-    }
-    // 3. 人類已遭吞噬出局
-    if (human.isEjected === true) {
-        return { status: 'ejected', canAccelerate: true, canFastForward: true, reason: 'human_ejected' };
-    }
-    // 手牌資料異常：保守回傳不可觀戰加速
-    if (!Array.isArray(human.hand)) {
-        return { status: 'active_without_hand', canAccelerate: false, canFastForward: false, reason: 'malformed_hand' };
-    }
-    if (human.hand.length > 0) {
-        return { status: 'active', canAccelerate: false, canFastForward: false, reason: 'has_hand_cards' };
-    }
-
-    // 兩層式 0 手牌資格判定（能力資格 + 剩餘回合操作機會）
-    const isPure = (typeof window !== 'undefined' && typeof window.isPureMode === 'function')
-        ? window.isPureMode(gameState.gameMode)
-        : (typeof gameState.gameMode === 'string' && gameState.gameMode.startsWith('PURE'));
-    if (isPure || human.type === 'pure') {
-        return { status: 'no_actions_left', canAccelerate: true, canFastForward: true, reason: 'pure_no_hand' };
-    }
-
-    const abilitiesEnabled = Boolean(
-        (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG)
-            ? GAME_CONFIG.enableAbilities
-            : (typeof window !== 'undefined' && window.GAME_CONFIG && window.GAME_CONFIG.enableAbilities)
-    );
-    const mana = (typeof human.mana === 'number' && Number.isFinite(human.mana)) ? human.mana : 0;
-    const d6Die = (typeof human.d6Die === 'number' && Number.isFinite(human.d6Die)) ? human.d6Die : 0;
-    const hourDeckLen = Array.isArray(gameState.hourDeck) ? gameState.hourDeck.length : null;
-    if (hourDeckLen === null) {
-        return { status: 'active_without_hand', canAccelerate: false, canFastForward: false, reason: 'malformed_hour_deck' };
-    }
-
-    const costs = (typeof window !== 'undefined' && window.GAME_DATA && window.GAME_DATA.ABILITY_COSTS) || {};
-    const roleNorm = (typeof window !== 'undefined' && typeof window.getNormalizedRole === 'function')
-        ? window.getNormalizedRole(human.roleCard)
-        : human.roleCard;
-
-    // 幼體時魔：幼體防禦為被動自動；若已達成進化條件則保守保留 active_without_hand
-    if (isYoungTimeDemon(human)) {
-        const evoCheckFn = (typeof window !== 'undefined' && typeof window.checkEvolutionCondition === 'function')
-            ? window.checkEvolutionCondition
-            : null;
-        if (evoCheckFn) {
-            try {
-                const res = evoCheckFn(human);
-                if (res && res.met) {
-                    return { status: 'active_without_hand', canAccelerate: false, canFastForward: false, reason: 'pending_evolution' };
-                }
-            } catch (_) {
-                return { status: 'active_without_hand', canAccelerate: false, canFastForward: false, reason: 'evolution_check_error' };
-            }
-        }
-        return { status: 'no_actions_left', canAccelerate: true, canFastForward: true, reason: 'young_demon_no_hand' };
-    }
-
-    // 分針：需 pickedHourThisTurn，0 手牌不可能取得小時卡
-    if (isTimeDemon(human) && roleNorm === 'min') {
-        return { status: 'no_actions_left', canAccelerate: true, canFastForward: true, reason: 'minute_hand_no_hand' };
-    }
-
-    // 秒針：蓋 2 張需 hand.length >= 2，1/60 互換需手牌含 1 或 60
-    if (isTimeDemon(human) && roleNorm === 'sec') {
-        return { status: 'no_actions_left', canAccelerate: true, canFastForward: true, reason: 'second_hand_no_hand' };
-    }
-
-    // 時針：頂牌移底未鎖 preMinute，只要異能開啟且 MP >= 1 且牌庫非空即可於 idle 操作
-    if (isTimeDemon(human) && roleNorm === 'hour') {
-        const moveCost = costs.TIME_HAND_MOVE || 1;
-        if (abilitiesEnabled && mana >= moveCost && hourDeckLen > 0) {
-            return { status: 'active_without_hand', canAccelerate: false, canFastForward: false, reason: 'hour_hand_top_to_bottom_available' };
-        }
-        return { status: 'no_actions_left', canAccelerate: true, canFastForward: true, reason: 'hour_hand_no_actions' };
-    }
-
-    // 時之惡：現行引擎於 0 手牌時同步略過 preMinute 暫停，無可點擊操作入口
-    if (isTimeSin(human)) {
-        return { status: 'no_actions_left', canAccelerate: true, canFastForward: true, reason: 'sin_no_hand_no_pause' };
-    }
-
-    // 受詛者：處決階段遠距守護不受 enableAbilities 限制，只要 d6Die > 0 且場上有存活時魔即可能暫停
-    if (isCursedOne(human)) {
-        const hasAliveDemon = gameState.players.some(p => p && isTimeDemon(p) && !p.isEjected);
-        if (gameState.gameMode !== '3P' && d6Die > 0 && hasAliveDemon) {
-            return { status: 'active_without_hand', canAccelerate: false, canFastForward: false, reason: 'cursed_protect_possible' };
-        }
-        return { status: 'no_actions_left', canAccelerate: true, canFastForward: true, reason: 'cursed_no_actions' };
-    }
-
-    // 天使：守護（同格隊友、需異能開+MP>=1+已在鐘面）或時針覺醒移底
-    if (isAngel(human)) {
-        const guardCost = costs.ANGEL_GUARDIAN || 1;
-        const moveCost = costs.TIME_HAND_MOVE || 1;
-        const hasAliveAlly = gameState.players.some(p => p && !p.isEjected && (isTimeDemon(p) || isCursedOne(p)));
-        const canProtect = (
-            gameState.gameMode === '5P_ANGEL' &&
-            abilitiesEnabled &&
-            mana >= guardCost &&
-            typeof human.currentClockPosition === 'number' &&
-            hasAliveAlly
-        );
-        const hourTaken = gameState.players.some(p => p && isTimeDemon(p) && (
-            (typeof window !== 'undefined' && typeof window.getNormalizedRole === 'function')
-                ? window.getNormalizedRole(p.roleCard) === 'hour'
-                : p.roleCard === '時針'
-        ));
-        const hasAliveYoung = gameState.players.some(p => p && isYoungTimeDemon(p) && !p.isEjected);
-        const canHourAwakeMove = (
-            abilitiesEnabled &&
-            mana >= moveCost &&
-            hourDeckLen > 0 &&
-            (human.angelAwakening === '時針' || (!human.angelAwakening && !hourTaken && hasAliveYoung))
-        );
-        if (canProtect || canHourAwakeMove) {
-            return { status: 'active_without_hand', canAccelerate: false, canFastForward: false, reason: canProtect ? 'angel_protect_possible' : 'angel_hour_awake_possible' };
-        }
-        return { status: 'no_actions_left', canAccelerate: true, canFastForward: true, reason: 'angel_no_actions' };
-    }
-
-    // 未知角色：保守回傳 active_without_hand
-    return { status: 'active_without_hand', canAccelerate: false, canFastForward: false, reason: 'unknown_role' };
-}
-
-function getFastForwardBlockReason(gameState, humanId = null) {
-    // 1. 終局
-    if (gameState && (gameState.gameEnded || gameState.endGameFinalized)) {
-        return { code: 'game_ended', category: 'terminal' };
-    }
-    // 2. 無效狀態 / 連線對局 / 缺少人類
-    if (
-        !gameState ||
-        !Array.isArray(gameState.players) ||
-        typeof gameState.roundMarker !== 'number' ||
-        !Number.isFinite(gameState.roundMarker) ||
-        typeof gameState.gameRound !== 'number' ||
-        !Number.isFinite(gameState.gameRound)
-    ) {
-        return { code: 'invalid_state', category: 'invalid_state' };
-    }
-    if (gameState.isOnlineMatch) {
-        return { code: 'online_match', category: 'invalid_state' };
-    }
-    const effHumanId = resolveHumanIdForStatus(humanId);
-    const human = gameState.players.find(p => p && p.id === effHumanId);
-    if (!human) {
-        return { code: 'missing_human', category: 'invalid_state' };
-    }
-
-    // 3. 人類已被吞噬：若同時殘留歸屬人類的布林待決旗標，標記為異常狀態避免與 startRound() 衝突死鎖
-    if (human.isEjected === true) {
-        const stalePrompt = findHumanBoundPendingPrompt(gameState, effHumanId);
-        if (stalePrompt) {
-            return { code: 'stale_prompt_for_ejected_human', category: 'invalid_state', detail: stalePrompt };
-        }
-    } else {
-        // 4. 存活人類的真實待決操作
-        const humanPrompt = findHumanBoundPendingPrompt(gameState, effHumanId);
-        if (humanPrompt) {
-            return { code: humanPrompt, category: 'human_input' };
-        }
-    }
-
-    // 5. 核心流程是否執行中或局次結束
-    if (gameState.roundMarker > 12) {
-        return { code: 'round_over_12', category: 'terminal' };
-    }
-    if (gameState.isPlayingMinuteClash) {
-        return { code: 'minute_clash', category: 'core_busy' };
-    }
-    if (
-        gameState.waitingHourChoice ||
-        (Array.isArray(gameState.hourPickOrder) && gameState.hourPickOrder.length > 0) ||
-        (Array.isArray(gameState.currentDrawnHourCards) && gameState.currentDrawnHourCards.length > 0)
-    ) {
-        return { code: 'hour_selection_in_progress', category: 'core_busy' };
-    }
-    if (gameState.phase && gameState.phase !== 'idle') {
-        return { code: 'phase_busy', category: 'core_busy', detail: gameState.phase };
-    }
-
-    // 6. 存活人類觀戰 / 快進資格判定
-    if (human.isEjected === true) {
-        return null;
-    }
-    const spec = getHumanSpectatorStatus(gameState, effHumanId);
-    if (spec.canFastForward) {
-        return null;
-    }
-    return { code: 'human_still_eligible', category: 'human_input', detail: spec.status };
-}
-
 window.getHumanSpectatorStatus = getHumanSpectatorStatus;
 window.getFastForwardBlockReason = getFastForwardBlockReason;
 

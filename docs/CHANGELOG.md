@@ -73,6 +73,17 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-30
+- **`refactor(core,ui,online): 統一待決與觀戰狀態判定（evaluateTurnControlState）與被吞噬專屬清理`**
+  - **問題原因**：(1) `getActivePendingPrompt()`、`findHumanBoundPendingPrompt()`、`getHumanSpectatorStatus()`、`getFastForwardBlockReason()`、`isMinuteCardPlayBlocked()` 等函式各自維護待決旗標清單與規則，導致不同模組對同一遊戲狀態可能得出矛盾結論（如 `getActivePendingPrompt()` 漏判 `waitingAngelOpenBidAck`、玩家被吞噬或 0 手牌遇當回合待決／天使飛翔未結算時 UI 誤顯示可快進、核心卻以阻擋拒絕）；(2) 玩家於處決吞噬（`penalty.js`）或飢餓吞噬（`game.js`）被設為 `isEjected = true` 時未清理其專屬待決旗標；(3) `js/ui/ui_online_lobby.js` 的 `buildClashTimingOpts()` 誤讀不存在的 `spec.isSpectator` 欄位，使線上觀戰比牌加速未生效。
+  - **修改目標**：(1) 於 `js/core/config.js` 建立唯讀 12 態規格表 `PENDING_PROMPT_SPECS` 與單一真相來源 `evaluateTurnControlState(gameState, humanId)`，採固定 9 層優先序，分開回報 `activePrompt`（全場）、`humanPendingPrompt`（存活人類）、`staleHumanPrompt`（已吞噬殘留）、`coreBusy`、`spectator`（獨立區分 `isSpectator`／`canAccelerate`／`canFastForward`）與 `fastForwardBlock`，並讓既有 4 個公開函式全數委派之；(2) `minute_bid`（`currentRoundAIChoices`）採顯式人類參與條件（核對 0 手牌與線上 `hasPlayedMinute`），已吞噬玩家鎖定 `status: 'ejected'` 不落入存活玩家能力資格判定，並補齊天使 0 手牌當回合飛翔尚未結算資格；(3) 新增冪等且具作用域邊界之 `clearPendingPromptsForPlayer(gameState, playerId)`，接入處決吞噬與飢餓吞噬兩條路徑；(4) 統一快進顯示與啟動規則：`ctrl.spectator.canFastForward === true && ctrl.fastForwardBlock === null`（進行中仍顯示「取消快進」且保留 `waiting_core`）；(5) 修正 `ui_online_lobby.js` 改以 `spec.canAccelerate` 控制線上動畫加速，且線上模式固定 `canFastForward: false`；(6) 新增 Stage 6 情境 27 全套狀態轉移與三方一致性測試。
+  - **改動檔案**：`js/core/config.js`、`js/core/penalty.js`、`js/core/game.js`、`js/ui/ui_components.js`、`js/ui/ui_settlement.js`、`js/ui/ui_hand_drag.js`、`js/ui/ui_online_lobby.js`、`scripts/checks/stage6_ui.js`、`docs/ARCHITECTURE.md`、`docs/CHANGELOG.md`（共 10 檔）。
+  - **防踩雷決策**：
+    1. 核心／UI／快進／線上比牌加速一律以 `evaluateTurnControlState()` 為唯一依據；新增待決狀態只需於 `PENDING_PROMPT_SPECS` 註冊，禁止在呼叫端重寫散落的布林旗標清單。
+    2. `clearPendingPromptsForPlayer()` 嚴格限定 `scope: 'player'` 明確歸屬者（及 `hour_selection` 個人 `waitingHourChoice`／`waitingHourChoicePlayerId`），絕不清除全域／共享狀態（`isPlayingMinuteClash`、`currentDrawnHourCards`、`hourPickOrder`、`angelProtectedIds`、`cursedProtectedIds`）或無關數值。
+    3. `canFastForward` 代表模式權限（線上固定 `false`），實際顯示新快進鈕與 `startFastForward()` 啟動必須同時滿足 `ctrl.spectator.canFastForward === true && ctrl.fastForwardBlock === null`；進行中之快進仍顯示「取消快進」且遇核心忙碌保留 `waiting_core`。
+  - **驗證結果**：(1) `npm run verify` 12/12 關卡全數通過（33 支 JS 語法無誤、雙語 478 鍵 100% 對齊、0 禁用詞，含新增 Stage 6 情境 27 涵蓋 12 種待決狀態、擁有者分流、優先序、雙吞噬清理冪等與共享保護、0 手牌時針／天使飛翔未結算、快進雙條件門檻與線上觀戰加速）；(2) Playwright 雙協定（`HTTP` 與 `file://`）實測通過：`index.html` 進入 5P R1 互動正常、`modern.html` 轉向保留查詢與雜湊、6 組視口 × 雙語 0 錯誤與 0 溢出；(3) `npm run test:ws` 線上 WebSocket E2E 將於推送後自 GitHub Actions `Run WebSocket end-to-end tests` 步驟獨立核對實際測試輸出。
+
 ### 2026-12-29
 - **`refactor(ui,settings,core,docs): 完整移除單機 45 秒逾時自動代打（HumanTurnTimeoutGuard）`**
   - **問題原因**：單機對陣 AI 不存在卡住他人的問題；既有 `HumanTurnTimeoutGuard`（預設關閉、固定 45 秒、無可見倒數）開啟後反易中斷玩家長考或誤略過受詛者／天使守護異能，且每次新增待決狀態都須跨多檔同步維護。未來真正需要逾時裁決的是多人連線模式，須由 Phase 3B 伺服器端權威計時處理，無法複用客戶端單機計時器。

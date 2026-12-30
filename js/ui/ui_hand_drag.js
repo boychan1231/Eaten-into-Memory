@@ -725,26 +725,24 @@ function isMinuteCardPlayBlocked(gs, humanId) {
     if (!gs || gs.gameEnded || gs.currentRoundAIChoices === null || gs.currentRoundAIChoices === undefined) {
         return true;
     }
-    const isSecondFinalForHuman = Boolean(
-        gs.waitingSecondHandFinalChoice &&
-        (!humanId || !gs.waitingSecondHandFinalChoicePlayerId || gs.waitingSecondHandFinalChoicePlayerId === humanId)
-    );
-    const isAbilityChoiceForHuman = Boolean(
-        gs.waitingAbilityChoice &&
-        (!humanId || !gs.waitingAbilityChoicePlayerId || gs.waitingAbilityChoicePlayerId === humanId)
-    );
-    if (
-        gs.waitingSinPreRoundDiscard ||
-        isSecondFinalForHuman ||
-        gs.isPlayingMinuteClash ||
-        gs.waitingHourChoice ||
-        gs.waitingMinuteHandChoice ||
-        isAbilityChoiceForHuman ||
-        gs.waitingAngelProtectChoice ||
-        gs.waitingCursedProtectChoice ||
-        gs.waitingAngelFlightChoice
-    ) {
-        return true;
+    if (typeof window !== 'undefined' && typeof window.evaluateTurnControlState === 'function') {
+        const ctrl = window.evaluateTurnControlState(gs, humanId);
+        if (ctrl.isHumanEjected) return true;
+        if (ctrl.activePrompt && ctrl.activePrompt.type !== 'minute_bid' && ctrl.activePrompt.type !== 'angel_bid_first') {
+            return true;
+        }
+        if (Array.isArray(window.PENDING_PROMPT_SPECS)) {
+            for (let i = 0; i < window.PENDING_PROMPT_SPECS.length; i++) {
+                const spec = window.PENDING_PROMPT_SPECS[i];
+                if (spec.type === 'minute_bid' || spec.type === 'angel_bid_first') continue;
+                if (!gs[spec.flagField]) continue;
+                if (spec.ownerField && humanId && gs[spec.ownerField] && gs[spec.ownerField] !== humanId) {
+                    continue;
+                }
+                return true;
+            }
+        }
+        return false;
     }
     if (typeof window !== 'undefined' && typeof window.getActivePendingPrompt === 'function') {
         const activePrompt = window.getActivePendingPrompt(gs, humanId);

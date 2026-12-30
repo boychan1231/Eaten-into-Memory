@@ -502,6 +502,13 @@ function checkEjectionAndWinCondition(gameState) {
             player.currentClockPosition = null;
             if (typeof player.d6Die === 'number') player.d6Die = 0;
 
+            // 清除歸屬該被吞噬玩家的專屬待決狀態，避免殘留旗標造成核心與 UI 判定分歧
+            if (typeof clearPendingPromptsForPlayer === 'function') {
+                clearPendingPromptsForPlayer(gameState, player.id);
+            } else if (typeof window !== 'undefined' && typeof window.clearPendingPromptsForPlayer === 'function') {
+                window.clearPendingPromptsForPlayer(gameState, player.id);
+            }
+
             // 標記本局有時魔被吞噬 (影響時之惡懲罰判定) 與本回合發生吞噬事件
             gameState.turnHadEjection = true;
             if (player.type === '時魔') {
