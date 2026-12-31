@@ -279,6 +279,7 @@ function triggerScreenShake() {
 }
 
 function spawnFloatingText(targetEl, text, color, playerId, customScreenPos) {
+    if (typeof document === 'undefined' || !document.body || typeof document.body.appendChild !== 'function') return;
     let centerX = 0, topY = 0;
     if (customScreenPos && typeof customScreenPos.x === 'number' && typeof customScreenPos.y === 'number') {
         centerX = customScreenPos.x;
@@ -315,7 +316,7 @@ function spawnFloatingText(targetEl, text, color, playerId, customScreenPos) {
     el.style.left = `${centerX + offsetX}px`;
     el.style.top = `${topY + offsetY}px`;
     document.body.appendChild(el);
-    setTimeout(() => { el.remove(); }, 1800);
+    setTimeout(() => { if (el && typeof el.remove === 'function') el.remove(); }, 1800);
 }
 
 // =========================================================

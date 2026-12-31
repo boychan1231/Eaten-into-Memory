@@ -73,6 +73,12 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2026-12-31
+- **`fix(ui): 補齊 spawnFloatingText 的 DOM 掛載與節點移除防呆檢查`**
+  - **問題原因**：`js/ui/ui_hud_fx.js` 的 `spawnFloatingText()` 未先確認 `document`、`document.body` 與 `appendChild` 是否可用，於無頭測試環境（`npm run verify` 關卡 6）觸發 2 筆被 `EffectQueue` 捕獲的 `TypeError: Cannot read properties of undefined (reading 'appendChild')` 雜訊，且延遲清理 `el.remove()` 缺少函式存在檢查。
+  - **修改目標**：於 `spawnFloatingText()` 入口補上 `document`／`document.body`／`appendChild` 可用性防呆，並於延遲移除處檢查 `el.remove` 是否為函式，維持既有浮動文字顯示、動畫與計時行為不變。
+  - **改動檔案**：`js/ui/ui_hud_fx.js`、`docs/CHANGELOG.md`（共 2 檔）。
+
 ### 2026-12-30
 - **`refactor(core,ui,online): 統一待決與觀戰狀態判定（evaluateTurnControlState）與被吞噬專屬清理`**
   - **問題原因**：(1) `getActivePendingPrompt()`、`findHumanBoundPendingPrompt()`、`getHumanSpectatorStatus()`、`getFastForwardBlockReason()`、`isMinuteCardPlayBlocked()` 等函式各自維護待決旗標清單與規則，導致不同模組對同一遊戲狀態可能得出矛盾結論（如 `getActivePendingPrompt()` 漏判 `waitingAngelOpenBidAck`、玩家被吞噬或 0 手牌遇當回合待決／天使飛翔未結算時 UI 誤顯示可快進、核心卻以阻擋拒絕）；(2) 玩家於處決吞噬（`penalty.js`）或飢餓吞噬（`game.js`）被設為 `isEjected = true` 時未清理其專屬待決旗標；(3) `js/ui/ui_online_lobby.js` 的 `buildClashTimingOpts()` 誤讀不存在的 `spec.isSpectator` 欄位，使線上觀戰比牌加速未生效。
