@@ -74,6 +74,10 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2026-12-31
+- **`docs(plan): 同步 IMPROVEMENT_PLAN.md 最新盤點日期、近期進度與發佈前暫留項備註`**
+  - **問題原因**：`docs/IMPROVEMENT_PLAN.md` 頂部盤點日期與摘要仍停留在 `2026-12-27`（Phase 3A），尚未補記 `12-29` 至 `12-31` 已落地的 4 項更新（`ae704e4`、`81f0265`、`d0e5920`、`fe0492b`），且階段對照表仍稱 Phase 3A 為「本次完成」，亦缺少暫時開發啟動選單（`js/ui/dev_mode_picker.js`）待發佈前清理之盤點備註。
+  - **修改目標**：將最近盤點更新至 `2026-12-31`，補齊 4 項最新進度與階段編號對照表 Commit 標註，並於「6. 文件與開發工具」盤點表增列暫時開發啟動選單待清理備註；不更動既有歷史條目與規則定義。
+  - **改動檔案**：`docs/IMPROVEMENT_PLAN.md`、`docs/CHANGELOG.md`（共 2 檔）。
 - **`fix(ui): 補齊 spawnFloatingText 的 DOM 掛載與節點移除防呆檢查`**
   - **問題原因**：`js/ui/ui_hud_fx.js` 的 `spawnFloatingText()` 未先確認 `document`、`document.body` 與 `appendChild` 是否可用，於無頭測試環境（`npm run verify` 關卡 6）觸發 2 筆被 `EffectQueue` 捕獲的 `TypeError: Cannot read properties of undefined (reading 'appendChild')` 雜訊，且延遲清理 `el.remove()` 缺少函式存在檢查。
   - **修改目標**：於 `spawnFloatingText()` 入口補上 `document`／`document.body`／`appendChild` 可用性防呆，並於延遲移除處檢查 `el.remove` 是否為函式，維持既有浮動文字顯示、動畫與計時行為不變。
