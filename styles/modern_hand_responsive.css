@@ -75,6 +75,11 @@
     font-size: 0.75rem;
 }
 
+.human-more-body .btn-toggle-sort {
+    font-size: 0.78rem;
+    padding: 2px 7px;
+}
+
 /* 手牌區完全透明無底框 */
 .human-tabs,
 .human-tab-panels,

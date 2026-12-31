@@ -73,6 +73,12 @@
 
 ## 二、近期更新紀錄（原因、目標與改動）
 
+### 2027-01-01
+- **`chore(ui,scripts): 移除正式入口兩處行內字級並將 clean 腳本改為跨平台 Node 指令`**
+  - **問題原因**：外部檢視指出 (1) `index.html` 的 `#intro-5p-role-note`（L118）與 `#btn-toggle-sort`（L498）帶有行內 `font-size`（及間距），不符合專案 UI 規範第 4 條「字級與尺寸收歸 CSS class」；(2) `package.json` 的 `clean` 腳本使用 `rm -rf dist`，在 Windows `cmd.exe` 無法直接執行。（`tsconfig.json` 開啟 `allowJs` 而未開 `checkJs` 屬全專案免建置全域 `<script>` 架構取捨，本次維持現況。）
+  - **修改目標**：(1) 移除 `index.html` 該兩處行內 `style="..."`，改為 `.intro-role-note`（定義於 `styles/modern_components.css`）與 `.btn-toggle-sort`（定義於 `styles/modern_hand_responsive.css`），維持原字級、色彩與間距不變且無須 `!important`；(2) 將 `package.json` `clean` 改用 Node 內建 `fs.rmSync('dist', { recursive: true, force: true })`，零額外依賴支援 Windows `cmd`／PowerShell／macOS／Linux。
+  - **改動檔案**：`index.html`、`styles/modern_components.css`、`styles/modern_hand_responsive.css`、`package.json`、`docs/CHANGELOG.md`。
+
 ### 2026-12-31
 - **`docs(plan): 同步 IMPROVEMENT_PLAN.md 最新盤點日期、近期進度與發佈前暫留項備註`**
   - **問題原因**：`docs/IMPROVEMENT_PLAN.md` 頂部盤點日期與摘要仍停留在 `2026-12-27`（Phase 3A），尚未補記 `12-29` 至 `12-31` 已落地的 4 項更新（`ae704e4`、`81f0265`、`d0e5920`、`fe0492b`），且階段對照表仍稱 Phase 3A 為「本次完成」，亦缺少暫時開發啟動選單（`js/ui/dev_mode_picker.js`）待發佈前清理之盤點備註。
