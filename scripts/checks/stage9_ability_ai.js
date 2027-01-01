@@ -151,6 +151,37 @@ export function stage9AbilityAiTest() {
         gs.sinSealCooldown = 1;
         ctx.activateSinSealAI(gs);
         assert.notEqual(gs.abilityMarker, true, 'sinSealCooldown > 0 時 AI 不得繞過冷卻發動封鎖');
+
+        // 回歸測試 5 & 6：AI 時之惡離板 (currentClockPosition=null) 發動牽引吞噬時，應模擬落位挑獵殺小時卡；
+        // 未發動牽引吞噬時維持原預設策略，且兩者皆不得讀取 sinPullVisualPosition。
+        const huntSin = { id: 'SIN_HUNT', type: '時之惡', isHuman: false, isEjected: false, currentClockPosition: null, hourCards: [], mana: 3 };
+        const huntDemon = { id: 'D_HUNT', type: '時魔', roleCard: '時針', isHuman: false, isEjected: false, currentClockPosition: 8, gearCards: 2 };
+        const huntScz = { id: 'SCZ_HUNT', type: '受詛者', roleCard: '受詛者', isHuman: false, isEjected: false, currentClockPosition: 2, gearCards: 3 };
+        const pullGs = {
+            gameMode: '5P',
+            sinTargetingMode: 'sin',
+            sinPullVisualPosition: 2, // 純視覺干擾值，AI 絕不可讀取
+            players: [huntSin, huntDemon, huntScz]
+        };
+        const pullPicked = ctx.chooseHourCardForAI(
+            pullGs,
+            huntSin,
+            [{ number: 2, ageGroup: '少年', isPrecious: false }, { number: 8, ageGroup: '中年', isPrecious: false }]
+        );
+        assert.equal(pullPicked.number, 8, '牽引吞噬下離板 AI 時之惡應模擬落位並挑選能命中時魔的 8 號小時卡');
+
+        const defaultGs = {
+            gameMode: '5P',
+            sinTargetingMode: 'default',
+            sinPullVisualPosition: 8, // 純視覺干擾值，未發動牽引時更不可影響預設選牌
+            players: [huntSin, huntDemon, huntScz]
+        };
+        const defaultPicked = ctx.chooseHourCardForAI(
+            defaultGs,
+            huntSin,
+            [{ number: 2, ageGroup: '少年', isPrecious: false }, { number: 8, ageGroup: '中年', isPrecious: false }]
+        );
+        assert.equal(defaultPicked.number, 2, '未發動牽引吞噬時，AI 時之惡應維持原有常規選牌策略（不進入牽引獵殺分支）');
     }
 
     // 時針策略先看鐘面位置：10–12 搶奪、1–6 置身事外；7–9 比較兩類手牌數量。

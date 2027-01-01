@@ -74,6 +74,10 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2027-01-01
+- **`fix(core,ai,server): 修復時之惡與秒針／天使／AI 牽引選牌三項角色互動錯誤並補齊 6 項回歸測試`**
+  - **問題原因**：(1) `js/core/abilities.js` `isMinuteCardPlayedInGame` 與 `server/game_engine.js` `playMinuteCard`（`isSwap`）未排除 `faceDown: true`，導致時之惡暗棄 `1`／`60` 時誤觸發秒針／覺醒天使互換並洩漏暗棄牌值；(2) `js/core/game.js` `finalizeHumanAngelBidIfNeeded` 階段 1B 未跳過 `sinSkippedBidThisTurn === true` 的 AI 時之惡，導致單機人類天使回合下已暗棄之時之惡重複出牌；(3) `js/core/ai_engine.js` `chooseHourCardAI` 將時之惡牽引獵殺選牌置於 `sinPos !== null` 內，造成重製後離板（`currentClockPosition === null`）的 AI 時之惡永遠無法進入獵殺選牌分支。
+  - **修改目標**：(1) 單機與線上 1／60 互換檢核一致補上 `!d.faceDown`，暗棄 `1`／`60` 絕不視為已打出且明牌 `1`／`60` 維持可互換；(2) `finalizeHumanAngelBidIfNeeded` 於 `.filter` 僅排除已暗棄之時之惡，確保其餘 AI 正常競標；(3) 抽離 `targetingMode === 'sin' && player?.type === '時之惡'` 獵殺選牌分支，維持其餘角色避讓邏輯不變且絕不讀取 `sinPullVisualPosition`；(4) 補齊 6 項跨角色互動回歸斷言。
+  - **改動檔案**：`js/core/abilities.js`、`server/game_engine.js`、`js/core/game.js`、`js/core/ai_engine.js`、`scripts/checks/stage8_victory_accounting.js`、`scripts/checks/stage9_ability_ai.js`、`docs/CHANGELOG.md`。
 - **`feat(core,modern,ui,locales): 時之惡 MP 上限改為開局 GP+2、封鎖加入 1 回合 CD、修復牽引吞噬棋子視覺駐留並全面對齊文字說明`**
   - **問題原因**：(1) 時之惡原為無限 MP 上限且封鎖時魔無冷卻，連續壓制空間過大；(2) 使用牽引吞噬並搶到小時卡後，`placeHourCardForPlayer` → `finishHourSelection` → `deductGearCards` 在同一同步堆疊中即清除 `sinPlayer.currentClockPosition = null`，導致 `ModernBoard` 渲染時完全看不見時之惡棋子與牽引連線；(3) 開場選角卡、5P 角色機制說明、規則速查卡備援、護盾 tooltip 與教學模式仍殘留多處舊版護盾／吞噬勝／幼體次數文案。
   - **修改目標**：(1) 採方案 A：時之惡起始 MP 等於開局 GP、MP 上限固定為 `開局 GP + 2`（局內不隨扣 GP 變動，暗棄回能與退費均夾限）；(2) 封鎖時魔加入 1 回合冷卻，將冷卻檢核集中於核心入口 `activateSinSealAbility`（人類／AI／線上共用，`activateSinSealAI` 改經核心入口呼叫），僅發動成功後寫入 `sinSealCooldown = 2`，僅於 `moveRoundMarker` 每次遞減一次並於換局歸 0；(3) 嚴格區分 `currentClockPosition`（真實遊戲位置，階段 5 結束必為 `null`）與 `sinPullVisualPosition`（純視覺駐留位置，僅供 `ModernBoard` 繪製階段 5 結算棋子與牽引線，下一回合 `runTurnPhase` 清除，核心與 AI 絕不讀取）；(4) 全面同步 HTML、UI、雙語字典與規則手冊文字說明。

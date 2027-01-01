@@ -765,9 +765,9 @@ function finalizeHumanAngelBidIfNeeded(gameState, humanPlayer, playedCard, allCh
     gameState.waitingAngelHumanBidFirst = false;
     gameState.angelWantSecretBid = false;
 
-    // 階段 1B：其餘 AI 看過天使明牌（或暗標）後出牌
+    // 階段 1B：其餘 AI 看過天使明牌（或暗標）後出牌（僅跳過本回合已暗棄回能的時之惡，其餘 AI 正常競標）
     (gameState.players || [])
-        .filter(p => p.id !== humanPlayer.id && !p.isEjected)
+        .filter(p => p.id !== humanPlayer.id && !p.isEjected && !(p.type === '時之惡' && gameState.sinSkippedBidThisTurn))
         .forEach(player => {
             const card = makeAIChoice(player, gameState);
             if (card) {

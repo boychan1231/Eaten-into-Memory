@@ -869,6 +869,7 @@ export class HeadlessGameEngine {
       const targetPlayed = Array.isArray(this.gs.minuteDiscard)
         && this.gs.minuteDiscard.some((d) =>
           d
+          && !d.faceDown
           && (typeof d.gameRound !== 'number' || d.gameRound === this.gs.gameRound)
           && (d.originalValue ?? d.value) === swapTo
         );

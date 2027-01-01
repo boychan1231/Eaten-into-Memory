@@ -737,6 +737,7 @@ function isMinuteCardPlayedInGame(gameState, targetValue) {
     if (!gameState || !Array.isArray(gameState.minuteDiscard)) return false;
     return gameState.minuteDiscard.some(d =>
         d &&
+        !d.faceDown &&
         (typeof d.gameRound !== 'number' || d.gameRound === gameState.gameRound) &&
         ((d.originalValue ?? d.value) === targetValue)
     );

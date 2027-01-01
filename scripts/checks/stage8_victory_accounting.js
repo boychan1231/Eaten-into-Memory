@@ -666,6 +666,86 @@ export async function stage8VictoryAccountingTest() {
         }
         const revealEv = onlineSkip.consumeEvents().find(e => e.type === 'REVEAL_BIDS');
         assert(revealEv, '時之惡不參與競標後，其餘玩家出完牌必須正常觸發 REVEAL_BIDS');
+
+        // (f) 回歸測試 1 & 2：暗棄 1/60 在單機與線上均不得視為已打出或解鎖秒針/覺醒天使 1↔60 互換；正常明牌 1/60 仍可觸發互換
+        const swapGs = createGame('5P', 20270105);
+        ctx.GAME_CONFIG.enableAbilities = true;
+        const swapSec = swapGs.players.find(p => p.type === '時魔');
+        swapSec.roleCard = '秒針';
+        swapSec.mana = 3;
+        swapSec.specialAbilityUsed = false;
+        swapSec.hand = [{ value: 1, gear: 0 }, { value: 60, gear: 0 }];
+        swapGs.abilityMarker = false;
+        swapGs.minuteDiscard = [
+            { value: 1, originalValue: 1, gear: 0, faceDown: true, discardedBy: 'sin', gameRound: swapGs.gameRound },
+            { value: 60, originalValue: 60, gear: 0, faceDown: true, discardedBy: 'sin', gameRound: swapGs.gameRound }
+        ];
+        assert.equal(ctx.isMinuteCardPlayedInGame(swapGs, 1), false, '單機：時之惡面朝下暗棄 1 絕不可被視為已打出 1');
+        assert.equal(ctx.isMinuteCardPlayedInGame(swapGs, 60), false, '單機：時之惡面朝下暗棄 60 絕不可被視為已打出 60');
+        assert.equal(ctx.canUseSecondHandSwap(swapGs, swapSec, 60, 1), false, '單機：暗棄 1 不得解鎖秒針 60→1 互換');
+        assert.equal(ctx.canUseSecondHandSwap(swapGs, swapSec, 1, 60), false, '單機：暗棄 60 不得解鎖秒針 1→60 互換');
+
+        // 正常明牌打出 1 與 60 後仍可觸發互換
+        swapGs.minuteDiscard.push(
+            { value: 1, originalValue: 1, gear: 0, faceDown: false, gameRound: swapGs.gameRound },
+            { value: 60, originalValue: 60, gear: 0, faceDown: false, gameRound: swapGs.gameRound }
+        );
+        assert.equal(ctx.isMinuteCardPlayedInGame(swapGs, 1), true, '單機：正常明牌打出 1 應視為已打出');
+        assert.equal(ctx.isMinuteCardPlayedInGame(swapGs, 60), true, '單機：正常明牌打出 60 應視為已打出');
+        assert.equal(ctx.canUseSecondHandSwap(swapGs, swapSec, 60, 1), true, '單機：正常明牌 1 應可觸發秒針 60→1 互換');
+        assert.equal(ctx.canUseSecondHandSwap(swapGs, swapSec, 1, 60), true, '單機：正常明牌 60 應可觸發秒針 1→60 互換');
+
+        // 線上多人：時之惡暗棄 1 與 60 均不得解鎖秒針互換，且他方快照遮罩點數；正常明牌 1 可觸發互換
+        const onlineSwap = new HeadlessGameEngine({
+            mode: '5P',
+            enableAbilities: true,
+            seed: 20270106,
+            humanPlayers: [
+                { controllerId: 'os_p1', name: 'P1' },
+                { controllerId: 'os_p2', name: 'P2' },
+                { controllerId: 'os_p3', name: 'P3' },
+                { controllerId: 'os_p4', name: 'P4' },
+                { controllerId: 'os_p5', name: 'P5' }
+            ]
+        });
+        onlineSwap.consumeEvents();
+        const osSin = onlineSwap.gs.players.find(p => p.type === '時之惡');
+        const osSec = onlineSwap.gs.players.find(p => p.type === '時魔');
+        osSec.roleCard = '秒針';
+        osSec.mana = 3;
+        osSec.specialAbilityUsed = false;
+        osSec.hand = [{ value: 1, gear: 0 }, { value: 60, gear: 0 }, { value: 30, gear: 0 }];
+        const osSinCtrl = onlineSwap.seatToController.get(osSin.id);
+        const osSecCtrl = onlineSwap.seatToController.get(osSec.id);
+        osSin.hand = [{ value: 1, gear: 0 }, { value: 25, gear: 0 }];
+        assert.equal(onlineSwap.useAbility(osSinCtrl, { ability: 'SIN_SKIP_BID_RECOVER', cardValue: 1 }).ok, true);
+        onlineSwap.gs.minuteDiscard.push({ value: 60, originalValue: 60, gear: 0, faceDown: true, discardedBy: osSin.id, gameRound: onlineSwap.gs.gameRound });
+        assert.equal(onlineSwap.playMinuteCard(osSecCtrl, { value: 60, swapTo: 1 }).ok, false, '線上：暗棄 1 不得解鎖秒針 60→1 互換');
+        assert.equal(onlineSwap.playMinuteCard(osSecCtrl, { value: 1, swapTo: 60 }).ok, false, '線上：暗棄 60 不得解鎖秒針 1→60 互換');
+        const osSecSnap = onlineSwap.getStateForController('ROOM_SWAP', osSecCtrl);
+        assert(osSecSnap.minuteDiscard.every(d => !d.faceDown || (d.value === null && d.gear === 0)), '線上：他方快照不得洩漏暗棄 1/60 點數');
+        // 補上正常明牌 1 後，線上秒針 60→1 互換應成功
+        onlineSwap.gs.minuteDiscard.push({ value: 1, originalValue: 1, gear: 0, faceDown: false, gameRound: onlineSwap.gs.gameRound });
+        assert.equal(onlineSwap.playMinuteCard(osSecCtrl, { value: 60, swapTo: 1 }).ok, true, '線上：正常明牌 1 應可觸發秒針 60→1 互換');
+
+        // (g) 回歸測試 3 & 4：人類天使階段 1A 完成後，已暗棄 AI 時之惡不得再出牌，且同階段其餘存活 AI 均正常出牌
+        const angelGs = createGame('5P_ANGEL', 20270107);
+        ctx.GAME_CONFIG.enableAbilities = true;
+        const humanAngel = angelGs.players.find(p => p.type === '天使');
+        const aiSin = angelGs.players.find(p => p.type === '時之惡');
+        const otherAis = angelGs.players.filter(p => p.id !== humanAngel.id && p.id !== aiSin.id && !p.isEjected);
+        ctx.setHumanPlayerId(humanAngel.id);
+        angelGs.waitingAngelHumanBidFirst = true;
+        angelGs.sinSkippedBidThisTurn = true;
+        const sinHandBefore = aiSin.hand.length;
+        const angelCard = humanAngel.hand.splice(0, 1)[0];
+        const allChoices = [{ playerId: humanAngel.id, playerName: humanAngel.name, card: angelCard, roleType: humanAngel.type }];
+        ctx.finalizeHumanAngelBidIfNeeded(angelGs, humanAngel, angelCard, allChoices);
+        assert.equal(aiSin.hand.length, sinHandBefore, '人類天使階段 1B：已暗棄之 AI 時之惡手牌數不可減少');
+        assert.equal(allChoices.some(c => c.playerId === aiSin.id), false, '人類天使階段 1B：已暗棄之 AI 時之惡不可再次進入競標');
+        for (const otherAi of otherAis) {
+            assert.equal(allChoices.some(c => c.playerId === otherAi.id), true, `人類天使階段 1B：其餘 AI (${otherAi.id}) 必須正常完成競標出牌`);
+        }
     }
 
     return '積分平手、4P／5P／5P_ANGEL 陣營與天使積分結算、純競標單局提早結算、3P 全員被吞噬、線上視野快照／異能階段／斷線防死鎖、Phase 3A 同步序號與故障隔離、時之惡重製七條規則與線上暗棄牌安全同步與 GAME_OVER 判定通過';

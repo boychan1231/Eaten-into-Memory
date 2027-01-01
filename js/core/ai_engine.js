@@ -1447,36 +1447,34 @@ function chooseHourCardForAI(gameState, player, drawnCards) {
 
     const isAtMaxHourValue = getAIPenaltyTargets(gameState).some(p => p.id === player?.id);
 
-    if (targetingMode === 'sin' && sinPos !== null) {
-        if (player?.type === '時之惡') {
-            // 惡之牽引模式下的時之惡：優先挑選落位後能命中時魔（其次受詛者）的獵殺位置
-            const sorted = strategicDrawnCards.slice().sort((a, b) => {
-                const targetsA = getAIPenaltyTargets(gameState, { [player.id]: a.number });
-                const targetsB = getAIPenaltyTargets(gameState, { [player.id]: b.number });
-                const hitsDemonA = targetsA.some(t => t.type === '時魔') ? 1 : 0;
-                const hitsDemonB = targetsB.some(t => t.type === '時魔') ? 1 : 0;
-                if (hitsDemonA !== hitsDemonB) return hitsDemonB - hitsDemonA;
-                const hitsAnyA = targetsA.some(t => t.id !== player.id) ? 1 : 0;
-                const hitsAnyB = targetsB.some(t => t.id !== player.id) ? 1 : 0;
-                if (hitsAnyA !== hitsAnyB) return hitsAnyB - hitsAnyA;
-                return a.number - b.number;
-            });
-            const target = sorted[0];
-            const idx = drawnCards.findIndex(c => c === target);
-            if (idx !== -1) return drawnCards.splice(idx, 1)[0];
-        } else {
-            // 惡之牽引模式下的時魔／受詛者：避開離時之惡最近的位置，挑選離時之惡最遠的卡牌
-            const sorted = strategicDrawnCards.slice().sort((a, b) => {
-                const distA = clockDist(a.number, sinPos);
-                const distB = clockDist(b.number, sinPos);
-                if (distA !== distB) return distB - distA; // 距離遠者優先
-                if (heldPreciousCount < 2) return (b.isPrecious === true) - (a.isPrecious === true);
-                return a.number - b.number;
-            });
-            const target = sorted[0];
-            const idx = drawnCards.findIndex(c => c === target);
-            if (idx !== -1) return drawnCards.splice(idx, 1)[0];
-        }
+    if (targetingMode === 'sin' && player?.type === '時之惡') {
+        // 牽引吞噬模式下的時之惡（平常離板 sinPos === null，仍以模擬落位決定獵殺目標；絕不讀取 sinPullVisualPosition）
+        const sorted = strategicDrawnCards.slice().sort((a, b) => {
+            const targetsA = getAIPenaltyTargets(gameState, { [player.id]: a.number });
+            const targetsB = getAIPenaltyTargets(gameState, { [player.id]: b.number });
+            const hitsDemonA = targetsA.some(t => t.type === '時魔') ? 1 : 0;
+            const hitsDemonB = targetsB.some(t => t.type === '時魔') ? 1 : 0;
+            if (hitsDemonA !== hitsDemonB) return hitsDemonB - hitsDemonA;
+            const hitsAnyA = targetsA.some(t => t.id !== player.id) ? 1 : 0;
+            const hitsAnyB = targetsB.some(t => t.id !== player.id) ? 1 : 0;
+            if (hitsAnyA !== hitsAnyB) return hitsAnyB - hitsAnyA;
+            return a.number - b.number;
+        });
+        const target = sorted[0];
+        const idx = drawnCards.findIndex(c => c === target);
+        if (idx !== -1) return drawnCards.splice(idx, 1)[0];
+    } else if (targetingMode === 'sin' && sinPos !== null) {
+        // 牽引吞噬模式下的時魔／受詛者／天使：避開離時之惡最近的位置，挑選離時之惡最遠的卡牌
+        const sorted = strategicDrawnCards.slice().sort((a, b) => {
+            const distA = clockDist(a.number, sinPos);
+            const distB = clockDist(b.number, sinPos);
+            if (distA !== distB) return distB - distA; // 距離遠者優先
+            if (heldPreciousCount < 2) return (b.isPrecious === true) - (a.isPrecious === true);
+            return a.number - b.number;
+        });
+        const target = sorted[0];
+        const idx = drawnCards.findIndex(c => c === target);
+        if (idx !== -1) return drawnCards.splice(idx, 1)[0];
     } else if (isAtMaxHourValue) {
         // 預設模式且自身在最高位：優先挑選數值最小的卡牌避險
         const sorted = strategicDrawnCards.slice().sort((a, b) => {
