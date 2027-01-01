@@ -737,6 +737,13 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
         btnSeal.innerHTML = `${window.i18n ? window.i18n.t('abilities.locked_btn') : '已封鎖'}${makeAbilityReasonTag('已封印')}`;
         btnSeal.disabled = true;
         btnSeal.style.backgroundColor = '#555';
+    } else if ((gameState.sinSealCooldown || 0) > 0) {
+        const cdTurns = Math.max(1, Number(gameState.sinSealCooldown) || 1);
+        const cdTag = window.i18n ? window.i18n.t('abilities.sin_seal_cd', { turns: cdTurns }) : `冷卻中 (${cdTurns} 回合)`;
+        btnSeal.innerHTML = `${window.i18n ? window.i18n.t('abilities.sin_btn_seal', { cost: sealCost }) : `${sealCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">封鎖時魔</span>`}${makeAbilityReasonTag(cdTag)}`;
+        btnSeal.disabled = true;
+        btnSeal.style.backgroundColor = '#555';
+        btnSeal.style.color = '#ccc';
     } else if (!isPreMinutePhase) {
         btnSeal.innerHTML = `${window.i18n ? window.i18n.t('abilities.sin_btn_seal', { cost: sealCost }) : `${sealCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">封鎖時魔</span>`}${makeAbilityReasonTag('出牌前可用')}`;
         btnSeal.disabled = true;

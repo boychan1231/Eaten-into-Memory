@@ -115,7 +115,7 @@ export function stage9AbilityAiTest() {
     // 時之惡 AI：低 MP 且手牌弱時應發動「不競標暗棄回能 (+1 MP)」，面朝下棄 1 張牌且不影響其他角色競標。
     {
         ctx.GAME_CONFIG.gameMode = '5P';
-        const sin = { id: 'SIN_SKIP_AI', type: '時之惡', isHuman: false, isEjected: false, currentClockPosition: null, mana: 1, hand: [{ value: 4 }, { value: 9 }, { value: 18 }], specialAbilityUsed: false };
+        const sin = { id: 'SIN_SKIP_AI', type: '時之惡', isHuman: false, isEjected: false, currentClockPosition: null, roundStartGearCards: 2, gearCards: 2, mana: 1, hand: [{ value: 4 }, { value: 9 }, { value: 18 }], specialAbilityUsed: false };
         const demon = { id: 'SIN_SKIP_D', type: '時魔', isHuman: false, isEjected: false, currentClockPosition: 6, hand: [{ value: 40 }] };
         const gs = {
             gameMode: '5P',
@@ -124,6 +124,7 @@ export function stage9AbilityAiTest() {
             phase: 'preMinute',
             sinTargetingMode: 'default',
             sinSkippedBidThisTurn: false,
+            sinSealCooldown: 0,
             minuteDiscard: [],
             players: [sin, demon]
         };
@@ -135,12 +136,21 @@ export function stage9AbilityAiTest() {
         assert.equal(gs.sinSkippedBidThisTurn, true, '應標記 sinSkippedBidThisTurn=true');
         assert.equal(gs.minuteDiscard.length, 1, '棄牌區應新增 1 筆紀錄');
         assert.equal(gs.minuteDiscard[0].faceDown, true, '暗棄牌紀錄必須標記 faceDown=true');
-        // 互斥驗證：已暗棄回能後不可再發動牽引吞噬或封鎖
-        sin.mana = 5;
+        // MP 上限夾限驗證：開局 GP=2 時上限為 4，滿池時 AI 不再暗棄回能
+        sin.specialAbilityUsed = false;
+        sin.mana = 4;
+        assert.equal(ctx.activateSinSkipBidRecoverAI(gs), false, 'MP 已達開局 GP+2 上限時 AI 不應再發動暗棄回能');
+        // 互斥與冷卻驗證：已暗棄回能或冷卻中均不可再發動封鎖
+        sin.specialAbilityUsed = true;
+        sin.mana = 4;
         ctx.activateSinTargetingAbility(gs);
         assert.equal(gs.sinTargetingMode, 'default', '已暗棄回能後不可再發動牽引吞噬');
         ctx.activateSinSealAI(gs);
         assert.notEqual(gs.abilityMarker, true, '已暗棄回能後不可再發動封鎖');
+        sin.specialAbilityUsed = false;
+        gs.sinSealCooldown = 1;
+        ctx.activateSinSealAI(gs);
+        assert.notEqual(gs.abilityMarker, true, 'sinSealCooldown > 0 時 AI 不得繞過冷卻發動封鎖');
     }
 
     // 時針策略先看鐘面位置：10–12 搶奪、1–6 置身事外；7–9 比較兩類手牌數量。
@@ -425,9 +435,10 @@ export function stage9AbilityAiTest() {
         assert.equal(sin.mana, 3);
 
         const sealSin = { id: 'SINSEAL', type: '時之惡', currentClockPosition: null, mana: 3, isEjected: false, specialAbilityUsed: false };
-        const sealState = { gameMode: '5P', players: [sealSin, { id: 'E1', type: '時魔', roleCard: '時針', isEjected: false }, { id: 'E2', type: '時魔', roleCard: '秒針', isEjected: false }], abilityMarker: false };
+        const sealState = { gameMode: '5P', phase: 'preMinute', sinSealCooldown: 0, players: [sealSin, { id: 'E1', type: '時魔', roleCard: '時針', isEjected: false }, { id: 'E2', type: '時魔', roleCard: '秒針', isEjected: false }], abilityMarker: false };
         ctx.activateSinSealAI(sealState);
         assert.equal(sealState.abilityMarker, true);
+        assert.equal(sealState.sinSealCooldown, 2);
         assert.equal(sealSin.mana, 0);
         assert.equal(sealSin.specialAbilityUsed, true);
     }

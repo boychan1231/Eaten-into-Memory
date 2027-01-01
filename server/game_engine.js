@@ -1611,6 +1611,8 @@ export class HeadlessGameEngine {
       deathCardSealedThisRound: Boolean(this.gs.deathCardSealedThisRound),
       sinTargetingMode: this.gs.sinTargetingMode || 'default',
       sinSkippedBidThisTurn: Boolean(this.gs.sinSkippedBidThisTurn),
+      sinSealCooldown: Math.max(0, Number(this.gs.sinSealCooldown || 0)),
+      sinPullVisualPosition: (typeof this.gs.sinPullVisualPosition === 'number') ? this.gs.sinPullVisualPosition : null,
       angelRevealedBid,
       waitingAngelHumanBidFirst: Boolean(this.gs.waitingAngelHumanBidFirst),
       hourDeckRemainingAges,

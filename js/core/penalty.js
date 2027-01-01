@@ -246,15 +246,18 @@ function deductGearCards(gameState) {
     let effectiveTargetingMode = targetingMode;
     let sinPosition = (sinPlayer && typeof sinPlayer.currentClockPosition === 'number') ? sinPlayer.currentClockPosition : null;
 
-    // 牽引吞噬未搶到小時卡（未上鐘面）：自動改回預設處決並全額退還本次消耗的 MP（無上限）
+    // 牽引吞噬未搶到小時卡（未上鐘面）：自動改回預設處決並全額退還本次消耗的 MP（不超過開局 GP + 2 上限）
     if (currentMode !== '3P' && effectiveTargetingMode === 'sin' && sinPosition === null) {
         effectiveTargetingMode = 'default';
         gameState.sinTargetingMode = 'default';
         const refund = Number(gameState.sinPullCostThisTurn) || 0;
         if (sinPlayer && refund > 0) {
-            sinPlayer.mana = Math.max(0, (sinPlayer.mana || 0) + refund);
+            const sinMpCap = (typeof window !== 'undefined' && window.ReviewStats && typeof window.ReviewStats.getMpCap === 'function')
+                ? window.ReviewStats.getMpCap(sinPlayer)
+                : ((typeof sinPlayer.roundStartGearCards === 'number' ? sinPlayer.roundStartGearCards : (sinPlayer.gearCards || 0)) + 2);
+            sinPlayer.mana = Math.min(sinMpCap, Math.max(0, (sinPlayer.mana || 0) + refund));
             gameState.sinPullCostThisTurn = 0;
-            appLogger.log(`◆【牽引吞噬未上板】${sinPlayer.name} 本回合未搶到小時卡，改回預設處決（刻度最大者）並全額退還 ${refund} MP（目前 MP: ${sinPlayer.mana}）。`);
+            appLogger.log(`◆【牽引吞噬未上板】${sinPlayer.name} 本回合未搶到小時卡，改回預設處決（刻度最大者）並全額退還 ${refund} MP（目前 MP: ${sinPlayer.mana}/${sinMpCap}）。`);
         } else {
             appLogger.log(`◆【牽引吞噬未上板】時之惡本回合未搶到小時卡，改回預設處決（刻度最大者）。`);
         }
@@ -469,8 +472,10 @@ function deductGearCards(gameState) {
     }
 
     // 階段 5 結束：時之惡若本回合因牽引吞噬站上鐘面，處決完成後立即離開鐘面（小時卡保留於鐘面）
+    // 同步寫入純視覺駐留欄位 sinPullVisualPosition（僅供 ModernBoard 繪製結算畫面，核心邏輯禁讀）
     if (sinPlayer && typeof sinPlayer.currentClockPosition === 'number') {
         const leftPos = sinPlayer.currentClockPosition;
+        gameState.sinPullVisualPosition = leftPos;
         sinPlayer.currentClockPosition = null;
         appLogger.log(`◆【時之惡】階段 5 處決完畢，離開鐘面刻度 ${leftPos}（小時卡保留於鐘面）。`);
     }

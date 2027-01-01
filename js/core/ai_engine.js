@@ -369,6 +369,11 @@ function activateSinSkipBidRecoverAI(gameState) {
     const hand = Array.isArray(sinPlayer.hand) ? sinPlayer.hand : [];
     if (hand.length === 0) return false;
 
+    const sinMpCap = (typeof window !== 'undefined' && window.ReviewStats && typeof window.ReviewStats.getMpCap === 'function')
+        ? window.ReviewStats.getMpCap(sinPlayer)
+        : ((typeof sinPlayer.roundStartGearCards === 'number' ? sinPlayer.roundStartGearCards : (sinPlayer.gearCards || 0)) + 2);
+    if ((sinPlayer.mana || 0) >= sinMpCap) return false;
+
     const maxCardVal = Math.max(...hand.map(c => c.value));
     const minCard = hand.reduce((best, c) => (!best || c.value < best.value ? c : best), null);
     if (!minCard) return false;
@@ -387,7 +392,7 @@ function activateSinSkipBidRecoverAI(gameState) {
 }
 
 
-//新增 AI 封印判定函式
+//新增 AI 封印判定函式（統一經由核心入口 activateSinSealAbility 執行，確保冷卻與扣魔一致）
 function activateSinSealAI(gameState) {
     if (!GAME_CONFIG.enableAbilities) return;
     if (gameState && gameState.isInteractiveTutorial && gameState.gameRound === 1) return;
@@ -399,8 +404,9 @@ function activateSinSealAI(gameState) {
     const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : 'SM_1';
     if (sinPlayer.id === humanId) return;
 
-    // 2. 檢查本回合是否已發動過能力 (避免與牽引吞噬／棄牌回能衝突)
+    // 2. 檢查本回合是否已發動過能力或仍在冷卻中
     if (sinPlayer.specialAbilityUsed) return;
+    if ((gameState.sinSealCooldown || 0) > 0) return;
 
     // 3. 條件檢查
     const COST = window.GAME_DATA?.ABILITY_COSTS?.SIN_SEAL || 3;
@@ -413,11 +419,9 @@ function activateSinSealAI(gameState) {
 
     // 觸發條件：MP >= 3, 進化時魔 >= 2, 機率 50%
     if (sinPlayer.mana >= COST && evolvedCount >= 2 && checkChance(0.5)) {
-        sinPlayer.mana = Math.max(0, (sinPlayer.mana || 0) - COST);
-        sinPlayer.specialAbilityUsed = true; // 標記已使用能力
-        gameState.abilityMarker = true;      // ✅ 設定封印標記 (重點)
-        
-        appLogger.log(`◆【時之惡】(AI) 耗用 ${COST} MP 發動「封鎖」！本回合所有時魔能力已被封印。`);
+        if (typeof activateSinSealAbility === 'function') {
+            activateSinSealAbility(gameState, sinPlayer.id);
+        }
     }
 }
 

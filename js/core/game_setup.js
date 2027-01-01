@@ -387,6 +387,8 @@ class GameState {
         this.sinTargetingMode = 'default';
         this.sinPullCostThisTurn = 0;
         this.sinSkippedBidThisTurn = false;
+        this.sinSealCooldown = 0; // 封鎖時魔冷卻：發動成功設為 2，每回合結束遞減 1（T+1 為 1 不可用，T+2 為 0 恢復）
+        this.sinPullVisualPosition = null; // 純視覺駐留位置：僅供 ModernBoard 繪製階段 5 牽引吞噬棋子與連線，核心邏輯禁讀
 		// 記錄上一局是否「安全」(沒有時魔被吞噬)
         // 初始設為 false，確保第一局就算安全也不會觸發「連續兩局」的條件
         this.previousRoundSafe = false;

@@ -1265,6 +1265,8 @@
             isPlayingMinuteClash: Boolean(state.isPlayingMinuteClash),
             sinTargetingMode: gs.sinTargetingMode || 'default',
             sinSkippedBidThisTurn: Boolean(gs.sinSkippedBidThisTurn),
+            sinSealCooldown: Math.max(0, Number(gs.sinSealCooldown || 0)),
+            sinPullVisualPosition: (typeof gs.sinPullVisualPosition === 'number') ? gs.sinPullVisualPosition : null,
             gameEnded,
             winners: Array.isArray(gs.winners) ? gs.winners.slice() : [],
             victoryType: gs.victoryType || null,

@@ -1455,8 +1455,13 @@
             const alive = new Set();
             const groups = {};
             (gs.players || []).forEach(p => {
-                if (p.isEjected || typeof p.currentClockPosition !== 'number') return;
-                (groups[p.currentClockPosition] = groups[p.currentClockPosition] || []).push(p);
+                if (p.isEjected) return;
+                // sinPullVisualPosition 為純視覺駐留位置，僅供階段 5 結算畫面繪製時之惡棋子
+                const visualPos = (typeof p.currentClockPosition === 'number')
+                    ? p.currentClockPosition
+                    : ((p.type === '時之惡' && typeof gs.sinPullVisualPosition === 'number') ? gs.sinPullVisualPosition : null);
+                if (typeof visualPos !== 'number') return;
+                (groups[visualPos] = groups[visualPos] || []).push(p);
             });
 
             Object.keys(groups).forEach(pos => {
@@ -1621,18 +1626,22 @@
         // ---------- 時之惡牽引線 ----------
         computeSinPairs(gs) {
             this.sinPairs = [];
-            if (gs.sinTargetingMode !== 'sin' || gs.gameMode === '3P') return;
+            if (gs.gameMode === '3P') return;
             const sin = (gs.players || []).find(p => p.type === '時之惡' && !p.isEjected);
-            if (!sin || typeof sin.currentClockPosition !== 'number') return;
+            if (!sin) return;
+            const hasLivePull = gs.sinTargetingMode === 'sin' && typeof sin.currentClockPosition === 'number';
+            const hasVisualPull = typeof sin.currentClockPosition !== 'number' && typeof gs.sinPullVisualPosition === 'number';
+            if (!hasLivePull && !hasVisualPull) return;
+            const sinVisualPos = hasLivePull ? sin.currentClockPosition : gs.sinPullVisualPosition;
             const targets = gs.players.filter(p =>
                 (p.type === '時魔' || p.type === '受詛者' || p.type === '天使') && !p.isEjected && typeof p.currentClockPosition === 'number');
             if (!targets.length) return;
 
             const dist = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 12 - d); };
-            const minD = Math.min(...targets.map(t => dist(t.currentClockPosition, sin.currentClockPosition)));
-            const A = this.polar(sin.currentClockPosition, TOKEN_R);
+            const minD = Math.min(...targets.map(t => dist(t.currentClockPosition, sinVisualPos)));
+            const A = this.polar(sinVisualPos, TOKEN_R);
             targets
-                .filter(t => dist(t.currentClockPosition, sin.currentClockPosition) === minD)
+                .filter(t => dist(t.currentClockPosition, sinVisualPos) === minD)
                 .forEach(t => this.sinPairs.push([A, this.polar(t.currentClockPosition, TOKEN_R)]));
         },
 

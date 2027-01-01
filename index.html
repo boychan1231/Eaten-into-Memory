@@ -97,7 +97,7 @@
 									<img src="assets/soul_sin.png" alt="時之惡" class="intro-role-img">
 									<div class="intro-role-info">
 										<div class="intro-role-name">時之惡</div>
-										<div class="intro-role-tag">開局 GP (2–6)，破盾補充 GP (1–6)；低於 0 才扣 GP</div>
+										<div class="intro-role-tag">無護盾、MP 上限開局 GP+2；牽引吞噬／封鎖／暗棄回能</div>
 									</div>
 								</button>
 								<button type="button" class="intro-role-card intro-custom-btn" data-role="SCZ">
@@ -111,11 +111,11 @@
 									<span class="intro-role-icon-badge material-symbols-outlined" aria-hidden="true">flare</span>
 									<div class="intro-role-info">
 										<div class="intro-role-name">天使</div>
-										<div class="intro-role-tag">新角色基礎骨架 · 能力籌備中</div>
+										<div class="intro-role-tag">公開明牌先出、守護與飛翔、覺醒繼承三針</div>
 									</div>
 								</button>
 							</div>
-							<p id="intro-5p-role-note" class="setting-note intro-role-note">5P 模式中時魔玩家將扮演<b>幼體時魔</b>（無常駐護盾；MP ≥ 3 時自動消耗全部 MP 抵免 1 次傷害，每局限 1 次）。</p>
+							<p id="intro-5p-role-note" class="setting-note intro-role-note">5P 模式中時魔玩家將扮演<b>幼體時魔</b>（無常駐護盾；MP ≥ 3 時自動消耗全部 MP 抵免 1 次傷害，整場限 1 次）。</p>
 
 							<!-- 3P 角色清單 -->
 							<div id="intro-roles-3p" class="intro-role-grid is-hidden">
@@ -672,7 +672,7 @@
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/buy-card.svg" alt="" aria-hidden="true">分鐘卡 (手牌)：</strong>數值 1 - 60 不重覆的卡牌，用於競標小時卡，分鐘卡數字最大者先選擇小時卡，次者取得餘下的小時卡。</li>
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/gears.svg" alt="" aria-hidden="true">齒輪（分數） (生命/分數/MP)：</strong>
 								角色的生命值和MP量。回合結束時，位置最差（數值最大）的玩家扣除 1 點齒輪（分數）；若齒輪扣至小於 0（即 -1），靈魂將<strong>被吞噬出局 (下個遊戲局返回)</strong>；齒輪為 0 時仍在場上，須再受一次傷害（扣至 -1）才會被吞噬。每局（12 回合）結束時剩餘的齒輪 1:1 轉換為該局得分。</li>
-							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/checked-shield.svg" alt="" aria-hidden="true">時之惡無護盾、MP 無上限與飢餓：</strong>時之惡無護盾、平常不在鐘面上；MP 無上限（下限為 0），任何情況受罰一律改扣 <strong>2 MP</strong>（最低扣至 0、不扣 GP）。若該局無時魔被吞噬，時之惡局末因飢餓從該局得分中扣除 2 齒輪（最低扣至 0、不出局，不觸發時魔特殊勝利）。</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/checked-shield.svg" alt="" aria-hidden="true">時之惡無護盾、MP 上限與飢餓：</strong>時之惡無護盾、平常不在鐘面上；起始 MP 等於開局 GP，MP 上限固定為<strong>開局 GP + 2</strong>（局內不變，下限為 0），任何情況受罰一律改扣 <strong>2 MP</strong>（最低扣至 0、不扣 GP）。若該局無時魔被吞噬，時之惡局末因飢餓從該局得分中扣除 2 齒輪（最低扣至 0、不出局，不觸發時魔特殊勝利）。</li>
 						</ul>
 					</div>
 
@@ -759,10 +759,10 @@
 							style="background: rgba(254, 202, 87, 0.08); padding: 15px; border-left: 4px solid #feca57; border-radius: 0 8px 8px 0;">
 							<strong style="color: #feca57; font-size: 1.1em;">☠ 時之惡 (Time Evil) - 僅 4P / 5P</strong>
 							<p style="margin: 8px 0 0 0; font-size: 0.95rem;">
-								<strong>無護盾／MP 無上限／平常不在鐘面：</strong>受罰改扣 2 MP（最低 0）；未發動牽引吞噬時搶到的小時卡直接移出遊戲。<br>
+								<strong>無護盾／MP 上限開局 GP + 2／平常不在鐘面：</strong>起始 MP 等於開局 GP，上限固定為開局 GP + 2（下限 0）；受罰改扣 2 MP（最低 0）；未發動牽引吞噬時搶到的小時卡直接移出遊戲。<br>
 								<strong>牽引吞噬 (2 MP)：</strong>出牌前發動（三擇一互斥）；搶到小時卡上鐘面處決距離最近者並於階段 5 結束離開鐘面；未搶到改回預設處決並全額退還 MP。<br>
-								<strong>封鎖 (3 MP)：</strong>出牌前發動（三擇一互斥），封印本回合所有時魔能力。<br>
-								<strong>不參與競標棄牌回能 (+1 MP)：</strong>出牌前發動（三擇一互斥），面朝下棄 1 張分鐘卡並恢復 +1 MP（無上限），僅時之惡退出本回合競標。<br>
+								<strong>封鎖 (3 MP，冷卻 1 回合)：</strong>出牌前發動（三擇一互斥），封印本回合所有時魔能力；發動成功後下一回合冷卻。<br>
+								<strong>不參與競標棄牌回能 (+1 MP)：</strong>出牌前發動（三擇一互斥），面朝下棄 1 張分鐘卡並恢復 +1 MP（不超過開局 GP + 2 上限），僅時之惡退出本回合競標。<br>
 								<strong>飢餓懲罰：</strong>若該局無時魔被吞噬，局末從該局得分中扣除 2 齒輪（最低扣至 0、不出局）。
 							</p>
 						</div>
@@ -1656,7 +1656,7 @@
 						</div>
 						<div class="quick-cheat-card">
 							<div class="quick-cheat-card-title"><span class="material-symbols-outlined icon-inline">gavel</span> <span data-i18n="rules.sheet_penalty_title">處決受罰</span></div>
-							<p data-i18n="rules.sheet_penalty_desc">刻度最高（或最接近時之惡）者處決；時魔直接扣 GP，時之惡與受詛者先扣護盾。</p>
+							<p data-i18n="rules.sheet_penalty_desc">刻度最高（或最接近時之惡）者處決；時魔直接扣 GP，受詛者先扣護盾，時之惡扣 2 MP。</p>
 						</div>
 						<div class="quick-cheat-card">
 							<div class="quick-cheat-card-title"><span class="material-symbols-outlined icon-inline">group</span> <span data-i18n="rules.sheet_roles_title">6 角色定位</span></div>

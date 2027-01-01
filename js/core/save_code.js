@@ -103,6 +103,7 @@
                 phase: 'idle',
                 abilityMarker: Boolean(gameState.abilityMarker),
                 sinTargetingMode: gameState.sinTargetingMode || 'default',
+                sinSealCooldown: Number(gameState.sinSealCooldown || 0),
                 roundHadTimeDemonEjection: Boolean(gameState.roundHadTimeDemonEjection),
                 sinHuntLogged: Boolean(gameState.sinHuntLogged),
                 sinHuntBonusAwarded: Boolean(gameState.sinHuntBonusAwarded),
@@ -316,6 +317,8 @@
         const restored = {
             ...rawState,
             ...idleFlags,
+            sinSealCooldown: Math.max(0, Number(rawState.sinSealCooldown || 0)),
+            sinPullVisualPosition: null,
             removedHourCards: Array.isArray(rawState.removedHourCards) ? rawState.removedHourCards : [],
             reviewStats: restoredReviewStats,
             isOnlineMatch: false,

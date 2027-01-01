@@ -609,8 +609,11 @@ function activateSinSkipBidRecover(gameState, playerId, cardValue) {
         roundMarker: gameState.roundMarker
     });
 
-    // 時之惡 MP 無上限、下限 0
-    player.mana = Math.max(0, (player.mana || 0) + 1);
+    // 時之惡 MP 上限固定為開局 GP + 2（下限 0，局內不隨扣 GP 變動）
+    const sinMpCap = (typeof window !== 'undefined' && window.ReviewStats && typeof window.ReviewStats.getMpCap === 'function')
+        ? window.ReviewStats.getMpCap(player)
+        : ((typeof player.roundStartGearCards === 'number' ? player.roundStartGearCards : (player.gearCards || 0)) + 2);
+    player.mana = Math.min(sinMpCap, Math.max(0, (player.mana || 0) + 1));
     player.specialAbilityUsed = true;
     gameState.sinSkippedBidThisTurn = true;
     if (window.gameAudio) window.gameAudio.playAbility();
@@ -627,7 +630,7 @@ function activateSinSkipBidRecover(gameState, playerId, cardValue) {
         });
     }
 
-    appLogger.log(`◆【時之惡】宣告不參與本回合競標，面朝下棄掉 1 張分鐘卡並恢復 +1 MP（目前 MP: ${player.mana}），其餘角色繼續競標。`);
+    appLogger.log(`◆【時之惡】宣告不參與本回合競標，面朝下棄掉 1 張分鐘卡並恢復 +1 MP（目前 MP: ${player.mana}/${sinMpCap}），其餘角色繼續競標。`);
 
     // 單機人類時之惡：立刻以其他 AI 已蓋好的牌推進本回合比牌與挑小時卡流程
     const humanId = (typeof getEffectiveHumanPlayerId === 'function')
@@ -657,7 +660,7 @@ if (typeof window !== 'undefined') {
 
 // abilities.js (請加在檔案最下方)
 
-// === 時之惡能力：封鎖 ===
+// === 時之惡能力：封鎖（含 1 回合冷卻，核心唯一檢核入口） ===
 function activateSinSealAbility(gameState, playerId) {
     const delegated = tryDelegateOnlineAbility(gameState, 'SIN_SEAL');
     if (delegated !== null) return delegated;
@@ -672,9 +675,13 @@ function activateSinSealAbility(gameState, playerId) {
         return false;
     }
 
-    // 1. 基本檢查
+    // 1. 基本與冷卻檢查（人類／AI／線上共用此核心入口，禁止繞過）
     if (player.specialAbilityUsed) {
         appLogger.log("※ 本回合已經發動過能力了");
+        return false;
+    }
+    if ((gameState.sinSealCooldown || 0) > 0) {
+        appLogger.log(`※「封鎖時魔」冷卻中（尚餘 ${gameState.sinSealCooldown} 回合），本回合無法發動。`);
         return false;
     }
     
@@ -695,7 +702,7 @@ function activateSinSealAbility(gameState, playerId) {
     //    appLogger.log(`條件未達成：場上已進化時魔僅 ${evolvedCount} 名 (需 >= 2)。`);
     //    return false;}
 
-    // 4. 執行效果
+    // 4. 執行效果（成功發動後才設定冷卻 sinSealCooldown = 2，回合末遞減 1）
     // M3-1：先記發動前 MP 與是否為受罰目標。
     const _reviewMpBefore = player.mana;
     const _reviewWasTarget = (typeof window !== 'undefined' && window.ReviewStats)
@@ -704,8 +711,9 @@ function activateSinSealAbility(gameState, playerId) {
 	if (window.gameAudio) window.gameAudio.playAbility();
     player.specialAbilityUsed = true;
     gameState.abilityMarker = true; // 開啟封印標記
+    gameState.sinSealCooldown = 2;  // 本回合末遞減為 1（下回合冷卻），下下回合遞減為 0（恢復可用）
 
-    appLogger.log(`◆【時之惡】耗用 ${COST} MP 發動「封鎖」！本回合所有時魔能力已被封印。`);
+    appLogger.log(`◆【時之惡】耗用 ${COST} MP 發動「封鎖」！本回合所有時魔能力已被封印（下回合冷卻）。`);
 
     // M3-1：結構化記錄（封鎖不改變落子位置，故不計入避險）。
     if (typeof window !== 'undefined' && window.ReviewStats) {

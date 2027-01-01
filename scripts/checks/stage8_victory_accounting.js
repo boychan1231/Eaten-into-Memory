@@ -552,20 +552,47 @@ export async function stage8VictoryAccountingTest() {
         assert.equal(hitDemons[0].gearCards, 2, '牽引吞噬成功應處決距離時之惡最近的時魔');
         assert.equal(hitDemons[1].gearCards, 3, '非最近者不應受罰');
         assert.equal(hitSin.currentClockPosition, null, '階段 5 結束後時之惡應離開鐘面');
+        assert.equal(pullHitGs.sinPullVisualPosition, 5, '階段 5 結束後應保留純視覺駐留位置 sinPullVisualPosition=5 供繪製');
         assert.equal(pullHitGs.clockFace[4].cards.length, 1, '時之惡離開鐘面後，該張小時卡應保留在鐘面上');
+        // 純視覺位置嚴格隔離：AI／處決目標計算不得讀取 sinPullVisualPosition
+        const targetsAfterPull = ctx.getAIPenaltyTargets({ ...pullHitGs, sinTargetingMode: 'sin' });
+        assert.equal(targetsAfterPull.some(p => p.id === hitSin.id), false, '核心／AI 處決判定不得將 sinPullVisualPosition 視為時之惡在場');
+        assert.equal(targetsAfterPull.some(p => p.id === hitScz.id), true, 'currentClockPosition 為 null 時應退回預設處決最高刻度者（受詛者 12），絕不讀 sinPullVisualPosition');
+        // 封鎖時魔 1 回合冷卻測試（集中於核心入口 activateSinSealAbility，每回合 moveRoundMarker 僅遞減一次）
+        const sealCdGs = createGame('5P', 20270104);
+        ctx.GAME_CONFIG.enableAbilities = true;
+        const cdSin = sealCdGs.players.find(p => p.type === '時之惡');
+        cdSin.mana = 6;
+        cdSin.roundStartGearCards = 4;
+        cdSin.specialAbilityUsed = false;
+        sealCdGs.phase = 'preMinute';
+        assert.equal(ctx.activateSinSealAbility(sealCdGs, cdSin.id), true, '第 T 回合應可成功發動封鎖時魔');
+        assert.equal(sealCdGs.sinSealCooldown, 2, '封鎖時魔成功發動後應設 sinSealCooldown=2');
+        ctx.moveRoundMarker(sealCdGs);
+        assert.equal(sealCdGs.sinSealCooldown, 1, '進入第 T+1 回合 moveRoundMarker 僅遞減一次至 1');
+        cdSin.specialAbilityUsed = false;
+        cdSin.mana = 6;
+        sealCdGs.phase = 'preMinute';
+        sealCdGs.abilityMarker = false;
+        assert.equal(ctx.activateSinSealAbility(sealCdGs, cdSin.id), false, '第 T+1 回合冷卻中核心入口必須拒絕發動封鎖');
+        assert.equal(cdSin.mana, 6, '冷卻遭拒時不得扣除 MP');
+        ctx.moveRoundMarker(sealCdGs);
+        assert.equal(sealCdGs.sinSealCooldown, 0, '進入第 T+2 回合 moveRoundMarker 遞減為 0 恢復可用');
+        sealCdGs.phase = 'preMinute';
+        assert.equal(ctx.activateSinSealAbility(sealCdGs, cdSin.id), true, '第 T+2 回合冷卻結束應恢復可發動封鎖');
 
-        // (c) 牽引吞噬失敗（未搶到小時卡）：恢復預設處決並全額退還 MP（且 MP 可超過初始齒輪數不被截斷）
+        // (c) 牽引吞噬失敗（未搶到小時卡）：恢復預設處決並全額退還 MP（上限開局 GP + 2，局內不隨扣 GP 變動）
         const pullMissGs = createGame('5P', 20270101);
         ctx.GAME_CONFIG.enableAbilities = true;
         const missSin = pullMissGs.players.find(p => p.type === '時之惡');
         const missDemon = pullMissGs.players.find(p => p.type === '時魔');
-        missSin.roundStartGearCards = 3;
-        missSin.gearCards = 3;
-        missSin.mana = 7; // 高於初始齒輪數，驗證無上限
+        missSin.roundStartGearCards = 3; // MP 上限固定為 3 + 2 = 5
+        missSin.gearCards = 1; // 局內扣 GP 不影響開局決定的上限 5
+        missSin.mana = 5;
         missSin.specialAbilityUsed = false;
         pullMissGs.phase = 'preMinute';
         assert.equal(ctx.activateSinAbility(pullMissGs, missSin.id), true);
-        assert.equal(missSin.mana, 5);
+        assert.equal(missSin.mana, 3);
         missSin.currentClockPosition = null; // 本回合未搶到小時卡
         missDemon.currentClockPosition = 10;
         missDemon.gearCards = 3;
@@ -574,7 +601,7 @@ export async function stage8VictoryAccountingTest() {
         pullMissGs.players.forEach(p => { if (p !== missDemon) p.currentClockPosition = null; });
         ctx.deductGearCards(pullMissGs);
         assert.equal(missDemon.gearCards, 2, '牽引吞噬失敗應改回預設處決最高刻度者');
-        assert.equal(missSin.mana, 7, '牽引吞噬失敗應全額退還 2 MP 且不被初始齒輪數 (3) 截斷');
+        assert.equal(missSin.mana, 5, '牽引吞噬失敗應全額退還 2 MP 至開局 GP+2 上限 (5)，不受當前 GP (1) 截斷');
 
         // (d) 時之惡受罰改扣 2 MP（最低扣至 0，不扣 GP）
         const sinHitGs = createGame('5P', 20270102);
@@ -607,12 +634,12 @@ export async function stage8VictoryAccountingTest() {
         const oSm1 = onlineSkip.gs.players.find(p => p.type === '時魔');
         const sinCtrlId = onlineSkip.seatToController.get(oSin.id);
         const sm1CtrlId = onlineSkip.seatToController.get(oSm1.id);
-        oSin.roundStartGearCards = 3;
-        oSin.mana = 6; // 已高於初始齒輪數
+        oSin.roundStartGearCards = 3; // MP 上限固定為 3 + 2 = 5
+        oSin.mana = 4; // 已高於初始齒輪數 (3)，距上限 (5) 差 1
         const secretCardVal = oSin.hand[0].value;
         const skipRes = onlineSkip.useAbility(sinCtrlId, { ability: 'SIN_SKIP_BID_RECOVER', cardValue: secretCardVal });
         assert.equal(skipRes.ok, true, '線上時之惡應可發動 SIN_SKIP_BID_RECOVER');
-        assert.equal(oSin.mana, 7, 'SIN_SKIP_BID_RECOVER 應恢復 +1 MP 且無上限（6 -> 7）');
+        assert.equal(oSin.mana, 5, 'SIN_SKIP_BID_RECOVER 應恢復 +1 MP 至開局 GP+2 上限（4 -> 5）');
         assert.equal(onlineSkip.gs.sinSkippedBidThisTurn, true, '應標記 sinSkippedBidThisTurn');
         const skipEvs = onlineSkip.consumeEvents();
         const abEv = skipEvs.find(e => e.type === 'ABILITY_USED' && e.ability === 'SIN_SKIP_BID_RECOVER');

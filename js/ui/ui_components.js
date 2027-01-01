@@ -1306,7 +1306,7 @@ function renderAIPlayers(gameState, humanId) {
         let diceChip = '';
         if (player.d6Die !== null) {
             diceChip = `
-                <div class="resource-chip resource-chip--shield" title="受詛者/時之惡護盾值">
+                <div class="resource-chip resource-chip--shield" title="受詛者護盾值">
                     <span class="resource-chip__icon icon-shield-css" aria-hidden="true"></span>
                     護盾: <strong>${player.d6Die}</strong>
                 </div>`;

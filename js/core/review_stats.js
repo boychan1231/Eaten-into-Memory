@@ -138,13 +138,13 @@
         return (player.hourCards || []).some(c => c.number === num && c.isPrecious);
     }
 
-    // MP 上限：時之惡無上限（Infinity）；天使為開局齒輪數 × 2；其餘為開局齒輪數（舊資料缺失時退回當時 gearCards）。
+    // MP 上限：時之惡為開局齒輪數 + 2（開局決定，局內不隨扣 GP 變動）；天使為開局齒輪數 × 2；其餘為開局齒輪數（舊資料缺失時退回當時 gearCards）。
     function getMpCap(player) {
         if (!player) return 0;
-        if (player.type === '時之惡' || (typeof window !== 'undefined' && typeof window.isTimeSin === 'function' && window.isTimeSin(player))) {
-            return Infinity;
-        }
         const base = (typeof player.roundStartGearCards === 'number') ? player.roundStartGearCards : player.gearCards;
+        if (player.type === '時之惡' || (typeof window !== 'undefined' && typeof window.isTimeSin === 'function' && window.isTimeSin(player))) {
+            return Math.max(0, Math.floor(base || 0)) + 2;
+        }
         const multiplier = player.type === '天使' ? 2 : 1;
 
         return Math.max(0, Math.floor(base || 0) * multiplier);

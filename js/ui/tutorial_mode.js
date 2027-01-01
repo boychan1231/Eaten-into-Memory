@@ -683,9 +683,9 @@
             case 'angel':
                 return '<strong>【✦ 天使 · 犧牲與守護指南】</strong><br>• <strong>計分反轉：</strong>本局累計<strong>被扣除的 GP（1:1）</strong>直接轉為總分，即使被吞噬依然計分！<br>• <strong>明牌先出與回能：</strong>每局 MP 上限為開局 GP×2；每回合率先明牌出牌，取得【★ 珍貴小時卡】可恢復 1 MP。<br>• <strong>核心異能：</strong><strong>飛翔（1 MP）</strong>成為最後一名或受罰存活時可移至未受罰刻度；<strong>守護（1 MP＋1 GP）</strong>可替同格受罰的時魔／受詛者承受 1 次處決。<br>• <strong>✦ 覺醒進化：</strong>當兩位幼體時魔皆完成進化後，天使自動覺醒並獲得最後未被選走的指針專屬能力（時針預知／分針跨格飛翔／秒針 1 MP 暗標與 1↔60 互換）！';
             case 'sin':
-                return '<strong>【◆ 時之惡 · 獵殺與得分指南】</strong><br>• <strong>無護盾與 MP 無上限：</strong>無護盾、MP 無上限（下限 0），平常不在鐘面上；受罰改扣 2 MP（最低 0，不扣 GP）。<br>• <strong>▲ 飢餓懲罰：</strong>若該局無時魔被吞噬，該局得分扣除 2 GP（最低扣至 0，不出局）。<br>• <strong>專屬異能（三選一）：</strong>出牌前可發動【牽引吞噬 (2 MP)】、【封鎖時魔 (3 MP)】或【不競標暗棄 (+1 MP)】！';
+                return '<strong>【◆ 時之惡 · 獵殺與得分指南】</strong><br>• <strong>無護盾與 MP 上限：</strong>無護盾、起始 MP ＝ 開局 GP、MP 上限固定為開局 GP + 2（下限 0），平常不在鐘面上；受罰改扣 2 MP（最低 0，不扣 GP）。<br>• <strong>▲ 飢餓懲罰：</strong>若該局無時魔被吞噬，該局得分扣除 2 GP（最低扣至 0，不出局）。<br>• <strong>專屬異能（三選一）：</strong>出牌前可發動【牽引吞噬 (2 MP)】、【封鎖時魔 (3 MP，冷卻 1 回合)】或【不競標暗棄 (+1 MP)】！';
             case 'scz':
-                return '<strong>【◈ 受詛者 · 鎖定與得分指南】</strong><br>• <strong>護盾與 GP 機制：</strong>起始與破盾重置為當前 GP（最低 1、無上限）；受罰先扣 2 點護盾，護盾耗盡才扣 1 GP。<br>• <strong>◈ 核心任務：</strong>踩中帶有【★】的珍貴小時卡將其永久鎖定在鐘面，並可於同格／相鄰的 0 GP 時魔即將受罰時消耗護盾保護之！<br>• <strong>★ 階段獎勵：</strong>第 2 / 3 / 4 局結束前累積鎖定 12 張，依序額外獲得 <strong>+6 / +4 / +2 獎勵分</strong>！<br>• <strong>☠ 終局懲罰：</strong>第 5 局結束若<strong>未滿 12 張</strong>，每缺少 1 張扣除 <strong>2 分</strong>！務必全力搶奪珍貴卡！';
+                return '<strong>【◈ 受詛者 · 鎖定與得分指南】</strong><br>• <strong>護盾與 GP 機制：</strong>起始與破盾重置為當前 GP（最低 1、無上限）；受罰先扣 2 點護盾，護盾耗盡才扣 1 GP。<br>• <strong>◈ 核心任務：</strong>踩中帶有【★】的珍貴小時卡將其永久鎖定在鐘面，並可遠距消耗護盾守護已鎖定珍貴格中即將受罰的 0 GP 時魔！<br>• <strong>★ 階段獎勵：</strong>第 2 / 3 / 4 局結束前累積鎖定 12 張，依序額外獲得 <strong>+6 / +4 / +2 獎勵分</strong>！<br>• <strong>☠ 終局懲罰：</strong>第 5 局結束若<strong>未滿 12 張</strong>，每缺少 1 張扣除 <strong>2 分</strong>！務必全力搶奪珍貴卡！';
             case 'hour':
                 return '<strong>【◈ 時針時魔 · 得分與勝負指南】</strong><br>• <strong>GP 即積分：</strong>局末存活保留的 GP 轉換為最高總分！<br>• <strong>⧖ 預知未來：</strong>每回合自動預覽小時牌庫頂牌數值。<br>• <strong>移底操弄：</strong>主動消耗 MP 將 11、12 點高危毒牌移至底部，確保翻出的都是安全的小數字小時卡，保全自身 GP！';
             case 'minute':
@@ -694,7 +694,7 @@
                 return `<strong>【◈ 秒針時魔 · 得分與勝負指南】</strong><br>• <strong>GP 即積分：</strong>局末存活保留的 GP 轉換為最高總分！<br>• <strong>◈ 後手雙牌伏擊：</strong>關鍵回合消耗 ${secCost} MP 暗蓋 2 張分鐘卡，看清全場牌後再二選一打出！亦可在「1」或「60」已打出時消耗 1 MP 互換打出！`;
             case 'young':
             default:
-                return '<strong>【◈ 時魔幼體 · 得分與勝負指南 (1/2)】</strong><br>• <strong>基礎得分：</strong>每局結束時存活保留的 GP 將 1:1 轉換為總分！<br>• <strong>✦ 吞噬大勝：</strong>若合力將「時之惡」GP 扣盡吞噬，時魔全體直接獲勝！';
+                return '<strong>【◈ 時魔幼體 · 得分與勝負指南 (1/2)】</strong><br>• <strong>基礎得分：</strong>每局結束時存活保留的 GP 將 1:1 轉換為總分！<br>• <strong>合作防線：</strong>互相保留小時卡進化並避免全員被時之惡吞噬（時魔全滅將由時之惡陣營直接獲勝）。';
         }
     }
 
@@ -1649,7 +1649,7 @@
                 const deductionDiffNote = (gameState.gameMode !== '3P')
                     ? (window.i18n
                         ? window.i18n.t('tutorial.step4_deduction_diff_note')
-                        : '<br><span style="color:#ffd27f; font-size:0.88em;">※ <strong>扣分機制提醒：</strong>時魔受罰會直接扣除 GP（幼體僅 MP ≥ 3 可消耗全部 MP 抵免 1 次）；而<strong>時之惡</strong>（護盾上限 6）與<strong>受詛者</strong>（護盾無上限，等於當前 GP）皆會<strong>先扣 2 點護盾抵消</strong>，時之惡護盾扣減後低於 0 才會扣除 GP；若剛好為 0，下一次受罰才扣 GP。</span>')
+                        : '<br><span style="color:#ffd27f; font-size:0.88em;">※ <strong>扣分機制提醒：</strong>時魔受罰會直接扣除 GP（幼體僅 MP ≥ 3 可消耗全部 MP 抵免 1 次）；<strong>受詛者</strong>（護盾無上限，等於當前 GP）會<strong>先扣 2 點護盾抵消</strong>；<strong>時之惡</strong>無護盾，受罰改為扣除 2 MP（最低扣至 0，不扣 GP）。</span>')
                     : '';
                 showTutorialPointer('#next-step-btn', turnPrefix + roundDoneMsg + deductionDiffNote + roleProgressHint, 'left');
                 setActiveTutorialContext('step4_next_round', 'resolve', gameState);
@@ -1827,7 +1827,7 @@
         if (activeGs && activeGs.isInteractiveTutorial) return;
         if (!isTutorialModeEnabled() || shownSteps.has('step_penalty_spotlight')) return;
         shownSteps.add('step_penalty_spotlight');
-        const penaltyMsg = (window.i18n ? window.i18n.t('tutorial.step_penalty_spotlight') : '<strong>處決受罰提醒：</strong>刻度最高或最接近時之惡者受罰！時魔直接扣 GP，時之惡與受詛者先扣護盾抵消。');
+        const penaltyMsg = (window.i18n ? window.i18n.t('tutorial.step_penalty_spotlight') : '<strong>處決受罰提醒：</strong>刻度最高或最接近時之惡者受罰！時魔直接扣 GP，受詛者先扣護盾，時之惡扣 2 MP。');
         let targetEl = null;
         if (Array.isArray(targets) && targets.length > 0) {
             const first = targets[0];

@@ -223,6 +223,7 @@ function startRound(gameState) {
 	gameState.sinTargetingMode = 'default';
 	gameState.sinPullCostThisTurn = 0;
 	gameState.sinSkippedBidThisTurn = false;
+	gameState.sinPullVisualPosition = null;
 	gameState.players.forEach(p => {
 		p.specialAbilityUsed = false;        
 		p.pickedHourThisTurn = false;         
@@ -1442,6 +1443,7 @@ function handleHumanAbilityChoice(gameState, choice) {
 function moveRoundMarker(gameState) {
     gameState.roundMarker++; 
     gameState.sinTargetingMode = 'default';
+    gameState.sinSealCooldown = Math.max(0, (Number(gameState.sinSealCooldown) || 0) - 1);
     gameState.deathCardSealedThisRound = false;
     gameState.abilityMarker = false;
     gameState.angelRevealedBid = null;
@@ -1725,6 +1727,8 @@ function endGameRound(gameState) {
     gameState.sinTargetingMode = 'default';
     gameState.sinPullCostThisTurn = 0;
     gameState.sinSkippedBidThisTurn = false;
+    gameState.sinSealCooldown = 0;
+    gameState.sinPullVisualPosition = null;
     gameState.minuteDiscard = [];
     gameState.lastPlayedCard = null;
     gameState.lastCatchUpInfo = null;

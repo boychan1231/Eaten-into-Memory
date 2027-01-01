@@ -642,6 +642,7 @@ function createIdleTransientFlags() {
         pendingDeferredPreciousLocks: [],
         sinPullCostThisTurn: 0,
         sinSkippedBidThisTurn: false,
+        sinPullVisualPosition: null,
         isPlayingMinuteClash: false,
         turnHadEjection: false,
         turnHadEvolution: false
