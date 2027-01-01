@@ -86,19 +86,23 @@ export async function stage8VictoryAccountingTest() {
     const pureOutcome = resolveMatchOutcome(pureTie);
     assert.equal(pureOutcome.isTie, true, '平衡報告必須識別純競標積分平手');
 
-    // 2. 時之惡被吞噬時，時魔陣營獲勝，且本局 GP 必須先完成結算。
-    const demonWin = createGame('5P', 20261206);
-    const sin = demonWin.players.find(player => player.type === '時之惡');
-    sin.isEjected = true;
-    sin.gearCards = 0;
-    ctx.checkEjectionAndWinCondition(demonWin);
-    const demonIds = demonWin.players.filter(player => player.type === '時魔').map(player => player.id).sort();
-    assert.equal(demonWin.gameEnded, true, '時之惡被吞噬後必須結束遊戲');
-    assert.equal(demonWin.victoryType, 'faction', '時之惡被吞噬後應記錄陣營勝利');
-    assert.equal(demonWin.victoryTeam, '時魔', '時之惡被吞噬後應由時魔陣營獲勝');
-    assertSameIds(demonWin.winners, demonIds, '時魔陣營勝者應包含所有時魔席位');
-    assert.equal(demonWin.scoreHistory.length, 1, '特殊勝利必須先完成當局分數歷程');
-    assert.equal(demonWin.endGameFinalized, true, '特殊勝利完成當局結算後應只終結一次');
+    // 2. 重製後已移除「吞噬時之惡」時魔特殊勝利：時之惡 GP 歸零或局末飢餓不觸發時魔陣營特殊勝。
+    const noDemonSpecialWin = createGame('5P', 20261206);
+    const sin = noDemonSpecialWin.players.find(player => player.type === '時之惡');
+    sin.gearCards = 1;
+    sin.isEjected = false;
+    noDemonSpecialWin.roundHadTimeDemonEjection = false;
+    ctx.checkEjectionAndWinCondition(noDemonSpecialWin);
+    assert.equal(noDemonSpecialWin.gameEnded, false, '時之惡存活且時魔未全滅時不應提前結束遊戲');
+    ctx.endGameRound(noDemonSpecialWin);
+    assert.equal(noDemonSpecialWin.gameEnded, false, '局末飢餓將時之惡扣至 0 GP 後不可觸發舊時魔特殊勝利');
+    assert.equal(sin.isEjected, false, '局末飢餓扣至 0 GP 後時之惡不可被吞噬出局');
+    assert.equal(noDemonSpecialWin.scoreHistory.length, 1, '局末飢餓結算後應正常寫入該局分數歷程');
+    assert.equal(
+        noDemonSpecialWin.scoreHistory[0].players.find(p => p.id === sin.id).roundScore,
+        0,
+        '局末飢餓扣 2 GP 後最低扣至 0，該局得分為 0'
+    );
 
     // 3. 時魔全數被吞噬時，時之惡獲勝，且勝者名單不依最高總分重新覆寫。
     const sinWin = createGame('5P', 20261207);
@@ -193,16 +197,23 @@ export async function stage8VictoryAccountingTest() {
     assert.equal(angelPlayer.score, 8, '天使局終必須以被扣 GP 1:1 計分');
     assertSameIds(angelScoreWin.winners, [angelPlayer.id], '5P_ANGEL 天使最高分時必須列入積分勝者');
 
-    // 9. 4P 模式時之惡被吞噬時，3 位時魔皆須列入時魔陣營勝者。
-    const fourPDemonWin = createGame('4P', 20261213);
-    const fourPSin = fourPDemonWin.players.find(p => p.type === '時之惡');
-    fourPSin.isEjected = true;
+    // 9. 4P 模式：已移除「吞噬時之惡」時魔特殊勝利，並保留「時魔全滅 → 時之惡陣營勝利」。
+    const fourPNoDemonSpecial = createGame('4P', 20261213);
+    const fourPSin = fourPNoDemonSpecial.players.find(p => p.type === '時之惡');
     fourPSin.gearCards = 0;
-    ctx.checkEjectionAndWinCondition(fourPDemonWin);
-    const fourPDemonIds = fourPDemonWin.players.filter(p => p.type === '時魔').map(p => p.id);
-    assert.equal(fourPDemonWin.victoryType, 'faction', '4P 時之惡被吞噬後應記錄陣營勝利');
-    assert.equal(fourPDemonWin.victoryTeam, '時魔', '4P 時之惡被吞噬後應由時魔陣營獲勝');
-    assertSameIds(fourPDemonWin.winners, fourPDemonIds, '4P 時魔陣營勝者應包含全體 3 名時魔');
+    fourPSin.isEjected = false;
+    ctx.checkEjectionAndWinCondition(fourPNoDemonSpecial);
+    assert.equal(fourPNoDemonSpecial.gameEnded, false, '4P 時之惡 GP 歸零不得觸發舊時魔陣營特殊勝利');
+    assert.equal(fourPNoDemonSpecial.victoryType, null, '4P 時之惡 GP 歸零不應寫入陣營勝利');
+    fourPNoDemonSpecial.players.filter(p => p.type === '時魔').forEach(p => {
+        p.isEjected = true;
+        p.hasEverBeenEjected = true;
+        p.gearCards = 0;
+    });
+    ctx.checkEjectionAndWinCondition(fourPNoDemonSpecial);
+    assert.equal(fourPNoDemonSpecial.gameEnded, true, '4P 時魔全滅時仍須由時之惡陣營獲勝');
+    assert.equal(fourPNoDemonSpecial.victoryType, 'faction', '4P 時魔全滅應記錄陣營勝利');
+    assert.equal(fourPNoDemonSpecial.victoryTeam, '時之惡', '4P 時魔全滅應由時之惡陣營獲勝');
 
     // 10. 線上引擎視野快照應包含 d6Die／hasEverBeenEjected／shieldUsed，且支援出牌前時之惡異能與出牌後階段攔截
     {
@@ -229,7 +240,7 @@ export async function stage8VictoryAccountingTest() {
         const snapSin = snap.players.find(p => p.seatId === sinSeat.id);
         const snapScz = snap.players.find(p => p.seatId === sczSeat.id);
         const snapDemon = snap.players.find(p => p.seatId === demonSeat.id);
-        assert.equal(typeof snapSin.d6Die, 'number', '線上視野快照應包含時之惡 d6Die');
+        assert.equal(snapSin.d6Die, null, '重製後線上視野快照時之惡 d6Die 必為 null');
         assert.equal(typeof snapScz.d6Die, 'number', '線上視野快照應包含受詛者 d6Die');
         assert.equal(snapDemon.d6Die, null, '線上視野快照中時魔 d6Die 應為 null');
         assert.equal(typeof snapDemon.hasEverBeenEjected, 'boolean', '線上視野快照應包含 hasEverBeenEjected');
@@ -370,7 +381,7 @@ export async function stage8VictoryAccountingTest() {
         evolvedDemon.roleCard = '時魔幼體 1';
         assert.equal(ctx.attemptRoleUpgrade(evolvedDemon, noReEvolveGs), false, '即使 roleCard 異常殘留幼體字樣，hasEvolvedThisGame=true 仍必須攔截二次進化');
 
-        // 14. 跨局鐘面位置與被吞噬後歸位規則：時之惡／受詛者保留位置，時魔重置為 null；若受詛者上局被吞噬（位置為 null），新一局回到位置 1
+        // 14. 跨局鐘面位置與被吞噬後歸位規則：受詛者保留位置，時之惡與時魔重置為 null，且 removedHourCards 不回洗進小時牌庫
         const crossRoundGs = createGame('5P', 20261221);
         const crossScz = crossRoundGs.players.find(p => p.type === '受詛者');
         const crossSin = crossRoundGs.players.find(p => p.type === '時之惡');
@@ -379,12 +390,21 @@ export async function stage8VictoryAccountingTest() {
         crossScz.currentClockPosition = null;
         crossSin.currentClockPosition = 7;
         crossDemon.currentClockPosition = 5;
+        const removedCardSentinel = { number: 99, ageGroup: '青年', isPrecious: false };
+        crossRoundGs.removedHourCards = [removedCardSentinel];
         ctx.endGameRound(crossRoundGs);
         assert.equal(crossRoundGs.gameRound, 2, 'endGameRound 應進入第 2 局');
         assert.equal(crossScz.isEjected, false, '新一局開始時受詛者應解除被吞噬狀態');
         assert.equal(crossScz.currentClockPosition, 1, '上局被吞噬導致位置為 null 的受詛者，新一局應重返位置 1');
-        assert.equal(crossSin.currentClockPosition, 7, '時之惡應保留上一局鐘面位置');
+        assert.equal(crossSin.currentClockPosition, null, '跨局不應保留時之惡鐘面位置（須重置為 null）');
+        assert.equal(crossSin.d6Die, null, '跨局時之惡護盾須維持 null');
         assert.equal(crossDemon.currentClockPosition, null, '時魔應重置位置為 null 於新一局重新取得');
+        assert.equal(
+            crossRoundGs.hourDeck.some(c => c && c.number === 99),
+            false,
+            '已移出遊戲的 removedHourCards 跨局時不得回洗進 hourDeck'
+        );
+        assert.equal(crossRoundGs.removedHourCards.length, 1, '跨局後 removedHourCards 應保留移出紀錄');
 
         const survivedSczGs = createGame('5P', 20261222);
         const survivedScz = survivedSczGs.players.find(p => p.type === '受詛者');
@@ -477,5 +497,149 @@ export async function stage8VictoryAccountingTest() {
         assert.equal(syncEngine.restoreControllerFromAI('sync_c3', 'SM_3'), false, '故障後 restoreControllerFromAI 必須回傳 false');
     }
 
-    return '積分平手、4P／5P／5P_ANGEL 陣營與天使積分結算、純競標單局提早結算、3P 全員被吞噬、線上視野快照／異能階段／斷線防死鎖、Phase 3A 同步序號與故障隔離與 GAME_OVER 判定通過';
+    // 16. 時之惡重製規則完整性與線上 SIN_SKIP_BID_RECOVER 暗棄牌安全同步
+    {
+        // (a) 時之惡平常不在鐘面：未發動牽引吞噬贏得小時卡直接移出遊戲，且階段 5 預設處決仍命中最高刻度
+        const offBoardGs = createGame('5P', 20261230);
+        const obSin = offBoardGs.players.find(p => p.type === '時之惡');
+        const obDemon = offBoardGs.players.find(p => p.type === '時魔');
+        const obScz = offBoardGs.players.find(p => p.type === '受詛者');
+        assert.equal(obSin.d6Die, null, '時之惡開局 d6Die 必為 null');
+        assert.equal(obSin.currentClockPosition, null, '時之惡開局不在鐘面上');
+        offBoardGs.sinTargetingMode = 'default';
+        const wonCard = { number: 8, ageGroup: '青年', isPrecious: false };
+        ctx.placeHourCardForPlayer(offBoardGs, obSin, wonCard);
+        assert.equal(obSin.currentClockPosition, null, '未發動牽引吞噬時，時之惡贏得小時卡仍不進入鐘面');
+        assert.equal(offBoardGs.removedHourCards.some(c => c.number === 8), true, '未發動牽引吞噬贏得的小時卡應移出至 removedHourCards');
+        assert.equal(offBoardGs.clockFace[7].cards.length, 0, '移出遊戲的小時卡不應放上鐘面');
+
+        obDemon.currentClockPosition = 11;
+        obDemon.gearCards = 3;
+        obDemon.mana = 0;
+        obDemon.shieldUsed = true;
+        obScz.currentClockPosition = 3;
+        offBoardGs.players.forEach(p => { if (p !== obDemon && p !== obScz) p.currentClockPosition = null; });
+        ctx.deductGearCards(offBoardGs);
+        assert.equal(obDemon.gearCards, 2, '時之惡不在鐘面時，階段 5 預設處決仍須正常懲罰最高刻度時魔');
+
+        // (b) 牽引吞噬成功：小時卡上板、棋子移上該格、處決距離最近者、階段 5 結束後離開鐘面且小時卡保留
+        const pullHitGs = createGame('5P', 20261231);
+        ctx.GAME_CONFIG.enableAbilities = true;
+        const hitSin = pullHitGs.players.find(p => p.type === '時之惡');
+        const hitDemons = pullHitGs.players.filter(p => p.type === '時魔');
+        const hitScz = pullHitGs.players.find(p => p.type === '受詛者');
+        hitSin.mana = 5;
+        hitSin.specialAbilityUsed = false;
+        pullHitGs.phase = 'preMinute';
+        assert.equal(ctx.activateSinAbility(pullHitGs, hitSin.id), true, '時之惡應可發動牽引吞噬');
+        assert.equal(hitSin.mana, 3, '牽引吞噬發動時應先扣除 2 MP');
+        assert.equal(pullHitGs.sinPullCostThisTurn, 2, '應記錄本次牽引吞噬消耗 2 MP');
+        const pullCard = { number: 5, ageGroup: '少年', isPrecious: false };
+        ctx.placeHourCardForPlayer(pullHitGs, hitSin, pullCard);
+        assert.equal(hitSin.currentClockPosition, 5, '牽引吞噬搶到小時卡時棋子應移上該格');
+        assert.equal(pullHitGs.clockFace[4].cards.length, 1, '牽引吞噬搶到的小時卡應放上鐘面');
+        hitDemons[0].currentClockPosition = 6; // 距離 1（最近）
+        hitDemons[0].gearCards = 3;
+        hitDemons[0].mana = 0;
+        hitDemons[0].shieldUsed = true;
+        hitDemons[1].currentClockPosition = 11; // 距離 6
+        hitDemons[1].gearCards = 3;
+        hitDemons[1].mana = 0;
+        hitDemons[1].shieldUsed = true;
+        hitDemons[2].currentClockPosition = null;
+        hitScz.currentClockPosition = 12; // 距離 5
+        ctx.deductGearCards(pullHitGs);
+        assert.equal(hitDemons[0].gearCards, 2, '牽引吞噬成功應處決距離時之惡最近的時魔');
+        assert.equal(hitDemons[1].gearCards, 3, '非最近者不應受罰');
+        assert.equal(hitSin.currentClockPosition, null, '階段 5 結束後時之惡應離開鐘面');
+        assert.equal(pullHitGs.clockFace[4].cards.length, 1, '時之惡離開鐘面後，該張小時卡應保留在鐘面上');
+
+        // (c) 牽引吞噬失敗（未搶到小時卡）：恢復預設處決並全額退還 MP（且 MP 可超過初始齒輪數不被截斷）
+        const pullMissGs = createGame('5P', 20270101);
+        ctx.GAME_CONFIG.enableAbilities = true;
+        const missSin = pullMissGs.players.find(p => p.type === '時之惡');
+        const missDemon = pullMissGs.players.find(p => p.type === '時魔');
+        missSin.roundStartGearCards = 3;
+        missSin.gearCards = 3;
+        missSin.mana = 7; // 高於初始齒輪數，驗證無上限
+        missSin.specialAbilityUsed = false;
+        pullMissGs.phase = 'preMinute';
+        assert.equal(ctx.activateSinAbility(pullMissGs, missSin.id), true);
+        assert.equal(missSin.mana, 5);
+        missSin.currentClockPosition = null; // 本回合未搶到小時卡
+        missDemon.currentClockPosition = 10;
+        missDemon.gearCards = 3;
+        missDemon.mana = 0;
+        missDemon.shieldUsed = true;
+        pullMissGs.players.forEach(p => { if (p !== missDemon) p.currentClockPosition = null; });
+        ctx.deductGearCards(pullMissGs);
+        assert.equal(missDemon.gearCards, 2, '牽引吞噬失敗應改回預設處決最高刻度者');
+        assert.equal(missSin.mana, 7, '牽引吞噬失敗應全額退還 2 MP 且不被初始齒輪數 (3) 截斷');
+
+        // (d) 時之惡受罰改扣 2 MP（最低扣至 0，不扣 GP）
+        const sinHitGs = createGame('5P', 20270102);
+        const hitOnlySin = sinHitGs.players.find(p => p.type === '時之惡');
+        hitOnlySin.currentClockPosition = 12;
+        hitOnlySin.gearCards = 4;
+        hitOnlySin.mana = 1;
+        sinHitGs.sinTargetingMode = 'default';
+        sinHitGs.players.forEach(p => { if (p !== hitOnlySin) p.currentClockPosition = 2; });
+        ctx.deductGearCards(sinHitGs);
+        assert.equal(hitOnlySin.mana, 0, '時之惡受罰扣 2 MP 最低扣至 0');
+        assert.equal(hitOnlySin.gearCards, 4, '時之惡受罰不可扣除 GP');
+        assert.equal(hitOnlySin.d6Die, null, '時之惡無護盾');
+
+        // (e) 線上多人 SIN_SKIP_BID_RECOVER：時之惡不參與競標並暗棄 1 張回 +1 MP（無上限），其他玩家看不到牌值且競標照常完成
+        const onlineSkip = new HeadlessGameEngine({
+            mode: '5P',
+            enableAbilities: true,
+            seed: 20270103,
+            humanPlayers: [
+                { controllerId: 'ctrl_p1', name: 'P1' },
+                { controllerId: 'ctrl_p2', name: 'P2' },
+                { controllerId: 'ctrl_p3', name: 'P3' },
+                { controllerId: 'ctrl_p4', name: 'P4' },
+                { controllerId: 'ctrl_p5', name: 'P5' }
+            ]
+        });
+        onlineSkip.consumeEvents();
+        const oSin = onlineSkip.gs.players.find(p => p.type === '時之惡');
+        const oSm1 = onlineSkip.gs.players.find(p => p.type === '時魔');
+        const sinCtrlId = onlineSkip.seatToController.get(oSin.id);
+        const sm1CtrlId = onlineSkip.seatToController.get(oSm1.id);
+        oSin.roundStartGearCards = 3;
+        oSin.mana = 6; // 已高於初始齒輪數
+        const secretCardVal = oSin.hand[0].value;
+        const skipRes = onlineSkip.useAbility(sinCtrlId, { ability: 'SIN_SKIP_BID_RECOVER', cardValue: secretCardVal });
+        assert.equal(skipRes.ok, true, '線上時之惡應可發動 SIN_SKIP_BID_RECOVER');
+        assert.equal(oSin.mana, 7, 'SIN_SKIP_BID_RECOVER 應恢復 +1 MP 且無上限（6 -> 7）');
+        assert.equal(onlineSkip.gs.sinSkippedBidThisTurn, true, '應標記 sinSkippedBidThisTurn');
+        const skipEvs = onlineSkip.consumeEvents();
+        const abEv = skipEvs.find(e => e.type === 'ABILITY_USED' && e.ability === 'SIN_SKIP_BID_RECOVER');
+        assert(abEv, '應廣播 SIN_SKIP_BID_RECOVER 事件');
+        assert.equal('cardValue' in abEv, false, '資訊安全：廣播事件絕不可攜帶暗棄牌數值');
+
+        const snapOther = onlineSkip.getStateForController('ROOM_SKIP', sm1CtrlId);
+        const snapSin = onlineSkip.getStateForController('ROOM_SKIP', sinCtrlId);
+        const otherDiscard = snapOther.minuteDiscard.find(d => d.faceDown === true);
+        const ownerDiscard = snapSin.minuteDiscard.find(d => d.faceDown === true);
+        assert(otherDiscard, '其他玩家快照應看得到有一筆覆蓋棄牌');
+        assert.equal(otherDiscard.value, null, '資訊安全：其他玩家快照中暗棄牌 value 必須為 null');
+        assert.equal(otherDiscard.gear, 0, '資訊安全：其他玩家快照中暗棄牌 gear 必須遮罩為 0');
+        assert.equal(ownerDiscard && ownerDiscard.value, secretCardVal, '時之惡本人快照應可確認自己暗棄的牌值');
+        const sinInOtherSnap = snapOther.players.find(p => p.type === '時之惡');
+        assert.equal(sinInOtherSnap.hasPlayedMinute, true, '不參與競標的時之惡應標記為本回合已完成出牌狀態');
+
+        // 其餘 4 名玩家繼續正常出牌，競標不得卡住
+        for (const p of onlineSkip.gs.players) {
+            if (p.id === oSin.id) continue;
+            const cid = onlineSkip.seatToController.get(p.id);
+            const r = onlineSkip.playMinuteCard(cid, { value: p.hand[0].value });
+            assert.equal(r.ok, true, `時之惡不參與競標後，${p.id} 必須能繼續正常出牌`);
+        }
+        const revealEv = onlineSkip.consumeEvents().find(e => e.type === 'REVEAL_BIDS');
+        assert(revealEv, '時之惡不參與競標後，其餘玩家出完牌必須正常觸發 REVEAL_BIDS');
+    }
+
+    return '積分平手、4P／5P／5P_ANGEL 陣營與天使積分結算、純競標單局提早結算、3P 全員被吞噬、線上視野快照／異能階段／斷線防死鎖、Phase 3A 同步序號與故障隔離、時之惡重製七條規則與線上暗棄牌安全同步與 GAME_OVER 判定通過';
 }

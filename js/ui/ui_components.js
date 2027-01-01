@@ -1224,7 +1224,8 @@ function createGearChainHtml(count, isCompact = false, idVal = '') {
 
 function createManaGaugeHtml(mana, maxCapacity = 0, isCompact = false, idVal = '') {
     const val = Math.max(0, Number(mana) || 0);
-    const cap = Math.max(val, Number(maxCapacity) || 0, 1);
+    const isUnlimited = maxCapacity === Infinity || maxCapacity === null;
+    const cap = isUnlimited ? Math.max(val, 6) : Math.max(val, Number(maxCapacity) || 0, 1);
     const fillPercent = (val > 0) ? Math.min(100, Math.max(12, Math.round((val / cap) * 100))) : 0;
     const idAttr = idVal ? `id="${idVal}"` : '';
 
@@ -1239,9 +1240,10 @@ function createManaGaugeHtml(mana, maxCapacity = 0, isCompact = false, idVal = '
     const compactModifier = isCompact ? 'mech-mana-gauge--compact' : '';
     const glowClass = (val > 0) ? 'is-energized' : 'is-depleted';
     const labelText = 'MP';
+    const gaugeTitle = isUnlimited ? `法力發條管 (MP): ${val}（無上限）` : `法力發條管 (MP): ${val}/${cap}`;
 
     return `
-        <div class="mech-mana-gauge ${compactModifier} ${glowClass}" title="法力發條管 (MP): ${val}/${cap}">
+        <div class="mech-mana-gauge ${compactModifier} ${glowClass}" title="${gaugeTitle}">
             <span class="mech-gauge-label">${labelText}</span>
             <div class="aether-vial">
                 <div class="vial-cap vial-cap--left">

@@ -19,10 +19,12 @@ function getAIPenaltyTargets(gameState, positionOverrides = {}) {
     }
 
     const sinPlayer = gameState.players.find(p => p.type === '時之惡' && !p.isEjected);
-    // penalty.js 在非 3P 模式下，若時之惡不在場或尚未落位，整次懲罰結算不指定目標。
-    if (mode !== '3P' && (!sinPlayer || !getPosition(sinPlayer))) return [];
+    // 非 3P 模式下只要時之惡存活，預設處決（最高刻度）仍照常執行；牽引吞噬若未上鐘面則退回預設處決。
+    if (mode !== '3P' && !sinPlayer) return [];
+    const sinPosition = sinPlayer ? getPosition(sinPlayer) : null;
+    const effectiveMode = (targetingMode === 'sin' && typeof sinPosition === 'number') ? 'sin' : 'default';
 
-    if (targetingMode === 'default' || mode === '3P') {
+    if (effectiveMode === 'default' || mode === '3P') {
         const candidates = gameState.players.filter(p => {
             const allowedType = mode === '3P'
                 ? p.type === '時魔'
@@ -40,7 +42,6 @@ function getAIPenaltyTargets(gameState, positionOverrides = {}) {
     );
     if (targets.length === 0) return [];
 
-    const sinPosition = getPosition(sinPlayer);
     const closestDistance = Math.min(...targets.map(p => getCircularDistance(getPosition(p), sinPosition)));
     return targets.filter(p => getCircularDistance(getPosition(p), sinPosition) === closestDistance);
 }
@@ -272,7 +273,7 @@ function activateSinTargetingAbility(gameState) {
     const sinPlayer = gameState.players.find(p => p.type === '時之惡' && !p.isEjected);
     if (!sinPlayer) return;
 	
-	// 如果是人類扮演時之惡，直接退出，不執行 AI 自動判定(人類玩家需透過 UI 按鈕手動發動)
+    // 如果是人類扮演時之惡，直接退出，不執行 AI 自動判定(人類玩家需透過 UI 按鈕手動發動)
     const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : 'SM_1';
     if (sinPlayer.id === humanId) {
         // ✅ 保險：人類未手動觸發能力時，回合預設規則應回到接近 12
@@ -280,65 +281,109 @@ function activateSinTargetingAbility(gameState) {
         return;
     }
 
+    if (sinPlayer.specialAbilityUsed) return;
+
     // 場上必須有存活的時魔
     const timeDemons = gameState.players.filter(p => p.type === '時魔' && !p.isEjected);
     if (timeDemons.length === 0) return;
 
-	const COST = window.GAME_DATA?.ABILITY_COSTS?.SIN_PULL || 2;
+    const COST = window.GAME_DATA?.ABILITY_COSTS?.SIN_PULL || 2;
 
     if (gameState.isInteractiveTutorial && gameState.gameRound === 1) {
         const roundScript = window.INTERACTIVE_TUTORIAL_SCRIPT?.rounds?.[gameState.roundMarker];
         if (roundScript && roundScript.forceSinPull && sinPlayer.mana >= COST) {
-            sinPlayer.mana -= COST;
+            sinPlayer.mana = Math.max(0, (sinPlayer.mana || 0) - COST);
+            sinPlayer.specialAbilityUsed = true;
+            gameState.sinPullCostThisTurn = COST;
             gameState.sinTargetingMode = 'sin';
-            appLogger.log(`◆【時之惡】(AI) 發動惡之牽引！本回合距離「時之惡」最近者受罰。`);
+            appLogger.log(`◆【時之惡】(AI) 發動牽引吞噬！若搶到小時卡將站上鐘面處決距離最近者。`);
         } else {
             gameState.sinTargetingMode = 'default';
         }
         return;
     }
+
+    const hand = Array.isArray(sinPlayer.hand) ? sinPlayer.hand : [];
+    const maxCardVal = hand.length > 0 ? Math.max(...hand.map(c => c.value)) : 0;
     const isEasy = (window.GAME_CONFIG?.aiDifficulty === 'easy');
 
     if (isEasy) {
-        // 原始基礎行為（簡單）：60% 機率直接發動
-        if (sinPlayer.mana >= COST && checkChance(0.6)) {
-            sinPlayer.mana -= COST;
+        // 簡單難度：有足夠 MP 且手牌具競標力時 45% 機率發動牽引吞噬
+        if (sinPlayer.mana >= COST && hand.length > 0 && maxCardVal >= 35 && checkChance(0.45)) {
+            sinPlayer.mana = Math.max(0, (sinPlayer.mana || 0) - COST);
+            sinPlayer.specialAbilityUsed = true;
+            gameState.sinPullCostThisTurn = COST;
             gameState.sinTargetingMode = 'sin';
-            appLogger.log(`◆【時之惡】(AI-簡單) 發動能力！本回合距離「時之惡」最近者受罰。`);
+            appLogger.log(`◆【時之惡】(AI-簡單) 發動牽引吞噬！消耗 ${COST} MP。`);
         } else {
             gameState.sinTargetingMode = 'default';
-            appLogger.log(`【時之惡】(AI-簡單) 鐘面數值最大者受罰 (接近12)。`);
         }
         return;
     }
 
-    // 一般難度：比較兩種模式實際會懲罰哪些角色，避免只看時魔距離而忽略受詛者。
-    if (sinPlayer.mana >= COST) {
+    // 一般難度：評估手牌搶拍能力（至少持有 >= 42 的牌）且翻出小時卡上板後，牽引吞噬能更精準命中時魔
+    if (sinPlayer.mana >= COST && hand.length > 0 && maxCardVal >= 42) {
         const defaultTargets = getAIPenaltyTargets({ ...gameState, sinTargetingMode: 'default' });
-        const sinTargets = getAIPenaltyTargets({ ...gameState, sinTargetingMode: 'sin' });
-        const defaultHitsSin = defaultTargets.some(p => p.id === sinPlayer.id);
         const defaultHitsDemon = defaultTargets.some(p => p.type === '時魔');
-        const sinHitsDemon = sinTargets.some(p => p.type === '時魔');
+        const drawnHours = Array.isArray(gameState.currentDrawnHourCards) ? gameState.currentDrawnHourCards : [];
+        const canHitDemonAfterLand = drawnHours.some(c => {
+            if (!c || typeof c.number !== 'number') return false;
+            const simTargets = getAIPenaltyTargets(
+                { ...gameState, sinTargetingMode: 'sin' },
+                { [sinPlayer.id]: c.number }
+            );
+            return simTargets.some(p => p.type === '時魔');
+        });
 
         let shouldPull = false;
-        if (defaultHitsSin && sinTargets.length > 0) {
-            // 預設模式會懲罰時之惡本人；只要牽引模式能改由其他合資格角色承受，優先避險。
-            shouldPull = true;
-        } else if (!defaultHitsDemon && sinHitsDemon) {
-            // 預設模式沒有懲罰時魔，而牽引模式能命中時魔，才考慮主動改變目標。
-            shouldPull = checkChance(0.6);
+        if (!defaultHitsDemon && canHitDemonAfterLand) {
+            shouldPull = checkChance(0.75);
+        } else if (canHitDemonAfterLand && sinPlayer.mana >= COST + 2) {
+            shouldPull = checkChance(0.35);
         }
 
         if (shouldPull) {
-            sinPlayer.mana -= COST;
+            sinPlayer.mana = Math.max(0, (sinPlayer.mana || 0) - COST);
+            sinPlayer.specialAbilityUsed = true;
+            gameState.sinPullCostThisTurn = COST;
             gameState.sinTargetingMode = 'sin';
-            appLogger.log(`◆【時之惡】(AI) 發動惡之牽引！本回合依實際距離規則指定受罰對象。`);
+            appLogger.log(`◆【時之惡】(AI) 發動牽引吞噬！消耗 ${COST} MP，搶得小時卡後將處決距離最近者。`);
             return;
         }
     }
 
     gameState.sinTargetingMode = 'default';
-    appLogger.log(`【時之惡】(AI) 鐘面數值最大者受罰 (接近12)。`);
+}
+
+// AI 時之惡：不參與競標棄牌回能（+1 MP，與封鎖／牽引吞噬互斥）
+function activateSinSkipBidRecoverAI(gameState) {
+    if (!GAME_CONFIG.enableAbilities) return false;
+    if (!gameState || (gameState.isInteractiveTutorial && gameState.gameRound === 1)) return false;
+
+    const sinPlayer = (gameState.players || []).find(p => p.type === '時之惡' && !p.isEjected);
+    if (!sinPlayer || sinPlayer.specialAbilityUsed) return false;
+
+    const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : 'SM_1';
+    if (sinPlayer.id === humanId) return false;
+
+    const hand = Array.isArray(sinPlayer.hand) ? sinPlayer.hand : [];
+    if (hand.length === 0) return false;
+
+    const maxCardVal = Math.max(...hand.map(c => c.value));
+    const minCard = hand.reduce((best, c) => (!best || c.value < best.value ? c : best), null);
+    if (!minCard) return false;
+
+    const isEasy = (window.GAME_CONFIG?.aiDifficulty === 'easy');
+    const shouldRecover = isEasy
+        ? (sinPlayer.mana <= 1 && checkChance(0.5))
+        : ((sinPlayer.mana <= 2 && maxCardVal < 40) || (sinPlayer.mana === 0 && maxCardVal < 50));
+
+    if (!shouldRecover) return false;
+
+    if (typeof activateSinSkipBidRecover === 'function') {
+        return Boolean(activateSinSkipBidRecover(gameState, sinPlayer.id, minCard.value));
+    }
+    return false;
 }
 
 
@@ -354,7 +399,7 @@ function activateSinSealAI(gameState) {
     const humanId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : 'SM_1';
     if (sinPlayer.id === humanId) return;
 
-    // 2. 檢查本回合是否已發動過能力 (避免與惡之牽引衝突，或設定優先順序)
+    // 2. 檢查本回合是否已發動過能力 (避免與牽引吞噬／棄牌回能衝突)
     if (sinPlayer.specialAbilityUsed) return;
 
     // 3. 條件檢查
@@ -368,7 +413,7 @@ function activateSinSealAI(gameState) {
 
     // 觸發條件：MP >= 3, 進化時魔 >= 2, 機率 50%
     if (sinPlayer.mana >= COST && evolvedCount >= 2 && checkChance(0.5)) {
-        sinPlayer.mana -= COST;
+        sinPlayer.mana = Math.max(0, (sinPlayer.mana || 0) - COST);
         sinPlayer.specialAbilityUsed = true; // 標記已使用能力
         gameState.abilityMarker = true;      // ✅ 設定封印標記 (重點)
         

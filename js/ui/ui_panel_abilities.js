@@ -666,7 +666,7 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
         (Boolean(gameState.isOnlineMatch) && gameState.phase === 'minute' && gameState.pendingOnlineActionType === 'PLAY_MINUTE_CARD');
     const canAct = abilitiesEnabled && !gameState.gameEnded && isPreMinutePhase && !humanPlayer.specialAbilityUsed;
 
-    // --- 按鈕 A：惡之牽引 (左) ---
+    // --- 按鈕 A：牽引吞噬 (左) ---
     const pullCost = window.GAME_DATA?.ABILITY_COSTS?.SIN_PULL || 2;
     const btnPull = document.createElement('button');
     btnPull.className = 'evo-btn';
@@ -679,17 +679,17 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
     const lackManaTxt = (cost) => window.i18n ? window.i18n.t('abilities.sin_lack_mana', { cost }) : `缺 MP (${cost})`;
 
     if (!abilitiesEnabled) {
-        btnPull.innerHTML = `${window.i18n ? window.i18n.t('abilities.sin_btn_pull', { cost: pullCost }) : `${pullCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">惡之牽引</span>`}${makeAbilityReasonTag('異能關閉')}`;
+        btnPull.innerHTML = `${window.i18n ? window.i18n.t('abilities.sin_btn_pull', { cost: pullCost }) : `${pullCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">牽引吞噬</span>`}${makeAbilityReasonTag('異能關閉')}`;
         btnPull.disabled = true;
         btnPull.style.backgroundColor = '#555';
         btnPull.style.color = '#ccc';
     } else if (gameState.gameEnded) {
-        btnPull.innerHTML = `${window.i18n ? window.i18n.t('abilities.sin_btn_pull', { cost: pullCost }) : `${pullCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">惡之牽引</span>`}${makeAbilityReasonTag('已結束')}`;
+        btnPull.innerHTML = `${window.i18n ? window.i18n.t('abilities.sin_btn_pull', { cost: pullCost }) : `${pullCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">牽引吞噬</span>`}${makeAbilityReasonTag('已結束')}`;
         btnPull.disabled = true;
         btnPull.style.backgroundColor = '#555';
         btnPull.style.color = '#ccc';
     } else if (!isPreMinutePhase) {
-        btnPull.innerHTML = `${window.i18n ? window.i18n.t('abilities.sin_btn_pull', { cost: pullCost }) : `${pullCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">惡之牽引</span>`}${makeAbilityReasonTag('出牌前可用')}`;
+        btnPull.innerHTML = `${window.i18n ? window.i18n.t('abilities.sin_btn_pull', { cost: pullCost }) : `${pullCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">牽引吞噬</span>`}${makeAbilityReasonTag('出牌前可用')}`;
         btnPull.disabled = true;
         btnPull.style.backgroundColor = '#444';
         btnPull.style.color = '#aaa';
@@ -702,8 +702,8 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
     } else {
         btnPull.innerHTML = window.i18n
             ? window.i18n.t('abilities.sin_btn_pull', { cost: pullCost })
-            : `${pullCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">惡之牽引</span>`;
-        btnPull.title = window.i18n ? window.i18n.t('abilities.sin_pull_tip') : '改為懲罰「距離最近」者';
+            : `${pullCost} MP<br><span style="font-size:0.8rem; font-weight:normal;">牽引吞噬</span>`;
+        btnPull.title = window.i18n ? window.i18n.t('abilities.sin_pull_tip') : '搶到小時卡上鐘面並處決距離最近者；未搶到改回預設並退還 MP';
         btnPull.disabled = !canAct;
         btnPull.onclick = () => {
             if (typeof activateSinAbility === 'function') {
@@ -714,7 +714,7 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
     }
     btnGroup.appendChild(btnPull);
 
-    // --- 按鈕 B：封鎖 (右) ---
+    // --- 按鈕 B：封鎖 (中) ---
     const sealCost = window.GAME_DATA?.ABILITY_COSTS?.SIN_SEAL || 3;
     const btnSeal = document.createElement('button');
     btnSeal.className = 'evo-btn';
@@ -763,10 +763,73 @@ function renderSinAbilityPanel(gameState, humanPlayer, parent) {
             }
         };
     }
-    btnGroup.appendChild(btnSeal); // 加入群組
+    btnGroup.appendChild(btnSeal);
 
-    // 將整組按鈕加入主容器
+    // 將兩顆消耗型按鈕加入主容器，並在下方獨立一列顯示「不參與競標棄牌回能（+1 MP）」
     container.appendChild(btnGroup);
+
+    // --- 按鈕 C：不參與競標棄牌回能（+1 MP，三選一互斥） ---
+    const btnSkipRecover = document.createElement('button');
+    btnSkipRecover.id = 'sin-skip-bid-recover-btn';
+    btnSkipRecover.className = 'evo-btn';
+    btnSkipRecover.setAttribute('data-prebid-action', 'true');
+    btnSkipRecover.style.width = '100%';
+    btnSkipRecover.style.marginTop = '8px';
+    btnSkipRecover.style.backgroundColor = '#2e86de';
+    btnSkipRecover.style.color = '#fff';
+
+    const hasHand = Array.isArray(humanPlayer.hand) && humanPlayer.hand.length > 0;
+    const selectedVal = (typeof uiState !== 'undefined' && typeof uiState.selectedCardValue === 'number')
+        ? uiState.selectedCardValue
+        : null;
+    const skipBtnBase = window.i18n
+        ? window.i18n.t('abilities.sin_btn_skip_recover')
+        : '不競標暗棄 1 張 (+1 MP)';
+
+    if (!abilitiesEnabled) {
+        btnSkipRecover.innerHTML = `${skipBtnBase}${makeAbilityReasonTag('異能關閉')}`;
+        btnSkipRecover.disabled = true;
+        btnSkipRecover.style.backgroundColor = '#555';
+        btnSkipRecover.style.color = '#ccc';
+    } else if (gameState.gameEnded) {
+        btnSkipRecover.innerHTML = `${skipBtnBase}${makeAbilityReasonTag('已結束')}`;
+        btnSkipRecover.disabled = true;
+        btnSkipRecover.style.backgroundColor = '#555';
+        btnSkipRecover.style.color = '#ccc';
+    } else if (!isPreMinutePhase) {
+        btnSkipRecover.innerHTML = `${skipBtnBase}${makeAbilityReasonTag('出牌前可用')}`;
+        btnSkipRecover.disabled = true;
+        btnSkipRecover.style.backgroundColor = '#444';
+        btnSkipRecover.style.color = '#aaa';
+    } else if (humanPlayer.specialAbilityUsed) {
+        btnSkipRecover.innerHTML = `${actedTxt}${makeAbilityReasonTag('本回合已用')}`;
+        btnSkipRecover.disabled = true;
+        btnSkipRecover.style.backgroundColor = '#555';
+    } else if (!hasHand) {
+        btnSkipRecover.innerHTML = `${skipBtnBase}${makeAbilityReasonTag('無手牌')}`;
+        btnSkipRecover.disabled = true;
+        btnSkipRecover.style.backgroundColor = '#555';
+    } else if (selectedVal === null) {
+        btnSkipRecover.innerHTML = `${skipBtnBase}${makeAbilityReasonTag('先選 1 張手牌')}`;
+        btnSkipRecover.disabled = true;
+        btnSkipRecover.style.backgroundColor = '#3c6382';
+        btnSkipRecover.style.color = '#d2dae2';
+        btnSkipRecover.title = window.i18n ? window.i18n.t('abilities.sin_skip_recover_tip') : '先點選 1 張手牌，再按此鍵面朝下棄牌並恢復 +1 MP（僅時之惡退出本回合競標）';
+    } else {
+        btnSkipRecover.innerHTML = `${skipBtnBase} [${selectedVal}]`;
+        btnSkipRecover.title = window.i18n ? window.i18n.t('abilities.sin_skip_recover_tip') : '面朝下棄掉所選手牌並恢復 +1 MP（僅時之惡退出本回合競標，其餘角色照常競標）';
+        btnSkipRecover.disabled = !canAct;
+        btnSkipRecover.onclick = () => {
+            if (typeof activateSinSkipBidRecover === 'function') {
+                const ok = activateSinSkipBidRecover(globalGameState, humanPlayer.id, selectedVal);
+                if (ok) {
+                    if (typeof uiState !== 'undefined') uiState.selectedCardValue = null;
+                    updateUI(globalGameState);
+                }
+            }
+        };
+    }
+    container.appendChild(btnSkipRecover);
 
     parent.appendChild(container);
 }

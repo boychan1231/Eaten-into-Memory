@@ -9,7 +9,7 @@ function handleDiceDeduction(player) {
         player.d6Die -= 2;
         player.triggerShieldAnim = true;
 
-        const shieldBroken = player.type === '時之惡' ? player.d6Die < 0 : player.d6Die < 1;
+        const shieldBroken = player.d6Die < 1;
         if (shieldBroken) {
             player.gearCards--;
             player.lastShieldOutcome = 'broken';
@@ -19,8 +19,6 @@ function handleDiceDeduction(player) {
 
             if (player.gearCards < 0) {
                 player.d6Die = 0;
-            } else if (player.type === '時之惡') {
-                player.d6Die = Math.max(1, Math.min(player.gearCards, 6));
             } else if (player.type === '受詛者') {
                 player.d6Die = Math.max(1, player.gearCards);
             } else {
@@ -35,11 +33,6 @@ function handleDiceDeduction(player) {
         player.lastShieldOutcome = 'broken';
         gearCardDeducted = true;
         appLogger.log(`【${player.type}】無可用護盾，扣除 1 齒局。`);
-        if (player.type === '時之惡') {
-            player.d6Die = player.gearCards < 0
-                ? 0
-                : Math.max(1, Math.min(player.gearCards, 6));
-        }
     }
     return gearCardDeducted;
 }
@@ -244,17 +237,34 @@ function deductGearCards(gameState) {
     }
     
     const sinPlayer = gameState.players.find(p => p.type === '時之惡' && !p.isEjected);
-    // 若時之惡不在場且非 3P 模式，無人受罰 (直接檢查勝利條件)
-    if (currentMode !== '3P' && (!sinPlayer || !sinPlayer.currentClockPosition)) {
+    // 非 3P 模式下，只要時之惡存活即照常執行處決（即使平常不在鐘面上亦執行預設處決）
+    if (currentMode !== '3P' && !sinPlayer) {
         checkEjectionAndWinCondition(gameState);
         return;
     }
-    
-    const sinPosition = sinPlayer?.currentClockPosition ?? null;
+
+    let effectiveTargetingMode = targetingMode;
+    let sinPosition = (sinPlayer && typeof sinPlayer.currentClockPosition === 'number') ? sinPlayer.currentClockPosition : null;
+
+    // 牽引吞噬未搶到小時卡（未上鐘面）：自動改回預設處決並全額退還本次消耗的 MP（無上限）
+    if (currentMode !== '3P' && effectiveTargetingMode === 'sin' && sinPosition === null) {
+        effectiveTargetingMode = 'default';
+        gameState.sinTargetingMode = 'default';
+        const refund = Number(gameState.sinPullCostThisTurn) || 0;
+        if (sinPlayer && refund > 0) {
+            sinPlayer.mana = Math.max(0, (sinPlayer.mana || 0) + refund);
+            gameState.sinPullCostThisTurn = 0;
+            appLogger.log(`◆【牽引吞噬未上板】${sinPlayer.name} 本回合未搶到小時卡，改回預設處決（刻度最大者）並全額退還 ${refund} MP（目前 MP: ${sinPlayer.mana}）。`);
+        } else {
+            appLogger.log(`◆【牽引吞噬未上板】時之惡本回合未搶到小時卡，改回預設處決（刻度最大者）。`);
+        }
+    }
+
+    const effectiveModeText = effectiveTargetingMode === 'sin' ? '距離時之惡最近' : '數值最大(接近12)';
     let playersToDeduct = [];
 
     // 1. 決定受罰對象
-    if (targetingMode === 'default' || currentMode === '3P') {
+    if (effectiveTargetingMode === 'default' || currentMode === '3P') {
         const candidates = gameState.players.filter(p => {
             const allowedTypes = (currentMode === '3P')
                 ? (p.type === '時魔')
@@ -286,9 +296,6 @@ function deductGearCards(gameState) {
             );
         }
     }
-
-    const isSinAloneTarget = (currentMode !== '3P' && sinPlayer && playersToDeduct.length === 1 && playersToDeduct[0] === sinPlayer);
-    const isNoOneTargetedInSin = (currentMode !== '3P' && sinPlayer && targetingMode === 'sin' && playersToDeduct.length === 0);
 
     // 記錄本回合實際處決刻度清單（供階段 5.5 天使「飛翔」排除當回合懲罰格）
     gameState.lastTurnPenaltyPositions = [...new Set(
@@ -399,7 +406,7 @@ function deductGearCards(gameState) {
 
     // 新手教學聚光燈指引：首次觸發處決受罰時以 Spotlight 聚焦提示
     if (typeof window !== 'undefined' && window.TutorialModeManager && typeof window.TutorialModeManager.showPenaltySpotlight === 'function' && playersToDeduct.length > 0) {
-        window.TutorialModeManager.showPenaltySpotlight(playersToDeduct, targetingMode, gameState);
+        window.TutorialModeManager.showPenaltySpotlight(playersToDeduct, effectiveTargetingMode, gameState);
     }
 
     // 2. 執行扣除
@@ -431,19 +438,25 @@ function deductGearCards(gameState) {
             player.gearCards--;
             _reviewPenalizedIds.push(player.id);
             
-            appLogger.log(`【時魔】${player.name} (${modeText}) 扣除 1 齒局 (剩餘: ${player.gearCards})。`);
+            appLogger.log(`【時魔】${player.name} (${effectiveModeText}) 扣除 1 齒局 (剩餘: ${player.gearCards})。`);
 
-        } else if (player.type === '受詛者' || player.type === '時之惡') {
+        } else if (player.type === '受詛者') {
             handleDiceDeduction(player); // 護盾或齒輪必有其一被扣（護盾 -2，或破盾扣 1 齒）
             _reviewPenalizedIds.push(player.id);
+        } else if (player.type === '時之惡') {
+            // 時之惡無護盾，任何情況受罰一律改扣 2 MP（最低扣至 0，不扣 GP）
+            const oldMp = Math.max(0, player.mana || 0);
+            player.mana = Math.max(0, oldMp - 2);
+            _reviewPenalizedIds.push(player.id);
+            appLogger.log(`【時之惡】${player.name} (${effectiveModeText}) 受罰改扣 2 MP（剩餘 MP: ${player.mana}，不扣 GP）。`);
         } else if (player.type === '天使') {
             // 天使一般受罰改為扣除 1 MP（最低至 0，永不因一般受罰扣 GP）
             const oldMp = Math.max(0, player.mana || 0);
             player.mana = Math.max(0, oldMp - 1);
             if (oldMp > 0) {
-                appLogger.log(`【天使】${player.name} (${modeText}) 一般受罰改扣 1 MP (剩餘 MP: ${player.mana}，GP 不扣)。`);
+                appLogger.log(`【天使】${player.name} (${effectiveModeText}) 一般受罰改扣 1 MP (剩餘 MP: ${player.mana}，GP 不扣)。`);
             } else {
-                appLogger.log(`【天使】${player.name} (${modeText}) 一般受罰時 MP 已為 0（不扣 GP）。`);
+                appLogger.log(`【天使】${player.name} (${effectiveModeText}) 一般受罰時 MP 已為 0（不扣 GP）。`);
             }
         }
     });
@@ -455,21 +468,14 @@ function deductGearCards(gameState) {
         window.ReviewStats.recordPenaltyOutcome(gameState, _reviewBefore, _reviewPenalizedIds);
     }
 
-    // 2.5 時之惡單獨受罰回能機制（4P 模式不適用）：
-    // 若全場無其他角色受罰（時之惡單獨受罰），時之惡如常先扣盾／GP 並重置，若仍存活再恢復 1 點 MP（上限為開局 GP；MP 上限在開局時以齒輪數決定，局內不變）
-    if (currentMode !== '4P' && (isSinAloneTarget || isNoOneTargetedInSin) && sinPlayer && sinPlayer.gearCards >= 0) {
-        // 開局齒輪數（roundStartGearCards）；舊存檔讀入時欄位缺失則退回當前齒輪數。
-        const roundStartGears = (typeof sinPlayer.roundStartGearCards === 'number') ? sinPlayer.roundStartGearCards : sinPlayer.gearCards;
-        const maxMP = Math.max(0, roundStartGears);
-        const oldMP = sinPlayer.mana || 0;
-        if (oldMP < maxMP) {
-            sinPlayer.mana = oldMP + 1;
-            appLogger.log(`◆【時之惡】單獨適用受罰規則，結算後恢復 1 點 MP (目前: ${sinPlayer.mana}/${maxMP})。`);
-        } else {
-            appLogger.log(`◆【時之惡】單獨適用受罰規則，結算後 MP 已達上限 (${sinPlayer.mana}/${maxMP})。`);
-        }
+    // 階段 5 結束：時之惡若本回合因牽引吞噬站上鐘面，處決完成後立即離開鐘面（小時卡保留於鐘面）
+    if (sinPlayer && typeof sinPlayer.currentClockPosition === 'number') {
+        const leftPos = sinPlayer.currentClockPosition;
+        sinPlayer.currentClockPosition = null;
+        appLogger.log(`◆【時之惡】階段 5 處決完畢，離開鐘面刻度 ${leftPos}（小時卡保留於鐘面）。`);
     }
-	
+    gameState.sinPullCostThisTurn = 0;
+
     // 清除天使守護與受詛者保護回合暫存旗標
     gameState.waitingAngelProtectChoice = false;
     gameState.waitingAngelProtectPlayerId = null;
@@ -544,6 +550,7 @@ function checkEjectionAndWinCondition(gameState) {
     }
 
     // 判斷陣營終局；先記錄正式勝者，再執行完整的當局結算。
+    // 重製規則：移除「吞噬時之惡」時魔特殊勝利，僅保留「場上時魔全滅」時之惡陣營勝利。
     if (currentMode === '3P') {
         if (aliveTimeDemons.length === 0) {
             appLogger.log('✦ 遊戲結束：所有時魔皆被吞噬，依累積積分判定最終結果。');
@@ -552,16 +559,8 @@ function checkEjectionAndWinCondition(gameState) {
                 reason: 'all_time_demons_ejected'
             });
         }
-    } else if (!sinAlive || aliveTimeDemons.length === 0) {
-        if (!sinAlive && aliveTimeDemons.length > 0) {
-            appLogger.log('✦ 遊戲結束：時之惡被吞噬，時魔陣營勝利！');
-            recordGameVictory(gameState, {
-                type: 'faction',
-                reason: 'sin_ejected',
-                team: '時魔',
-                winnerIds: gameState.players.filter(p => p.type === '時魔').map(p => p.id)
-            });
-        } else if (sinAlive && aliveTimeDemons.length === 0) {
+    } else if (aliveTimeDemons.length === 0) {
+        if (sinAlive) {
             appLogger.log('✦ 遊戲結束：場上時魔已全數陣亡，時之惡陣營勝利！');
             recordGameVictory(gameState, {
                 type: 'faction',

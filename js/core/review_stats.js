@@ -93,8 +93,10 @@
             return candidates.filter(p => getPosition(p) === maxPos);
         }
         const sinPlayer = gameState.players.find(p => p.type === '時之惡' && !p.isEjected);
-        if (mode !== '3P' && (!sinPlayer || !getPosition(sinPlayer))) return [];
-        if (targetingMode === 'default' || mode === '3P') {
+        if (mode !== '3P' && !sinPlayer) return [];
+        const sinPosition = sinPlayer ? getPosition(sinPlayer) : null;
+        const effectiveMode = (targetingMode === 'sin' && typeof sinPosition === 'number') ? 'sin' : 'default';
+        if (effectiveMode === 'default' || mode === '3P') {
             const candidates = gameState.players.filter(p => {
                 const allowedType = mode === '3P'
                     ? p.type === '時魔'
@@ -109,7 +111,6 @@
             (p.type === '時魔' || p.type === '受詛者' || p.type === '天使') &&
             !p.isEjected && Boolean(getPosition(p)));
         if (targets.length === 0) return [];
-        const sinPosition = getPosition(sinPlayer);
         const closestDistance = Math.min.apply(null, targets.map(p => dist(getPosition(p), sinPosition)));
         return targets.filter(p => dist(getPosition(p), sinPosition) === closestDistance);
     }
@@ -137,10 +138,12 @@
         return (player.hourCards || []).some(c => c.number === num && c.isPrecious);
     }
 
-    // MP 上限取開局齒輪數（天使為開局齒輪數 × 2；舊存檔／舊測試資料缺失時退回當時 gearCards）。
+    // MP 上限：時之惡無上限（Infinity）；天使為開局齒輪數 × 2；其餘為開局齒輪數（舊資料缺失時退回當時 gearCards）。
     function getMpCap(player) {
         if (!player) return 0;
-
+        if (player.type === '時之惡' || (typeof window !== 'undefined' && typeof window.isTimeSin === 'function' && window.isTimeSin(player))) {
+            return Infinity;
+        }
         const base = (typeof player.roundStartGearCards === 'number') ? player.roundStartGearCards : player.gearCards;
         const multiplier = player.type === '天使' ? 2 : 1;
 

@@ -308,10 +308,13 @@ if (typeof window !== 'undefined') {
 }
 
 // === 連線對戰：將主動異能轉交伺服器權威判定 ===
-function tryDelegateOnlineAbility(gameState, ability) {
+function tryDelegateOnlineAbility(gameState, ability, extraPayload = null) {
     if (!gameState || !gameState.isOnlineMatch) return null;
     if (typeof window === 'undefined' || !window.OnlineLobbyClient || typeof window.OnlineLobbyClient.sendAction !== 'function') return null;
-    return Boolean(window.OnlineLobbyClient.sendAction({ type: 'USE_ABILITY', ability }));
+    const payload = extraPayload && typeof extraPayload === 'object'
+        ? Object.assign({ type: 'USE_ABILITY', ability }, extraPayload)
+        : { type: 'USE_ABILITY', ability };
+    return Boolean(window.OnlineLobbyClient.sendAction(payload));
 }
 
 // === 時針能力（含時針覺醒天使）：頂牌放到底 (1 MP / 第 2 次 2 MP) ===
@@ -517,18 +520,18 @@ function activateSinAbility(gameState, playerId) {
     const player = gameState.players.find(p => p.id === playerId);
     if (!player || player.isEjected || player.type !== '時之惡') return false;
 	
-	// --- 限制只能在出牌前使用 ---
+    // 限制只能在出牌前使用
     if (!isPreMinuteAbilityPhase(gameState)) {
-        appLogger.log("※「惡之牽引」只能在選擇分鐘卡（出牌）前使用");
+        appLogger.log("※「牽引吞噬」只能在選擇分鐘卡（出牌）前使用");
         return false;
     }
 
-    // 檢查限制
+    // 檢查限制（與封鎖、棄牌回能互斥）
     if (player.specialAbilityUsed) {
         appLogger.log("※ 本回合已經發動過能力了");
         return false;
     }
-	const COST = window.GAME_DATA?.ABILITY_COSTS?.SIN_PULL || 2;
+    const COST = window.GAME_DATA?.ABILITY_COSTS?.SIN_PULL || 2;
     if (player.mana < COST) {
         appLogger.log("※ MP 不足，無法發動。");
         return false;
@@ -539,10 +542,11 @@ function activateSinAbility(gameState, playerId) {
     const _reviewMpBefore = player.mana;
     const _reviewWasTarget = (typeof window !== 'undefined' && window.ReviewStats)
         ? window.ReviewStats.isPenaltyTarget(gameState, player.id) : false;
-    player.mana -= COST;
-	if (window.gameAudio) window.gameAudio.playAbility();
-    player.specialAbilityUsed = true; // 標記已使用
-    // M3-1：結構化記錄（牽引改的是懲罰規則，不是落子位置，故不計入避險）。
+    player.mana = Math.max(0, (player.mana || 0) - COST);
+    if (window.gameAudio) window.gameAudio.playAbility();
+    player.specialAbilityUsed = true; // 標記已使用（三選一互斥）
+    gameState.sinPullCostThisTurn = COST;
+    // M3-1：結構化記錄（牽引吞噬改的是懲罰規則與本回合上鐘面資格，不計入避險）。
     if (typeof window !== 'undefined' && window.ReviewStats) {
         window.ReviewStats.recordAbility(gameState, {
             playerId: player.id, abilityId: 'sin_pull', mpCost: COST,
@@ -554,10 +558,93 @@ function activateSinAbility(gameState, playerId) {
             gotPrecious: false
         });
     }
-    gameState.sinTargetingMode = 'sin'; // 改變全域變數：懲罰模式改為「距離最近」
+    gameState.sinTargetingMode = 'sin'; // 改變全域變數：本回合改為牽引吞噬（搶到小時卡上鐘面並處決距離最近者；未搶到則退回預設並退還 MP）
 
-    appLogger.log(`◆【時之惡】發動能力！消耗 ${COST} MP。`);
-    appLogger.log(`※ 本回合懲罰規則變更為：距離「時之惡」最近者受罰。`);
+    appLogger.log(`◆【時之惡】發動「牽引吞噬」！消耗 ${COST} MP（搶到小時卡則上鐘面處決最近者，未搶到則改回預設處決並全額退還 MP）。`);
+
+    return true;
+}
+
+// === 時之惡新能力：不參與競標棄牌回能（+1 MP，無上限，面朝下棄 1 張分鐘卡） ===
+function activateSinSkipBidRecover(gameState, playerId, cardValue) {
+    const numCardVal = Number(cardValue);
+    const delegated = tryDelegateOnlineAbility(gameState, 'SIN_SKIP_BID_RECOVER', { cardValue: numCardVal });
+    if (delegated !== null) return delegated;
+    if (!GAME_CONFIG.enableAbilities) return false;
+    if (!gameState || !Array.isArray(gameState.players)) return false;
+
+    const player = gameState.players.find(p => p && p.id === playerId);
+    if (!player || player.isEjected || player.type !== '時之惡') return false;
+
+    if (!isPreMinuteAbilityPhase(gameState)) {
+        appLogger.log("※「不參與競標棄牌回能」只能在翻出小時卡後、出分鐘卡前使用");
+        return false;
+    }
+    if (player.specialAbilityUsed) {
+        appLogger.log("※ 本回合已經發動過能力了（與牽引吞噬／封鎖互斥）");
+        return false;
+    }
+    if (!Array.isArray(player.hand) || player.hand.length === 0) {
+        appLogger.log("※ 手牌為空，無法棄牌回能。");
+        return false;
+    }
+
+    const cardIdx = player.hand.findIndex(c => c && c.value === numCardVal);
+    if (cardIdx === -1) {
+        appLogger.log("※ 找不到指定的分鐘手牌，無法棄牌回能。");
+        return false;
+    }
+
+    const _reviewMpBefore = player.mana || 0;
+    const _reviewWasTarget = (typeof window !== 'undefined' && window.ReviewStats)
+        ? window.ReviewStats.isPenaltyTarget(gameState, player.id) : false;
+
+    const [discarded] = player.hand.splice(cardIdx, 1);
+    if (!Array.isArray(gameState.minuteDiscard)) gameState.minuteDiscard = [];
+    gameState.minuteDiscard.push({
+        ...discarded,
+        faceDown: true,
+        discardedBy: player.id,
+        gameRound: gameState.gameRound,
+        roundMarker: gameState.roundMarker
+    });
+
+    // 時之惡 MP 無上限、下限 0
+    player.mana = Math.max(0, (player.mana || 0) + 1);
+    player.specialAbilityUsed = true;
+    gameState.sinSkippedBidThisTurn = true;
+    if (window.gameAudio) window.gameAudio.playAbility();
+
+    if (typeof window !== 'undefined' && window.ReviewStats) {
+        window.ReviewStats.recordAbility(gameState, {
+            playerId: player.id, abilityId: 'sin_skip_bid_recover', mpCost: 0,
+            mpBefore: _reviewMpBefore, mpAfter: player.mana,
+            mpMax: window.ReviewStats.getMpCap(player),
+            posBefore: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
+            posAfter: (typeof player.currentClockPosition === 'number' ? player.currentClockPosition : null),
+            wasPenaltyTargetBefore: _reviewWasTarget,
+            gotPrecious: false
+        });
+    }
+
+    appLogger.log(`◆【時之惡】宣告不參與本回合競標，面朝下棄掉 1 張分鐘卡並恢復 +1 MP（目前 MP: ${player.mana}），其餘角色繼續競標。`);
+
+    // 單機人類時之惡：立刻以其他 AI 已蓋好的牌推進本回合比牌與挑小時卡流程
+    const humanId = (typeof getEffectiveHumanPlayerId === 'function')
+        ? getEffectiveHumanPlayerId()
+        : ((typeof window !== 'undefined' && window.GAME_CONFIG && window.GAME_CONFIG.defaultHumanId) || 'SM_1');
+    if (
+        !gameState.isOnlineMatch &&
+        player.id === humanId &&
+        gameState.currentRoundAIChoices !== null &&
+        gameState.currentRoundAIChoices !== undefined
+    ) {
+        const aiChoices = gameState.currentRoundAIChoices;
+        gameState.currentRoundAIChoices = null;
+        if (typeof resolveMinuteCardSelection === 'function') {
+            resolveMinuteCardSelection(gameState, aiChoices);
+        }
+    }
 
     return true;
 }
@@ -565,6 +652,7 @@ function activateSinAbility(gameState, playerId) {
 // 掛載到 window
 if (typeof window !== 'undefined') {
     window.activateSinAbility = activateSinAbility;
+    window.activateSinSkipBidRecover = activateSinSkipBidRecover;
 }
 
 // abilities.js (請加在檔案最下方)
@@ -612,7 +700,7 @@ function activateSinSealAbility(gameState, playerId) {
     const _reviewMpBefore = player.mana;
     const _reviewWasTarget = (typeof window !== 'undefined' && window.ReviewStats)
         ? window.ReviewStats.isPenaltyTarget(gameState, player.id) : false;
-    player.mana -= COST;
+    player.mana = Math.max(0, (player.mana || 0) - COST);
 	if (window.gameAudio) window.gameAudio.playAbility();
     player.specialAbilityUsed = true;
     gameState.abilityMarker = true; // 開啟封印標記

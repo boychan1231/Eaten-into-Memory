@@ -154,9 +154,10 @@ export function stage12ReviewStatsTest() {
     const swapEntry = ReviewStats.recordAbility(gs, { playerId:'SM_1', abilityId:'second_hand_swap', mpCost:1, mpBefore:2, mpAfter:1, mpMax:6, posBefore:null, posAfter:null, chosenValue:1, unchosenValue:60, otherValues:[55,40], drawnHourNumbers:[12,6] });
     snap = ReviewStats.snapshotHumanVitals(gs); ReviewStats.recordPenaltyOutcome(gs, snap, ['SM_2']);
     assert.equal(swapEntry.evaded, true, '秒針 1／60 互換後改打小牌退出鐘面應計為成功避險');
-    // 7. MP 上限：局內 GP 下降不改變本局 MP 上限；舊存檔缺欄位時退回 GP。
+    // 7. MP 上限：局內 GP 下降不改變本局 MP 上限；時之惡無上限 (Infinity)；舊存檔缺欄位時退回 GP。
     assert.equal(ReviewStats.getMpCap({roundStartGearCards:6,gearCards:4}), 6, 'GP 由 6 降至 4 後 MP 上限仍為開局的 6');
     assert.equal(ReviewStats.getMpCap({gearCards:4}), 4, '舊存檔缺少 roundStartGearCards 時應退回當前 GP');
+    assert.equal(ReviewStats.getMpCap({type:'時之惡',roundStartGearCards:4,gearCards:4}), Infinity, '時之惡 MP 上限應為 Infinity（不被初始齒輪數截斷）');
 
     // 5. freezeForRound 凍結摘要與歸零收集器
     const summary = ReviewStats.freezeForRound(gs);

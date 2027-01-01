@@ -74,6 +74,14 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2027-01-01
+- **`feat(core,ai,ui,server): 重製時之惡核心規則（無護盾扣 2 MP、無上限 MP、平常離板、牽引吞噬與不競標暗棄回能）`**（分支：`feat/sin-rework`）
+  - **問題原因**：舊版時之惡常駐鐘面、持有護盾且綁定「單獨受罰回 1 MP」與「吞噬時之惡」特殊勝利，導致機制與受詛者重疊且缺乏擇機進場與能量經營的博弈深度。
+  - **修改目標**：依七條定案規格完整重製時之惡：(1) 僅時之惡 MP 上限為 `Infinity`、下限 `0`，不被開局齒輪數截斷且 HUD／統計／AI 不產生 `NaN`；(2) 移除時之惡護盾（`d6Die` 一律 `null`），任何受罰改扣 `2 MP`（最低 `0`、不扣 GP）；(3) 移除「吞噬時之惡」時魔特殊勝利，保留時魔全滅勝與完全狩獵獎勵分，局末飢餓扣 `2 GP` 最低扣至 `0` 且不出局；(4) 平常不在鐘面上（跨局不保留位置），未發動牽引吞噬贏得的小時卡移出遊戲至 `removedHourCards`（換局不回洗、存檔碼同步保存），只要時之惡存活預設處決仍正常執行，並移除舊單獨受罰回 `1 MP`；(5) 「牽引吞噬（2 MP）」出牌前發動（三選一互斥），搶到小時卡上板並處決最近者、階段 5 結束後離開鐘面且小時卡保留，未搶到則改回預設處決並全額退還 MP；(6) 新增「不參與競標棄牌回能（+1 MP）」（`activateSinSkipBidRecover`／`SIN_SKIP_BID_RECOVER`），僅時之惡跳過本回合競標、面朝下棄 1 張分鐘卡並立即 +1 MP（無上限），其他玩家照常競標且伺服器廣播／快照／棄牌面板／60 格矩陣全程對他方隱藏牌值。
+  - **改動檔案**：`js/core/game_setup.js`、`js/core/config.js`、`js/core/review_stats.js`、`js/core/abilities.js`、`js/core/penalty.js`、`js/core/ai_engine.js`、`js/core/game.js`、`js/core/save_code.js`、`js/ui/ui_components.js`、`js/ui/ui_panel_abilities.js`、`js/ui/ui_hand_drag.js`、`js/ui/ui_panel_discard.js`、`js/ui/ui_online_lobby.js`、`server/game_engine.js`、`server/test_client.js`、`index.html`、`locales/zh-TW.js`、`locales/en-US.js`、`scripts/checks/stage4_stress.js`、`scripts/checks/stage6_ui.js`、`scripts/checks/stage8_victory_accounting.js`、`scripts/checks/stage9_ability_ai.js`、`scripts/checks/stage10_ai_decision_quality.js`、`scripts/checks/stage12_review_stats.js`、`docs/GAMEPLAY.md`、`docs/CHANGELOG.md`。
+  - **防踩雷決策**：
+    1. 牽引吞噬結算順序必須嚴格遵守「發動扣 2 MP → 搶到上板 → 階段 5 處決最近者 → 階段 5 完成後離開鐘面（小時卡保留）」；禁止在階段 5 結束前提前清除 `sinPlayer.currentClockPosition`。
+    2. `minuteDiscard` 中 `faceDown: true` 紀錄在伺服器快照（非本人）必須遮罩 `value: null, originalValue: null, gear: 0`，`ABILITY_USED` 事件絕不可攜帶 `cardValue`，前端 `getTopDiscardCard`／`getAllPlayedCardsInCurrentGameRound`／60 格矩陣亦須同步遮罩。
+    3. `removedHourCards` 僅在開新局初始化時清空，`prepareNextGameRound()` 換局時不得回洗進 `hourDeck`。
 - **`chore(ui,scripts): 移除正式入口兩處行內字級並將 clean 腳本改為跨平台 Node 指令`**
   - **問題原因**：外部檢視指出 (1) `index.html` 的 `#intro-5p-role-note`（L118）與 `#btn-toggle-sort`（L498）帶有行內 `font-size`（及間距），不符合專案 UI 規範第 4 條「字級與尺寸收歸 CSS class」；(2) `package.json` 的 `clean` 腳本使用 `rm -rf dist`，在 Windows `cmd.exe` 無法直接執行。（`tsconfig.json` 開啟 `allowJs` 而未開 `checkJs` 屬全專案免建置全域 `<script>` 架構取捨，本次維持現況。）
   - **修改目標**：(1) 移除 `index.html` 該兩處行內 `style="..."`，改為 `.intro-role-note`（定義於 `styles/modern_components.css`）與 `.btn-toggle-sort`（定義於 `styles/modern_hand_responsive.css`），維持原字級、色彩與間距不變且無須 `!important`；(2) 將 `package.json` `clean` 改用 Node 內建 `fs.rmSync('dist', { recursive: true, force: true })`，零額外依賴支援 Windows `cmd`／PowerShell／macOS／Linux。
