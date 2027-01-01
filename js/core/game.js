@@ -221,6 +221,8 @@ function startRound(gameState) {
 	gameState.abilityMarker = false;
 	gameState.deathCardSealedThisRound = false;
 	gameState.sinTargetingMode = 'default';
+	gameState.sinPullCostThisTurn = 0;
+	gameState.sinSkippedBidThisTurn = false;
 	gameState.players.forEach(p => {
 		p.specialAbilityUsed = false;        
 		p.pickedHourThisTurn = false;         
@@ -249,27 +251,33 @@ function startRound(gameState) {
         appLogger.log('☠【死亡時刻】小時卡「12 死亡」現身！本回合時之惡以外的所有角色皆無法使用能力！');
     }
 
+    // 進入「出分鐘卡前」階段（翻出 2 張小時卡後，時之惡三擇一／時針／受詛者出牌前異能可用）
+    gameState.phase = 'preMinute';
+
     if (!isPure) {
         // ✅ 2. 先嘗試判定「封印全場」(消耗較高，優先判定；若已被 12 死亡封鎖則不重複消耗 MP)
         if (!gameState.abilityMarker && typeof activateSinSealAI === 'function') {
             activateSinSealAI(gameState);
         }
 
-        // ✅ 3. 若沒封印(沒耗魔)，再嘗試判定「惡之牽引」
+        // ✅ 3. 若沒封印(沒耗魔)，再嘗試判定「牽引吞噬」
         const sinPlayer = gameState.players.find(p => p.type === '時之惡');
         if (sinPlayer && !sinPlayer.specialAbilityUsed) { // 確保沒有一回合放兩招
             if (typeof activateSinTargetingAbility === 'function') {
                 activateSinTargetingAbility(gameState);
             }
         }
+
+        // ✅ 4. 若前兩招皆未發動，評估「不參與競標棄牌回能（+1 MP）」
+        if (sinPlayer && !sinPlayer.specialAbilityUsed) {
+            if (typeof activateSinSkipBidRecoverAI === 'function') {
+                activateSinSkipBidRecoverAI(gameState);
+            }
+        }
     }
 	
 	const nums = drawnCards.map(c => c?.number).filter(n => typeof n === 'number');
 	gameState.roundMinHourNumber = nums.length ? Math.min(...nums) : null;
-
-	
-// 進入「出分鐘卡前」階段（時針能力可用）
-	gameState.phase = 'preMinute';
 
 	// AI 時針：回合前自動偷看/決策（人類時針由 UI 按鈕觸發）
 	if (!isPure && typeof hourHandPreMinuteAI === 'function') {
@@ -416,10 +424,13 @@ function processMinuteCardSelection(gameState) {
         }
     }
 
-    // 階段 1B：讓其餘 AI 決定出牌（已可參考 gameState.angelRevealedBid）
+    // 階段 1B：讓其餘 AI 決定出牌（已可參考 gameState.angelRevealedBid；若時之惡已棄牌回能則不參與競標）
     gameState.players
         .filter(p => p.id !== humanId && !p.isEjected && (!angelPlayer || p.id !== angelPlayer.id))
         .forEach(player => {
+            if (player.type === '時之惡' && gameState.sinSkippedBidThisTurn) {
+                return;
+            }
             const card = makeAIChoice(player, gameState);
             if (card) {
                 choices.push({ playerId: player.id, playerName: player.name, card, roleType: player.type });
@@ -1143,6 +1154,24 @@ function placeHourCardForPlayer(gameState, player, cardToPlace, playerNameForLog
     if (!gameState || !player || !cardToPlace) return;
 
     const prevPos = player.currentClockPosition;
+    const label = playerNameForLog || player.name;
+
+    // 時之惡重製規則：未發動「牽引吞噬」時不進鐘面（維持 null），搶到的小時卡直接移出遊戲（不上鐘面）
+    if (player.type === '時之惡' && gameState.sinTargetingMode !== 'sin') {
+        player.currentClockPosition = null;
+        player.pickedHourThisTurn = true;
+        player.pickedHourCardThisTurnNumber = cardToPlace.number;
+        player.pickedMinHourThisTurn = false;
+        if (!Array.isArray(gameState.removedHourCards)) gameState.removedHourCards = [];
+        gameState.removedHourCards.push({
+            ...cardToPlace,
+            removedBy: player.id,
+            gameRound: gameState.gameRound,
+            roundMarker: gameState.roundMarker
+        });
+        appLogger.log(`◆【時之惡】${label} 搶得小時卡 [${cardToPlace.number}${cardToPlace.isPrecious ? '★' : ''}]；未發動「牽引吞噬」，不進鐘面並將該小時卡移出遊戲。`);
+        return;
+    }
 
     // 1) 更新玩家位置
     player.currentClockPosition = cardToPlace.number;
@@ -1164,7 +1193,6 @@ function placeHourCardForPlayer(gameState, player, cardToPlace, playerNameForLog
          gameState.roundMinHourNumber !== null &&
          cardToPlace.number === gameState.roundMinHourNumber);
 
-    const label = playerNameForLog || player.name;
     appLogger.log(`${label} 挑選小時卡 [${cardToPlace.number}${cardToPlace.isPrecious ? '★' : ''}]，移動到 ${cardToPlace.number} 格。`);
 
     // 天使獲得珍貴小時卡時恢復 1 MP（不超過開局固定上限＝開局齒輪數 × 2）
@@ -1462,37 +1490,14 @@ function endGameRound(gameState) {
     const numPlayers = gameState.players.length;
     const isPure = typeof gameState?.gameMode === 'string' && gameState.gameMode.startsWith('PURE');
 
-    // 1. 「時之惡飢餓懲罰」判定：若該局無時魔被吞噬，將因飢餓從該局得分中扣除 2 齒輪（如扣至負數則達成 吞噬時之惡）
+    // 1. 「時之惡飢餓懲罰」判定：若該局無時魔被吞噬，將因飢餓從該局得分中扣除 2 齒輪（最低扣至 0 GP，不出局、不觸發時魔特殊勝利）
     const sinPlayer = !isPure ? gameState.players.find(p => p.type === '時之惡' && !p.isEjected) : null;
     const noDemonDevouredThisRound = !gameState.roundHadTimeDemonEjection;
 
     if (sinPlayer && noDemonDevouredThisRound) {
-        sinPlayer.gearCards -= 2;
-        appLogger.log(`※【時之惡懲罰】本局無時魔被吞噬，${sinPlayer.name} 因飢餓從該局得分中扣除 2 GP（剩餘 ${sinPlayer.gearCards} GP）。`);
-
-        if (sinPlayer.gearCards < 0) {
-            sinPlayer.isEjected = true;
-            sinPlayer.hasEverBeenEjected = true;
-            sinPlayer.gearCards = 0;
-            sinPlayer.mana = 0;
-            sinPlayer.currentClockPosition = null;
-            if (typeof sinPlayer.d6Die === 'number') sinPlayer.d6Die = 0;
-            if (typeof clearPendingPromptsForPlayer === 'function') {
-                clearPendingPromptsForPlayer(gameState, sinPlayer.id);
-            } else if (typeof window !== 'undefined' && typeof window.clearPendingPromptsForPlayer === 'function') {
-                window.clearPendingPromptsForPlayer(gameState, sinPlayer.id);
-            }
-            appLogger.log(`☠【吞噬】${sinPlayer.name} 因飢餓扣至負數，被吞噬出局！`);
-            appLogger.log('✦ 遊戲結束：時之惡因飢餓被吞噬，時魔陣營勝利！');
-            recordGameVictory(gameState, {
-                type: 'faction',
-                reason: 'sin_hunger_ejected',
-                team: '時魔',
-                winnerIds: gameState.players.filter(p => p.type === '時魔').map(p => p.id)
-            });
-        } else {
-            if (sinPlayer.mana < 0) sinPlayer.mana = 0;
-        }
+        sinPlayer.gearCards = Math.max(0, (sinPlayer.gearCards || 0) - 2);
+        appLogger.log(`※【時之惡懲罰】本局無時魔被吞噬，${sinPlayer.name} 因飢餓從該局得分中扣除 2 GP（最低至 0，剩餘 ${sinPlayer.gearCards} GP）。`);
+        if (sinPlayer.mana < 0) sinPlayer.mana = 0;
     }
 
     // 重置本局時魔被吞噬標記
@@ -1685,11 +1690,11 @@ function endGameRound(gameState) {
         player.specialAbilityUsed = false;
 
         // 跨局位置規則：
-        // 時之惡與受詛者保留上一局位置；時魔、天使與純競標角色於新一局重新取得位置。
+        // 僅受詛者保留上一局位置；時之惡、時魔、天使與純競標角色於新一局均不保留鐘面位置（時之惡平常不在鐘面上）。
         // 若受詛者於上一局被吞噬導致位置清空（null），新一局重返起始位置 1。
-        if (player.type !== '時之惡' && player.type !== '受詛者') {
+        if (player.type !== '受詛者') {
             player.currentClockPosition = null;
-        } else if (player.type === '受詛者' && player.currentClockPosition === null) {
+        } else if (player.currentClockPosition === null) {
             player.currentClockPosition = 1;
         }
 
@@ -1699,10 +1704,10 @@ function endGameRound(gameState) {
     });
     appLogger.log("↻ 玩家已接收新一局的手牌與齒局。");
 
-    // 5. 重置護盾
+    // 5. 重置護盾（僅受詛者擁有護盾；時之惡重製後一律為 null）
     gameState.players.forEach(player => {
         if (player.type === '時之惡') {
-            player.d6Die = Math.max(2, Math.min(player.gearCards, 6)); 
+            player.d6Die = null;
         } else if (player.type === '受詛者') {
             player.d6Die = Math.max(1, player.gearCards); 
         }
@@ -1718,6 +1723,8 @@ function endGameRound(gameState) {
     gameState.currentMinuteChoices = null; 
     gameState.uiMinuteChoicesTurnKey = null;
     gameState.sinTargetingMode = 'default';
+    gameState.sinPullCostThisTurn = 0;
+    gameState.sinSkippedBidThisTurn = false;
     gameState.minuteDiscard = [];
     gameState.lastPlayedCard = null;
     gameState.lastCatchUpInfo = null;

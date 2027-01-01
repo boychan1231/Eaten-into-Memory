@@ -114,6 +114,7 @@
                 hourDeck: clonePlain(gameState.hourDeck || []),
                 minuteDiscard: clonePlain(gameState.minuteDiscard || []),
                 clockFace: clonePlain(gameState.clockFace || []),
+                removedHourCards: clonePlain(gameState.removedHourCards || []),
                 originalHandSets: clonePlain(gameState.originalHandSets || []),
                 originalGearSets: clonePlain(gameState.originalGearSets || []),
                 scoreHistory: clonePlain(gameState.scoreHistory || []),
@@ -315,6 +316,7 @@
         const restored = {
             ...rawState,
             ...idleFlags,
+            removedHourCards: Array.isArray(rawState.removedHourCards) ? rawState.removedHourCards : [],
             reviewStats: restoredReviewStats,
             isOnlineMatch: false,
             gameEnded: false,

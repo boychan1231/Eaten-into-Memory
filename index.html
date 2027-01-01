@@ -638,7 +638,7 @@
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/buy-card.svg" alt="" aria-hidden="true">分鐘卡 (手牌)：</strong>數值 1 - 60 不重覆的卡牌，用於競標小時卡，分鐘卡數字最大者先選擇小時卡，次者取得餘下的小時卡。</li>
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/gears.svg" alt="" aria-hidden="true">齒輪（分數） (生命/分數/MP)：</strong>
 								角色的生命值和MP量。回合結束時，位置最差（數值最大）的玩家扣除 1 點齒輪（分數）；若齒輪扣至小於 0（即 -1），靈魂將<strong>被吞噬出局 (下個遊戲局返回)</strong>；齒輪為 0 時仍在場上，須再受一次傷害（扣至 -1）才會被吞噬。每局（12 回合）結束時剩餘的齒輪 1:1 轉換為該局得分。</li>
-							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/checked-shield.svg" alt="" aria-hidden="true">時之惡護盾、惡念充能與飢餓：</strong>開局護盾為 <code>clamp(GP, 2, 6)</code>，受罰扣 2 點護盾且扣至負數（&lt; 0）才破盾扣 1 GP 並補為 <code>clamp(GP, 1, 6)</code>；若全場僅時之惡自身受罰，結算後仍存活再<strong>恢復 1 點 MP</strong>（上限固定為本局開局齒輪數；4P 模式不適用）。若該局無時魔被吞噬，時之惡將因飢餓從該局得分中扣除 2 齒輪（如扣至負數則達成吞噬時之惡，時魔陣營大勝）。</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/checked-shield.svg" alt="" aria-hidden="true">時之惡無護盾、MP 無上限與飢餓：</strong>時之惡無護盾、平常不在鐘面上；MP 無上限（下限為 0），任何情況受罰一律改扣 <strong>2 MP</strong>（最低扣至 0、不扣 GP）。若該局無時魔被吞噬，時之惡局末因飢餓從該局得分中扣除 2 齒輪（最低扣至 0、不出局，不觸發時魔特殊勝利）。</li>
 						</ul>
 					</div>
 
@@ -647,10 +647,10 @@
 						style="background: rgba(76, 209, 55, 0.08); padding: 15px; border-left: 4px solid #4cd137; border-radius: 0 8px 8px 0; margin-bottom: 25px;">
 						<ol style="padding-left: 20px; margin: 0; line-height: 1.8; color: #eee;">
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/sands-of-time.svg" alt="" aria-hidden="true">回合開始：</strong>系統抽出 2 張「小時卡」作為本回合競標目標。</li>
-							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/dial-padlock.svg" alt="" aria-hidden="true">暗拍競標：</strong>每位玩家從手牌中暗蓋 1 張「分鐘卡」（時之惡可於蓋牌前發動「惡之牽引」）。</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/dial-padlock.svg" alt="" aria-hidden="true">暗拍競標：</strong>每位玩家從手牌中暗蓋 1 張「分鐘卡」（時之惡可於蓋牌前三擇一發動「牽引吞噬」、「封鎖」或「不參與競標棄牌回能 +1 MP」）。</li>
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/pendulum-swing.svg" alt="" aria-hidden="true">翻牌移動：</strong>翻開分鐘卡，數字<strong>最大者</strong>優先挑選 1
-								張小時卡，並將靈魂移至該鐘面位置，第二大的角色取得餘下的小時卡並移動位置。</li>
-							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/claw-slashes.svg" alt="" aria-hidden="true">處決結算：</strong>位置數值<strong>最大 (最接近 12)</strong> 的玩家受罰，扣除<img class="rules-inline-icon" src="assets/icons/game-icons/energy-shield.svg" alt="" aria-hidden="true">護盾或齒輪（分數）。</li>
+								張小時卡，並將靈魂移至該鐘面位置，第二大的角色取得餘下的小時卡並移動位置（時之惡未發動「牽引吞噬」時不進鐘面，搶到的小時卡直接移出遊戲）。</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/claw-slashes.svg" alt="" aria-hidden="true">處決結算：</strong>位置數值<strong>最大 (最接近 12)</strong> 的玩家受罰，扣除<img class="rules-inline-icon" src="assets/icons/game-icons/energy-shield.svg" alt="" aria-hidden="true">護盾、齒輪或 MP（時之惡發動「牽引吞噬」並上板時改處決距離最近者，結算完畢離開鐘面；未搶到小時卡則改回預設處決並全額退還 MP）。</li>
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/brain.svg" alt="" aria-hidden="true">收集進化：</strong>幼體時魔將卡片收入背包，滿足特定組合即可於回合末進化。</li>
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/backward-time.svg" alt="" aria-hidden="true">局次結算：</strong>12 回合結束後，將剩餘齒輪（分數）轉為分數。重新派發手牌進入下一局。</li>
 						</ol>
@@ -660,7 +660,7 @@
 							• <strong>⛨ 未進入鐘面（第 3 名及以後）：</strong>完全無法取得本回合的小時卡（無法充實進化背包），位置維持上一回合，仍是回合末處決的候選。面對高危毒牌（11、12）時，故意打小牌不進鐘面可以避開落到新的<img class="rules-inline-icon" src="assets/icons/game-icons/time-trap.svg" alt="" aria-hidden="true">高危刻度，但上一回合的位置還在，仍可能受罰，並非絕對安全。
 						</div>
 						<div style="margin-top: 10px; font-size: 0.9em; color: #aaa;">
-							<em>*註：若齒輪（分數）<img class="rules-inline-icon" src="assets/icons/game-icons/empty-hourglass.svg" alt="" aria-hidden="true">扣至小於 0（即 -1），靈魂將「被吞噬」；齒輪為 0 時仍在場上，須再受一次傷害才會被吞噬。時魔全滅或時之惡陣亡（被吞噬）將直接結束遊戲。</em>
+							<em>*註：若齒輪（分數）<img class="rules-inline-icon" src="assets/icons/game-icons/empty-hourglass.svg" alt="" aria-hidden="true">扣至小於 0（即 -1），靈魂將「被吞噬」；齒輪為 0 時仍在場上，須再受一次傷害才會被吞噬。場上存活時魔全滅將直接結束遊戲並由時之惡陣營獲勝。</em>
 						</div>
 					</div>
 
@@ -698,7 +698,7 @@
 									<td style="padding: 10px; border: 1px solid #555;"><u><strong
 												style="color:#ff9ff3;">齒輪（分數）積分</strong> ＋ 特殊勝利條件<br></u>
 										• <strong>受詛者：</strong>第 2 / 3 / 4 局結束前累積鎖定 12 張珍貴卡，依序額外獲得 <strong>+6 / +4 / +2</strong> 獎勵分！第 5 局結束若未滿 12 張，每缺少 1 張扣除 <strong>2 分</strong>！<br>
-										• <strong>時魔 特殊勝利：</strong>合力將時之惡齒輪耗盡達成「吞噬時之惡」！<br>
+										• <strong>時之惡 特殊勝利：</strong>場上存活時魔全滅，時之惡陣營直接勝利！<br>
 										• <strong>時之惡 完全狩獵（5P 獎勵分）：</strong>第 2 / 3 / 4 局結束前將所有時魔「各吞噬一次」，依序獲得 <strong>+6 / +4 / +2</strong> 獎勵分！
 									</td>
 								</tr>
@@ -723,11 +723,13 @@
 
 						<div
 							style="background: rgba(254, 202, 87, 0.08); padding: 15px; border-left: 4px solid #feca57; border-radius: 0 8px 8px 0;">
-							<strong style="color: #feca57; font-size: 1.1em;">☠ 時之惡 (Time Evil) - 僅 5P</strong>
+							<strong style="color: #feca57; font-size: 1.1em;">☠ 時之惡 (Time Evil) - 僅 4P / 5P</strong>
 							<p style="margin: 8px 0 0 0; font-size: 0.95rem;">
-								<strong>惡之牽引 (2 MP)：</strong> 出牌前發動，改變懲罰規則，處決距離自己最近的角色。<br>
-								<strong>封鎖 (3 MP)：</strong> 封印本回合所有特殊能力。<br>
-								<strong>飢餓懲罰：</strong> 若該局無時魔被吞噬，局末從該局得分中扣除 2 齒輪（如扣至負數則達成吞噬時之惡，直接出局）。
+								<strong>無護盾／MP 無上限／平常不在鐘面：</strong>受罰改扣 2 MP（最低 0）；未發動牽引吞噬時搶到的小時卡直接移出遊戲。<br>
+								<strong>牽引吞噬 (2 MP)：</strong>出牌前發動（三擇一互斥）；搶到小時卡上鐘面處決距離最近者並於階段 5 結束離開鐘面；未搶到改回預設處決並全額退還 MP。<br>
+								<strong>封鎖 (3 MP)：</strong>出牌前發動（三擇一互斥），封印本回合所有時魔能力。<br>
+								<strong>不參與競標棄牌回能 (+1 MP)：</strong>出牌前發動（三擇一互斥），面朝下棄 1 張分鐘卡並恢復 +1 MP（無上限），僅時之惡退出本回合競標。<br>
+								<strong>飢餓懲罰：</strong>若該局無時魔被吞噬，局末從該局得分中扣除 2 齒輪（最低扣至 0、不出局）。
 							</p>
 						</div>
 
@@ -1193,7 +1195,7 @@
 									aria-checked="false" aria-pressed="false">
 									<span class="role-card-avatar"><img src="assets/soul_sin.png" width="48" height="48" alt="時之惡"></span>
 									<span class="role-card-name">時之惡</span>
-									<span class="role-card-meta">惡之牽引 · 獵殺吞噬</span>
+									<span class="role-card-meta">牽引吞噬 · 棄牌回能</span>
 								</button>
 								<button class="selection-btn role-card-btn role-card-btn--scz" type="button" data-value="SCZ" role="radio"
 									aria-checked="false" aria-pressed="false">

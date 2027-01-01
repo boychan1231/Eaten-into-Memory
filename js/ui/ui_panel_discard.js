@@ -12,13 +12,14 @@ function getTopDiscardCard(gameState) {
         return gameState.lastPlayedCard;
     }
 
-    // 從 minuteDiscard 倒序搜尋最後一張牌
+    // 從 minuteDiscard 倒序搜尋最後一張公開棄牌（忽略面朝下暗棄牌，不洩漏牌值）
     const discard = gameState.minuteDiscard;
     if (Array.isArray(discard) && discard.length > 0) {
-        const lastEntry = discard[discard.length - 1];
-        if (lastEntry) {
+        for (let i = discard.length - 1; i >= 0; i--) {
+            const lastEntry = discard[i];
+            if (!lastEntry || lastEntry.faceDown) continue;
             const val = (lastEntry.card && lastEntry.card.value !== undefined) ? lastEntry.card.value : lastEntry.value;
-            if (val !== undefined) {
+            if (val !== undefined && val !== null) {
                 return {
                     value: val,
                     gear: (lastEntry.card && lastEntry.card.gear !== undefined) ? lastEntry.card.gear : lastEntry.gear,
@@ -40,18 +41,35 @@ function getAllPlayedCardsInCurrentGameRound(gameState) {
         : (typeof window.HUMAN_PLAYER_ID !== 'undefined' ? window.HUMAN_PLAYER_ID : 'SM_1');
 
     const result = [];
-    const seenCards = new Set(); // 記錄本局已納入的卡牌點數，確保不重複
+    const seenCards = new Set(); // 記錄本局已納入的公開卡牌點數，確保不重複
 
-    // 1. 本局已進入出牌記錄/棄牌堆的卡牌 (包含所有玩家)
+    // 1. 本局已進入出牌記錄/棄牌堆的卡牌 (包含所有玩家；faceDown 暗棄牌不洩漏數值亦不標記 60 格矩陣)
     if (Array.isArray(gameState.minuteDiscard)) {
-        gameState.minuteDiscard.forEach(item => {
+        gameState.minuteDiscard.forEach((item, idx) => {
             if (!item) return;
+            if (item.faceDown) {
+                const ownerId = item.playerId || item.discardedBy || item.seatId || null;
+                result.push({
+                    value: null,
+                    gear: 0,
+                    faceDown: true,
+                    faceDownKey: `fd_${idx}`,
+                    playerId: ownerId,
+                    playerName: item.playerName || '',
+                    roleType: item.roleType || '時之惡',
+                    gameRound: item.gameRound || gameState.gameRound || 1,
+                    roundMarker: item.roundMarker || 1,
+                    isHuman: !!(item.isHuman || (ownerId && ownerId === humanId))
+                });
+                return;
+            }
             const val = (item.card && item.card.value !== undefined) ? item.card.value : item.value;
-            if (val !== undefined && !seenCards.has(val)) {
+            if (val !== undefined && val !== null && !seenCards.has(val)) {
                 seenCards.add(val);
                 result.push({
                     value: val,
                     gear: (item.card && item.card.gear !== undefined) ? item.card.gear : item.gear,
+                    faceDown: false,
                     playerId: item.playerId,
                     playerName: item.playerName || '',
                     roleType: item.roleType || '',
@@ -320,16 +338,22 @@ function renderDiscardPileModal(gameState) {
                 const entriesEl = document.createElement('div');
                 entriesEl.className = 'discard-trick-entries';
 
-                // 回合內卡牌依點數由大到小展示
-                [...trickCards].sort((a, b) => b.value - a.value).forEach(cardItem => {
+                // 回合內卡牌依點數由大到小展示（面朝下暗棄牌排於末位且不揭露數值）
+                [...trickCards].sort((a, b) => {
+                    const va = (a.faceDown || typeof a.value !== 'number') ? -1 : a.value;
+                    const vb = (b.faceDown || typeof b.value !== 'number') ? -1 : b.value;
+                    return vb - va;
+                }).forEach(cardItem => {
                     const chip = document.createElement('div');
                     const isHuman = !!cardItem.isHuman;
-                    chip.className = `discard-entry-chip ${isHuman ? 'is-human' : ''}`;
+                    chip.className = `discard-entry-chip ${isHuman ? 'is-human' : ''} ${cardItem.faceDown ? 'is-face-down' : ''}`;
                     const tag = isHuman ? '★我:' : `${resolveCurrentPlayerName(cardItem, gameState)}:`;
+                    const faceDownLabel = (t && t('ui.discard_pile.face_down_card')) || '覆蓋棄牌';
+                    const valText = cardItem.faceDown ? `[ ${faceDownLabel} ]` : `[ ${cardItem.value} ]`;
                     chip.innerHTML = `
                         <span class="entry-player">${escText(tag)}</span>
-                        <span class="entry-card-val">[ ${cardItem.value} ]</span>
-                        ${cardItem.gear ? `<span class="entry-gear" title="${escText(cardItem.gear)}">⚙</span>` : ''}
+                        <span class="entry-card-val">${escText(valText)}</span>
+                        ${(!cardItem.faceDown && cardItem.gear) ? `<span class="entry-gear" title="${escText(cardItem.gear)}">⚙</span>` : ''}
                     `;
                     entriesEl.appendChild(chip);
                 });
@@ -340,11 +364,12 @@ function renderDiscardPileModal(gameState) {
         }
     }
 
-    // 3. 數字盤 (1~60) 矩陣（標註全場已打出的卡牌與玩家）
+    // 3. 數字盤 (1~60) 矩陣（標註全場已公開打出的卡牌與玩家；面朝下暗棄牌絕不標記）
     if (matrixGrid) {
         matrixGrid.innerHTML = '';
         const playedMap = new Map();
         allPlayed.forEach(item => {
+            if (!item || item.faceDown || typeof item.value !== 'number') return;
             playedMap.set(item.value, item);
         });
 

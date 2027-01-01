@@ -1264,6 +1264,7 @@
             sinPreRoundDiscardOptions: (pending.type === 'SIN_PRE_ROUND_DISCARD' && isMyTurn) ? (pending.options || null) : null,
             isPlayingMinuteClash: Boolean(state.isPlayingMinuteClash),
             sinTargetingMode: gs.sinTargetingMode || 'default',
+            sinSkippedBidThisTurn: Boolean(gs.sinSkippedBidThisTurn),
             gameEnded,
             winners: Array.isArray(gs.winners) ? gs.winners.slice() : [],
             victoryType: gs.victoryType || null,

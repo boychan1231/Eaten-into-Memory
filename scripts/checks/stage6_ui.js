@@ -4858,16 +4858,25 @@ export function stage6UiModulesSmokeTest() {
             assert.equal(execGs.waitingMinuteHandChoicePlayerId, null, '[情境 27] 處決吞噬應同步清除 SM_1 ownerId');
 
             const hungerGs = makeGs27(
-                { waitingSinPreRoundDiscard: true, waitingSinPreRoundDiscardPlayerId: 'sin', sinPreRoundDiscardOptions: [1], roundHadTimeDemonEjection: false },
+                {
+                    gameRound: 5,
+                    waitingSinPreRoundDiscard: false,
+                    waitingSinPreRoundDiscardPlayerId: null,
+                    roundHadTimeDemonEjection: false,
+                    clockFace: [],
+                    hourDeck: [],
+                    minuteDeck: [],
+                    scoreHistory: []
+                },
                 [
                     { id: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '時針', isEjected: false, gearCards: 3, mana: 2, hand: [], score: 0 },
                     { id: 'sin', name: '時之惡', type: '時之惡', roleCard: '時之惡', isEjected: false, gearCards: 1, mana: 2, hand: [], score: 0 }
                 ]
             );
             ejCtx27.endGameRound(hungerGs);
-            assert.equal(hungerGs.players[1].isEjected, true, '[情境 27] 飢餓吞噬應將時之惡標記為 isEjected');
-            assert.equal(hungerGs.waitingSinPreRoundDiscard, false, '[情境 27] 飢餓吞噬應同步清除時之惡專屬待決旗標');
-            assert.equal(hungerGs.sinPreRoundDiscardOptions, null, '[情境 27] 飢餓吞噬應同步清除專屬暫存選項');
+            assert.equal(hungerGs.players[1].gearCards, 0, '[情境 27] 局末飢餓懲罰應扣 2 GP 且最低扣至 0');
+            assert.equal(hungerGs.players[1].isEjected, false, '[情境 27] 局末飢餓懲罰不可使時之惡出局');
+            assert.notEqual(hungerGs.winReason, 'sin_hunger_ejected', '[情境 27] 局末飢餓不可觸發舊時魔特殊勝利');
         }
 
         // 5) 0 手牌邊界：時針移牌、天使守護／覺醒／飛翔未結算
@@ -4989,6 +4998,97 @@ export function stage6UiModulesSmokeTest() {
             onlineLobbySrc27.includes('spec.canAccelerate') && !onlineLobbySrc27.includes('spec.isSpectator'),
             '[情境 27] ui_online_lobby.js buildClashTimingOpts 應以 spec.canAccelerate 判斷而非 spec.isSpectator'
         );
+    }
+
+    // 情境 28：時之惡重製 UI（三能力按鈕互斥、MP 無上限條不出現 NaN/Infinity、暗棄牌於棄牌面板與 60 格矩陣完整遮罩）
+    {
+        // 1) createManaGaugeHtml 支援 Infinity 上限且無 NaN / Infinity 字樣
+        const infGauge = ctx.createManaGaugeHtml(9, Infinity);
+        assert(!infGauge.includes('NaN') && !infGauge.includes('Infinity'), '[情境 28] 時之惡無上限 MP 條不得渲染 NaN 或 Infinity');
+        assert(infGauge.includes('9'), '[情境 28] 時之惡 MP 條應顯示正確當前 MP 數值 9');
+
+        // 2) 人類時之惡異能面板渲染三選一按鈕（牽引吞噬／封鎖時魔／不競標暗棄回能）且受 specialAbilityUsed 互斥鎖定
+        const makeRecNode = (tag) => ({
+            tagName: String(tag || 'DIV').toUpperCase(),
+            id: '', className: '', innerHTML: '', textContent: '', title: '', disabled: false,
+            style: {}, dataset: {}, children: [],
+            setAttribute() {}, getAttribute() { return ''; }, addEventListener() {},
+            appendChild(ch) { this.children.push(ch); return ch; }
+        });
+        const evoContent28 = makeRecNode('div');
+        evoContent28.id = 'evolution-progress-area';
+        const origGetById28 = ctx.document.getElementById;
+        const origCreateEl28 = ctx.document.createElement;
+        const origGetHumanId28 = ctx.window.getEffectiveHumanPlayerId;
+        const origEnableAb28 = ctx.window.GAME_CONFIG.enableAbilities;
+        ctx.window.GAME_CONFIG.enableAbilities = true;
+        ctx.window.getEffectiveHumanPlayerId = () => 'sin';
+        ctx.document.createElement = makeRecNode;
+        ctx.document.getElementById = (id) => (id === 'evolution-progress-area' ? evoContent28 : origGetById28(id));
+        try {
+            const sinHuman = {
+                id: 'sin', name: '時之惡', type: '時之惡', roleCard: '時之惡', isHuman: true, isEjected: false,
+                mana: 4, gearCards: 4, roundStartGearCards: 4, d6Die: null, currentClockPosition: null,
+                specialAbilityUsed: false, hand: [{ value: 17, gear: 0.5 }, { value: 42, gear: 1 }], hourCards: []
+            };
+            const gsSinUi = {
+                gameMode: '5P', gameRound: 1, roundMarker: 2, phase: 'preMinute',
+                abilityMarker: false, sinTargetingMode: 'default', sinSkippedBidThisTurn: false,
+                currentDrawnHourCards: [{ number: 3 }, { number: 8 }],
+                players: [sinHuman, { id: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '時魔幼體 1', isEjected: false, hand: [{ value: 20 }] }],
+                minuteDiscard: []
+            };
+            const collectNodes = (root, acc = []) => {
+                if (!root) return acc;
+                acc.push(root);
+                if (Array.isArray(root.children)) {
+                    for (const ch of root.children) collectNodes(ch, acc);
+                }
+                return acc;
+            };
+            vm.runInContext('if (typeof uiState !== "undefined") uiState.selectedCardValue = 17;', ctx);
+            ctx.renderEvolutionPanel(gsSinUi, sinHuman);
+            const nodes1 = collectNodes(evoContent28);
+            const pullBtn = nodes1.find(n => n.tagName === 'BUTTON' && String(n.innerHTML || '').includes('牽引吞噬'));
+            const sealBtn = nodes1.find(n => n.tagName === 'BUTTON' && String(n.innerHTML || '').includes('封鎖時魔'));
+            const skipBtn = nodes1.find(n => n.id === 'sin-skip-bid-recover-btn');
+            assert(pullBtn, '[情境 28] 人類時之惡面板應渲染牽引吞噬按鈕');
+            assert(sealBtn, '[情境 28] 人類時之惡面板應渲染封鎖時魔按鈕');
+            assert(skipBtn, '[情境 28] 人類時之惡面板應渲染不競標暗棄回能按鈕');
+            assert.equal(Boolean(pullBtn.disabled), false, '[情境 28] 未發動能力且 MP 足夠時牽引吞噬應可點');
+            assert.equal(Boolean(sealBtn.disabled), false, '[情境 28] 未發動能力且 MP 足夠時封鎖時魔應可點');
+            assert.equal(Boolean(skipBtn.disabled), false, '[情境 28] 已選好手牌時不競標暗棄回能應可點');
+
+            // 標記 specialAbilityUsed=true 後，三個按鈕皆須禁用（互斥）
+            evoContent28.children = [];
+            sinHuman.specialAbilityUsed = true;
+            ctx.renderEvolutionPanel(gsSinUi, sinHuman);
+            const nodes2 = collectNodes(evoContent28);
+            const disabledBtns = nodes2.filter(n => n.tagName === 'BUTTON' && n.disabled === true);
+            assert(disabledBtns.length >= 3, '[情境 28] 已發動任一能力後，時之惡三按鈕應全數進入 disabled 互斥狀態');
+        } finally {
+            ctx.document.createElement = origCreateEl28;
+            ctx.document.getElementById = origGetById28;
+            ctx.window.getEffectiveHumanPlayerId = origGetHumanId28;
+            ctx.window.GAME_CONFIG.enableAbilities = origEnableAb28;
+        }
+
+        // 3) 棄牌面板與 60 格矩陣資訊安全：faceDown:true 不洩漏牌值
+        const gsDiscard28 = {
+            gameMode: '5P', gameRound: 1, roundMarker: 2,
+            minuteDiscard: [
+                { value: 12, gear: 0.5, gameRound: 1, roundMarker: 1, playerName: '時魔 1' },
+                { value: 59, gear: 2, faceDown: true, gameRound: 1, roundMarker: 2, playerName: '時之惡' }
+            ],
+            players: []
+        };
+        const topVisible = ctx.getTopDiscardCard(gsDiscard28);
+        assert.equal(topVisible && topVisible.value, 12, '[情境 28] getTopDiscardCard 必須略過 faceDown 暗棄牌，不得洩漏 59');
+        const played28 = ctx.getAllPlayedCardsInCurrentGameRound(gsDiscard28);
+        const hiddenItem = played28.find(x => x.faceDown === true);
+        assert(hiddenItem, '[情境 28] getAllPlayedCardsInCurrentGameRound 應保留 faceDown 紀錄以供時間軸顯示');
+        assert.equal(hiddenItem.value, null, '[情境 28] faceDown 紀錄的 value 必須遮罩為 null');
+        assert.equal(played28.some(x => x.value === 59), false, '[情境 28] 60 格矩陣與棄牌清單絕不可洩漏暗棄牌數值 59');
     }
 
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;

@@ -346,7 +346,7 @@ export function stage10AiDecisionQualityTest() {
         assert.deepEqual(Array.from(ctx.getAIPenaltyTargets(gs), p => p.id), ['RISK_C'], '牽引模式只比較時魔與受詛者');
         gs.sinTargetingMode = 'default';
         sin.currentClockPosition = null;
-        assert.equal(ctx.getAIPenaltyTargets(gs).length, 0, '非 3P 模式時之惡未落位，實際結算不指定受罰對象');
+        assert.deepEqual(Array.from(ctx.getAIPenaltyTargets(gs), p => p.id), ['RISK_C'], '非 3P 模式時之惡不在鐘面時，預設處決仍須命中最高刻度玩家');
         scenarios++;
     }
 

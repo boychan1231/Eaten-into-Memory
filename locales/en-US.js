@@ -111,6 +111,7 @@
                 modal_subtitle: 'Round {round} · {count} cards played',
                 tab_history: 'Player History',
                 tab_timeline: 'By Trick / Round',
+                face_down_card: 'Face-down Discard',
                 tab_matrix: 'Number Matrix (1~60)',
                 trick_title: 'Round {trick}',
                 cards_count: '{count} cards',
@@ -261,7 +262,7 @@
                 shield_block: '⛨ Shield Blocked!',
                 mana_spend: '-{n} MP',
                 mana_gain: '+{n} MP',
-                sin_recharge: '+{diff} MP (Evil Recharge)'
+                sin_recharge: '+{diff} MP (Sin Recharge)'
             },
             match_highlights: {
                 champion: '★ Champion',
@@ -388,10 +389,6 @@
                 curse_lock_status_in_progress: 'In Progress ({current}/12)',
                 locked_marks: 'Locked Positions:',
                 locked_none: 'None',
-                time_demon_victory_title: '⚔️ Time Demons: Devour Time Sin',
-                time_demon_victory_desc: 'Exhaust Time Sin gears to devour it',
-                time_demon_status_achieved: '✦ Achieved (Time Sin Devoured)',
-                time_demon_status_in_progress: 'Incomplete (Time Sin Alive, {gears} GP remaining)',
                 mode_3p_title: '◈ 3P Pointer Speed Clash',
                 mode_3p_desc: 'Pure gear score speed clash (highest score wins)',
                 survived_tag: '⛨ Survived ({gears} GP)',
@@ -430,12 +427,14 @@
             sec_pick_two_hint: '▲ Select 2 cards from your hand',
             sec_btn_swap: '{cost} MP: Play [{from}] as [{to}]',
             sec_swap_hint: 'Play 60 as 1 if 1 was played; play 1 as 60 if 60 was played.',
-            sin_mode_near: 'Penalty Target: Nearest (Modified)',
+            sin_mode_near: 'Penalty Target: Nearest (Pull Devour)',
             sin_mode_max: 'Penalty Target: Highest Value (Default)',
-            sin_btn_pull: '{cost} MP<br><span style="font-size:0.8rem; font-weight:normal;">Sin Pull</span>',
-            sin_pull_tip: 'Penalize nearest player to Time Sin',
+            sin_btn_pull: '{cost} MP<br><span style="font-size:0.8rem; font-weight:normal;">Pull Devour</span>',
+            sin_pull_tip: 'Win an Hour Card to land & penalize nearest; if missed, fall back to default and refund MP',
             sin_btn_seal: '{cost} MP<br><span style="font-size:0.8rem; font-weight:normal;">Seal Demon</span>',
             sin_seal_tip: 'Seal all demon abilities this round',
+            sin_btn_skip_recover: 'Skip Bid & Discard (+1 MP)',
+            sin_skip_recover_tip: 'Pick 1 hand card to discard face-down and gain +1 MP (no cap); only Time Sin skips bidding while others bid normally.',
             sin_acted: 'Acted',
             sin_lack_mana: 'Need MP ({cost})',
             locked_btn: '✕ Ability Sealed',
@@ -487,31 +486,31 @@
             penalty_sin: '<br><span style="color:#feca57;">▲ Current Rule: "Nearest to Sin penalized"!</span>',
             penalty_max: '<br><span style="color:#ff6b6b;">▲ Current Rule: "Highest Hour penalized"! Stay away from 12!</span>',
             step_hour_ability: '<strong>Hour Hand Ability (Before Playing):</strong> Check the top Hour Card above. Spend 1 MP to move risky high cards to the bottom of the deck, or play a Minute Card directly to skip.',
-            step_sin_ability: '<strong>Time Evil Abilities (Before Playing):</strong> Activate 【Sin\'s Pull (2 MP)】 to penalize the nearest player, or 【Seal Demon (3 MP)】 to block all demon abilities this round; or play a Minute Card directly to skip.',
+            step_sin_ability: '<strong>Time Sin Abilities (Before Playing, Pick 1):</strong> Activate 【Pull Devour (2 MP)】 to enter the clock if you win an Hour Card and penalize the nearest player, 【Seal Demon (3 MP)】 to block all demon abilities this round, or 【Skip-Bid Discard (+1 MP)】 to skip bidding and gain 1 MP; or play a Minute Card directly.',
             step_sec_ability_intro: '<strong>Second Hand Ability (Before Playing):</strong> Spend 3 MP to commit 2 Minute Cards face-down and pick 1 after reveal; or play 1 Minute Card normally.',
             step_young_shield: '<strong>⛨ Young Demon Auto-Shield Ready:</strong> With MP ≥ 3, if you are about to be penalized this game, all MP will automatically be spent to negate 1 hit (once per game).',
             step_minute_ability: '<strong>Minute Hand: Choose Move Direction</strong><br>Spend 2 MP to move clockwise or counter-clockwise to an immediately adjacent space with an Hour Card (or click Skip).',
             step_second_ability: '<strong>Second Hand:</strong> Choose 1 final card from the two committed Minute Cards!',
             step4_round_done: '<strong>Round Resolved!</strong> Click "Next Round" to begin the next round.',
-            step4_deduction_diff_note: '<br><span style="color:#ffd27f; font-size:0.88em;">※ <strong>Penalty Reminder:</strong> Time Demons lose GP directly on penalty (Young Demons with MP ≥ 3 can spend all MP to block once), while <strong>Time Evil</strong> (max 6 Shield) and <strong>Cursed One</strong> (uncapped Shield, equals current GP) <strong>spend 2 Shield first</strong>. Time Evil loses 1 GP only when Shield drops below 0 (if exactly 0, GP is deducted on the next penalty).</span>',
+            step4_deduction_diff_note: '<br><span style="color:#ffd27f; font-size:0.88em;">※ <strong>Penalty Reminder:</strong> Time Demons lose GP directly on penalty (Young Demons with MP ≥ 3 can spend all MP to block once); <strong>Cursed One</strong> (uncapped Shield, equals current GP) <strong>spends 2 Shield first</strong>; <strong>Time Sin</strong> has no Shield and loses 2 MP instead (floor 0, no GP loss).</span>',
             step_next_round: '<strong>Click "Next Round"</strong><br>Resolve movements and start next round!',
-            role_scoring_young: '<strong>【◈ Young Time Demon: Scoring & Victory (1/2)】</strong><br>• <strong>Base Score:</strong> Each surviving GP shown below at the end of each game converts 1:1 to score points!<br>• <strong>Devour Victory:</strong> Devour Time Evil by draining its GP to win immediately!',
+            role_scoring_young: '<strong>【◈ Young Time Demon: Scoring & Victory (1/2)】</strong><br>• <strong>Base Score:</strong> Each surviving GP shown below at the end of each game converts 1:1 to score points!<br>• <strong>Survive Together:</strong> Evolve and avoid a full Time Demon wipeout (if all Time Demons are devoured, Time Sin wins immediately).',
             role_scoring_young_2: '<strong>【◈ Young Time Demon: Evolution & Defense (2/2)】</strong><br>• <strong>Evolution Goal:</strong> Compete for Hour Cards to complete any of the 4 recipes on the right and evolve into Hour, Minute, or Second Hand! Surviving evolved Time Demons earn a <strong>+3 pts</strong> faction bonus at the end of 4P/5P!<br>• <strong>Emergency Shield:</strong> With MP ≥ 3, automatically spend all MP to completely negate 1 incoming penalty (once per match).',
             role_scoring_hour: '<strong>【◈ Time Hand: Scoring & Tactics】</strong><br>• <strong>GP = Score:</strong> Retain GP until game end to convert to maximum total points!<br>• <strong>Foresight:</strong> Automatically reveals the next Hour Card atop the deck each round.<br>• <strong>Deck Manipulation:</strong> Spend MP to move lethal high cards (11, 12) to the bottom, ensuring safe low-number cards appear and preserving your GP!',
             role_scoring_minute: '<strong>【◈ Minute Hand: Scoring & Tactics】</strong><br>• <strong>GP = Score:</strong> Retain GP until game end to convert to maximum total points!<br>• <strong>Adjacent Shift:</strong> After claiming an Hour Card, once the clock face holds at least as many Hour Cards as total players, spend a flat 2 MP to move clockwise or counter-clockwise to an immediately adjacent (connected) space with an Hour Card (e.g. 9 to 8 or 12 to 1; cannot skip empty spaces), escaping lethal position 12!',
             role_scoring_second: '<strong>【◈ Second Hand: Scoring & Tactics】</strong><br>• <strong>GP = Score:</strong> Retain GP until game end to convert to maximum total points!<br>• <strong>Dual-Card Ambush:</strong> Spend 3 MP on crucial turns to commit 2 face-down Minute Cards. After all others reveal, choose the ideal card to seize safe spots or intentionally take 3rd place to avoid penalties!',
-            role_scoring_sin: '<strong>【◆ Time Evil: Hunting & Scoring Guide】</strong><br>• <strong>Shield & GP Mechanic:</strong> Starting Shield is <code>clamp(GP, 2, 6)</code>; refills to <code>clamp(GP, 1, 6)</code> after breaking. Penalties deduct 2 Shield first; lose 1 GP only when Shield drops below 0 (if exactly 0, GP is deducted and Shield refills on the next penalty).<br>• <strong>Base Score:</strong> Remaining GP at game end convert to score.<br>• <strong>☠ Special Win:</strong> Devour each of the 3 Time Demons <strong>at least once</strong> across 5 games to achieve an instant Special Victory!<br>• <strong>◆ Evil Recharge:</strong> If penalty resolution applies solely to Time Evil itself in 5P, Time Evil still deducts Shield / GP normally and then <strong>recovers 1 MP</strong> (up to the MP cap set by starting GP this game; disabled in 4P)<br>• <strong>▲ Starvation:</strong> If no demon is devoured in a game, lose 2 GP from that game\'s score to hunger! (If GP drops below 0, Time Evil is devoured and loses!)<br>• <strong>Abilities:</strong> Before playing card, activate 【Sin\'s Pull (2 MP)】to penalize whoever is closest to you; 【Seal (3 MP)】blocks all demon abilities!',
+            role_scoring_sin: '<strong>【◆ Time Sin: Hunting & Scoring Guide】</strong><br>• <strong>No Shield &amp; Uncapped MP:</strong> Time Sin has no Shield and no MP cap (floor 0). Off the clock face by default—Hour Cards won without Pull Devour are removed from the game. Any penalty deducts 2 MP (min 0, no GP loss).<br>• <strong>Base Score:</strong> Remaining GP at game end convert to score.<br>• <strong>✦ Total Hunt Bonus:</strong> In 5P, devour each Time Demon <strong>at least once</strong> by end of Game 2 / 3 / 4 for +6 / +4 / +2 bonus points.<br>• <strong>▲ Starvation:</strong> If no demon is devoured in a game, lose 2 GP from that game\'s score (min 0, never ejected).<br>• <strong>Abilities (Pick 1 Pre-Bid):</strong> 【Pull Devour (2 MP)】 enters the clock if you win an Hour Card, penalizes the nearest target, and leaves after Phase 5 (full MP refund &amp; default penalty if missed); 【Seal (3 MP)】 blocks all demon abilities; 【Skip-Bid Discard (+1 MP)】 skips bidding and discards 1 Minute Card face-down for +1 MP.',
             role_scoring_scz: '<strong>【◈ Cursed One: Memory Lock & Scoring Guide】</strong><br>• <strong>Shield & GP Mechanic:</strong> Starts and resets to current GP (min 1, uncapped). Penalties deduct 2 Shield first; when Shield drops below 1, lose 1 GP and refill Shield.<br>• <strong>Base Score:</strong> Remaining GP at game end convert to score.<br>• <strong>◈ Core Mission:</strong> Land on 【★ Precious Hour Cards】to lock them permanently onto the clock face!<br>• <strong>★ Early Bonus Points:</strong> Locking 12 cards by end of Game 2 / 3 / 4 grants <strong>+6 / +4 / +2 bonus points</strong>!<br>• <strong>☠ Final Penalty:</strong> If fewer than 12 cards are locked by the end of Game 5, lose <strong>2 pts per missing card</strong>! Prioritize Precious Cards!',
             role_scoring_angel: '<strong>【✦ Angel: Sacrifice & Guardian Guide】</strong><br>• <strong>Inverted Scoring:</strong> Each GP lost during a game converts <strong>1:1 into score</strong>, even if devoured!<br>• <strong>Open Bid & Recharge:</strong> MP cap equals 2× starting GP; bids face-up first each turn and recovers 1 MP when claiming a 【★ Precious Hour Card】.<br>• <strong>Core Abilities:</strong> <strong>Flight (1 MP)</strong> moves to a non-penalized clock spot after finishing last or surviving penalty; <strong>Guardian (1 MP + 1 GP)</strong> absorbs a penalty for an ally at your spot.<br>• <strong>✦ Awakening:</strong> Once both Young Demons evolve, Angel inherits the unchosen Hand power (Hour foresight / Minute cross-spot flight / Second 1 MP secret bid & 1↔60 swap).',
             role_evolved_notice: '<strong>✦【Evolved into {roleName}!】</strong><br>You have evolved! You will earn a <strong>+3 pts</strong> faction bonus at game end! Use your new powers to safeguard GP and maximize your score!',
             role_scz_hour_hint: '<br><span style="color:#00d2d3;">◈ <strong>Cursed One Tip:</strong> Prioritize 【★ Precious Cards】! Stepping on one permanently locks it, rushing towards 12 cards for bonus points and avoiding the -2 pts per missing card penalty!</span>',
-            role_sin_hour_hint: '<br><span style="color:#feca57;">◈ <strong>Time Evil Tip:</strong> Before playing cards, activate 【Sin\'s Pull (2 MP)】to penalize adjacent demons and work towards your 3-demon devouring Special Victory!</span>',
+            role_sin_hour_hint: '<br><span style="color:#feca57;">◈ <strong>Time Sin Tip:</strong> Before playing cards, activate 【Pull Devour (2 MP)】 to enter the clock and penalize the nearest target, or 【Skip-Bid Discard (+1 MP)】 to build uncapped MP!</span>',
             role_progress_scz: 'Clock Face Locked Precious Cards: {count}/12 (Game {round})',
             role_progress_sin: 'Special Victory Progress: Not yet devoured: [{targets}] ({count}/3 devoured)',
             role_progress_sin_complete: 'Special Victory Progress: All 3 Time Demons have been devoured! ✦',
             role_progress_young: 'Backpack Hour Cards: {count} collected. Continue collecting to evolve!',
             pure_mode_intro: '<strong>【Pure Bidding Mode · Quick Rules】</strong><br>• <strong>No Roles or Abilities:</strong> All players are equal—no special abilities, no MP, no evolution, and no Precious Cards.<br>• <strong>Bidding & Movement:</strong> Each round reveals 2 Hour Cards; the top 2 Minute Card bidders pick an Hour Card and move there, while others stay as they are (their position from last turn is unchanged, and they can still be penalized).<br>• <strong>Penalty & Devour:</strong> At round end, the player(s) at the highest clock position (nearest 12) lose 1 GP; dropping below 0 GP devours you out of the current game.<br>• <strong>Victory:</strong> Play {rounds} rotating games—surviving GP converts 1:1 to score, and the highest total score wins!<br><br>Click "<strong>Next Round</strong>" to begin.',
-            step_penalty_spotlight: '<strong>Execution Notice:</strong> Highest hour or player closest to Sin is penalized! Demons lose GP directly; Sin and Cursed absorb with shields first.'
+            step_penalty_spotlight: '<strong>Execution Notice:</strong> Highest hour or player closest to Sin is penalized! Demons lose GP directly, Cursed loses shield first, and Time Sin loses 2 MP.'
         },
         logs: {
             round_start: '--- Game {round} Round {turn} Started ---',
@@ -540,7 +539,7 @@
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/buy-card.svg" alt="" aria-hidden="true">Minute Cards (Hand):</strong> Values 1 - 60 used for blind bidding. Highest value picks first.</li>
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/gears.svg" alt="" aria-hidden="true">GP Points (Life / MP):</strong> Remaining GP become player score at each game (round) end. If GP drops <img class="rules-inline-icon" src="assets/icons/game-icons/empty-hourglass.svg" alt="" aria-hidden="true">below 0 (i.e. -1), the soul is <strong>Devoured (returns next game)</strong>. At 0 GP you are still alive; it takes another hit to be devoured.</li>
 							<li><strong>Off-Clock <img class="rules-inline-icon" src="assets/icons/game-icons/heart-wings.svg" alt="" aria-hidden="true">Protection & Memory Cards:</strong> If you do not acquire an Hour Card in a round (due to lower Minute Card values), your character does not enter the clock face. Staying off the clock avoids landing on a new <img class="rules-inline-icon" src="assets/icons/game-icons/time-trap.svg" alt="" aria-hidden="true">high-risk position, but your previous position can still be penalized; you also cannot acquire the precious memory cards needed for evolution this round.</li>
-							<li><strong>Time Evil Recharge &amp; Starvation:</strong> If penalty rules target Time Evil itself (no other characters penalized), Time Evil still deducts <img class="rules-inline-icon" src="assets/icons/game-icons/checked-shield.svg" alt="" aria-hidden="true">Shield / GP normally and then <strong>recovers 1 MP</strong> if still alive (up to the MP cap set by starting GP this game; <strong>disabled in 4P</strong>). If no demon is devoured in a game, Time Evil loses 2 GP from that game's score to hunger (if negative, Time Evil is devoured and loses).</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/checked-shield.svg" alt="" aria-hidden="true">Time Sin Mechanics &amp; Starvation:</strong> Time Sin has no Shield and no MP upper cap (floor 0), and stays off the clock face by default (Hour Cards won without Pull Devour are removed from the game). Any penalty deducts 2 MP (min 0, no GP loss). If no demon is devoured in a game, Time Sin loses 2 GP from that game's score to hunger (min 0, never ejected).</li>
 						</ul>
 					</div>
 
@@ -548,9 +547,9 @@
 					<div style="background: rgba(76, 209, 55, 0.08); padding: 15px; border-left: 4px solid #4cd137; border-radius: 0 8px 8px 0; margin-bottom: 25px;">
 						<ol style="padding-left: 20px; margin: 0; line-height: 1.8; color: #eee;">
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/sands-of-time.svg" alt="" aria-hidden="true">Draw Hours:</strong> 2 Hour Cards revealed on board.</li>
-							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/dial-padlock.svg" alt="" aria-hidden="true">Blind Bid:</strong> Each player commits 1 Minute Card face down (Time Evil can activate Sin's Pull before bidding).</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/dial-padlock.svg" alt="" aria-hidden="true">Blind Bid:</strong> Each player commits 1 Minute Card face down (Time Sin can activate Pull Devour, Seal, or Skip-Bid Discard before bidding).</li>
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/pendulum-swing.svg" alt="" aria-hidden="true">Reveal & Move:</strong> Reveal cards; highest value picks an Hour Card and moves piece there.</li>
-							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/claw-slashes.svg" alt="" aria-hidden="true">Execution:</strong> Highest position (closest to 12) penalized by losing GP/<img class="rules-inline-icon" src="assets/icons/game-icons/energy-shield.svg" alt="" aria-hidden="true">shield.</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/claw-slashes.svg" alt="" aria-hidden="true">Execution:</strong> Highest position (closest to 12) penalized by losing GP/<img class="rules-inline-icon" src="assets/icons/game-icons/energy-shield.svg" alt="" aria-hidden="true">shield/MP.</li>
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/explosion-rays.svg" alt="" aria-hidden="true">Evolution:</strong> Young demons collecting needed sets evolve at round end.</li>
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/backward-time.svg" alt="" aria-hidden="true">Game Resolution:</strong> After 12 rounds, leftover GP convert to score. Redeal cards for next game.</li>
 						</ol>
@@ -585,7 +584,7 @@
 								<tr>
 									<td style="padding: 10px; border: 1px solid #555;"><strong>Victory</strong></td>
 									<td style="padding: 10px; border: 1px solid #555;">Highest Gear Score wins</td>
-									<td style="padding: 10px; border: 1px solid #555;">Gear Score + bonuses/special victory (Cursed One: +6/+4/+2 for locking 12, or -2 per missing card; Time Sin Total Hunt: +6/+4/+2 in 5P by R2/3/4; Devour Time Sin)</td>
+									<td style="padding: 10px; border: 1px solid #555;">Gear Score + bonuses/special victory (Cursed One: +6/+4/+2 for locking 12, or -2 per missing card; Time Sin Total Hunt: +6/+4/+2 in 5P by R2/3/4; Time Demon wipeout grants Time Sin victory)</td>
 								</tr>
 							</tbody>
 						</table>
@@ -603,8 +602,8 @@
                 <div class="rules-detail-card">
                     <h3>Core Resources: GP (Gears) &amp; MP</h3>
                     <ul>
-                        <li><strong>GP (Gear Points):</strong> Represents both your health and end-of-round score. Penalties deduct 2 Shield first (for Time Sin / Cursed One), or 1 GP if Shield drops below 1 / unshielded. Dropping below <strong>0 (negative)</strong> devours the player for the current game (revives next game with rotated hand).</li>
-                        <li><strong>MP:</strong> Energy used for active/passive abilities and Young Demon defense. Refills to starting GP each game (unused in Pure Bidding).</li>
+                        <li><strong>GP (Gear Points):</strong> Represents both your health and end-of-round score. Penalties deduct 2 Shield first (for Cursed One), deduct MP (for Time Sin / Angel), or 1 GP for unshielded roles. Dropping below <strong>0 (negative)</strong> devours the player for the current game (revives next game with rotated hand).</li>
+                        <li><strong>MP:</strong> Energy used for active/passive abilities and Young Demon defense. Refills to starting GP each game (unused in Pure Bidding; Time Sin has no MP upper cap and a floor of 0).</li>
                         <li><strong>Clock Positions (1-12):</strong> Higher numbers near <strong>12</strong> carry the highest penalty risk. End-of-turn penalties target all players with a clock position; a player who stays off the clock face keeps their previous position and can still be penalized.</li>
                     </ul>
                 </div>
@@ -612,9 +611,9 @@
                     <h3>4-Step Turn Flow (12 Turns per Game)</h3>
                     <ol>
                         <li><strong>Turn Start &amp; Reveal:</strong> Draw 2 Hour Cards. In <strong>4P Mode Turn 1</strong>, Time Sin must <img class="rules-inline-icon" src="assets/icons/game-icons/card-discard.svg" alt="" aria-hidden="true">discard either its lowest or highest Minute Card before play.</li>
-                        <li><strong>Simultaneous Bid:</strong> Surviving players commit 1 Minute Card face-down. Time Hand / Time Sin may trigger pre-bid abilities; <img class="rules-inline-icon" src="assets/icons/game-icons/metronome.svg" alt="" aria-hidden="true">Second Hand may spend MP for Double Bid or 1 / 60 Swap.</li>
+                        <li><strong>Simultaneous Bid:</strong> Surviving players commit 1 Minute Card face-down. Time Hand / Cursed One / Time Sin (Pull Devour, Seal, or Skip-Bid Discard +1 MP) may trigger pre-bid abilities; <img class="rules-inline-icon" src="assets/icons/game-icons/metronome.svg" alt="" aria-hidden="true">Second Hand may spend MP for Double Bid or 1 / 60 Swap.</li>
                         <li><strong>Reveal &amp; Draft:</strong> Highest Minute Card picks 1 Hour Card and moves to that position; 2nd highest takes the remaining card. 3rd+ stay off the clock, keeping their previous position, and can still be penalized. Minute Hand may jump spaces after drafting.</li>
-                        <li><strong>Penalty &amp; Settlement:</strong> Resolve penalties and shields/GP. After Turn 12 (or early termination), remaining GP converts 1:1 into score and hands rotate for the next game.</li>
+                        <li><strong>Penalty &amp; Settlement:</strong> Resolve penalties and shields/GP/MP. After Turn 12 (or early termination), remaining GP converts 1:1 into score and hands rotate for the next game.</li>
                     </ol>
                 </div>
             `,
@@ -701,12 +700,12 @@
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #feca57;">
                         <h3 style="color:#feca57;">Time Sin (4P / Standard 5P / 5P Angel)</h3>
-                        <p><strong>Role:</strong> Change the penalty target or seal other roles' special abilities.</p>
-                        <p><strong>Shield:</strong> Starts each game at <code>clamp(GP, 2, 6)</code>. A penalty removes 2 Shield; 1 GP is lost only if Shield drops below 0. Reaching exactly 0 does not remove GP. After breaking, Shield refills to <code>clamp(GP, 1, 6)</code>.</p>
-                        <p><strong>Active — Sin Pull (2 MP):</strong> Before bidding, change this turn's penalty target to the clock-face player at the shortest circular distance from Time Sin.</p>
-                        <p><strong>Active — Seal (3 MP):</strong> Before bidding, seal other roles' special abilities for this turn. Sin Pull and Seal share a once-per-turn ability limit.</p>
-                        <p><strong>Passive — Evil Recharge (5P only):</strong> If Time Sin is the only player penalized this turn, resolve Shield/GP loss and Shield reset normally; if Time Sin survives, recover 1 MP, up to current GP. Not available in 4P.</p>
-                        <p><strong>Passive — Starvation:</strong> If no Time Demon is devoured during a game, lose 2 GP at game end. If this drops GP below 0, Time Sin is devoured and the Time Demon faction wins.</p>
+                        <p><strong>Role:</strong> Stays off the clock face by default; enters selectively via Pull Devour, seals abilities, or discards face-down to build uncapped MP.</p>
+                        <p><strong>No Shield &amp; Penalty:</strong> No Shield and uncapped MP (floor 0). Any penalty deducts 2 MP (min 0, no GP loss). Hour Cards won without Pull Devour are removed from the game without placing Time Sin on the clock.</p>
+                        <p><strong>Active — Pull Devour (2 MP):</strong> Before bidding (mutually exclusive with Seal / Skip-Bid Discard). If Time Sin wins an Hour Card, the card enters the clock, Time Sin moves there, Phase 5 penalizes the nearest target, and Time Sin leaves the clock after Phase 5 (Hour Card stays); if missed, reverts to default penalty and refunds all MP spent.</p>
+                        <p><strong>Active — Seal (3 MP):</strong> Before bidding, seal other roles' special abilities for this turn.</p>
+                        <p><strong>Active — Skip-Bid Discard (+1 MP):</strong> After 2 Hour Cards are revealed and before bidding (mutually exclusive with Pull Devour / Seal). Only Time Sin skips this turn's bid, discards 1 Minute Card face-down, and gains +1 MP (uncapped); all other players bid normally.</p>
+                        <p><strong>Passive — Starvation:</strong> If no Time Demon is devoured during a game, lose 2 GP from that game's score (min 0, never ejected, no Time Demon special win).</p>
                         <p><strong>Personal Mission — Total Hunt (5P):</strong> By the end of Game 2/3/4, have every Time Demon in the lineup devoured at least once for +6/+4/+2 points. This means 3 Time Demons in Standard 5P and 2 in 5P Angel.</p>
                         <p><strong>4P Rule:</strong> At the start of each game, discard either the lowest- or highest-value Minute Card from Time Sin's hand.</p>
                     </div>
@@ -735,9 +734,9 @@
                 <div class="rules-detail-card">
                     <h3>Penalty Resolution &amp; Shields</h3>
                     <ul>
-                        <li><strong>Default Target:</strong> The player on the highest-numbered clock position takes the penalty (all tied players suffer together).</li>
-                        <li><strong>Sin Pull Target:</strong> The player at the shortest circular distance from Time Sin takes the penalty.</li>
-                        <li><strong>Shields:</strong> Time Sin and Cursed One deduct 2 Shield points per penalty. Time Sin starts each game with <code>clamp(GP, 2, 6)</code> Shield and breaks only when Shield drops below 0 (<code>&lt; 0</code>; hitting 0 does not deduct GP yet, and the next unshielded hit deducts 1 GP), refilling to <code>clamp(GP, 1, 6)</code>. Cursed One uses <code>max(GP, 1)</code> (uncapped) and breaks at <code>&le; 0</code>, deducting 1 GP and refilling immediately.</li>
+                        <li><strong>Default Target:</strong> The player on the highest-numbered clock position takes the penalty (all tied players suffer together), even while Time Sin is off the clock face.</li>
+                        <li><strong>Pull Devour Target:</strong> When Pull Devour is activated and Time Sin wins an Hour Card, the player at the shortest circular distance from Time Sin takes the penalty, and Time Sin leaves the clock after Phase 5; if missed, reverts to default target and refunds MP.</li>
+                        <li><strong>Shields &amp; Deductions:</strong> Cursed One deducts 2 Shield first (<code>max(GP, 1)</code> uncapped, breaking at <code>&le; 0</code> to lose 1 GP and refill). Time Sin has no Shield and loses 2 MP on any penalty (min 0, no GP loss). Time Demons lose 1 GP directly.</li>
                     </ul>
                 </div>
                 <div class="rules-detail-card">
@@ -764,7 +763,7 @@
             sheet_bid_title: 'Bidding & Movement',
             sheet_bid_desc: 'Flip 2 Hour cards each round; top 2 minute bids claim Hour cards and move to clock spots, others stay safe.',
             sheet_penalty_title: 'Execution & Penalty',
-            sheet_penalty_desc: 'Highest clock spot (or closest to Sin) faces execution; demons lose GP directly, Sin and Cursed lose shield first.',
+            sheet_penalty_desc: 'Highest clock spot (or closest to Sin) faces execution; demons lose GP directly, Cursed loses shield first, Time Sin loses 2 MP.',
             sheet_roles_title: '6 Role Profiles',
             sheet_roles_desc: 'Demons (evolve) / Hour (decktop) / Min (hop) / Sec (pick 2) / Sin (hunt) / Cursed (lock precious).',
             sheet_evo_title: 'Demon Evolution',

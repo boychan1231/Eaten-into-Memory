@@ -252,6 +252,7 @@ export class HeadlessGameEngine {
       // 階段 1B：其餘所有存活且有手牌的玩家（AI 已可讀取 gs.angelRevealedBid）
       for (const player of gs.players) {
         if (player.isEjected) continue;
+        if (player.type === '時之惡' && gs.sinSkippedBidThisTurn) continue;
         if (!Array.isArray(player.hand) || player.hand.length === 0) continue;
         if (angelPlayer && player.id === angelPlayer.id) continue;
 
@@ -961,6 +962,7 @@ export class HeadlessGameEngine {
 
     for (const p of this.gs.players) {
       if (!p || p.isEjected) continue;
+      if (p.type === '時之惡' && this.gs.sinSkippedBidThisTurn) continue;
       if (angelPlayer && p.id === angelPlayer.id) continue;
       if (!Array.isArray(p.hand) || p.hand.length === 0) continue;
 
@@ -1323,7 +1325,7 @@ export class HeadlessGameEngine {
 
     if (ability === 'SIN_TARGETING' && typeof this.ctx.activateSinAbility === 'function') {
       if (!this.pendingMinuteSeatIds.has(seatId)) {
-        return { ok: false, message: '只能在出牌前發動惡之牽引能力' };
+        return { ok: false, message: '只能在出牌前發動牽引吞噬能力' };
       }
       let ok = false;
       this._runWithDiff(() => {
@@ -1334,7 +1336,32 @@ export class HeadlessGameEngine {
         }
         this._flushTimers();
       });
-      return ok ? { ok: true } : { ok: false, message: '目前無法發動惡之牽引能力' };
+      return ok ? { ok: true } : { ok: false, message: '目前無法發動牽引吞噬能力' };
+    }
+
+    if (ability === 'SIN_SKIP_BID_RECOVER' && typeof this.ctx.activateSinSkipBidRecover === 'function') {
+      if (!this.pendingMinuteSeatIds.has(seatId)) {
+        return { ok: false, message: '只能在出牌前發動不參與競標棄牌回能' };
+      }
+      const cardValue = Number(msg && msg.cardValue);
+      if (!Number.isFinite(cardValue)) {
+        return { ok: false, message: '請指定要面朝下棄掉的分鐘卡' };
+      }
+      let ok = false;
+      this._runWithDiff(() => {
+        if (typeof this.ctx.setHumanPlayerId === 'function') this.ctx.setHumanPlayerId(seatId);
+        ok = Boolean(this.ctx.activateSinSkipBidRecover(this.gs, seatId, cardValue));
+        if (ok) {
+          // 僅時之惡退出本回合競標；其他玩家繼續競標，且廣播事件絕不攜帶 cardValue
+          this.pendingMinuteSeatIds.delete(seatId);
+          this._emitEvent({ type: 'ABILITY_USED', seatId, ability: 'SIN_SKIP_BID_RECOVER' });
+          if (this.pendingMinuteSeatIds.size === 0) {
+            this._enterSecondHandFinalOrResolve();
+          }
+        }
+        this._flushTimers();
+      });
+      return ok ? { ok: true } : { ok: false, message: '目前無法發動不參與競標棄牌回能' };
     }
 
     return { ok: false, message: `不支援的異能類型: ${ability}` };
@@ -1427,7 +1454,8 @@ export class HeadlessGameEngine {
       const isAI = !this.humanSeatIds.has(p.id);
       const hasPlayedMinute =
         this.submittedMinuteChoices.has(p.id) ||
-        (isAI && this.aiMinuteChoices.some((c) => c.playerId === p.id));
+        (isAI && this.aiMinuteChoices.some((c) => c.playerId === p.id)) ||
+        (p.type === '時之惡' && Boolean(this.gs.sinSkippedBidThisTurn));
 
       return {
         seatId: p.id,
@@ -1512,15 +1540,21 @@ export class HeadlessGameEngine {
       : null;
 
     const minuteDiscard = Array.isArray(this.gs.minuteDiscard)
-      ? this.gs.minuteDiscard.map((d) => ({
-          value: d.value,
-          originalValue: d.originalValue ?? d.value,
-          gear: d.gear ?? 0,
-          seatId: d.playerId,
-          playerName: d.playerName,
-          gameRound: d.gameRound,
-          roundMarker: d.roundMarker,
-        }))
+      ? this.gs.minuteDiscard.map((d) => {
+          const isFaceDown = Boolean(d && d.faceDown);
+          const ownerSeat = d.playerId || d.discardedBy || null;
+          const canSeeValue = !isFaceDown || Boolean(mySeatId && ownerSeat === mySeatId);
+          return {
+            value: canSeeValue ? d.value : null,
+            originalValue: canSeeValue ? (d.originalValue ?? d.value) : null,
+            gear: canSeeValue ? (d.gear ?? 0) : 0,
+            faceDown: isFaceDown,
+            seatId: ownerSeat,
+            playerName: d.playerName || '',
+            gameRound: d.gameRound,
+            roundMarker: d.roundMarker,
+          };
+        })
       : [];
 
     const isMySecondFinal =
@@ -1576,6 +1610,7 @@ export class HeadlessGameEngine {
       abilityMarker: Boolean(this.gs.abilityMarker),
       deathCardSealedThisRound: Boolean(this.gs.deathCardSealedThisRound),
       sinTargetingMode: this.gs.sinTargetingMode || 'default',
+      sinSkippedBidThisTurn: Boolean(this.gs.sinSkippedBidThisTurn),
       angelRevealedBid,
       waitingAngelHumanBidFirst: Boolean(this.gs.waitingAngelHumanBidFirst),
       hourDeckRemainingAges,

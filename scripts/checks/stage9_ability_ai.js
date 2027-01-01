@@ -86,28 +86,61 @@ export function stage9AbilityAiTest() {
         assert.equal(gs.hourDeck[0].number, 10);
     }
 
-    // 時之惡 AI：若預設模式已命中時魔，而牽引模式只會命中受詛者，不應浪費 MP。
+    // 時之惡 AI：手牌搶拍力不足或牽引只會命中受詛者時，不應浪費 MP 發動牽引吞噬。
     {
         ctx.GAME_CONFIG.gameMode = '5P';
-        const sin = { id: 'SIN_TARGET_AI', type: '時之惡', isEjected: false, currentClockPosition: 5, mana: 2 };
-        const demon = { id: 'SIN_TARGET_D', type: '時魔', isEjected: false, currentClockPosition: 11 };
-        const cursed = { id: 'SIN_TARGET_C', type: '受詛者', isEjected: false, currentClockPosition: 4 };
-        const gs = { gameMode: '5P', sinTargetingMode: 'default', players: [sin, demon, cursed] };
+        const sin = { id: 'SIN_TARGET_AI', type: '時之惡', isEjected: false, currentClockPosition: null, mana: 2, hand: [{ value: 10 }, { value: 12 }], specialAbilityUsed: false };
+        const demon = { id: 'SIN_TARGET_D', type: '時魔', isEjected: false, currentClockPosition: 11, gearCards: 3 };
+        const cursed = { id: 'SIN_TARGET_C', type: '受詛者', isEjected: false, currentClockPosition: 4, gearCards: 3 };
+        const gs = { gameMode: '5P', sinTargetingMode: 'default', currentDrawnHourCards: [{ number: 5 }, { number: 4 }], players: [sin, demon, cursed] };
         ctx.activateSinTargetingAbility(gs);
         assert.equal(gs.sinTargetingMode, 'default');
         assert.equal(sin.mana, 2);
     }
 
-    // 時之惡 AI：若預設模式會懲罰自己，牽引模式可將懲罰轉移至其他合資格角色，應發動能力。
+    // 時之惡 AI：持有高牌且抽出的小時卡靠近時魔（且預設處決未命中時魔）時，應發動牽引吞噬並記錄消耗。
     {
         ctx.GAME_CONFIG.gameMode = '5P';
-        const sin = { id: 'SIN_SELF_RISK', type: '時之惡', isEjected: false, currentClockPosition: 12, mana: 2 };
-        const demon = { id: 'SIN_SELF_D', type: '時魔', isEjected: false, currentClockPosition: 10 };
-        const cursed = { id: 'SIN_SELF_C', type: '受詛者', isEjected: false, currentClockPosition: 2 };
-        const gs = { gameMode: '5P', sinTargetingMode: 'default', players: [sin, demon, cursed] };
+        const sin = { id: 'SIN_PULL_GOOD', type: '時之惡', isEjected: false, currentClockPosition: null, mana: 2, hand: [{ value: 55 }, { value: 48 }], specialAbilityUsed: false };
+        const demon = { id: 'SIN_PULL_D', type: '時魔', isEjected: false, currentClockPosition: 5, gearCards: 0 };
+        const cursed = { id: 'SIN_PULL_C', type: '受詛者', isEjected: false, currentClockPosition: 11, gearCards: 3 };
+        const gs = { gameMode: '5P', sinTargetingMode: 'default', currentDrawnHourCards: [{ number: 5 }, { number: 2 }], players: [sin, demon, cursed] };
         ctx.activateSinTargetingAbility(gs);
         assert.equal(gs.sinTargetingMode, 'sin');
         assert.equal(sin.mana, 0);
+        assert.equal(gs.sinPullCostThisTurn, 2);
+        assert.equal(sin.specialAbilityUsed, true);
+    }
+
+    // 時之惡 AI：低 MP 且手牌弱時應發動「不競標暗棄回能 (+1 MP)」，面朝下棄 1 張牌且不影響其他角色競標。
+    {
+        ctx.GAME_CONFIG.gameMode = '5P';
+        const sin = { id: 'SIN_SKIP_AI', type: '時之惡', isHuman: false, isEjected: false, currentClockPosition: null, mana: 1, hand: [{ value: 4 }, { value: 9 }, { value: 18 }], specialAbilityUsed: false };
+        const demon = { id: 'SIN_SKIP_D', type: '時魔', isHuman: false, isEjected: false, currentClockPosition: 6, hand: [{ value: 40 }] };
+        const gs = {
+            gameMode: '5P',
+            gameRound: 1,
+            roundMarker: 3,
+            phase: 'preMinute',
+            sinTargetingMode: 'default',
+            sinSkippedBidThisTurn: false,
+            minuteDiscard: [],
+            players: [sin, demon]
+        };
+        const skipped = ctx.activateSinSkipBidRecoverAI(gs);
+        assert.equal(skipped, true, 'AI 時之惡低 MP 且手牌弱時應發動不競標暗棄回能');
+        assert.equal(sin.mana, 2, '不競標暗棄回能應 +1 MP');
+        assert.equal(sin.hand.length, 2, '應棄掉 1 張分鐘卡');
+        assert.equal(sin.specialAbilityUsed, true, '發動後應標記 specialAbilityUsed 並與其他能力互斥');
+        assert.equal(gs.sinSkippedBidThisTurn, true, '應標記 sinSkippedBidThisTurn=true');
+        assert.equal(gs.minuteDiscard.length, 1, '棄牌區應新增 1 筆紀錄');
+        assert.equal(gs.minuteDiscard[0].faceDown, true, '暗棄牌紀錄必須標記 faceDown=true');
+        // 互斥驗證：已暗棄回能後不可再發動牽引吞噬或封鎖
+        sin.mana = 5;
+        ctx.activateSinTargetingAbility(gs);
+        assert.equal(gs.sinTargetingMode, 'default', '已暗棄回能後不可再發動牽引吞噬');
+        ctx.activateSinSealAI(gs);
+        assert.notEqual(gs.abilityMarker, true, '已暗棄回能後不可再發動封鎖');
     }
 
     // 時針策略先看鐘面位置：10–12 搶奪、1–6 置身事外；7–9 比較兩類手牌數量。
@@ -382,16 +415,16 @@ export function stage9AbilityAiTest() {
         assert.equal(ai.specialAbilityUsed, true);
     }
 
-    // Sin AI: pull when tied at the highest position; seal when two demons have evolved.
+    // Sin AI: pull when holding high bid card near demon; seal when two demons have evolved.
     {
         ctx.GAME_CONFIG.gameMode = '5P';
-        const sin = { id: 'SINAI', type: '時之惡', currentClockPosition: 10, mana: 5, isEjected: false, specialAbilityUsed: false };
-        const gs = { gameMode: '5P', players: [sin, { id: 'D1', type: '時魔', roleCard: '時針', currentClockPosition: 10, isEjected: false }, { id: 'D2', type: '時魔', roleCard: '分針', currentClockPosition: 4, isEjected: false }], abilityMarker: false };
+        const sin = { id: 'SINAI', type: '時之惡', currentClockPosition: null, mana: 5, hand: [{ value: 58 }, { value: 42 }], isEjected: false, specialAbilityUsed: false };
+        const gs = { gameMode: '5P', sinTargetingMode: 'default', currentDrawnHourCards: [{ number: 4 }, { number: 2 }], players: [sin, { id: 'D1', type: '時魔', roleCard: '時針', currentClockPosition: 4, gearCards: 0, isEjected: false }, { id: 'D2', type: '受詛者', roleCard: '受詛者', currentClockPosition: 10, gearCards: 3, isEjected: false }], abilityMarker: false };
         ctx.activateSinTargetingAbility(gs);
         assert.equal(gs.sinTargetingMode, 'sin');
         assert.equal(sin.mana, 3);
 
-        const sealSin = { id: 'SINSEAL', type: '時之惡', currentClockPosition: 6, mana: 3, isEjected: false, specialAbilityUsed: false };
+        const sealSin = { id: 'SINSEAL', type: '時之惡', currentClockPosition: null, mana: 3, isEjected: false, specialAbilityUsed: false };
         const sealState = { gameMode: '5P', players: [sealSin, { id: 'E1', type: '時魔', roleCard: '時針', isEjected: false }, { id: 'E2', type: '時魔', roleCard: '秒針', isEjected: false }], abilityMarker: false };
         ctx.activateSinSealAI(sealState);
         assert.equal(sealState.abilityMarker, true);

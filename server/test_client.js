@@ -320,7 +320,11 @@ async function runAngelModeTest() {
       await wait(12);
     }
 
-    assert.equal(p1.latestState?.gameEnded, true, `5P_ANGEL 超過 ${maxSteps} 步仍未完成整場對局`);
+    assert.equal(
+      p1.latestState?.gameEnded,
+      true,
+      `5P_ANGEL 超過 ${maxSteps} 步仍未完成整場對局 (R${p1.latestState?.gameRound} T${p1.latestState?.roundMarker} pending=${JSON.stringify(p1.latestState?.pendingAction)} errs=${JSON.stringify(clients.map((c) => c.errors))})`
+    );
     for (const client of clients) {
       assert.equal(client.errors.length, 0, `5P_ANGEL ${client.name} 不應收到錯誤封包：${JSON.stringify(client.errors)}`);
     }
@@ -435,9 +439,66 @@ async function runQuickMatchAndRoomsTest() {
   p2.ws.close();
 }
 
+async function runSinSkipBidRecoverTest() {
+  const roomId = 'SINSKIP1';
+  const clients = [];
+  for (let i = 1; i <= 5; i++) {
+    const c = await connectPlayer(`時之惡測試${i}`);
+    clients.push(c);
+    send(c, { type: 'JOIN_ROOM', roomId, name: c.name });
+    await waitFor(() => c.latestState?.status === 'lobby' && c.latestState.players.length === i);
+  }
+  const [host] = clients;
+  try {
+    send(host, { type: 'START_GAME', mode: '5P', enableAbilities: true, seed: 20270104 });
+    await waitFor(() => clients.every((c) => c.latestState?.status === 'playing'));
+
+    const sinClient = clients.find((c) => {
+      const me = c.latestState.players.find((p) => p.seatId === c.latestState.mySeatId);
+      return me && me.type === '時之惡';
+    });
+    const otherClients = clients.filter((c) => c !== sinClient);
+    assert(sinClient, '5 人開局應有 1 名真人扮演時之惡');
+    const sinMe = sinClient.latestState.players.find((p) => p.seatId === sinClient.latestState.mySeatId);
+    assert(Array.isArray(sinMe.hand) && sinMe.hand.length > 0, '時之惡應持有手牌');
+    assert.equal(sinMe.d6Die, null, '線上開局時之惡護盾必為 null');
+    assert.equal(sinMe.currentClockPosition, null, '線上開局時之惡不在鐘面上');
+
+    const beforeMp = sinMe.mana;
+    const secretVal = sinMe.hand[0].value;
+    send(sinClient, { type: 'USE_ABILITY', ability: 'SIN_SKIP_BID_RECOVER', cardValue: secretVal });
+
+    await waitFor(() => {
+      const dOther = (otherClients[0].latestState?.minuteDiscard || []).find((d) => d.faceDown === true);
+      return Boolean(dOther);
+    });
+
+    const sinAfter = sinClient.latestState.players.find((p) => p.seatId === sinClient.latestState.mySeatId);
+    assert.equal(sinAfter.mana, beforeMp + 1, '線上 SIN_SKIP_BID_RECOVER 應立即 +1 MP（無上限）');
+    const otherDiscard = otherClients[0].latestState.minuteDiscard.find((d) => d.faceDown === true);
+    assert.equal(otherDiscard.value, null, '線上資訊安全：其他玩家快照中暗棄牌 value 必須為 null');
+    assert.equal(otherDiscard.gear, 0, '線上資訊安全：其他玩家快照中暗棄牌 gear 必須遮罩為 0');
+    const sinAbilityEv = otherClients[0].allEvents.find((e) => e.type === 'ABILITY_USED' && e.ability === 'SIN_SKIP_BID_RECOVER');
+    assert(sinAbilityEv, '其他玩家應收到 SIN_SKIP_BID_RECOVER 廣播事件');
+    assert.equal('cardValue' in sinAbilityEv, false, '線上資訊安全：廣播事件不得攜帶 cardValue');
+
+    // 其餘 4 名玩家繼續出牌，競標應正常推進並進入 REVEAL_BIDS（不卡死）
+    for (const c of otherClients) {
+      const me = c.latestState.players.find((p) => p.seatId === c.latestState.mySeatId);
+      send(c, { type: 'PLAY_MINUTE_CARD', value: me.hand[0].value });
+    }
+    await waitFor(() => otherClients[0].allEvents.some((e) => e.type === 'REVEAL_BIDS'));
+
+    console.log('✅ [SIN_SKIP_BID_RECOVER] 線上時之惡暗棄回能、無上限 MP、資訊遮罩與其餘玩家續標驗證通過');
+  } finally {
+    clients.forEach((c) => c.ws.close());
+  }
+}
+
 async function run() {
   await runQuickMatchAndRoomsTest();
   await runResumeTest();
+  await runSinSkipBidRecoverTest();
   await runAngelModeTest();
   await runAngelDisconnectTest();
   await runFullGameTest('5P', 'FULL5P', 20261127);

@@ -322,8 +322,8 @@ class GameState {
             roundStartGearCards: 0,
             hourCards: [],
             roleCard: role.name,
-			// 加入 ID 判斷，確保受詛者一定有護盾
-            d6Die: (role.type === '時之惡' || role.type === '受詛者' || role.id === 'SCZ') ? 6 : null,
+            // 僅受詛者擁有護盾；時之惡重製後一律無護盾（d6Die = null）
+            d6Die: (role.type === '受詛者' || role.id === 'SCZ') ? 6 : null,
             isEjected: false,
             hasEverBeenEjected: false,// 永久記錄是否曾被吞噬 (用於時之惡勝利判定)
             ejectionCount: 0,
@@ -340,6 +340,7 @@ class GameState {
         
         this.minuteDeck = [...DECK_MINUTE_CARDS];
         this.hourDeck = [];
+        this.removedHourCards = []; // 記錄時之惡未發動牽引吞噬時搶到並直接移出遊戲的小時卡（換局不自動洗回）
 		this.hourPreciousConfig = null; // 新增：紀錄本局抽到的珍貴配置（CFG_1/2/3）
         this.minuteDiscard = [];
         this.lastPlayedCard = null;
@@ -382,8 +383,10 @@ class GameState {
         this.waitingHourChoice = false;   
         this.waitingHourChoicePlayerId = null; 
 
-        // 時之惡（sin）目標模式：default = 接近12；sin = 距離時之惡最近
+        // 時之惡（sin）目標模式：default = 接近12；sin = 牽引吞噬（距離時之惡最近）
         this.sinTargetingMode = 'default';
+        this.sinPullCostThisTurn = 0;
+        this.sinSkippedBidThisTurn = false;
 		// 記錄上一局是否「安全」(沒有時魔被吞噬)
         // 初始設為 false，確保第一局就算安全也不會觸發「連續兩局」的條件
         this.previousRoundSafe = false;
@@ -646,18 +649,18 @@ function initializeGame(roles = null) {
         player.hourHandSwapUsed = false;
         
         if (player.type === '時之惡') {
-            player.d6Die = Math.max(2, Math.min(player.gearCards, 6)); 
+            player.d6Die = null;
         } else if (player.type === '受詛者') {
             player.d6Die = Math.max(1, player.gearCards); 
         }
     });
 
-    // 初始位置（純競標模式與 3P 一樣開局全員未上鐘面，保持 null）
+    // 初始位置（純競標模式與 3P 一樣開局全員未上鐘面；重製後時之惡平常亦不在鐘面上，保持 null）
     if (!isPure) {
         const sinPlayerStart = gameState.players.find(p => p.type === '時之惡');
         if (sinPlayerStart) {
-            sinPlayerStart.currentClockPosition = 12;
-            appLogger.log("【初始設定】時之惡 位於位置 12");
+            sinPlayerStart.currentClockPosition = null;
+            appLogger.log("【初始設定】時之惡 平常不在鐘面上（等待牽引吞噬）");
         }
 
         const sczPlayerStart = gameState.players.find(p => p.type === '受詛者');

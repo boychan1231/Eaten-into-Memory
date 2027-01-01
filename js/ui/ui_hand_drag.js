@@ -1193,6 +1193,13 @@ function bindMinuteCardDragToPlay(cardEl, cardValue, gameState) {
             } else {
                 hideTouchCardPreview();
             }
+            if (typeof globalGameState !== 'undefined' && globalGameState && typeof renderEvolutionPanel === 'function') {
+                const effId = (typeof getEffectiveHumanPlayerId === 'function') ? getEffectiveHumanPlayerId() : 'SM_1';
+                const hp = (globalGameState.players || []).find(p => p && p.id === effId);
+                if (hp && hp.type === '時之惡') {
+                    renderEvolutionPanel(globalGameState, hp);
+                }
+            }
 
             const confirmBtn = document.getElementById('confirm-move-btn');
             if (confirmBtn && !uiState.isSecondHandSelectingTwo) {

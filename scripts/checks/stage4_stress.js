@@ -225,12 +225,9 @@ export function stage4HeadlessStressTest() {
 
         const guardGs = guardCtx.initializeGame('5P');
         const startingSin = guardGs.players.find(p => p.type === '時之惡');
-        assert(startingSin, '開局護盾測試需要時之惡角色');
-        assert.equal(
-            startingSin.d6Die,
-            Math.max(2, Math.min(startingSin.gearCards, 6)),
-            '時之惡開局護盾應為 clamp(GP, 2, 6)'
-        );
+        assert(startingSin, '開局狀態測試需要時之惡角色');
+        assert.equal(startingSin.d6Die, null, '時之惡重製後開局不應擁有護盾 (d6Die=null)');
+        assert.equal(startingSin.currentClockPosition, null, '時之惡重製後平常不在鐘面上 (currentClockPosition=null)');
         guardCtx.startRound(guardGs);
         const origResolve = guardCtx.resolveMinuteCardSelection;
         let aiChoicesDuringResolve = 'UNSET';
@@ -277,7 +274,7 @@ export function stage4HeadlessStressTest() {
         assert.equal(guardCtx.handleDiceDeduction(zeroShieldScz), true, 'd6Die 為 0 時仍應正常扣 GP');
         assert.equal(zeroShieldScz.gearCards, 1);
 
-        // 時之惡單獨受罰：如常先扣盾再扣 GP 並重置，結算後仍存活再回 1 MP
+        // 時之惡重製規則：無護盾、任何情況受罰改扣 2 MP（最低扣至 0，不扣 GP），且不再觸發舊單獨受罰回 1 MP 機制
         const sinAloneGs = {
             gameMode: '5P',
             gameRound: 1,
@@ -285,59 +282,31 @@ export function stage4HeadlessStressTest() {
             sinTargetingMode: 'default',
             clockFace: Array.from({ length: 12 }, (_, i) => ({ position: i + 1, cards: [] })),
             players: [
-                { id: 'sin', name: '時之惡', type: '時之惡', roleCard: '時之惡', isEjected: false, gearCards: 4, mana: 1, d6Die: 3, currentClockPosition: 12, hourCards: [] },
+                { id: 'sin', name: '時之惡', type: '時之惡', roleCard: '時之惡', isEjected: false, gearCards: 4, mana: 3, d6Die: null, currentClockPosition: 12, hourCards: [] },
                 { id: 'SM_1', name: '時魔 1', type: '時魔', roleCard: '時魔幼體 1', isEjected: false, gearCards: 4, mana: 4, d6Die: null, currentClockPosition: 5, hourCards: [] }
             ]
         };
         guardCtx.deductGearCards(sinAloneGs);
         const sinActor = sinAloneGs.players[0];
-        assert.equal(sinActor.d6Die, 1, '時之惡單獨受罰應先扣 2 點護盾 (3 -> 1)');
-        assert.equal(sinActor.gearCards, 4, '護盾未歸零時不扣 GP');
-        assert.equal(sinActor.mana, 2, '時之惡單獨受罰結算後應恢復 1 MP (1 -> 2)');
+        assert.equal(sinActor.d6Die, null, '時之惡無護盾，d6Die 應維持 null');
+        assert.equal(sinActor.gearCards, 4, '時之惡受罰改扣 MP，不扣 GP');
+        assert.equal(sinActor.mana, 1, '時之惡受罰應扣 2 MP (3 -> 1) 且不再有單獨受罰回 1 MP');
+        assert.equal(sinActor.currentClockPosition, null, '階段 5 結束時時之惡應離開鐘面');
 
-        // 剩 1 點護盾時單獨受罰：扣減後低於 0 -> 扣 1 GP 並重置護盾為 clamp(GP, 1, 6) -> 再回 1 MP (上限為新 GP)
-        sinActor.d6Die = 1;
-        sinActor.mana = 1;
+        // 剩 1 MP 時再次受罰：最低扣至 0，不扣 GP
+        sinActor.currentClockPosition = 12;
         guardCtx.deductGearCards(sinAloneGs);
-        assert.equal(sinActor.gearCards, 3, '時之惡最後 1 點護盾耗盡應扣 1 GP (4 -> 3)');
-        assert.equal(sinActor.d6Die, 3, '時之惡護盾應重置為 clamp(3, 1, 6) = 3');
-        assert.equal(sinActor.mana, 2, '時之惡扣 GP 並重置後仍應恢復 1 MP (1 -> 2)');
+        assert.equal(sinActor.mana, 0, '時之惡剩 1 MP 受罰應最低扣至 0');
+        assert.equal(sinActor.gearCards, 4, '時之惡 MP 歸零受罰仍不扣 GP');
 
-        // 時之惡 GP 降至 1 時，破盾補充依 clamp(GP, 1, 6) 計算
-        const exactBreakSin = { id: 'sin-exact-break', name: '護盾剛好歸零的時之惡', type: '時之惡', gearCards: 4, mana: 0, d6Die: 2 };
-        assert.equal(guardCtx.handleDiceDeduction(exactBreakSin), false, '時之惡護盾 2 扣 2 後剛好為 0，不應立即扣 GP');
-        assert.equal(exactBreakSin.gearCards, 4, '時之惡護盾剛好歸零時 GP 應保持不變');
-        assert.equal(exactBreakSin.d6Die, 0, '時之惡護盾剛好歸零後應為 0');
-        assert.equal(guardCtx.handleDiceDeduction(exactBreakSin), true, '時之惡在零護盾下再次受罰才扣除 1 GP');
-        assert.equal(exactBreakSin.gearCards, 3, '零護盾再次受罰時 GP 應由 4 降至 3');
-        assert.equal(exactBreakSin.d6Die, 3, '扣 GP 後應按 clamp(3, 1, 6) 補充 3 點護盾');
-
-        const lowGpSin = { id: 'sin-low-gp', name: '低 GP 時之惡', type: '時之惡', gearCards: 2, mana: 0, d6Die: 1 };
-        assert.equal(guardCtx.handleDiceDeduction(lowGpSin), true, '時之惡剩餘 1 點護盾時應扣除 1 GP');
-        assert.equal(lowGpSin.gearCards, 1, '低 GP 時之惡應由 2 GP 降至 1 GP');
-        assert.equal(lowGpSin.d6Die, 1, '時之惡 GP=1 時破盾補充應為 1');
-
-        const zeroGpSin = { id: 'sin-zero-gp', name: '零 GP 時之惡', type: '時之惡', gearCards: 1, mana: 0, d6Die: 1 };
-        assert.equal(guardCtx.handleDiceDeduction(zeroGpSin), true, '時之惡 GP=1 且護盾耗盡時應扣除 1 GP');
-        assert.equal(zeroGpSin.gearCards, 0, '零 GP 測試應由 1 GP 降至 0 GP');
-        assert.equal(zeroGpSin.d6Die, 1, '時之惡 GP=0 時破盾補充應為最低 1 點');
-
-        const highGpSin = { id: 'sin-high-gp', name: '高 GP 時之惡', type: '時之惡', gearCards: 6, mana: 0, d6Die: 1 };
-        assert.equal(guardCtx.handleDiceDeduction(highGpSin), true, '高 GP 時之惡護盾耗盡時應扣除 1 GP');
-        assert.equal(highGpSin.gearCards, 5, '高 GP 測試應由 6 GP 降至 5 GP');
-        assert.equal(highGpSin.d6Die, 5, '時之惡 GP=5 時破盾補充應為 5 點');
-
-        // 換局重置（第 2～5 局）時之惡護盾亦應統一為 clamp(GP, 2, 6)
+        // 換局重置（第 2～5 局）時之惡護盾與鐘面位置均為 null
         const roundResetGs = guardCtx.initializeGame('5P');
         roundResetGs.roundMarker = 12;
         guardCtx.endGameRound(roundResetGs);
         const nextRoundSin = roundResetGs.players.find(p => p.type === '時之惡');
-        assert(nextRoundSin, '換局護盾測試需要時之惡角色');
-        assert.equal(
-            nextRoundSin.d6Die,
-            Math.max(2, Math.min(nextRoundSin.gearCards, 6)),
-            '第 2 局起時之惡開局護盾亦應為 clamp(GP, 2, 6)'
-        );
+        assert(nextRoundSin, '換局狀態測試需要時之惡角色');
+        assert.equal(nextRoundSin.d6Die, null, '第 2 局起時之惡護盾仍為 null');
+        assert.equal(nextRoundSin.currentClockPosition, null, '第 2 局起時之惡不在鐘面上');
 
         // 受詛者保護「已鎖定珍貴回憶格」之 GP=0 時魔回歸測試（跨格遠距守護）
         const sczProtectGs = {

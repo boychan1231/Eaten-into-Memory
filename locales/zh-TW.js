@@ -111,6 +111,7 @@
                 modal_subtitle: '第 {round} 局 · 共出 {count} 張分鐘卡',
                 tab_history: '各角色歷程',
                 tab_timeline: '依回合記錄',
+                face_down_card: '覆蓋棄牌',
                 tab_matrix: '數字盤 (1~60)',
                 trick_title: '第 {trick} 回合',
                 cards_count: '{count} 張',
@@ -261,7 +262,7 @@
                 shield_block: '⛨ 護盾抵免!',
                 mana_spend: '-{n} MP',
                 mana_gain: '+{n} MP',
-                sin_recharge: '+{diff} MP (惡念充能)'
+                sin_recharge: '+{diff} MP (時之惡回能)'
             },
             match_highlights: {
                 champion: '★ 榮耀之冠',
@@ -388,10 +389,6 @@
                 curse_lock_status_in_progress: '進行中 ({current}/12)',
                 locked_marks: '已鎖定刻度：',
                 locked_none: '無',
-                time_demon_victory_title: '時魔陣營：吞噬時之惡',
-                time_demon_victory_desc: '耗盡時之惡齒輪令其自噬出局',
-                time_demon_status_achieved: '★ 達成 (時之惡已被吞噬)',
-                time_demon_status_in_progress: '未達成 (時之惡存活，剩餘 {gears} GP)',
                 mode_3p_title: '3P 指針競速對決',
                 mode_3p_desc: '純指針齒輪積分爭奪賽 (以最高積分獲勝)',
                 survived_tag: '⛨ 生還 ({gears} GP)',
@@ -430,12 +427,14 @@
             sec_pick_two_hint: '▲ 請點擊上方 2 張手牌',
             sec_btn_swap: '{cost} MP：將 [{from}] 當成 [{to}] 打出',
             sec_swap_hint: '本局 1 已打出時可將 60 當 1；60 已打出時可將 1 當 60。',
-            sin_mode_near: '扣滅目標：距離最近 (已變更)',
+            sin_mode_near: '扣滅目標：距離最近 (牽引吞噬)',
             sin_mode_max: '扣滅目標：數值最大 (預設)',
-            sin_btn_pull: '{cost} MP<br><span style="font-size:0.8rem; font-weight:normal;">惡之牽引</span>',
-            sin_pull_tip: '改為懲罰「距離最近」者',
+            sin_btn_pull: '{cost} MP<br><span style="font-size:0.8rem; font-weight:normal;">牽引吞噬</span>',
+            sin_pull_tip: '搶到小時卡上鐘面並處決距離最近者；未搶到改回預設並全額退還 MP',
             sin_btn_seal: '{cost} MP<br><span style="font-size:0.8rem; font-weight:normal;">封鎖時魔</span>',
             sin_seal_tip: '本回合封印全體時魔能力',
+            sin_btn_skip_recover: '不競標暗棄 1 張 (+1 MP)',
+            sin_skip_recover_tip: '先選 1 張手牌，面朝下棄至棄牌區並恢復 +1 MP（無上限；僅時之惡退出本回合競標，其他角色照常競標）',
             sin_acted: '已行動',
             sin_lack_mana: '缺 MP ({cost})',
             locked_btn: '✕ 能力被封鎖',
@@ -487,31 +486,31 @@
             penalty_sin: '<br><span style="color:#feca57;">▲ 當前為「受罰：距離最近」</span>',
             penalty_max: '<br><span style="color:#ff6b6b;">▲ 當前為「受罰：最高小時值」</span>',
             step_hour_ability: '<strong>時針能力（出牌前可用）：</strong>可先檢視上方「牌庫頂」小時卡，若為高危牌可點擊按鈕消耗 1 MP 將頂牌移至牌庫底，或直接出分鐘卡略過。',
-            step_sin_ability: '<strong>時之惡能力（出牌前可用）：</strong>可點擊發動【惡之牽引 (2 MP)】改為懲罰距離自己最近者，或【封鎖時魔 (3 MP)】封印本回合所有時魔能力；亦可直接出分鐘卡略過。',
+            step_sin_ability: '<strong>時之惡能力（出牌前可用）：</strong>三選一發動【牽引吞噬 (2 MP)】於搶到小時卡時上鐘面處決最近者、【封鎖時魔 (3 MP)】封印本回合所有時魔能力，或【不競標暗棄 (+1 MP)】跳過本回合競標並恢復 1 MP；亦可直接出分鐘卡略過。',
             step_sec_ability_intro: '<strong>秒針能力（出牌前可用）：</strong>MP 足夠時可點擊按鈕消耗 3 MP 改蓋 2 張分鐘卡，等全場翻牌後再二選一；亦可直接出 1 張分鐘卡。',
             step_young_shield: '<strong>⛨ 幼體自動防禦就緒：</strong>目前 MP ≥ 3，本局若即將受罰會自動消耗全部 MP 抵免一次傷害（每局限觸發 1 次）。',
             step_minute_ability: '<strong>分針能力：選擇移動方向</strong><br>可固定消耗 2 MP 順時針或逆時針移動至緊鄰相連且已有小時卡的格子（可略過）。',
             step_second_ability: '<strong>秒針能力：</strong>請選擇最終打出的分鐘卡',
             step4_round_done: '<strong>回合結算完畢，</strong>點擊「下一回合」展開新回合競標。',
-            step4_deduction_diff_note: '<br><span style="color:#ffd27f; font-size:0.88em;">※ <strong>扣分機制提醒：</strong>時魔受罰會直接扣除 GP（幼體僅 MP ≥ 3 可消耗全部 MP 抵免 1 次）；而<strong>時之惡</strong>（護盾上限 6）與<strong>受詛者</strong>（護盾無上限，等於當前 GP）皆會<strong>先扣 2 點護盾抵消</strong>，時之惡護盾扣減後低於 0 才會扣除 GP；若剛好為 0，下一次受罰才扣 GP。</span>',
+            step4_deduction_diff_note: '<br><span style="color:#ffd27f; font-size:0.88em;">※ <strong>扣分機制提醒：</strong>時魔受罰會直接扣除 GP（幼體僅 MP ≥ 3 可消耗全部 MP 抵免 1 次）；<strong>受詛者</strong>（護盾無上限，等於當前 GP）會<strong>先扣 2 點護盾抵消</strong>；<strong>時之惡</strong>無護盾，受罰改為扣除 2 MP（最低扣至 0，不扣 GP）。</span>',
             step_next_round: '<strong>點擊「下一回合」</strong><br>結算當前移動並進入下一回合',
-            role_scoring_young: '<strong>【時魔幼體 · 得分與勝負指南 (1/2)】</strong><br>• <strong>基礎得分：</strong>每局結束時，下方存活保留的 GP（齒輪）會 1:1 轉換為總分。<br>• <strong>吞噬勝利：</strong>若合力將「時之惡」GP 扣盡吞噬，時魔全體直接獲勝！',
+            role_scoring_young: '<strong>【時魔幼體 · 得分與勝負指南 (1/2)】</strong><br>• <strong>基礎得分：</strong>每局結束時，下方存活保留的 GP（齒輪）會 1:1 轉換為總分。<br>• <strong>合作防線：</strong>互相保留小時卡進化並避免全員被時之惡吞噬（時魔全滅將由時之惡陣營直接獲勝）。',
             role_scoring_young_2: '<strong>【時魔幼體 · 進化與防禦指南 (2/2)】</strong><br>• <strong>成長目標：</strong>爭奪小時卡湊齊右側 4 大進化配方即可變身為時、分、秒針；4P／5P 終局仍存活且已進化時魔享有 <strong>+3 分</strong> 陣營加成。<br>• <strong>保命防禦：</strong>MP ≥ 3 且即將受罰時，會自動消耗全部 MP 抵免傷害一次（整場限 1 次）。',
             role_scoring_hour: '<strong>【時針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>預知未來：</strong>每回合自動預覽小時牌庫頂牌數值。<br>• <strong>移底操弄：</strong>主動消耗 MP 將 11、12 點高危毒牌移至底部，確保翻出的都是安全的小數字小時卡，保全自身齒輪',
             role_scoring_minute: '<strong>【分針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>相鄰換格避險：</strong>取得小時卡落子後，若鐘面上小時卡張數已達玩家人數，可固定消耗 2 MP 順時針或逆時針移動至緊鄰相連且已有小時卡的刻度（如 9→8 或 12→1，不可跨空格），甩開 12 點懲罰厄運',
             role_scoring_second: '<strong>【秒針時魔 · 得分與勝負指南】</strong><br>• <strong>齒輪即積分：</strong>每局結束時存活保留的齒輪會轉換為分數<br>• <strong>後手雙牌伏擊：</strong>關鍵回合消耗 3 MP 暗蓋 2 張分鐘卡，看清全場牌後再二選一打出精準搶下低刻度安全格或故意落入第 3 名避險',
-            role_scoring_sin: '<strong>【時之惡 · 獵殺與得分指南】</strong><br>• <strong>護盾與 GP 機制：</strong>開局護盾為 <code>clamp(GP, 2, 6)</code>；破盾後補充為 <code>clamp(GP, 1, 6)</code>。受罰先扣 2 點護盾；扣減後低於 0 才扣 1 GP，若剛好為 0，則下次受罰時才扣 GP 並補盾。<br>• <strong>基礎得分：</strong>局末保留的齒輪轉為總分。<br>• <strong>✦ 特殊加分：</strong>在 5 局內將全場 3 位時魔<strong>各吞噬一次</strong>，即可直接奪得特殊加分<br>• <strong>◆ 惡念充能：</strong>若懲罰結算僅適用至時之惡自身（全場無其他角色受罰），時之惡如常先扣盾／GP 並重置，若仍存活再<strong>恢復 1 點 MP</strong>（MP 上限固定為本局開局齒輪數；4P 模式不適用）<br>• <strong>※ 飢餓懲罰：</strong>若該局無時魔被吞噬，將因飢餓從該局得分中扣除 2 GP（如扣至負數則達成吞噬時之惡）<br>• <strong>專屬異能：</strong>出牌前可發動【惡之牽引 (2 MP)】改變懲罰規則為「懲罰離自己最近者」；【虛無封鎖 (3 MP)】封印全場技能',
+            role_scoring_sin: '<strong>【時之惡 · 獵殺與得分指南】</strong><br>• <strong>無護盾與 MP 無上限：</strong>時之惡沒有護盾，MP 上限無限（下限 0）；平常不在鐘面上，未發動牽引吞噬時搶到的小時卡直接移出遊戲。任何情況受罰改扣 2 MP（最低扣至 0，不扣 GP）。<br>• <strong>基礎得分：</strong>局末保留的齒輪轉為總分。<br>• <strong>✦ 完全狩獵獎勵：</strong>在 5P 第 2 / 3 / 4 局結束前將全場時魔<strong>各吞噬一次</strong>，即可奪得 +6 / +4 / +2 獎勵分。<br>• <strong>※ 飢餓懲罰：</strong>若該局無時魔被吞噬，該局得分扣除 2 GP（最低扣至 0，不出局）。<br>• <strong>專屬異能（三選一）：</strong>出牌前可發動【牽引吞噬 (2 MP)】搶到小時卡後上鐘面處決最近者並在階段 5 結束離開（未搶到則退回預設處決並退還 MP）、【封鎖時魔 (3 MP)】封印全場技能，或【不競標暗棄 (+1 MP)】跳過本回合競標面朝下棄 1 張手牌回能。',
             role_scoring_scz: '<strong>【受詛者 · 鎖定與得分指南】</strong><br>• <strong>護盾與 GP 機制：</strong>起始與護盾歸零重置為當前 GP（最低 1 點，無上限）。受罰先扣 2 點護盾抵消，護盾歸零才扣 1 GP 並依新 GP 重新補充護盾。<br>• <strong>基礎得分：</strong>局末保留的齒輪轉為總分。<br>• <strong>◈ 核心任務：</strong>踩中帶有【★】的珍貴小時卡將其永久鎖定在鐘面<br>• <strong>★超前完成獎勵：</strong>第 2 / 3 / 4 局結束前累積鎖定 12 張，依序額外獲得 <strong>+6 / +4 / +2 獎勵分</strong><br>• <strong>☠ 終局懲罰：</strong>第 5 局結束若<strong>未滿 12 張</strong>，每缺少 1 張扣除 <strong>2 分</strong>務必全力搶奪珍貴卡',
             role_scoring_angel: '<strong>【✦ 天使 · 犧牲與守護指南】</strong><br>• <strong>計分反轉：</strong>每局累計<strong>被扣除的 GP（1:1）</strong>直接轉為分數，即使被吞噬仍會結算計分！<br>• <strong>明牌先出與回能：</strong>每局 MP 上限為開局 GP×2；每回合率先明牌出牌，踩中【★ 珍貴小時卡】恢復 1 MP。<br>• <strong>核心異能：</strong><strong>飛翔（1 MP）</strong>於回合末為最後一名或受罰後仍存活時移至未受罰刻度；<strong>守護（1 MP＋1 GP）</strong>代替同格受罰的時魔／受詛者承受 1 次處決。<br>• <strong>✦ 覺醒進化：</strong>兩位幼體時魔皆進化後，自動覺醒並取得最後未選走的指針能力（時針預知／分針跨格飛翔／秒針 1 MP 暗標與 1↔60 互換）。',
             role_evolved_notice: '<strong>✦【恭喜進化為 {roleName}！】</strong><br>您已成功變身！終局將享有 <strong>+3 分</strong> 陣營額外加分，請善用全新的專屬異能保護齒輪！',
             role_scz_hour_hint: '<br><span style="color:#00d2d3;">※ <strong>受詛者提示：</strong>優先挑選【★ 珍貴卡】，永久鎖定 12 張珍貴小時卡以獲得額外獎勵並避免每缺 1 張扣 2 分懲罰</span>',
-            role_sin_hour_hint: '<br><span style="color:#feca57;">※ <strong>時之惡提示：</strong>出牌前可發動【惡之牽引 (2 MP)】攻擊身邊獵物，加速達成「吞噬 3 位時魔各一次」的特殊加分</span>',
+            role_sin_hour_hint: '<br><span style="color:#feca57;">※ <strong>時之惡提示：</strong>出牌前可發動【牽引吞噬 (2 MP)】於搶卡時精準處決最近獵物，或發動【不競標暗棄 (+1 MP)】積蓄無上限 MP</span>',
             role_progress_scz: '當前鐘面鎖定珍貴卡：{count}/12 張（第 {round} 局）',
             role_progress_sin: '特殊加分：未吞噬【{targets}】（已吞噬 {count}/3 位）',
             role_progress_sin_complete: '特殊加分：全場時魔都曾被吞噬！★',
             role_progress_young: '背包已收集小時卡：{count} 張，繼續收集以達成進化',
             pure_mode_intro: '<strong>【純競標模式 · 簡易規則說明】</strong><br>• <strong>無角色與能力：</strong>全場玩家規則完全對等，無特殊異能、無 MP 消耗、無進化與珍貴卡。<br>• <strong>開局與競標：</strong>每回合翻開 2 張小時卡，打出最大與次大分鐘卡的前 2 名依序挑選小時卡並移動至該刻度；未取得小時卡者維持原狀（位置維持上一回合，仍可能受罰）。<br>• <strong>懲罰與吞噬：</strong>每回合結束時，鐘面位置數字最大（最接近 12）者扣除 1 GP；GP 扣至負數即「被吞噬」出局。<br>• <strong>勝負結算：</strong>共進行 {rounds} 局手牌輪替，保留下來的 GP 即為分數，累計總分最高者獲勝！<br><br>點擊「<strong>下一回合</strong>」即可開始第 1 回合。',
-            step_penalty_spotlight: '<strong>處決受罰提醒：</strong>刻度最高或最接近時之惡者受罰！時魔直接扣 GP，時之惡與受詛者先扣護盾抵消。'
+            step_penalty_spotlight: '<strong>處決受罰提醒：</strong>刻度最高或最接近時之惡者受罰！時魔直接扣 GP，受詛者先扣護盾，時之惡扣 2 MP。'
         },
         logs: {
             round_start: '--- 開始第 {round} 局 第 {turn} 回合 ---',
@@ -540,7 +539,7 @@
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/buy-card.svg" alt="" aria-hidden="true">分鐘卡 (手牌)：</strong>數值 1 - 60 不重覆的卡牌，用於競標小時卡，分鐘卡數字最大者先選擇小時卡，次者取得餘下的小時卡。</li>
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/gears.svg" alt="" aria-hidden="true">GP（生命齒輪）與得分：</strong>角色的生命齒輪。回合結束時，位置最差（數值最大）的玩家會扣除 1 點 GP；若 GP 歸零且無<img class="rules-inline-icon" src="assets/icons/game-icons/energy-shield.svg" alt="" aria-hidden="true">護盾再次受傷（扣至負數），靈魂將<strong>被吞噬出局 (下局手牌輪替後返回)</strong>。每局（12 回合）結束時剩餘的 GP 1:1 轉換為該局積分。</li>
 							<li><strong>未進入鐘面：</strong>若本回合分鐘卡點數較小未能取得小時卡，角色本回合不進入鐘面。雖然不拿小時卡能避開落到新的<img class="rules-inline-icon" src="assets/icons/game-icons/time-trap.svg" alt="" aria-hidden="true">高危刻度，但上一回合的位置還在，仍可能在階段 5 受罰；本回合也無法取得變身用的珍貴回憶卡。</li>
-							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/checked-shield.svg" alt="" aria-hidden="true">時之惡惡念充能與飢餓：</strong>若懲罰規則僅判定至時之惡自身（全場無其他角色受罰），時之惡如常先扣盾／GP 並重置，結算後仍存活再<strong>恢復 1 點 MP</strong>（MP 上限固定為本局開局齒輪數；<strong>4P 模式不適用此回能機制</strong>）。但若該局無時魔被吞噬，時之惡將因飢餓從該局得分中扣除 2 GP（如扣至負數則達成吞噬時之惡，時魔陣營勝利）。</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/checked-shield.svg" alt="" aria-hidden="true">時之惡機制與飢餓：</strong>時之惡無護盾且 MP 無上限（下限 0），平常不在鐘面上；未發動「牽引吞噬」時搶到的小時卡直接移出遊戲。任何情況受罰改扣 2 MP（最低 0，不扣 GP）。若該局無時魔被吞噬，時之惡因飢餓從該局得分中扣除 2 GP（最低扣至 0，不出局）。</li>
 						</ul>
 					</div>
 
@@ -548,9 +547,9 @@
 					<div style="background: rgba(76, 209, 55, 0.08); padding: 15px; border-left: 4px solid #4cd137; border-radius: 0 8px 8px 0; margin-bottom: 25px;">
 						<ol style="padding-left: 20px; margin: 0; line-height: 1.8; color: #eee;">
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/sands-of-time.svg" alt="" aria-hidden="true">回合開始：</strong>系統抽出 2 張「小時卡」作為本回合競標目標。</li>
-							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/dial-padlock.svg" alt="" aria-hidden="true">暗拍競標：</strong>每位玩家從手牌中暗蓋 1 張「分鐘卡」（時之惡可於蓋牌前發動「惡之牽引」）。</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/dial-padlock.svg" alt="" aria-hidden="true">暗拍競標：</strong>每位玩家從手牌中暗蓋 1 張「分鐘卡」（時之惡可於蓋牌前發動「牽引吞噬」、「封鎖」或「不競標暗棄回能」）。</li>
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/pendulum-swing.svg" alt="" aria-hidden="true">翻牌移動：</strong>翻開分鐘卡，數字<strong>最大者</strong>優先挑選 1 張小時卡，並將靈魂移至該鐘面位置，第二大的角色取得餘下的小時卡並移動位置。</li>
-							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/claw-slashes.svg" alt="" aria-hidden="true">懲罰結算：</strong>位置數值<strong>最大 (最接近 12)</strong> 的玩家受罰，扣除護盾或 GP。</li>
+							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/claw-slashes.svg" alt="" aria-hidden="true">懲罰結算：</strong>位置數值<strong>最大 (最接近 12)</strong> 的玩家受罰，扣除護盾、GP 或 MP。</li>
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/brain.svg" alt="" aria-hidden="true">收集進化：</strong>幼體時魔將卡片收入背包，滿足特定組合即可於回合末進化。</li>
 							<li><strong><img class="rules-inline-icon" src="assets/icons/game-icons/backward-time.svg" alt="" aria-hidden="true">局次結算：</strong>12 回合結束後，將剩餘 GP 轉為分數。重新派發手牌進入下一局。</li>
 						</ol>
@@ -560,7 +559,7 @@
 							• <strong>⛨ 未進入鐘面（第 3 名及以後）：</strong>完全無法取得本回合的小時卡（無法充實進化背包），位置維持上一回合，仍是回合末處決的候選。面對高危毒牌（11、12）時，故意打小牌不進鐘面可以避開落到新的高危刻度，但上一回合的位置還在，仍可能受罰，並非絕對安全。
 						</div>
 						<div style="margin-top: 10px; font-size: 0.9em; color: #aaa;">
-							<em>*註：若 GP <img class="rules-inline-icon" src="assets/icons/game-icons/empty-hourglass.svg" alt="" aria-hidden="true">扣至小於 0（即 -1），靈魂將「被吞噬」；GP 為 0 時仍在場上，須再受一次傷害才會被吞噬。時魔全滅或時之惡陣亡（被吞噬）將直接結束遊戲。</em>
+							<em>*註：若 GP <img class="rules-inline-icon" src="assets/icons/game-icons/empty-hourglass.svg" alt="" aria-hidden="true">扣至小於 0（即 -1），靈魂將「被吞噬」；GP 為 0 時仍在場上，須再受一次傷害才會被吞噬。時魔全滅將由時之惡陣營直接獲勝。</em>
 						</div>
 					</div>
 
@@ -589,8 +588,8 @@
 									<td style="padding: 10px; border: 1px solid #555;"><strong>勝利條件</strong></td>
 									<td style="padding: 10px; border: 1px solid #555;">遊戲結束時 GP 積分最高者勝</td>
 									<td style="padding: 10px; border: 1px solid #555;"><u><strong>GP 積分 ＋ 特殊勝利條件</strong></u><br>
-										• <strong>受詛者：</strong>第 2 / 3 / 4 局結束前累積鎖定 12 張珍貴卡，依序額外獲得 <strong>+6 / +4 / +2</strong> 獎勵分第 5 局結束若未滿 12 張，每缺少 1 張扣除 <strong>2 分</strong><br>
-										• <strong>時魔 特殊勝利：</strong>合力將時之惡 GP 耗盡達成「吞噬時之惡」<br>
+										• <strong>受詛者：</strong>第 2 / 3 / 4 局結束前累積鎖定 12 張珍貴卡，依序額外獲得 <strong>+6 / +4 / +2</strong> 獎勵分；第 5 局結束若未滿 12 張，每缺少 1 張扣除 <strong>2 分</strong><br>
+										• <strong>時之惡 特殊勝利：</strong>全場時魔全滅時，時之惡陣營直接獲勝<br>
 										• <strong>時之惡 完全狩獵（5P 獎勵分）：</strong>第 2 / 3 / 4 局結束前將所有時魔「各吞噬一次」，依序獲得 <strong>+6 / +4 / +2</strong> 獎勵分
 									</td>
 								</tr>
@@ -619,8 +618,8 @@
                 <div class="rules-detail-card">
                     <h3>核心資源：GP（生命齒輪）與 MP</h3>
                     <ul>
-                        <li><strong>GP（生命齒輪）：</strong>等同玩家的生命值與局末積分來源。受到懲罰會先扣護盾，無護盾則扣 1 GP；若 GP 扣至 <strong>小於 0（負數）</strong>，該玩家即「被吞噬」出局（本局不再行動，下一局輪替手牌後復活）。</li>
-                        <li><strong>MP：</strong>用於發動角色主動／被動異能的能量。每局開始時補充為起始 GP 數量（純競標模式無 MP）。</li>
+                        <li><strong>GP（生命齒輪）：</strong>等同玩家的生命值與局末積分來源。受到懲罰會先扣護盾（受詛者）或改扣 MP（時之惡／天使），其餘角色直接扣 1 GP；若 GP 扣至 <strong>小於 0（負數）</strong>，該玩家即「被吞噬」出局（本局不再行動，下一局輪替手牌後復活）。</li>
+                        <li><strong>MP：</strong>用於發動角色主動／被動異能的能量。每局開始時補充為起始 GP 數量（純競標模式無 MP；時之惡 MP 無上限、下限 0）。</li>
                         <li><strong>鐘面刻度（1～12）：</strong>鐘面共有 12 個位置，越接近 <strong>12</strong> 的刻度越危險；回合末處決以所有有數值位置的玩家為候選，未進入鐘面的玩家若上一回合已有位置，仍可能受罰。</li>
                     </ul>
                 </div>
@@ -628,9 +627,9 @@
                     <h3>單回合 4 步驟詳細流程（每局共 12 回合）</h3>
                     <ol>
                         <li><strong>開局與翻牌：</strong>每回合從小時牌庫翻出 2 張小時卡。若為 <strong>4P 模式第 1 回合</strong>，時之惡必須先從手牌<img class="rules-inline-icon" src="assets/icons/game-icons/card-discard.svg" alt="" aria-hidden="true">棄掉 1 張數值最低或最高的分鐘卡。</li>
-                        <li><strong>暗拍出牌：</strong>所有存活玩家從手牌蓋放 1 張分鐘卡。出牌前，時針可查看牌庫頂牌資訊並發動「頂牌移底」、受詛者可補盾、時之惡可發動「封鎖」或「惡之牽引」；出牌時，秒針可消耗 MP 發動「雙牌伏擊」或「1 / 60 互換打出」。</li>
+                        <li><strong>暗拍出牌：</strong>所有存活玩家從手牌蓋放 1 張分鐘卡。出牌前，時針可查看牌庫頂牌資訊並發動「頂牌移底」、受詛者可補盾、時之惡可三選一發動「牽引吞噬」、「封鎖」或「不競標暗棄回能 (+1 MP)」；出牌時，秒針可消耗 MP 發動「雙牌伏擊」或「1 / 60 互換打出」。</li>
                         <li><strong>翻牌移動與挑卡：</strong>公開所有分鐘卡，由 <strong>數值最大者</strong> 先挑 1 張小時卡並移至對應刻度，<strong>次大者</strong> 取餘下 1 張並移動；第 3 名及以後不進鐘面，位置維持上一回合，仍可能受罰。分針取得小時卡後可消耗固定 2 MP 移動至緊鄰且已有小時卡的刻度；不因目標格有人而增加消耗。</li>
-                        <li><strong>處決與局末結算：</strong>依本回合處決規則判定受罰者並扣減護盾／GP；第 12 回合結束（或場上僅剩 1 名以下純競標玩家／牌庫耗盡）時進入局末結算，剩餘 GP 1:1 轉為積分並輪替下一位玩家的手牌。</li>
+                        <li><strong>處決與局末結算：</strong>依本回合處決規則判定受罰者並扣減護盾／GP／MP；第 12 回合結束（或場上僅剩 1 名以下純競標玩家／牌庫耗盡）時進入局末結算，剩餘 GP 1:1 轉為積分並輪替下一位玩家的手牌。</li>
                     </ol>
                 </div>
             `,
@@ -717,12 +716,12 @@
                     </div>
                     <div class="rules-detail-card" style="border-left:4px solid #feca57;">
                         <h3 style="color:#feca57;">時之惡（4P／標準 5P／5P 天使陣容）</h3>
-                        <p><strong>角色定位：</strong>改變本回合處決目標或封鎖其他角色能力。</p>
-                        <p><strong>護盾：</strong>每局開始時為 <code>clamp(GP, 2, 6)</code>。受罰先扣 2 點；扣減後低於 0 才扣 1 GP，剛好為 0 時不扣 GP。破盾後補充為 <code>clamp(GP, 1, 6)</code>。</p>
-                        <p><strong>主動－惡之牽引（2 MP）：</strong>出牌前發動，改為處罰鐘面上與時之惡圓周距離最近的角色。</p>
-                        <p><strong>主動－封鎖（3 MP）：</strong>出牌前發動，封鎖本回合其他角色的特殊能力。兩項主動能力共用每回合一次的使用限制。</p>
-                        <p><strong>被動－惡念充能（僅 5P）：</strong>若本回合只有時之惡自身受罰，正常結算護盾／GP 後仍存活，恢復 1 MP（上限為當前 GP）；4P 不適用。</p>
-                        <p><strong>被動－飢餓懲罰：</strong>若該局沒有時魔被吞噬，局末扣除 2 GP；若因此 GP 低於 0，時之惡被吞噬，時魔陣營獲勝。</p>
+                        <p><strong>角色定位：</strong>平常不在鐘面上，透過「牽引吞噬」精準進場獵殺、封鎖能力或暗棄回能累積無上限 MP。</p>
+                        <p><strong>無護盾與受罰：</strong>時之惡無護盾且 MP 無上限（下限 0）。任何情況受罰時改扣 2 MP（最低扣至 0，不扣 GP）。未發動牽引吞噬時搶到的小時卡直接移出遊戲，棋子不上鐘面。</p>
+                        <p><strong>主動－牽引吞噬（2 MP）：</strong>出牌前發動（與封鎖／暗棄回能互斥）。若本回合搶到小時卡，則小時卡上板、棋子移上該格並處決距離最近者，階段 5 結束時離開鐘面（小時卡保留）；未搶到小時卡則改回預設處決並全額退還 MP。</p>
+                        <p><strong>主動－封鎖（3 MP）：</strong>出牌前發動，封鎖本回合其他角色的特殊能力。</p>
+                        <p><strong>主動－不競標暗棄（+1 MP）：</strong>翻出 2 張小時卡後、出分鐘卡前發動（與牽引吞噬／封鎖互斥）。僅時之惡退出本回合競標，面朝下棄 1 張手牌至棄牌區並恢復 1 MP（無上限），其他玩家照常競標。</p>
+                        <p><strong>被動－飢餓懲罰：</strong>若該局沒有時魔被吞噬，局末該局得分扣除 2 GP（最低扣至 0，不出局，不會觸發時魔特殊勝利）。</p>
                         <p><strong>個人任務－完全狩獵（5P）：</strong>第 2／3／4 局結束前，讓該陣容所有時魔各被吞噬至少一次，依序獲得 +6／+4／+2 分。標準陣容須完成 3 名；天使陣容須完成 2 名。</p>
                         <p><strong>4P 專屬：</strong>每局開始時棄掉手牌中數值最低或最高的 1 張分鐘卡。</p>
                     </div>
@@ -751,9 +750,9 @@
                 <div class="rules-detail-card">
                     <h3>處決判定與護盾結算</h3>
                     <ul>
-                        <li><strong>預設處決：</strong>場上（鐘面內）位置數值最大的玩家受罰（若同格則全員一起受罰）。</li>
-                        <li><strong>惡之牽引處決：</strong>改為鐘面上圓周距離時之惡最近的玩家受罰。</li>
-                        <li><strong>護盾機制：</strong>時之惡與受詛者受罰時先扣 2 點護盾。時之惡每局開局護盾為 <code>clamp(GP, 2, 6)</code>，扣至負數（<code>&lt; 0</code>）才破盾扣 1 GP 並補充為 <code>clamp(GP, 1, 6)</code>（歸零時暫不扣 GP，下次受罰無可用護盾才扣 1 GP）；受詛者護盾為 <code>max(GP, 1)</code>（無上限），扣至 0 或以下即破盾扣 1 GP 並重補。</li>
+                        <li><strong>預設處決：</strong>場上（鐘面內）位置數值最大的玩家受罰（若同格則全員一起受罰）。即使時之惡平常不在鐘面上，只要存活仍正常執行預設處決。</li>
+                        <li><strong>牽引吞噬處決：</strong>發動牽引吞噬並搶到小時卡時，改為鐘面上圓周距離時之惡最近的玩家受罰，階段 5 結束後時之惡離開鐘面；未搶到小時卡則改回預設處決並全額退還 MP。</li>
+                        <li><strong>護盾與受罰扣減：</strong>受詛者受罰先扣 2 點護盾（起始與重補為 <code>max(GP, 1)</code>，無上限，扣至 0 或以下即破盾扣 1 GP 並重補）；時之惡無護盾，任何情況受罰改扣 2 MP（最低扣至 0，不扣 GP）；時魔直接扣 1 GP。</li>
                     </ul>
                 </div>
                 <div class="rules-detail-card">
@@ -781,7 +780,7 @@
             sheet_bid_title: '競標移動',
             sheet_bid_desc: '每回合翻開 2 張小時卡；打出最大與次大分鐘卡者挑選小時卡並移至該刻度，其餘避險留在原位。',
             sheet_penalty_title: '處決受罰',
-            sheet_penalty_desc: '刻度最高（或最接近時之惡）者處決；時魔直接扣 GP，時之惡與受詛者先扣護盾。',
+            sheet_penalty_desc: '刻度最高（或最接近時之惡）者處決；時魔直接扣 GP，受詛者先扣護盾，時之惡扣 2 MP。',
             sheet_roles_title: '6 角色定位',
             sheet_roles_desc: '時魔（幼體變身）/ 時針（洗頂牌）/ 分針（跳格）/ 秒針（二選一）/ 時之惡（獵殺）/ 受詛者（鎖卡解放）。',
             sheet_evo_title: '幼體進化配方',
