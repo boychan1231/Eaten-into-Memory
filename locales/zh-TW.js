@@ -262,7 +262,7 @@
                 shield_block: '⛨ 護盾抵免!',
                 mana_spend: '-{n} MP',
                 mana_gain: '+{n} MP',
-                sin_recharge: '+{diff} MP (惡念充能)'
+                sin_recharge: '+{diff} MP (時之惡回能)'
             },
             match_highlights: {
                 champion: '★ 榮耀之冠',
@@ -389,10 +389,6 @@
                 curse_lock_status_in_progress: '進行中 ({current}/12)',
                 locked_marks: '已鎖定刻度：',
                 locked_none: '無',
-                time_demon_victory_title: '時魔陣營：吞噬時之惡',
-                time_demon_victory_desc: '耗盡時之惡齒輪令其自噬出局',
-                time_demon_status_achieved: '★ 達成 (時之惡已被吞噬)',
-                time_demon_status_in_progress: '未達成 (時之惡存活，剩餘 {gears} GP)',
                 mode_3p_title: '3P 指針競速對決',
                 mode_3p_desc: '純指針齒輪積分爭奪賽 (以最高積分獲勝)',
                 survived_tag: '⛨ 生還 ({gears} GP)',

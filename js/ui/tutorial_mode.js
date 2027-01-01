@@ -683,7 +683,7 @@
             case 'angel':
                 return '<strong>【✦ 天使 · 犧牲與守護指南】</strong><br>• <strong>計分反轉：</strong>本局累計<strong>被扣除的 GP（1:1）</strong>直接轉為總分，即使被吞噬依然計分！<br>• <strong>明牌先出與回能：</strong>每局 MP 上限為開局 GP×2；每回合率先明牌出牌，取得【★ 珍貴小時卡】可恢復 1 MP。<br>• <strong>核心異能：</strong><strong>飛翔（1 MP）</strong>成為最後一名或受罰存活時可移至未受罰刻度；<strong>守護（1 MP＋1 GP）</strong>可替同格受罰的時魔／受詛者承受 1 次處決。<br>• <strong>✦ 覺醒進化：</strong>當兩位幼體時魔皆完成進化後，天使自動覺醒並獲得最後未被選走的指針專屬能力（時針預知／分針跨格飛翔／秒針 1 MP 暗標與 1↔60 互換）！';
             case 'sin':
-                return '<strong>【◆ 時之惡 · 獵殺與得分指南】</strong><br>• <strong>基礎得分：</strong>局末保留的 GP 轉為總分。<br>• <strong>▲ 飢餓懲罰：</strong>若該局無時魔被吞噬，將因飢餓從該局得分中扣除 2 GP（如扣至負數則達成吞噬時之惡）！<br>• <strong>專屬異能：</strong>出牌前可發動【惡之牽引 (2 MP)】改變處決規則為「處決距離自己最近者」；【虛無封鎖 (3 MP)】封印全場技能！';
+                return '<strong>【◆ 時之惡 · 獵殺與得分指南】</strong><br>• <strong>無護盾與 MP 無上限：</strong>無護盾、MP 無上限（下限 0），平常不在鐘面上；受罰改扣 2 MP（最低 0，不扣 GP）。<br>• <strong>▲ 飢餓懲罰：</strong>若該局無時魔被吞噬，該局得分扣除 2 GP（最低扣至 0，不出局）。<br>• <strong>專屬異能（三選一）：</strong>出牌前可發動【牽引吞噬 (2 MP)】、【封鎖時魔 (3 MP)】或【不競標暗棄 (+1 MP)】！';
             case 'scz':
                 return '<strong>【◈ 受詛者 · 鎖定與得分指南】</strong><br>• <strong>護盾與 GP 機制：</strong>起始與破盾重置為當前 GP（最低 1、無上限）；受罰先扣 2 點護盾，護盾耗盡才扣 1 GP。<br>• <strong>◈ 核心任務：</strong>踩中帶有【★】的珍貴小時卡將其永久鎖定在鐘面，並可於同格／相鄰的 0 GP 時魔即將受罰時消耗護盾保護之！<br>• <strong>★ 階段獎勵：</strong>第 2 / 3 / 4 局結束前累積鎖定 12 張，依序額外獲得 <strong>+6 / +4 / +2 獎勵分</strong>！<br>• <strong>☠ 終局懲罰：</strong>第 5 局結束若<strong>未滿 12 張</strong>，每缺少 1 張扣除 <strong>2 分</strong>！務必全力搶奪珍貴卡！';
             case 'hour':
@@ -962,7 +962,7 @@
             4: '跨時代蒐集碎片與認識「小時時代」',
             5: '湊齊配方・進化為「時針」',
             6: '操作「時針」異能移走大牌',
-            7: '時之惡發動「惡之牽引」改變罰則',
+            7: '時之惡發動「牽引吞噬」改變罰則',
             8: '受詛者鎖定珍貴小時卡',
             9: '其餘時魔進化為「分針」與「秒針」',
             10: '秒針「雙牌伏擊」出牌示範',
@@ -1037,7 +1037,7 @@
                 return;
             }
             if (r === 7) {
-                const msg = `<strong>R7：時之惡改變罰則！</strong><br>注意！<strong>時之惡</strong>發動了 <strong>【惡之牽引 (2 MP)】</strong>，本回合改為處決「<strong>距離時之惡最近者</strong>」！<br>▸ 請打出 <strong>[${forcedBid}]</strong> 留在鐘面外避開他的狩獵範圍！`;
+                const msg = `<strong>R7：時之惡改變罰則！</strong><br>注意！<strong>時之惡</strong>發動了 <strong>【牽引吞噬 (2 MP)】</strong>，本回合改為處決「<strong>距離時之惡最近者</strong>」！<br>▸ 請打出 <strong>[${forcedBid}]</strong> 留在鐘面外避開他的狩獵範圍！`;
                 showInteractiveManualHint('#human-hand', msg, 'top', 'bid');
                 return;
             }
@@ -1356,7 +1356,7 @@
                     if (!stripBtn) openEvoDrawerIfCollapsed();
                     const msg = window.i18n
                         ? window.i18n.t('tutorial.step_sin_ability')
-                        : '<strong>時之惡能力（出牌前可用）：</strong>可點擊發動【惡之牽引 (2 MP)】改為處決距離自己最近者，或【封鎖時魔 (3 MP)】封印本回合所有時魔能力；亦可直接出分鐘卡略過。';
+                        : '<strong>時之惡能力（出牌前可用）：</strong>三選一發動【牽引吞噬 (2 MP)】、【封鎖時魔 (3 MP)】或【不競標暗棄 (+1 MP)】；亦可直接出分鐘卡略過。';
                     const target = stripBtn
                         || document.querySelector('#evolution-progress-area .evo-btn')
                         || document.getElementById('evolution-progress-area')
@@ -1487,7 +1487,7 @@
             } else if (roleKey === 'sin') {
                 roleHourHint = window.i18n
                     ? window.i18n.t('tutorial.role_sin_hour_hint')
-                    : '<br><span style="color:#feca57;">◈ <strong>時之惡專屬提示：</strong>出牌前可發動【惡之牽引 (2 MP)】處決身邊獵物，加速達成「吞噬 3 位時魔各一次」的特殊大勝！</span>';
+                    : '<br><span style="color:#feca57;">◈ <strong>時之惡專屬提示：</strong>出牌前可發動【牽引吞噬 (2 MP)】於搶卡時處決最近獵物，或發動【不競標暗棄 (+1 MP)】積蓄無上限 MP！</span>';
             }
 
             shownSteps.add('step3_select_hour');

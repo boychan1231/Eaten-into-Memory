@@ -262,7 +262,7 @@
                 shield_block: '⛨ Shield Blocked!',
                 mana_spend: '-{n} MP',
                 mana_gain: '+{n} MP',
-                sin_recharge: '+{diff} MP (Evil Recharge)'
+                sin_recharge: '+{diff} MP (Sin Recharge)'
             },
             match_highlights: {
                 champion: '★ Champion',
@@ -389,10 +389,6 @@
                 curse_lock_status_in_progress: 'In Progress ({current}/12)',
                 locked_marks: 'Locked Positions:',
                 locked_none: 'None',
-                time_demon_victory_title: '⚔️ Time Demons: Devour Time Sin',
-                time_demon_victory_desc: 'Exhaust Time Sin gears to devour it',
-                time_demon_status_achieved: '✦ Achieved (Time Sin Devoured)',
-                time_demon_status_in_progress: 'Incomplete (Time Sin Alive, {gears} GP remaining)',
                 mode_3p_title: '◈ 3P Pointer Speed Clash',
                 mode_3p_desc: 'Pure gear score speed clash (highest score wins)',
                 survived_tag: '⛨ Survived ({gears} GP)',

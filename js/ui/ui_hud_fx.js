@@ -124,7 +124,7 @@ function processFloatingText(gameState) {
                     });
                 } else if (player.type === '時之惡' && manaDiff > 0 && gearDiff === 0) {
                     const tpl = window.i18n ? window.i18n.t('ui.combat_float.sin_recharge') : null;
-                    const text = tpl ? tpl.replace('{diff}', manaDiff) : `+${manaDiff} MP (惡念充能)`;
+                    const text = tpl ? tpl.replace('{diff}', manaDiff) : `+${manaDiff} MP (時之惡回能)`;
                     pendingEvents.push({
                         playerId: player.id,
                         text,

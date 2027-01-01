@@ -100,15 +100,6 @@ function renderSpecialVictoryProgress(gameState, container) {
             ? lockedPreciousList.map(item => `<span class="sv-tag sv-tag-lock">◈ ${esc(item.spot)}點 (${esc(item.number)}★)</span>`).join(' ')
             : `<span style="color:#777; font-size:0.75rem;">${esc(lockedNoneText)}</span>`;
 
-        // 3. 時魔陣營：吞噬時之惡
-        const sinPlayer = gameState.players.find(p => p.type === '時之惡');
-        const isSinEjected = sinPlayer ? (sinPlayer.isEjected || sinPlayer.hasEverBeenEjected) : false;
-        const demonVicTitle = t('ui.special_victory.time_demon_victory_title') || '◆ 時魔陣營：吞噬時之惡';
-        const demonVicDesc = t('ui.special_victory.time_demon_victory_desc') || '耗盡時之惡 GP 並將其吞噬出局';
-        const demonVicStatusText = isSinEjected
-            ? (t('ui.special_victory.time_demon_status_achieved') || '✦ 達成 (時之惡已被吞噬)')
-            : (t('ui.special_victory.time_demon_status_in_progress', { gears: sinPlayer ? sinPlayer.gearCards : 0 }) || `未達成 (時之惡存活，剩餘 ${sinPlayer ? sinPlayer.gearCards : 0} GP)`);
-
         const curRound = Number(gameState.gameRound) || 1;
         const huntBonusTip = isHuntComplete
             ? '已完成完全狩獵'
@@ -163,21 +154,13 @@ function renderSpecialVictoryProgress(gameState, container) {
             ${huntCardHtml}
 
             ${sczCardHtml}
-
-            <!-- 時魔陣營：吞噬時之惡 -->
-            <div class="special-victory-card time-demon ${isSinEjected ? 'achieved' : ''}">
-                <div class="sv-card-head">
-                    <div class="sv-card-title" style="color: #ff6b6b;">
-                        <span>${esc(demonVicTitle)}</span>
-                    </div>
-                    <span class="sv-card-status ${isSinEjected ? 'sv-status-achieved' : 'sv-status-failed'}">${esc(demonVicStatusText)}</span>
-                </div>
-                <div style="font-size:0.8rem; color:#aaa; margin-bottom:4px;">${esc(demonVicDesc)}</div>
-                <div class="sv-progress-bar-bg">
-                    <div class="sv-progress-bar-fill sv-fill-red" style="width: ${isSinEjected ? 100 : 0}%;"></div>
-                </div>
-            </div>
         `;
+    }
+
+    if (!cardsHtml || !cardsHtml.trim()) {
+        container.innerHTML = '';
+        container.style.display = 'none';
+        return;
     }
 
     container.innerHTML = `
