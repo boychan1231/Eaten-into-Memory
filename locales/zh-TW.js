@@ -301,6 +301,7 @@
                 players: '角色',
                 progress: '能力與進化',
                 current_turn: '本回合',
+                log: '日誌',
                 top_card_peek: '頂牌 {num} ({age})'
             },
             hud: {

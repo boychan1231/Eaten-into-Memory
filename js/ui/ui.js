@@ -127,31 +127,17 @@ function processLogQueue() {
 function initLogAutoScrollOnOpen() {
     const logDetails = document.getElementById('log-panel-details');
     const logContainer = document.getElementById('game-log-container');
-    const logModalOverlay = document.getElementById('game-log-modal-overlay');
-    if (!logDetails && !logContainer && !logModalOverlay) return;
+    if (!logDetails && !logContainer) return;
 
     const performScroll = () => {
         const container = document.getElementById('game-log-container');
-        const list = document.getElementById('log-list');
-        const modalBody = container ? container.closest('.game-log-modal-body') : null;
+        if (!container) return;
 
         const initialScrollX = window.scrollX || window.pageXOffset || 0;
         const initialScrollY = window.scrollY || window.pageYOffset || 0;
 
-        if (container) {
-            container.scrollTop = container.scrollHeight;
-        }
-        if (modalBody) {
-            modalBody.scrollTop = modalBody.scrollHeight;
-        }
-        if (list && list.lastElementChild) {
-            try {
-                list.lastElementChild.scrollIntoView({ block: 'end', inline: 'nearest', behavior: 'auto' });
-            } catch (_) {}
-        }
-        if (container) {
-            container.scrollTop = container.scrollHeight;
-        }
+        container.scrollTop = container.scrollHeight;
+
         // 嚴防頁面整體視口產生非預期的位移跳動
         if (window.scrollX !== initialScrollX || window.scrollY !== initialScrollY) {
             window.scrollTo(initialScrollX, initialScrollY);
@@ -159,7 +145,7 @@ function initLogAutoScrollOnOpen() {
     };
 
     const scheduleScrollToBottom = () => {
-        // 多階層定時器以克服 display:none 展開時的重排重繪延遲
+        // 多階層定時器以克服 details 展開時的重排重繪延遲
         performScroll();
         requestAnimationFrame(() => {
             performScroll();
@@ -170,7 +156,7 @@ function initLogAutoScrollOnOpen() {
 
     window.scrollLogToBottom = scheduleScrollToBottom;
 
-    // 綁定獨立大視窗彈窗打開與快捷跳底按鈕
+    // 綁定抽屜工具列快捷跳底按鈕
     const btnScrollBottom = document.getElementById('btn-log-modal-scroll-bottom');
     if (btnScrollBottom) {
         btnScrollBottom.addEventListener('click', () => {
@@ -923,58 +909,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 打開日誌時自動顯示最新（最底）一項
     initLogAutoScrollOnOpen();
-
-    // 遊戲日誌大視窗彈窗控制 (Game Log Modal)
-    const logModalOverlay = document.getElementById('game-log-modal-overlay');
-    const logModalCloseBtn = document.getElementById('game-log-modal-close-btn');
-
-    const handleOpenLogModal = (e) => {
-        if (e && typeof e.preventDefault === 'function') e.preventDefault();
-        const overlay = document.getElementById('game-log-modal-overlay');
-        const closeBtn = document.getElementById('game-log-modal-close-btn');
-        if (!overlay) return;
-        if (window.gameAudio && typeof window.gameAudio.playClick === 'function') {
-            window.gameAudio.playClick();
-        }
-        if (typeof openModal === 'function') {
-            openModal(overlay, closeBtn || undefined);
-        } else if (typeof window.openModal === 'function') {
-            window.openModal(overlay, closeBtn || undefined);
-        }
-        if (typeof window.scrollLogToBottom === 'function') {
-            setTimeout(window.scrollLogToBottom, 40);
-        }
-    };
-
-    // 事件委派雙重保險：處理任何點擊 .game-log-open-btn 或其內部子元素的情形
-    document.addEventListener('click', (e) => {
-        const trigger = e.target && e.target.closest && e.target.closest('.game-log-open-btn, [data-drawer-target="log-panel-details"]');
-        if (trigger) {
-            handleOpenLogModal(e);
-        }
-    });
-
-    if (logModalCloseBtn && logModalOverlay) {
-        logModalCloseBtn.addEventListener('click', () => {
-            if (window.gameAudio) window.gameAudio.playClick();
-            closeModal(logModalOverlay);
-        });
-        logModalCloseBtn.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                logModalCloseBtn.click();
-            }
-        });
-    }
-
-    if (logModalOverlay) {
-        logModalOverlay.addEventListener('click', (e) => {
-            if (e.target === logModalOverlay) {
-                if (window.gameAudio) window.gameAudio.playClick();
-                closeModal(logModalOverlay);
-            }
-        });
-    }
 
     // 已收集小時卡彈窗控制
     const btnViewCol = document.getElementById('btn-view-collection');

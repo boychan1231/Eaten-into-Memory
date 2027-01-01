@@ -570,12 +570,63 @@ body.hide-sidebar-played #mobile-bottom-shortcut-bar .mobile-shortcut-btn[data-d
     box-shadow: none !important;
 }
 
-/* 抽屜內日誌與角色清單容器高度放開，統一由 hud-drawer-body 滾動管理 */
+/* 抽屜內角色清單容器高度放開；日誌抽屜採「工具列固定、僅 #game-log-container 單一捲動」防雙捲軸 */
 .hud-drawer #players-section,
-.hud-drawer .players-grid,
-.hud-drawer #game-log-container {
+.hud-drawer .players-grid {
     max-height: none !important;
     height: auto !important;
+}
+
+#log-panel-details[open] > .hud-drawer-body {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    min-height: 0 !important;
+}
+#log-panel-details .log-drawer-toolbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 0 0 6px;
+    border-bottom: 1px solid rgba(255, 210, 127, 0.14);
+    margin-bottom: 6px;
+}
+#log-panel-details #game-log-container {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    padding-right: 4px !important;
+}
+#log-panel-details #log-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+#log-panel-details #log-list li {
+    font-size: 0.8rem;
+    line-height: 1.45;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: rgba(15, 20, 34, 0.72);
+    border-left: 3px solid rgba(255, 210, 127, 0.36);
+    color: #dbe4f5;
+    word-break: break-word;
+}
+#log-panel-details #log-list li:last-child {
+    border-left-color: #ffd166;
+    background: rgba(255, 210, 127, 0.12);
+    color: #fff6db;
+}
+#major-event-bar[aria-expanded="true"] .major-event-open-icon {
+    transform: rotate(180deg);
 }
 
 /* 左側積分抽屜內的即時積分榜微調 */

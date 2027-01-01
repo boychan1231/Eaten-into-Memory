@@ -505,7 +505,7 @@ const MajorEventBanner = (() => {
         if (!bar) return;
         bound = true;
 
-        // 點擊事件由 ui.js 的 .game-log-open-btn 事件委派統一開啟 #game-log-modal-overlay，避免重複觸發
+        // 點擊事件由 modern_board.js 的左側抽屜統一控制器切換 #log-panel-details，避免重複觸發
         if (typeof bar.addEventListener === 'function') {
             bar.addEventListener('mouseenter', () => {
                 settlePaused = true;

@@ -301,6 +301,7 @@
                 players: 'Roles',
                 progress: 'Abilities',
                 current_turn: 'Turn',
+                log: 'Log',
                 top_card_peek: 'Top {num} ({age})'
             },
             hud: {

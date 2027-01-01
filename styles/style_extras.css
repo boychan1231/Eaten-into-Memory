@@ -642,9 +642,14 @@
     padding-right: 8px;
 }
 
-/* 5. 右側異能面板：隱藏長段輔助說明，保留按鈕 MP 與動作名 */
+/* 5. 異能面板輔助說明：恢復顯示並採緊湊易讀排版，不擠壓能力按鈕 */
 #evolution-progress-area .evo-desc {
-    display: none !important;
+    display: block;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: #cbd5e1;
+    margin: 4px 0 6px;
+    word-break: break-word;
 }
 
 .fx-showcase-info h5 {

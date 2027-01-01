@@ -74,6 +74,10 @@
 ## 二、近期更新紀錄（原因、目標與改動）
 
 ### 2027-01-01
+- **`feat(ui,css,modern): 恢復能力面板 .evo-desc 說明文字並將詳細日誌改回左側統一展開抽屜`**
+  - **問題原因**：(1) `styles/style_extras.css` 遺留全域高權重規則 `#evolution-progress-area .evo-desc { display: none !important; }`，導致桌機與行動端展開能力面板後原說明文字皆不可見；(2) 詳細日誌原以獨立彈窗 `#game-log-modal-overlay` 顯示，與左側統一情報中樞其他抽屜操作不一致。
+  - **修改目標**：(1) 移除 `.evo-desc` 強制隱藏並補上緊湊易讀排版（兼容桌機與行動端斷點、不擠壓能力按鈕）；(2) 徹底移除 `#game-log-modal-overlay` 與舊彈窗事件綁定，將唯一 `#game-log-container`／`#log-list` 與「跳至最新」鈕遷入 `<details id="log-panel-details" class="side-panel-group hud-drawer">`，並於 `#intel-hub-tabs` 加入日誌分頁；(3) 讓 `#major-event-bar`、日誌分頁與行動端捷徑鍵共用 `modern_board.js` 單一抽屜手風琴控制器與 `aria-expanded` 同步；(4) 以 `hud-drawer-body` `overflow: hidden` ＋固定工具列／行動端標題＋唯一捲動區 `#game-log-container` 杜絕雙重捲軸；(5) 保留 `#discard-pile-overlay` 拖拉縮放，不更動核心規則與角色能力。
+  - **改動檔案**：`index.html`、`js/modern/modern_board.js`、`js/ui/ui.js`、`js/ui/ui_modals.js`、`js/ui/ui_hud_fx.js`、`styles/style_extras.css`、`styles/modern.css`、`styles/modern_hand_responsive.css`、`locales/zh-TW.js`、`locales/en-US.js`、`scripts/checks/stage6_ui.js`、`docs/CHANGELOG.md`（共 12 檔）。
 - **`chore(ui,locales,docs): 清理時之惡重製殘留文案與舊特殊勝利卡片`**（分支：`feat/sin-rework`）
   - **問題原因**：規則與 UI 殘留檢核發現 (1) `js/ui/ui_settlement.js` 特殊勝利面板仍渲染已移除之「時魔陣營：吞噬時之惡」卡片及對應 4 組雙語鍵；(2) `js/ui/ui_hud_fx.js` 與雙語 `sin_recharge` 仍顯示舊名「惡念充能」；(3) `docs/GAMEPLAY.md` 後半段兩處仍寫舊名「惡之牽引」。
   - **修改目標**：移除 `ui_settlement.js` 舊特殊勝利卡片（無卡片時自動隱藏容器防 4P 空白）與 4 組廢棄雙語鍵，將 `sin_recharge` 改為「時之惡回能／Sin Recharge」，並同步更新 `docs/GAMEPLAY.md` 兩處殘留用詞。

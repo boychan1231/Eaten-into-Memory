@@ -117,7 +117,7 @@ function getFocusableElement(root) {
     return list.length > 0 ? list[0] : null;
 }
 
-const RESIZABLE_MODAL_OVERLAY_IDS = new Set(['game-log-modal-overlay', 'discard-pile-overlay']);
+const RESIZABLE_MODAL_OVERLAY_IDS = new Set(['discard-pile-overlay']);
 
 function getModalViewportMetrics() {
     if (typeof window === 'undefined') return { vw: 1280, vh: 720 };

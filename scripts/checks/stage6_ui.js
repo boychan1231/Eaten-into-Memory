@@ -5091,6 +5091,24 @@ export function stage6UiModulesSmokeTest() {
         assert.equal(played28.some(x => x.value === 59), false, '[情境 28] 60 格矩陣與棄牌清單絕不可洩漏暗棄牌數值 59');
     }
 
+    // 情境 29：恢復 .evo-desc 能力說明文字 ＋ 詳細日誌回歸左側統一抽屜（無舊彈窗殘留、單一 #log-list、#discard-pile-overlay 拖曳保留）
+    {
+        const html29 = readProjectFile('index.html');
+        const styleExtras29 = readProjectFile('styles/style_extras.css');
+        const modernBoard29 = readProjectFile('js/modern/modern_board.js');
+        const ui29 = readProjectFile('js/ui/ui.js');
+        const uiModals29 = readProjectFile('js/ui/ui_modals.js');
+
+        assert(!/#evolution-progress-area\s+\.evo-desc\s*\{[^}]*display\s*:\s*none/i.test(styleExtras29), '[情境 29] style_extras.css 不得隱藏 #evolution-progress-area .evo-desc');
+        assert(!html29.includes('id="game-log-modal-overlay"'), '[情境 29] index.html 不得殘留舊獨立日誌彈窗 #game-log-modal-overlay');
+        assert.equal((html29.match(/id="log-list"/g) || []).length, 1, '[情境 29] 全站 #log-list 必須僅保留唯一一份 DOM');
+        assert(html29.includes('<details id="log-panel-details" class="side-panel-group hud-drawer">'), '[情境 29] 詳細日誌必須為左側統一 details.hud-drawer 抽屜');
+        assert(html29.includes('id="major-event-bar"') && html29.includes('data-drawer-target="log-panel-details"'), '[情境 29] 重要戰報條與日誌分頁必須共用 data-drawer-target="log-panel-details"');
+        assert(!ui29.includes('handleOpenLogModal') && !ui29.includes('game-log-modal-overlay'), '[情境 29] ui.js 不得殘留舊日誌彈窗事件綁定');
+        assert(!modernBoard29.includes('game-log-modal-overlay'), '[情境 29] modern_board.js 不得殘留日誌改開彈窗特例');
+        assert(uiModals29.includes("'discard-pile-overlay'") && !uiModals29.includes("'game-log-modal-overlay'"), '[情境 29] ui_modals.js 應保留 discard-pile-overlay 拖曳並移除舊日誌彈窗');
+    }
+
     return `${loadOrder.length} 個 UI 依賴腳本載入 0 例外，${expectedFunctions.length} 個核心函式、${expectedWindowExports.length} 個 window 導出、扇形手牌、${nextBtnCases.length} 種按鈕狀態、換局震動防護、XSS 轉義與無障礙回歸測試全數通過`;
 }
 

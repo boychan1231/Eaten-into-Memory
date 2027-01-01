@@ -716,13 +716,25 @@
 
     /* ---- 5 大抽屜內容頁行動端專屬改良排版 ---- */
 
-    /* 1. 📝 遊戲日誌 (#log-panel-details) */
+    /* 1. 📝 遊戲日誌 (#log-panel-details)：標題列與工具列固定、僅 #game-log-container 單一捲動 */
+    #log-panel-details[open] > .hud-drawer-body {
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+        min-height: 0 !important;
+    }
+    #log-panel-details .drawer-mobile-header,
+    #log-panel-details .log-drawer-toolbar {
+        flex: 0 0 auto !important;
+    }
     #log-panel-details #game-log-container {
         flex: 1 1 auto !important;
+        min-height: 0 !important;
         max-height: none !important;
         height: auto !important;
         overflow-y: auto !important;
         -webkit-overflow-scrolling: touch !important;
+        overscroll-behavior: contain !important;
         padding-bottom: 16px !important;
     }
     #log-panel-details #log-list {
@@ -2825,7 +2837,7 @@
 /* =========================================================
    重要資訊訊息顯示欄 (#major-event-bar) — 左上流程欄下方雙列戰報卡（取代原遊戲日誌按鈕）
    ========================================================= */
-.hud-drawer-left #log-panel-details.log-panel-trigger-wrap {
+.hud-drawer-left .log-panel-trigger-wrap {
     width: clamp(220px, 22vw, 280px);
     max-width: 100%;
 }
@@ -3057,7 +3069,7 @@
 
 /* 行動端直屏緊湊戰報卡（不擠壓鐘面；底部捷徑列已常駐日誌鈕，空間不足時自動隱藏） */
 @media (max-width: 768px) {
-    .hud-drawer-left #log-panel-details.log-panel-trigger-wrap {
+    .hud-drawer-left .log-panel-trigger-wrap {
         width: auto;
         max-width: min(260px, 68vw);
     }

@@ -1895,7 +1895,7 @@
             } else {
                 document.body.classList.remove('mobile-drawer-open');
             }
-            document.querySelectorAll('#mobile-bottom-shortcut-bar .mobile-shortcut-btn, #intel-hub-tabs .intel-hub-tab').forEach(btn => {
+            document.querySelectorAll('#mobile-bottom-shortcut-bar .mobile-shortcut-btn, #intel-hub-tabs .intel-hub-tab, #major-event-bar').forEach(btn => {
                 const targetId = btn.dataset ? btn.dataset.drawerTarget : btn.getAttribute('data-drawer-target');
                 const target = targetId ? document.getElementById(targetId) : null;
                 const isOpen = !!(target && target.open);
@@ -1939,31 +1939,14 @@
             });
         }
 
-        // 綁定行動端底部拇指友善抽屜捷徑列 ＋ 桌機統一情報切換列 (#intel-hub-tabs)
-        document.querySelectorAll('#mobile-bottom-shortcut-bar .mobile-shortcut-btn, #intel-hub-tabs .intel-hub-tab').forEach(btn => {
+        // 綁定行動端底部拇指友善抽屜捷徑列 ＋ 桌機統一情報切換列 (#intel-hub-tabs) ＋ 重要戰報條 (#major-event-bar)
+        document.querySelectorAll('#mobile-bottom-shortcut-bar .mobile-shortcut-btn, #intel-hub-tabs .intel-hub-tab, #major-event-bar').forEach(btn => {
             if (btn._mobileBarBound) return;
             btn._mobileBarBound = true;
             btn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 const targetId = btn.dataset ? btn.dataset.drawerTarget : btn.getAttribute('data-drawer-target');
-
-                if (targetId === 'log-panel-details') {
-                    // 日誌直接開啟獨立大視窗彈窗
-                    const logModalOverlay = document.getElementById('game-log-modal-overlay');
-                    const logModalCloseBtn = document.getElementById('game-log-modal-close-btn');
-                    if (logModalOverlay && typeof window.openModal === 'function') {
-                        window.openModal(logModalOverlay, logModalCloseBtn || undefined);
-                        if (typeof window.scrollLogToBottom === 'function') {
-                            setTimeout(window.scrollLogToBottom, 40);
-                        }
-                    }
-                    if (window.gameAudio && typeof window.gameAudio.playClick === 'function') {
-                        window.gameAudio.playClick();
-                    }
-                    return;
-                }
-
                 const target = targetId ? document.getElementById(targetId) : null;
                 if (!target) return;
 
@@ -1976,6 +1959,9 @@
                     window.gameAudio.playClick();
                 }
                 updateMobileDrawerState();
+                if (targetId === 'log-panel-details' && willOpen && typeof window.scrollLogToBottom === 'function') {
+                    setTimeout(window.scrollLogToBottom, 40);
+                }
             });
         });
 
