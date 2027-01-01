@@ -320,7 +320,11 @@ async function runAngelModeTest() {
       await wait(12);
     }
 
-    assert.equal(p1.latestState?.gameEnded, true, `5P_ANGEL 超過 ${maxSteps} 步仍未完成整場對局`);
+    assert.equal(
+      p1.latestState?.gameEnded,
+      true,
+      `5P_ANGEL 超過 ${maxSteps} 步仍未完成整場對局 (R${p1.latestState?.gameRound} T${p1.latestState?.roundMarker} pending=${JSON.stringify(p1.latestState?.pendingAction)} errs=${JSON.stringify(clients.map((c) => c.errors))})`
+    );
     for (const client of clients) {
       assert.equal(client.errors.length, 0, `5P_ANGEL ${client.name} 不應收到錯誤封包：${JSON.stringify(client.errors)}`);
     }

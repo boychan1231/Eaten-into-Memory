@@ -252,6 +252,7 @@ export class HeadlessGameEngine {
       // 階段 1B：其餘所有存活且有手牌的玩家（AI 已可讀取 gs.angelRevealedBid）
       for (const player of gs.players) {
         if (player.isEjected) continue;
+        if (player.type === '時之惡' && gs.sinSkippedBidThisTurn) continue;
         if (!Array.isArray(player.hand) || player.hand.length === 0) continue;
         if (angelPlayer && player.id === angelPlayer.id) continue;
 
@@ -961,6 +962,7 @@ export class HeadlessGameEngine {
 
     for (const p of this.gs.players) {
       if (!p || p.isEjected) continue;
+      if (p.type === '時之惡' && this.gs.sinSkippedBidThisTurn) continue;
       if (angelPlayer && p.id === angelPlayer.id) continue;
       if (!Array.isArray(p.hand) || p.hand.length === 0) continue;
 
